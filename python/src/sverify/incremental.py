@@ -56,6 +56,7 @@ import json
 import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from typing import Any, Literal, Protocol, overload
 
 import ibis.expr.operations as ops
@@ -63,7 +64,16 @@ import ibis.expr.types as ir
 import pyarrow as pa
 import sqlglot as sg
 
-from sverify import _exact_sum, _linear, _quarantine, _retention, _semi, _touched, profiles
+from sverify import (
+    _context,
+    _exact_sum,
+    _linear,
+    _quarantine,
+    _retention,
+    _semi,
+    _touched,
+    profiles,
+)
 from sverify._pipe import Pipeable
 from sverify._plan_read import function_names
 from sverify._quarantine import Held, Policy, Quarantined, QuarantineReport
@@ -1082,6 +1092,8 @@ class IncrementalView:
         self._sinks: list = []
         """Where the view keeps its state (`sverify._state`): in DuckDB on
         DuckDB, else in Arrow."""
+        if self.context is not None:
+            self.pipeline._bind_context(self, fresh=False)
         refuse_schema(json.loads(self.plan), con, self.engine)
         reason = None if resume is None else self._mismatch(resume)
         note = None
@@ -1125,9 +1137,25 @@ class IncrementalView:
         self.pipeline._views.append(self)
 
     def _plan(self, query: ir.Table | str, *, standalone: bool) -> None:
+        context = None
+        if not isinstance(query, str):
+            # Ibis's `now()` and `today()` read the context, as `verify` reads them (#3254).
+            query, context = _context.of_ibis(query, "portable")
         plan = json.loads(plan_json(self.con, query))
         self.columns: list[str] = plan["relations"][0]["root"]["names"]
         self.tables = read_tables(plan)
+        self.context: pa.Schema | None = None
+        """The context's schema where the view reads it (D80): the pipeline
+        binds it, and the view is recomputed on every refresh."""
+        if _context.CONTEXT in self.tables:
+            # The context is no input with a delta: the view recomputes on
+            # every refresh over its one bound row. A delta plan must never
+            # read a subset of it, which would break its lower bound of one
+            # row (`Knowledge.minRows`, ruling 391, M7).
+            self.tables = [t for t in self.tables if t != _context.CONTEXT]
+            found = _context.of_sql(query) if isinstance(query, str) else context
+            assert found is not None
+            self.context = found.to_pyarrow()
         # Publishing the view would replace the table it is computed from.
         if self.name in self.tables:
             raise ValueError(f"view name {self.name!r} is a table the view reads")
@@ -1145,6 +1173,16 @@ class IncrementalView:
         self.semi: _semi.Semi | None = None
         """How a view that ends in a semi or anti join is maintained from a
         count per key (`sverify._semi`)."""
+        if self.context is not None:
+            # A run's environment values change every run (ruling 386, K6).
+            if standalone:
+                raise NotIncrementalError(
+                    f"view {self.name} has no delta rules: {_context.RECOMPUTES}; a view in a "
+                    "Pipeline (a node built with .pipe) is recomputed and diffed instead"
+                )
+            self.deltas, self.fallback = [], _context.RECOMPUTES
+            self.plan = written_plan(json.dumps(plan))
+            return
         try:
             self.deltas = delta_plans(json.dumps(plan))
         except NotIncrementalError as e:
@@ -1821,6 +1859,8 @@ class Pipeline:
         self._views: list[IncrementalView] = []
         self.requires: dict[str, list[Condition]] = {}
         """Preconditions on base tables, of every contracted view."""
+        self._context_at: datetime | None = None
+        """The instant the context is bound to for this refresh (D80)."""
         self.preconditions: list[Discharged] = []
         """How each precondition was established on the full base tables."""
         self.sources: dict[str, VersionedSource] = {}
@@ -2354,6 +2394,18 @@ class Pipeline:
         self._apply({t: change_table(ch, self.con.schema(t)) for t, ch in changes.items()})
         self.retire()
 
+    def _bind_context(self, view: IncrementalView, *, fresh: bool) -> None:
+        """Bind the context `view` reads in the connection: once per refresh,
+        one instant for every view (D80). `fresh` takes a new instant; a view
+        added between refreshes reads the current one."""
+        assert view.context is not None
+        if fresh or self._context_at is None:
+            self._context_at = datetime.now(UTC)
+        row = _context.bind(view.context, self._context_at)
+        self.con.put(_context.CONTEXT, row)
+        bound_to = ", ".join(f"{c} = {row[c][0].as_py()}" for c in row.column_names)
+        view.fallback = f"{_context.RECOMPUTES}, bound to {bound_to}"
+
     def refresh(
         self,
         *,
@@ -2747,6 +2799,12 @@ class Pipeline:
         at the cost of its change (`Store.apply`), unless its new
         contents are read before then: by a view recomputed on the new
         tables, or by the `audit`. Then its new state is a full merge."""
+        fresh = True
+        for v in self._views:
+            if v.context is not None:
+                # One instant for every view of this run (D80).
+                self._bind_context(v, fresh=fresh)
+                fresh = False
         self._check_changed(changes)
         # New base tables first: this also checks that every delete exists.
         new_tables: dict[str, pa.Table | Native] = {}
@@ -2810,7 +2868,7 @@ class Pipeline:
         # Views read the *old* tables (and their inputs' changes), so nothing
         # is replaced until every view has its change.
         for v in self._views:
-            if not any(t in deltas and deltas[t].num_rows for t in v.tables):
+            if v.context is None and not any(t in deltas and deltas[t].num_rows for t in v.tables):
                 continue
             rerun = v.recomputed or any(t in stale for t in v.tables)
             if rerun:

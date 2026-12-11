@@ -15,19 +15,22 @@
    "line": 18,
    "query": "ee3d2e3cccb4fa8c",
    "cls": "refused",
-   "construct": "GROUP BY"
+   "construct": "GROUP BY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 34,
    "query": "0a042e8c3281eb79",
    "cls": "refused",
-   "construct": "TUPLE"
+   "construct": "TUPLE",
+   "issue": 866
   },
   {
    "line": 43,
    "query": "91d7ded9e11838a2",
    "cls": "refused",
-   "construct": "GROUP"
+   "construct": "GROUP",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 59,
@@ -62,7 +65,8 @@
    "line": 123,
    "query": "dfe0933726f65ab2",
    "cls": "refused",
-   "construct": "function exists"
+   "construct": "function exists",
+   "issue": 866
   }
  ]
 }

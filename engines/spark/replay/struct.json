@@ -15,13 +15,15 @@
    "line": 14,
    "query": "591a625c5aa4fedb",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 22,
    "query": "6731fcea8e5f7f93",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 30,
@@ -63,31 +65,36 @@
    "line": 90,
    "query": "d2416061ba18539d",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 98,
    "query": "f60e3f50407afb02",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 106,
    "query": "9f99c7c25bba9fc3",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 114,
    "query": "37c36c4d49ff6d70",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 122,
    "query": "ca73e6bdce974b06",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   }
  ]
 }

@@ -1,0 +1,18 @@
+{
+  "id": "F384",
+  "date": "2026-12-09",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "Under an engine's profile each condition is unproved only by the options without a basis that reach it, through a taint of rows, order and sources, with the conclusion a permutation of the projections to the untainted columns; unmodelled reads stay plan-wide, keys still need closed, and a window's keys taint only the window's columns.",
+  "issues": [
+    3175
+  ],
+  "prs": [
+    3184
+  ],
+  "amends": [
+    "F376"
+  ],
+  "source": "fable-ruling-384-3175-per-condition-basis.md"
+}

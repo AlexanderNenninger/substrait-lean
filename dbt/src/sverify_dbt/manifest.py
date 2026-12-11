@@ -37,6 +37,9 @@ class Relation:
     catalog: dict[str, str] | None = None
     """The column types in catalog.json, in order, when it has the relation."""
     source_name: str | None = None
+    external: bool = False
+    """A source dbt-duckdb reads from files (`meta.external_location`): its
+    `relation_name` is the file's path, quoted."""
     path: str | None = None
     compiled_code: str | None = None
     language: str = "sql"
@@ -92,6 +95,7 @@ class Test:
     severity: str = "error"
     where: str | None = None
     error_if: str = "!= 0"
+    warn_if: str = "!= 0"
     fail_calc: str = "count(*)"
 
     @property
@@ -105,16 +109,33 @@ class Test:
         )
 
     @property
+    def fails_if(self) -> tuple[str, ...]:
+        """The comparisons of `fail_calc` that fail the test or make it
+        warn: `warn_if`, and `error_if` under severity error. dbt computes
+        `fail_calc` over the test's failing rows and compares it with each
+        (`get_test_sql`)."""
+        if self.severity.lower() == "error":
+            return (self.warn_if, self.error_if)
+        return (self.warn_if,)
+
+    @property
+    def strict(self) -> bool:
+        """The test fails or warns on any failing row: `count(*)` with dbt's
+        default thresholds. Any other lets some rows fail."""
+        return _norm(self.fail_calc) == "count(*)" and all(_norm(c) == "!=0" for c in self.fails_if)
+
+    @property
     def columns(self) -> tuple[str, ...] | None:
         """The columns a multi-column test names (`combination_of_columns`,
-        `column_list`): None where it names none, `()` where the argument is
-        no list of column names (`[null]`, a bare string), which nothing
-        reads as columns (#2414)."""
-        raw = self.kwargs.get("combination_of_columns") or self.kwargs.get("column_list")
+        `column_list`, dbt_constraints' `column_names`): None where it names
+        none, `()` where the argument is no list of column names (`[null]`, a
+        bare string), which nothing reads as columns (#2414)."""
+        kw = self.kwargs
+        raw = kw.get("combination_of_columns") or kw.get("column_list") or kw.get("column_names")
         if not raw:
             return None
         if isinstance(raw, list) and all(isinstance(c, str) and c for c in raw):
-            return tuple(raw)
+            return tuple(_unquoted(c) for c in raw)
         return ()
 
     @property
@@ -125,7 +146,8 @@ class Test:
         if self.kwargs.get("expression"):
             col = f"{self.column} " if self.column else ""
             return f"{what}({col}{self.kwargs['expression']})"
-        named = self.columns if self.kwargs.get("combination_of_columns") else None
+        listed = self.kwargs.get("combination_of_columns") or self.kwargs.get("column_names")
+        named = self.columns if listed else None
         cols = named or ((self.column,) if self.column else ())
         return f"{what}({', '.join(cols)})" if cols else what
 
@@ -224,6 +246,7 @@ def load(project: str | Path, target_path: str | Path = "target") -> Project:
             columns=columns,
             catalog=catalog.get(uid),
             source_name=n.get("source_name"),
+            external=kind == "source" and bool((n.get("meta") or {}).get("external_location")),
             path=n.get("original_file_path"),
             compiled_code=n.get("compiled_code"),
             language=n.get("language") or "sql",
@@ -258,11 +281,12 @@ def load(project: str | Path, target_path: str | Path = "target") -> Project:
             kind=kind,
             kwargs=kwargs,
             on=_tested(n, kwargs, depends, relations),
-            column=n.get("column_name") or kwargs.get("column_name"),
+            column=_unquoted(n.get("column_name") or kwargs.get("column_name")),
             depends_on=depends,
             severity=config.get("severity") or "error",
             where=config.get("where"),
             error_if=config.get("error_if") or "!= 0",
+            warn_if=config.get("warn_if") or "!= 0",
             fail_calc=config.get("fail_calc") or "count(*)",
         )
     return Project(
@@ -315,3 +339,11 @@ def _catalog(path: Path) -> dict[str, dict[str, str]]:
         cols = sorted((entry.get("columns") or {}).values(), key=lambda c: c.get("index", 0))
         out[uid] = {c["name"]: c["type"] for c in cols}
     return out
+
+
+def _unquoted(name: Any) -> Any:
+    """A column name as DuckDB reads it: dbt writes the name of a column with
+    `quote: true` in double quotes, a quote inside doubled (#3159)."""
+    if isinstance(name, str) and len(name) >= 2 and name[0] == name[-1] == '"':
+        return name[1:-1].replace('""', '"')
+    return name

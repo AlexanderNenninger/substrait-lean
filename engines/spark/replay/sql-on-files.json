@@ -15,7 +15,8 @@
    "line": 18,
    "query": "2b7ca712cf405b0d",
    "cls": "refused",
-   "construct": "FROM"
+   "construct": "FROM",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 40,
@@ -33,7 +34,8 @@
    "line": 79,
    "query": "3e16fd58130d18d9",
    "cls": "refused",
-   "construct": "FROM"
+   "construct": "FROM",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 101,
@@ -51,7 +53,8 @@
    "line": 140,
    "query": "ba34c38f633a5392",
    "cls": "refused",
-   "construct": "FROM"
+   "construct": "FROM",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 162,
@@ -69,7 +72,8 @@
    "line": 201,
    "query": "37c5a61855893960",
    "cls": "refused",
-   "construct": "FROM"
+   "construct": "FROM",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 223,

@@ -1,0 +1,12 @@
+{
+  "id": "U-2026-12-10-sql-tables-mapping",
+  "date": "2026-12-10",
+  "decided_by": "user",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "sv.sql takes its input tables as one mapping, sv.sql(query, tables={...}), as sv.verify does, so a table may be named name, dialect, semantics or tables; name, dialect and semantics stay sverify's own keywords. Breaking with no alias; every call in the repository is rewritten in the same change. The step form inside pipe is unchanged.",
+  "issues": [
+    3117
+  ],
+  "source": "https://github.com/AlexanderNenninger/substrait-lean/issues/3117"
+}

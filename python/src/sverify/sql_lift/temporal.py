@@ -32,6 +32,7 @@ from sverify.sql_lift._base import (
     Sub,
     _fn,
     _Lift,
+    _overflow,
     _shown,
     _sql,
     register,
@@ -208,6 +209,10 @@ def _interval(lf: _Lift, node: sge.Interval, sub: Sub, scope: list[Column]) -> E
     """A constant interval: `INTERVAL '10' MILLISECONDS`, `INTERVAL 1 DAY`,
     `INTERVAL '1 month 2 days'`."""
     unit, value = node.args.get("unit"), node.this
+    if isinstance(unit, sge.Var) and not isinstance(value, sge.Literal):
+        # `INTERVAL (n) DAY`, dbt's `dateadd` on DuckDB: n of the unit.
+        one = _interval(lf, sge.Interval(this=sge.Literal.string("1"), unit=unit), sub, scope)
+        return _count_times(lf, sub(value.unnest()), one)
     text = value.this if isinstance(value, sge.Literal) else None
     if isinstance(unit, sge.Var) and text is not None:
         text = f"{text} {unit.name}"
@@ -229,6 +234,39 @@ def _interval(lf: _Lift, node: sge.Interval, sub: Sub, scope: list[Column]) -> E
 
 
 _DAY = 86_400_000_000
+
+
+def _count_times(lf: _Lift, n: E, iv: E) -> E:
+    """`n * INTERVAL 1 DAY`: an integer count of a constant interval of days
+    and smaller units, which the plan holds as microseconds, as a difference
+    of timestamps (`_timestamp_diff`). Months take a constant count. DuckDB
+    raises beyond its timestamps' range, where the model's range has already
+    raised (years 1 to 9999)."""
+    if n.type.is_interval():
+        n, iv = iv, n
+    if not (iv.type.is_interval() and iv.constant) or not n.type.is_integer():
+        raise SqlUnsupported(
+            f"multiply of {n.type} and {iv.type} is not supported yet; an interval is "
+            "multiplied by an integer",
+            construct="INTERVAL",
+        )
+    months, micros = iv.value
+    if n.constant:
+        if n.value is None:
+            raise SqlUnsupported("an interval times NULL is not supported", construct="INTERVAL")
+        parts = (n.value * months, n.value * micros)
+        return E(interval_json(*parts), iv.type, parts)
+    if months:
+        raise SqlUnsupported(
+            "a count of months or years that is not a constant is not supported yet",
+            construct="INTERVAL",
+        )
+    count = n.json if n.type.is_int64() else cast_json(n.json, dt.int64)
+    return E(
+        _fn("multiply", [count, literal(micros, dt.int64)], dt.int64, _overflow(lf, dt.int64)),
+        iv.type,
+        whole_days=micros % _DAY == 0,
+    )
 
 
 def _add_months(d: dt_.date, months: int) -> dt_.date:
@@ -278,6 +316,12 @@ def _temporal_plus(name: str, a: E, b: E) -> E:
     if not b.constant:
         # An interval from columns is microseconds (`_timestamp_diff`): on a
         # timestamp it adds as DuckDB's days and microseconds do.
+        if a.type.is_date() and not a.constant and b.whole_days:
+            # `DATE + n * INTERVAL 1 DAY`: the date at midnight, as a constant's (#807).
+            return E(_fn(name, [a.json, b.json], dt.date), dt.date, midnight=True)
+        if a.type.is_date() and not a.constant:
+            ts = dt.timestamp(scale=6)
+            return E(_fn(name, [cast_json(a.json, ts), b.json], ts), ts)
         if not a.type.is_timestamp() or a.type.timezone is not None:
             raise SqlUnsupported(
                 f"{name} of {a.type} and an interval that is not a constant is not supported yet",
@@ -737,8 +781,22 @@ def _isodow_rule(lf: _Lift, node: sge.DayOfWeekIso, sub: Sub, scope: list[Column
     return _isodow(lf, sub(node.this))
 
 
+def _epoch_ms(lf: _Lift, node: sge.UnixToTime, sub: Sub, scope: list[Column]) -> E:
+    """`epoch_ms(n)`: the TIMESTAMP n milliseconds after 1970-01-01, which
+    is the epoch plus n times a millisecond (`_count_times`)."""
+    scale = node.args.get("scale")
+    n = sub(node.this)
+    if not (isinstance(scale, sge.Literal) and scale.this == "3") or not n.type.is_integer():
+        raise SqlUnsupported(f"{_shown(node)} is not supported yet", construct="function epoch_ms")
+    epoch = dt_.datetime(1970, 1, 1)
+    ts = dt.timestamp(scale=6)
+    ms = E(interval_json(0, 1000), dt.Interval(unit=IntervalUnit.MICROSECOND), (0, 1000))
+    return _temporal_plus("add", E(literal(epoch, ts), ts, epoch), _count_times(lf, n, ms))
+
+
 register(
     {
+        sge.UnixToTime: _epoch_ms,
         sge.TimestampTrunc: _date_trunc,
         sge.AtTimeZone: _at_time_zone,
         sge.Interval: _interval,

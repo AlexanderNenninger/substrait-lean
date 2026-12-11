@@ -48,7 +48,12 @@ from sverify.sql_lift._base import (
     _shown,
     register,
 )
-from sverify.sql_lift.temporal import _temporal_literals, _temporal_plus, _timestamp_diff
+from sverify.sql_lift.temporal import (
+    _count_times,
+    _temporal_literals,
+    _temporal_plus,
+    _timestamp_diff,
+)
 
 _COMPARISONS: dict[type, str] = {
     sge.EQ: "equal",
@@ -155,6 +160,8 @@ def _date_plus_days(name: str, a: E, b: E) -> E:
 def _arith(lf: _Lift, node: sge.Expression, sub: Sub, scope: list[Column]) -> E:
     name = _ARITHMETIC[type(node)]
     a, b = sub(node.this), sub(node.expression)
+    if name == "multiply" and (a.type.is_interval() or b.type.is_interval()):
+        return _count_times(lf, a, b)
     if a.type.is_interval() or b.type.is_interval():
         return _temporal_plus(name, a, b)
     if (
@@ -257,7 +264,15 @@ def _decimal_mod(lf: _Lift, a: E, b: E) -> E:
     return lf.to(mod, duck)
 
 
-def _mod(lf: _Lift, node: sge.Mod, sub: Sub, scope: list[Column]) -> E:
+def modulus(
+    lf: _Lift, node: sge.Mod, sub: Sub, scope: list[Column], *, min_raises: bool | None = None
+) -> E:
+    """`a % b`. `min_raises`: whether the engine raises at `MIN % -1`, where the
+    reference's remainder, 0, fits; None reads the profile's
+    `min_mod_neg_one`. DuckDB 2.0.0 raises there (`duckdb-R15-int-modulus`,
+    DD-18, until the 2.0.1 floor, D70); T-SQL's `%` keeps the raise in
+    the plan too (F371 M1 and M2). The raise is in the plan, so a bound
+    on either operand discharges it (D54, #2058)."""
     a, b = sub(node.this), sub(node.expression)
     ts = (a.type, b.type)
     if any(t.is_decimal() for t in ts) and all(t.is_decimal() or t.is_integer() or t.is_null()
@@ -278,11 +293,9 @@ def _mod(lf: _Lift, node: sge.Mod, sub: Sub, scope: list[Column]) -> E:
     x, y = lf.to(a, t).json, lf.to(b, t).json
     mod = _fn("modulus", [x, y], t, opts)
     positive = isinstance(node.expression, sge.Literal) and node.expression.is_int
-    if lf.profile.min_mod_neg_one == "ERROR" and not positive:
-        # DuckDB 2.0.0 raises at `MIN % -1` (`duckdb-R15-int-modulus`, DD-18), where the
-        # reference's remainder, 0, fits: an in-plan raise, so a bound on
-        # either operand discharges it (D54, #2058). DD-18 is fixed in 2.0.1: the
-        # guard goes when the DuckDB floor becomes 2.0.1 (D70).
+    if min_raises is None:
+        min_raises = lf.profile.min_mod_neg_one == "ERROR"
+    if min_raises and not positive:
         low = -(1 << (8 * t.nbytes - 1))
         hit = logical("and", [_fn("equal", [y, literal(-1, t)], dt.boolean),
                               _fn("equal", [x, literal(low, t)], dt.boolean)],
@@ -722,7 +735,7 @@ register(
         sge.Mul: _arith,
         sge.Div: _div,
         sge.IntDiv: _int_div,
-        sge.Mod: _mod,
+        sge.Mod: modulus,
         sge.EQ: _compare,
         sge.NEQ: _compare,
         sge.LT: _compare,

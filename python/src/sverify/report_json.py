@@ -22,6 +22,8 @@ from typing import TYPE_CHECKING, Any
 from sverify._meta import VERSION
 
 if TYPE_CHECKING:
+    import pyarrow as pa
+
     from sverify.conditions import Postcondition
     from sverify.observation import Lenses
     from sverify.report import ColumnFacts, Issue, Needed, Report
@@ -343,6 +345,7 @@ def checked_json(c: Postcondition) -> Json:
             "value": c.value,
             "detail": c.detail,
             **({"profile_open": list(c._profile_open)} if c._profile_open else {}),
+            **({"profile_why": c._profile_why} if c._profile_why else {}),
             "checked": c.checked,
             "ignores": list(c.ignores),
             "reads": None if c.reads is None else list(c.reads),
@@ -386,6 +389,7 @@ def checked(d: Mapping[str, Any]) -> Postcondition:
         nullable=None if p.get("nullable") is None else tuple(p["nullable"]),
         detail=p.get("detail"),
         _profile_open=tuple(p.get("profile_open", ())),
+        _profile_why=p.get("profile_why"),
     )
 
 
@@ -503,6 +507,7 @@ def to_json(report: Report) -> Json:
         "class_places": [dataclasses.asdict(t) for t in report._class_places],
         "rows": report.rows,
         "params": list(report._params),
+        "context": _context_json(report),
         "requires": {t: list(labs) for t, labs in report.requires.items()},
         "inferred": {
             t: [
@@ -599,6 +604,8 @@ def from_json(data: str | Mapping[str, Any]) -> Report:
         _implied=dict(d.get("implied") or {}),
         assumed=[issue(i, assumed=True) for i in d.get("assumed", [])],
         _params=list(d.get("params", [])),
+        _context=_context_schema(d.get("context")),
+        _context_bound=dict((d.get("context") or {}).get("bound", {})),
         _hints=list(dict.fromkeys(i.hint for i in issues if i.hint)),
         _rewrite_names=list(d.get("rewrites", [])),
         _fk_joins=[(j[0], j[1], j[2], j[3], bool(j[4])) for j in d.get("fk_joins", [])],
@@ -665,3 +672,22 @@ def _on_inferred(value: Any) -> Any:
     if value in (None, "silent"):
         return "ignore"
     return value
+
+
+def _context_json(report: Report) -> dict[str, Any] | None:
+    """The context the plan reads (D80): its columns' Ibis types and the last
+    run's binding; None where it reads none."""
+    if report._context is None:
+        return None
+    import ibis.expr.datatypes as dt
+
+    columns = {f.name: str(dt.dtype(f.type)) for f in report._context}
+    return {"columns": columns, "bound": dict(report._context_bound)}
+
+
+def _context_schema(d: Mapping[str, Any] | None) -> pa.Schema | None:
+    if not d:
+        return None
+    from sverify import _context
+
+    return _context.schema(d["columns"]).to_pyarrow()

@@ -177,73 +177,85 @@
    "line": 2034,
    "query": "ff5cfabba0442c94",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 2045,
    "query": "108540c25e14bae6",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2058,
    "query": "dcc9362ad8fecd00",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2072,
    "query": "81d48665e77f2005",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2087,
    "query": "2bdd0c8986bdce82",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2099,
    "query": "794a169656b98684",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2112,
    "query": "2835f9db1cf0c3ab",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2126,
    "query": "a11c72f05e6feeeb",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2139,
    "query": "1d56a106cfe4ec35",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2155,
    "query": "034c4df444462863",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2173,
    "query": "62fe7204b493f451",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2191,
    "query": "f8de8b1a7b5709a7",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2226,
@@ -269,43 +281,50 @@
    "line": 2273,
    "query": "0de28041e28833db",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2286,
    "query": "f77fc455a974f1a8",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2299,
    "query": "4d2a7b7265d42027",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2312,
    "query": "fa8583957f61bb92",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2325,
    "query": "5f3ea810060782e0",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2336,
    "query": "ed4e6ff7f7e47fea",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2347,
    "query": "4755755fbc041825",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2358,
@@ -359,13 +378,15 @@
    "line": 2533,
    "query": "dd5f78c22bdfd63a",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 2543,
    "query": "44134384515e423f",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 2553,
@@ -383,13 +404,15 @@
    "line": 2619,
    "query": "117ba3fe0579a91e",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 2647,
    "query": "2ff891fd99768ba7",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2690,
@@ -437,19 +460,22 @@
    "line": 2826,
    "query": "6ca5870c0a6a5df9",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2844,
    "query": "102a2e2c1d297e97",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2866,
    "query": "f7872d3e798f3387",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2888,
@@ -461,7 +487,8 @@
    "line": 2934,
    "query": "e4bcbe8a0c6a3563",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 2952,
@@ -574,7 +601,8 @@
    "line": 3232,
    "query": "36b35e85aad01251",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 3244,
@@ -585,13 +613,15 @@
    "line": 3254,
    "query": "4bd028294f598517",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 3284,
    "query": "ba76c3ff932cd5ef",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 3292,
@@ -734,7 +764,8 @@
    "line": 3775,
    "query": "be4f0ffe358eb1d5",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   }
  ]
 }

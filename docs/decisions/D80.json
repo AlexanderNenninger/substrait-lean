@@ -1,0 +1,13 @@
+{
+  "id": "D80",
+  "date": "2026-12-10",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "Environment values are inputs: CURRENT_TIMESTAMP and CURRENT_DATE are the columns now and today of a one-row source sverify_context, bound once per run; the reference has no clock, and every theorem holds for every binding.",
+  "issues": [
+    1098
+  ],
+  "source": "docs/decisions.md",
+  "note": "Rulings 385 and 386 (2026-12-10), on the maintainer's milestone decision of 2026-12-10 (\"Bring it into M4\"). #1098's body calls it D32 and later reserved D33; neither is its number."
+}

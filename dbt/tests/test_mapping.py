@@ -64,7 +64,7 @@ def test_row_counts_are_caps() -> None:
     low = mapping.test_conditions(
         t(be, None, min_value=1, max_value=5), side="ensures", table_of=lambda _: None
     )
-    assert low.conditions == [] and "lower bound" in (low.reason or "")
+    assert low.conditions == [] and low.kind == "row_count_lower_bound"
     # an input's test: the cap holds whatever the lower bound is.
     assert conds(t(be, None, min_value=1, max_value=5), "requires") == [sv.max_rows(5)]
     # `strictly` makes the bounds exclusive: the cap is one lower, and a lower bound
@@ -134,6 +134,26 @@ def test_column_set_tests(kind: str, kwargs: dict, cols: list[str], holds: bool)
 def test_table_tests_without_a_condition_name_the_test(kind: str) -> None:
     got = mapping.test_conditions(t(kind, None), side="ensures", table_of=lambda _: None)
     assert got.conditions == [] and kind in (got.reason or "")
+
+
+@pytest.mark.parametrize(
+    ("test", "kind"),
+    [
+        ("dbt_utils.at_least_one", "row_count_lower_bound"),
+        ("dbt_utils.recency", "freshness"),
+        ("dbt_utils.fewer_rows_than", "other_dataset"),
+        ("dbt_expectations.expect_column_mean_to_be_between", "aggregate_statistic"),
+        ("dbt_expectations.expect_row_values_to_have_recent_data", "freshness"),
+        ("dbt_utils.equality", None),
+    ],
+)
+def test_a_test_on_the_whole_model_is_refused_with_its_kind(test: str, kind: str | None) -> None:
+    """#3197: the reason names the kind from `sv.DATASET_KINDS`, and the
+    result carries its code, on which a tool leaves the test to dbt."""
+    got = mapping.test_conditions(t(test, "c"), side="ensures", table_of=lambda _: None)
+    assert got.conditions == [] and got.kind == kind
+    if kind:
+        assert sv.DATASET_KINDS[kind].refusal() in (got.reason or "")
 
 
 @pytest.mark.parametrize(
@@ -483,3 +503,91 @@ def test_a_column_list_that_names_no_columns_is_not_read(raw) -> None:
     assert test.short == "dbt_utils.unique_combination_of_columns"
     got = mapping.test_conditions(test, side="ensures", table_of=lambda _: None)
     assert got.conditions == [] and got.reason == "its columns are no list of column names"
+
+
+def _rel(field) -> Test:
+    return Test(
+        "test.p.r",
+        "r",
+        "relationships",
+        {"to": "ref('o')", "field": field},
+        "model.p.i",
+        "oid",
+        ["model.p.o", "model.p.i"],
+    )
+
+
+@pytest.mark.parametrize("field", [["a", "b"], 3, {"a": 1}])
+def test_a_relationships_field_that_is_no_name_has_no_condition(field) -> None:
+    """Raised before (#3181), or, for a dict, read its first key."""
+    got = mapping.test_conditions(_rel(field), side="requires", table_of={"model.p.o": "o"}.get)
+    assert not got.conditions
+    assert "field is not one column name" in (got.reason or "")
+
+
+def test_a_test_sverify_rejects_has_no_condition(monkeypatch) -> None:
+    """One test never stops the run (#3181): what sverify rejects is its reason."""
+
+    def rejects(*_a, **_k):
+        raise ValueError("unique() needs at least one column")
+
+    monkeypatch.setattr(sv, "unique", rejects)
+    got = mapping.test_conditions(t("unique"), side="ensures", table_of=lambda _: None)
+    assert not got.conditions
+    assert got.reason == (
+        "sverify cannot read it: unique() needs at least one column; dbt still runs it"
+    )
+
+
+def test_constraint_columns_are_names() -> None:
+    """A string is one column, not its letters; a column that is no name has no condition."""
+    one = mapping.constraint_conditions({"type": "unique", "columns": "ab"}, None)
+    assert one.conditions == [sv.unique("ab")]
+    bad = mapping.constraint_conditions({"type": "unique", "columns": [1]}, None)
+    assert not bad.conditions
+    assert "not column names" in (bad.reason or "")
+
+
+def _thresholds(**config) -> Test:
+    return Test("test.p.x", "x", "not_null", {}, "model.p.m", "c", ["model.p.m"], **config)
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"error_if": "> 10"},
+        {"warn_if": ">= 5", "error_if": "> 100"},
+        {"severity": "warn", "warn_if": "> 3"},
+        # `sum` of no failing rows is NULL, which no threshold meets.
+        {"fail_calc": "sum(n)", "error_if": "> 0"},
+    ],
+)
+def test_a_test_with_thresholds_is_proved_by_its_strict_condition(config: dict) -> None:
+    """dbt-adapters 1.24.5, `default__get_test_sql`: the test compares
+    `fail_calc` over its failing rows with `warn_if` and `error_if`. With no
+    failing row, `count(*)` is 0 on any model, an empty one included."""
+    assert conds(_thresholds(**config)) == ["c IS NOT NULL"]
+
+
+@pytest.mark.parametrize("config", [{"error_if": "< 5"}, {"warn_if": "= 0"}])
+def test_a_test_that_fails_with_no_failing_row_is_not_proved(config: dict) -> None:
+    got = mapping.test_conditions(_thresholds(**config), side="ensures", table_of=lambda _: None)
+    assert got.conditions == []
+    assert got.reason and got.reason.startswith("the check fails when every row meets it")
+
+
+@pytest.mark.parametrize(
+    "calc", ["coalesce(sum(n), 0)", "count(*) + 1", "count(a) + count(b)", "sum(n) * 2"]
+)
+def test_a_fail_calc_it_cannot_evaluate_over_no_rows_is_not_proved(calc: str) -> None:
+    """`coalesce(sum(n), 0)` is 0 over no failing rows, which `error_if: "< 5"`
+    fails: sverify reads only the aggregates whose value there it knows."""
+    test = _thresholds(fail_calc=calc, error_if="< 5")
+    got = mapping.test_conditions(test, side="ensures", table_of=lambda _: None)
+    assert got.conditions == [] and got.reason and "fail_calc" in got.reason
+
+
+def test_dbts_default_thresholds_are_strict() -> None:
+    assert _thresholds().strict and conds(_thresholds()) == ["c IS NOT NULL"]
+    # Under severity warn, error_if is never compared.
+    assert _thresholds(severity="warn", error_if="< 5").strict

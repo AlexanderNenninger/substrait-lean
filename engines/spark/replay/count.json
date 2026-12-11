@@ -15,97 +15,113 @@
    "line": 12,
    "query": "5951982d2e819b50",
    "cls": "refused",
-   "construct": "TUPLE"
+   "construct": "TUPLE",
+   "issue": 866
   },
   {
    "line": 22,
    "query": "111add1688822bb7",
    "cls": "refused",
-   "construct": "TUPLE"
+   "construct": "TUPLE",
+   "issue": 866
   },
   {
    "line": 37,
    "query": "270c4dae885066a6",
    "cls": "refused",
-   "construct": "COLUMN"
+   "construct": "COLUMN",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 45,
    "query": "0952562710f3f8aa",
    "cls": "refused",
-   "construct": "function count"
+   "construct": "function count",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 55,
    "query": "a7452b597c9ca964",
    "cls": "refused",
-   "construct": "function count"
+   "construct": "function count",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 63,
    "query": "2890554e419f3571",
    "cls": "refused",
-   "construct": "function count"
+   "construct": "function count",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 71,
    "query": "42b69d4e3b10b989",
    "cls": "refused",
-   "construct": "function count"
+   "construct": "function count",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 79,
    "query": "459df78cbcc26c14",
    "cls": "refused",
-   "construct": "function count"
+   "construct": "function count",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 87,
    "query": "6ac1c39e2da7022a",
    "cls": "refused",
-   "construct": "function count"
+   "construct": "function count",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 95,
    "query": "0d211beab99a22e8",
    "cls": "refused",
-   "construct": "function count"
+   "construct": "function count",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 103,
    "query": "bc4979f129532bf7",
    "cls": "refused",
-   "construct": "function count"
+   "construct": "function count",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 111,
    "query": "db3b75ea3458b568",
    "cls": "refused",
-   "construct": "function approx_quantile"
+   "construct": "function approx_quantile",
+   "issue": 866
   },
   {
    "line": 127,
    "query": "aff8e8da3dbdc21b",
    "cls": "refused",
-   "construct": "function count"
+   "construct": "function count",
+   "issue": 866
   },
   {
    "line": 143,
    "query": "aff8e8da3dbdc21b",
    "cls": "refused",
-   "construct": "function count"
+   "construct": "function count",
+   "issue": 866
   },
   {
    "line": 171,
    "query": "127b123817054fb9",
    "cls": "refused",
-   "construct": "COLUMN"
+   "construct": "COLUMN",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 187,
    "query": "127b123817054fb9",
    "cls": "refused",
-   "construct": "COLUMN"
+   "construct": "COLUMN",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   }
  ]
 }

@@ -23,14 +23,14 @@ dependencies = [
     "pyarrow-hotfix>=0.6",
     "packaging>=23",
     "pyarrow>=26.0.0",
-    # sverify's SQL lift is built on SQLGlot. From 30.18, SQLGlot reads a
-    # DROP's names from `expressions`, so Ibis 12's DuckDB `create_table`
-    # writes `DROP VIEW IF EXISTS` without one and fails (#442,
-    # docs/upstream/bugs/SG-7.json). The fix landed in ibis main (ibis#12104,
-    # 2026-11-02) but is not yet in any ibis-framework release; the cap stays
-    # until the release after ibis 12.0.0. The lift's tests pass from 30.8,
-    # the one SQLMesh 0.235 and later pin (#1485, 16).
-    "sqlglot>=30.8.0,<30.18",
+    # sverify's SQL lift is built on SQLGlot, and this is the one range it
+    # supports, for users and development alike (#2955): from 30.8, the one
+    # SQLMesh pins (#1485), to 30.35, the one fakesnow pins and the tests run.
+    # Before 30.13 the lift refuses a NATURAL JOIN that later versions lift.
+    # Ibis 12.0.0 writes a DROP that SQLGlot 30.18 and later leave unnamed, so
+    # its DuckDB `create_table` fails there (docs/upstream/bugs/SG-7.json);
+    # sverify never calls it.
+    "sqlglot>=30.8.0,<30.36",
     "substrait>=0.37.0",
 ]
 
@@ -165,6 +165,9 @@ exclude = ["build", "src/sverify/_bin"]
 [dependency-groups]
 dev = [
     "sverify[all]",
+    # The Fabric Warehouse's T-SQL front end (`engines/fabric/`, #3016), not yet
+    # an extra of sverify's.
+    "sverify-fabric",
     "fakesnow>=0.13.0",
     "hypothesis>=6.170.14",
     # Checks the engine facts against engines/fact.schema.json,
@@ -188,7 +191,6 @@ dev = [
     "pytest-xdist>=3.8.0",
     "ruff>=0.17.3",
     "snowflake-connector-python<5",
-    "sqlglot>=30.17.0",
 ]
 # The API reference site (`poe docs-build`): Great Docs, on Quarto (installed separately).
 docs = ["great-docs>=0.11.0"]
@@ -196,13 +198,13 @@ docs = ["great-docs>=0.11.0"]
 [tool.pytest.ini_options]
 filterwarnings = ["ignore:The 'future.infer_string' option is deprecated"]
 # The engine packages' tests run in this session, with `tests/_suite.py`.
-testpaths = ["tests", "../engines/polars/tests", "../engines/spark/tests", "../engines/duckdb/tests"]
+testpaths = ["tests", "../engines/polars/tests", "../engines/spark/tests", "../engines/duckdb/tests", "../engines/fabric/tests"]
 pythonpath = ["tests"]
 
 [tool.coverage.run]
 # What `poe test-cov` measures (#750): the package and the dev tools, with
 # branches, also in the Python subprocesses the tests start.
-source = ["sverify", "sverify_dev", "sverify_polars", "sverify_spark", "sverify_duckdb"]
+source = ["sverify", "sverify_dev", "sverify_polars", "sverify_spark", "sverify_duckdb", "sverify_fabric"]
 branch = true
 patch = ["subprocess"]
 # Paths relative to the repository, so the shards' data files combine (CI's `coverage` job).
@@ -213,7 +215,7 @@ skip_empty = true
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tools", "tests", "tests/chaos", "scripts/release", "../engines/polars/src", "../engines/polars/tests", "../engines/spark/src", "../engines/spark/tests", "../engines/duckdb/src", "../engines/duckdb/tests"]
+src = ["src", "tools", "tests", "tests/chaos", "scripts/release", "../engines/polars/src", "../engines/polars/tests", "../engines/spark/src", "../engines/spark/tests", "../engines/duckdb/src", "../engines/duckdb/tests", "../engines/fabric/src", "../engines/fabric/tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]
@@ -221,7 +223,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM"]
 [tool.pyrefly]
 project-includes = ["src", "tools", "tests", "scripts"]
 # The engine packages are checked from their own directories (`typecheck`).
-search-path = ["src", "tools", "tests", "tests/chaos", "scripts/release", "../engines/polars/src", "../engines/spark/src", "../engines/duckdb/src"]
+search-path = ["src", "tools", "tests", "tests/chaos", "scripts/release", "../engines/polars/src", "../engines/spark/src", "../engines/duckdb/src", "../engines/fabric/src"]
 
 # The developer tasks live in the root pyproject.toml (`poe` from anywhere in
 # the repository; docs/development.md).

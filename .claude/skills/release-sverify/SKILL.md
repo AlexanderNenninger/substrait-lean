@@ -58,7 +58,7 @@ The version bump is a PR into the release branch:
 ```bash
 git switch -c release-<version> origin/release/<major>.<minor>
 poe release-set-version <version>
-#   the nine places (the version of python/, dbt/ and each engine package, and
+#   every place (the version of python/, dbt/ and each engine package, and
 #   the `==` pins between them); main carries `<next minor>.0.dev0` (#1606)
 # python/README.md (the PyPI page): poe release-pin-links <version>
 #   points its blob/main and tree/main links at the tag

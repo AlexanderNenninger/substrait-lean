@@ -16,6 +16,7 @@ import math
 import re
 import warnings
 from collections.abc import Callable, Collection, Mapping, Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
@@ -29,7 +30,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 from ibis.common.deferred import Deferred
 
-from sverify import _decimals, _duckdb, _engines, _hooks
+from sverify import _context, _decimals, _duckdb, _engines, _hooks
 from sverify import observation as _observation
 from sverify._checker import decode_double, run_checker
 from sverify._dialect import DialectDifference
@@ -71,6 +72,7 @@ from sverify.conditions import (
     RelationRows,
     RowsPer,
     TableCondition,
+    Threshold,
     Unique,
     _count,
     label,
@@ -112,6 +114,7 @@ Condition = (
     | MaxRows
     | RowsPer
     | NonOverlapping
+    | Threshold
     | Lenses
     | PlannedCondition
     | Callable[[ir.Table], ir.BooleanValue]
@@ -732,6 +735,10 @@ class Report:
     """The `ibis.param` values the transformation was verified with
     (`verify(..., params=...)`), as `param1 (int64) = 5`: every proof is for
     these values only."""
+    _context: pa.Schema | None = field(default=None, repr=False, compare=False)
+    """The context's schema where the plan reads it (D80): a run binds it."""
+    _context_bound: dict[str, str] = field(default_factory=dict, repr=False, compare=False)
+    """The last run's binding of the context, by column."""
     _hints: list[str] = field(default_factory=list, repr=False)
     """What to add to the contract for the `issues` it names (#379): bounds
     on a truncated timestamp column, or on the column an integer `SUM` adds
@@ -1114,6 +1121,14 @@ class Report:
 
         if self.internal_plan is None:
             raise ValueError("this report has no plan: it was not made by sv.verify")
+        if self._context is not None:
+            # Writing the engine's own CURRENT_TIMESTAMP needs its one-value
+            # fact to say the value is never NULL too, as the context's
+            # knowledge does (ruling 390 Q3, ruling 391 M5).
+            raise ValueError(
+                "the plan reads CURRENT_TIMESTAMP or CURRENT_DATE, which sverify binds when it "
+                "runs the plan (report.run); to_sql does not write them yet"
+            )
         d, finite = self._sql_route(dialect)
         # The SQL runs on data nothing here checks, so it is the plan as
         # written: the rewrite rests on the preconditions (ruling 150, C1).
@@ -1712,6 +1727,32 @@ class Report:
 
         if self.internal_plan is None:
             raise ValueError("this report has no plan to run: it was not made by sv.verify")
+        if self._context is not None and _BINDING.get() is not con:
+            # The context's one row, bound afresh for this run (D80): an input
+            # like the others while the run reads it. A binding the connection
+            # already holds (a pipeline's) is put back afterwards.
+            row = _context.bind(self._context)
+            self._context_bound = {c: str(row[c][0].as_py()) for c in row.column_names}
+            held = con.get(_context.CONTEXT) if con.has(_context.CONTEXT) else None
+            con.put(_context.CONTEXT, row)
+            token = _BINDING.set(con)
+            try:
+                return self.run(
+                    con,
+                    engine,
+                    route=route,
+                    unverified=unverified,
+                    reproducible=reproducible,
+                    check_requires=check_requires,
+                    streaming=streaming,
+                    optimize=optimize,
+                )
+            finally:
+                _BINDING.reset(token)
+                if held is None:
+                    con.drop(_context.CONTEXT)
+                else:
+                    con.put(_context.CONTEXT, held)
         kind: str | None = None
         target = engine if engine is not None else con.engine
         if missing := _engines.not_installed(target):
@@ -2331,6 +2372,17 @@ class Report:
         out = [] if self.deterministic else [self._ties_hint()]
         if self._params:
             out.append(f"{PARAMS_NOTE}: {', '.join(self._params)}")
+        if self._context is not None:
+            out.append(
+                "context: CURRENT_TIMESTAMP and CURRENT_DATE are read from sverify_context, "
+                "bound once per run"
+                + (
+                    "; the last run bound "
+                    + ", ".join(f"{c} = {v}" for c, v in self._context_bound.items())
+                    if self._context_bound
+                    else ""
+                )
+            )
         out += [f"dialect: {d}" for d in self.dialect_differences]
         out += [f"sql read by {f}" for f in self._sql_front_ends]
         return out
@@ -2685,6 +2737,10 @@ def _would_hold(c: Postcondition) -> str | None:
 
 
 PARAMS_NOTE = "proved for these parameter values only"
+
+#: The connection a `Report.run` has bound the context in, for the run it
+#: makes inside that binding (D80).
+_BINDING: ContextVar[Any] = ContextVar("sverify_context_binding", default=None)
 
 
 #: The functions whose order of ties is open, in each input language.

@@ -2,7 +2,9 @@
 in DuckDB SQL through sverify's own lift (`sverify.sql_lift`): the eval and
 round-trip checks, and the refusals."""
 
+import datetime as dt
 import json
+from decimal import Decimal
 
 import ibis
 import pyarrow as pa
@@ -13,6 +15,7 @@ from hypothesis import strategies as st
 from packaging.version import Version
 
 import sverify as sv
+from _pipelines import arrow_table
 from _sql_lift import SCHEMAS, TABLES
 from sverify.engine import run_checker
 from sverify.plan_json import Unsupported as Refused
@@ -170,6 +173,33 @@ QUERIES = [
     " WHERE o.customer = c.name AND o.amount > 5)",
     "SELECT name FROM customers c WHERE c.name NOT IN (SELECT o.customer FROM orders o"
     " WHERE o.amount > 5 AND c.region <> 'us')",
+    # #3119: a correlated scalar subquery of aggregates, a left join with them
+    # grouped by the keys. The NULL customer (order 5) and `dan` match no row,
+    # where COUNT is 0 and the others NULL.
+    "SELECT id FROM orders o WHERE o.amount > (SELECT avg(p.amount) FROM orders p"
+    " WHERE p.customer = o.customer)",
+    "SELECT id, (SELECT count(*) FROM orders p WHERE p.customer = o.customer) AS n FROM orders o",
+    "SELECT id, (SELECT count(*) FROM customers c WHERE c.name = o.customer"
+    " AND c.region = 'eu') AS eu FROM orders o",
+    "SELECT id, (SELECT count(p.qty) + 1 FROM orders p WHERE p.customer = o.customer"
+    " AND p.id <> 2) AS n FROM orders o",
+    "SELECT name, (SELECT sum(o.amount) FROM orders o WHERE o.customer = c.name) AS s"
+    " FROM customers c",
+    "SELECT id FROM orders o, customers c WHERE c.name = o.customer"
+    " AND o.qty < (SELECT 2 * min(p.qty) FROM orders p WHERE p.customer = c.name)",
+    # A group whose arguments are all NULL (bob's qty), COUNT inside an
+    # expression, and two correlation equalities (ruling 388, R2). The NULL
+    # customer is also an inner key, of a group no outer row matches.
+    "SELECT id, (SELECT avg(p.qty) FROM orders p WHERE p.customer = o.customer) AS q FROM orders o",
+    "SELECT id, (SELECT CASE WHEN count(*) = 0 THEN -1 ELSE sum(p.amount) END FROM orders p"
+    " WHERE p.customer = o.customer AND p.id > 1) AS s FROM orders o",
+    "SELECT id, (SELECT count(*) FROM orders p WHERE p.customer = o.customer"
+    " AND p.qty = o.qty) AS n FROM orders o",
+    # The same table inside and out, and an outer query that aggregates.
+    "SELECT id FROM orders WHERE amount >= (SELECT max(p.amount) FROM orders p"
+    " WHERE p.customer = orders.customer)",
+    "SELECT customer, count(*) AS n FROM orders o WHERE o.amount < (SELECT max(p.amount)"
+    " FROM orders p WHERE p.customer = o.customer) GROUP BY customer",
 ]
 
 
@@ -305,6 +335,91 @@ def test_sorts_put_nulls_last_unless_told():
         ("SELECT id FROM elsewhere", "cannot resolve"),
         ("SELECT * FROM orders o JOIN orders p ON o.id = p.id", "two output columns named id"),
         ("SELECT id FROM orders LIMIT qty", "LIMIT"),
+        # Correlated scalar subqueries that stay refused, each by name (#3119).
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT p.amount FROM orders p"
+            " WHERE p.id = o.id)",
+            "of p.amount",
+        ),
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT string_agg(p.customer, ',')"
+            " FROM orders p WHERE p.customer = o.customer)",
+            "COUNT, SUM, AVG, MIN and MAX",
+        ),
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT avg(p.amount) FROM orders p"
+            " WHERE p.amount < o.amount)",
+            "only r.k = o.k",
+        ),
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT avg(p.amount) FROM orders p"
+            " WHERE p.price = o.price)",
+            "a key of DOUBLE",
+        ),
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT avg(p.amount) FROM orders p"
+            " WHERE p.placed = o.day)",
+            "a key of TIMESTAMP",
+        ),
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT avg(p.amount + o.qty) FROM orders p"
+            " WHERE p.customer = o.customer)",
+            "outside its aggregates",
+        ),
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT avg(p.amount) FROM orders p"
+            " WHERE p.customer = o.customer GROUP BY p.qty)",
+            "with GROUP",
+        ),
+        # The outer query read in the subquery's JOIN, alone or beside a WHERE
+        # key, and a subquery in the outer query's JOIN or ORDER BY.
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT avg(p.amount) FROM orders p"
+            " JOIN customers c ON c.name = o.customer)",
+            "reading the outer query in",
+        ),
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT avg(p.amount) FROM orders p"
+            " JOIN customers c ON c.name = o.customer WHERE p.customer = o.customer)",
+            "reading the outer query in",
+        ),
+        (
+            "SELECT o.id FROM orders o JOIN customers c ON c.name = o.customer AND o.amount >"
+            " (SELECT avg(p.amount) FROM orders p WHERE p.customer = o.customer)",
+            "outside the WHERE and the SELECT list",
+        ),
+        (
+            "SELECT o.id FROM orders o ORDER BY (SELECT avg(p.amount) FROM orders p"
+            " WHERE p.customer = o.customer), o.id",
+            "outside the WHERE and the SELECT list",
+        ),
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT avg(p.amount) FROM orders p"
+            " WHERE p.customer = 'ada' OR p.customer = o.customer)",
+            "only r.k = o.k",
+        ),
+        # A key with a collation, a reference past the enclosing query, and an
+        # aggregate of the outer query's columns (ruling 388, R3).
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT avg(p.amount) FROM orders p"
+            " WHERE p.customer COLLATE NOCASE = o.customer)",
+            "only r.k = o.k",
+        ),
+        (
+            "SELECT id FROM orders o WHERE o.id IN (SELECT p.id FROM orders p WHERE p.amount >"
+            " (SELECT avg(q.amount) FROM orders q WHERE q.customer = o.customer))",
+            "only r.k = o.k",
+        ),
+        (
+            "SELECT id FROM orders o WHERE o.amount >= (SELECT max(o.amount) FROM orders p"
+            " WHERE p.customer = o.customer)",
+            "outside its aggregates",
+        ),
+        (
+            "SELECT customer, sum((SELECT count(*) FROM customers c WHERE c.name = o.customer))"
+            " FROM orders o GROUP BY customer",
+            "SELECT list of a query that aggregates",
+        ),
         (
             "SELECT customer, sum(amount) OVER () AS s FROM orders GROUP BY ALL",
             "GROUP BY ALL with a window function",
@@ -621,20 +736,31 @@ def test_a_star_over_a_chain_read_alike_lifts(query):
     assert dict(lifted.schema.items()) == {"x": ibis.dtype("int32")}
 
 
+#: Three tables sharing both key names, `k` and `x` (#3206).
+_KEYS = {t: ibis.schema({"k": "int32", "x": "int32", f"v{t}": "int32"}) for t in "abc"}
+
+
+def _keys_duckdb():
+    import duckdb
+
+    con = duckdb.connect()
+    for t, schema in _KEYS.items():
+        con.execute(f"CREATE TABLE {t} AS SELECT " + ", ".join(f"1 AS {c}" for c in schema))
+    return con
+
+
 def test_the_star_chain_rule_matches_duckdb():
     """`_star_chain_kept` allows only chains where `qualify` gives DuckDB's
-    columns, over three tables that share both key names (SG-15)."""
+    columns, over three tables that share both key names (SG-15), and a
+    chain DuckDB refuses the lift refuses too (#3206)."""
     import duckdb
     import sqlglot as sg
     from sqlglot.optimizer.qualify import qualify
 
     from sverify.sql_lift._base import _star_chain_kept
 
-    cols = {t: ["k", "x", f"v{t}"] for t in "abc"}
-    con = duckdb.connect()
-    for t, cs in cols.items():
-        con.execute(f"CREATE TABLE {t} AS SELECT " + ", ".join(f"1 AS {c}" for c in cs))
-    schema: dict[str, object] = {t: dict.fromkeys(cs, "int") for t, cs in cols.items()}
+    con = _keys_duckdb()
+    schema: dict[str, object] = {t: dict.fromkeys(list(s), "int") for t, s in _KEYS.items()}
     forms = ["NATURAL JOIN {}", "JOIN {} USING (k)", "JOIN {} USING (x)", "JOIN {} USING (k, x)",
              "JOIN {} ON a.k = {}.k", "CROSS JOIN {}"]  # fmt: skip
     allowed = 0
@@ -647,12 +773,56 @@ def test_the_star_chain_rule_matches_duckdb():
             try:
                 want = len(con.execute(q).description)
             except duckdb.Error:
-                continue  # DuckDB refuses it too (an ambiguous name)
+                with pytest.raises(Refused):  # an ambiguous key
+                    lift(q, _KEYS)
+                continue
             allowed += 1
             got = qualify(tree, schema=schema, dialect="duckdb")
             assert isinstance(got, sg.exp.Select)
             assert len(got.selects) == want, q
     assert allowed >= 4  # NATURAL twice, USING (k) or (x) twice, USING (k, x) twice
+
+
+@pytest.mark.parametrize(
+    ("query", "key"),
+    [
+        # The four stars of the join-form sweep, then the same keys under other selects.
+        ("SELECT * FROM a JOIN b USING (k) JOIN c USING (x)", "x"),
+        ("SELECT * FROM a JOIN b USING (k) JOIN c USING (k, x)", "x"),
+        ("SELECT * FROM a JOIN b USING (x) JOIN c USING (k)", "k"),
+        ("SELECT * FROM a JOIN b USING (x) JOIN c USING (k, x)", "k"),
+        ("SELECT a.va FROM a JOIN b ON a.k = b.k JOIN c USING (k)", "k"),
+        ("SELECT a.va FROM a CROSS JOIN b JOIN c USING (k)", "k"),
+        ("SELECT a.va FROM a LEFT JOIN b USING (k) JOIN c USING (x)", "x"),
+        ("SELECT a.va FROM a JOIN b USING (k) NATURAL JOIN c", "x"),
+        ("SELECT s.va FROM (SELECT * FROM a) s JOIN b USING (k) JOIN c USING (x)", "x"),
+    ],
+)
+def test_a_using_key_held_twice_is_refused_as_duckdb_refuses_it(query, key):
+    """DuckDB can't tell which earlier table's key to join on (#3206)."""
+    import duckdb
+
+    with pytest.raises(duckdb.BinderException, match=f'Ambiguous reference to column name "{key}"'):
+        _keys_duckdb().execute(query)
+    with pytest.raises(Refused, match=f"{key} is a column of both"):
+        lift(query, _KEYS)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT a.va FROM a JOIN b USING (k) JOIN c USING (k)",
+        "SELECT a.va FROM a JOIN b USING (k, x) JOIN c USING (x)",
+        "SELECT a.va FROM a, b JOIN c USING (k)",
+        "SELECT a.va FROM a SEMI JOIN b USING (k) JOIN c USING (x)",
+        "SELECT a.va FROM a NATURAL JOIN b NATURAL JOIN c",
+        "SELECT a.va FROM a JOIN (SELECT k AS x FROM b) s USING (x) JOIN c USING (x)",
+    ],
+)
+def test_a_using_key_held_once_still_lifts(query):
+    """Each key names one column on its join's left side, as DuckDB reads it."""
+    _keys_duckdb().execute(query)
+    lift(query, _KEYS)
 
 
 def test_parenthesised_set_operations_mean_what_duckdb_computes():
@@ -672,3 +842,140 @@ def test_parenthesised_set_operations_mean_what_duckdb_computes():
     want = sorted(con.execute(q).fetchall())
     got = sorted(lean_values(json.dumps(with_tables(lift(q, _SETS).plan, _SET_ROWS))))
     assert got == want == [(1,), (2,), (3,)]
+
+
+#: TPC-H's tables, the columns q2, q17 and q20 read (#3119).
+_I, _S, _D = pa.int64(), pa.string(), pa.decimal128(15, 2)
+
+
+def _tpch(fields, rows):
+    return arrow_table(pa.schema(fields), rows)
+
+
+_TPCH = {
+    "region": _tpch([("r_regionkey", _I), ("r_name", _S)], [(0, "EUROPE"), (1, "AMERICA")]),
+    "nation": _tpch(
+        [("n_nationkey", _I), ("n_name", _S), ("n_regionkey", _I)],
+        [(0, "FRANCE", 0), (1, "GERMANY", 0), (2, "CANADA", 1)],
+    ),
+    "supplier": _tpch(
+        [
+            ("s_suppkey", _I),
+            ("s_name", _S),
+            ("s_address", _S),
+            ("s_nationkey", _I),
+            ("s_phone", _S),
+            ("s_acctbal", _D),
+            ("s_comment", _S),
+        ],
+        [
+            (1, "S1", "a1", 0, "p1", Decimal("10.00"), "c1"),
+            (2, "S2", "a2", 1, "p2", Decimal("20.00"), "c2"),
+            (3, "S3", "a3", 2, "p3", Decimal("30.00"), "c3"),
+            (4, "S4", "a4", 2, "p4", Decimal("5.00"), "c4"),
+        ],
+    ),
+    "part": _tpch(
+        [
+            ("p_partkey", _I),
+            ("p_name", _S),
+            ("p_mfgr", _S),
+            ("p_brand", _S),
+            ("p_type", _S),
+            ("p_size", pa.int32()),
+            ("p_container", _S),
+        ],
+        [
+            (10, "forest green", "M1", "Brand#23", "LARGE BRASS", 15, "MED BOX"),
+            (11, "forest red", "M2", "Brand#23", "SMALL BRASS", 15, "MED BOX"),
+            (12, "blue", "M3", "Brand#12", "STEEL", 15, "MED BOX"),
+            (13, "forest blue", "M4", "Brand#23", "BRASS", 15, "MED BOX"),
+        ],
+    ),
+    "partsupp": _tpch(
+        [
+            ("ps_partkey", _I),
+            ("ps_suppkey", _I),
+            ("ps_availqty", pa.int32()),
+            ("ps_supplycost", _D),
+        ],
+        [
+            (10, 1, 100, Decimal("5.00")),
+            (10, 2, 50, Decimal("3.00")),
+            (10, 3, 5, Decimal("3.00")),
+            (11, 1, 1, Decimal("7.00")),
+            (11, 3, 40, Decimal("1.00")),
+            (13, 4, 8, Decimal("2.00")),
+            (13, 2, 9, Decimal("2.00")),
+        ],
+    ),
+    "lineitem": _tpch(
+        [
+            ("l_partkey", _I),
+            ("l_suppkey", _I),
+            ("l_quantity", _D),
+            ("l_extendedprice", _D),
+            ("l_shipdate", pa.date32()),
+        ],
+        [
+            (10, 3, Decimal("4.00"), Decimal("40.00"), dt.date(1994, 3, 1)),
+            (10, 3, Decimal("10.00"), Decimal("100.00"), dt.date(1994, 6, 1)),
+            (10, 1, Decimal("1.00"), Decimal("10.00"), dt.date(1993, 6, 1)),
+            (11, 3, Decimal("30.00"), Decimal("300.00"), dt.date(1994, 2, 1)),
+            (11, 1, Decimal("2.00"), Decimal("20.00"), dt.date(1994, 2, 1)),
+            (12, 1, Decimal("2.00"), Decimal("20.00"), dt.date(1994, 2, 1)),
+        ],
+    ),
+}
+
+#: TPC-H v3.0.1's q2, q17 and q20 as written, each with a correlated scalar subquery.
+_TPCH_QUERIES = {
+    "q2": """SELECT s_acctbal, s_name, n_name, p_partkey, p_mfgr, s_address, s_phone, s_comment
+FROM part, supplier, partsupp, nation, region
+WHERE p_partkey = ps_partkey AND s_suppkey = ps_suppkey AND p_size = 15
+  AND p_type LIKE '%BRASS' AND s_nationkey = n_nationkey AND n_regionkey = r_regionkey
+  AND r_name = 'EUROPE'
+  AND ps_supplycost = (
+    SELECT min(ps_supplycost) FROM partsupp, supplier, nation, region
+    WHERE p_partkey = ps_partkey AND s_suppkey = ps_suppkey AND s_nationkey = n_nationkey
+      AND n_regionkey = r_regionkey AND r_name = 'EUROPE')
+ORDER BY s_acctbal DESC, n_name, s_name, p_partkey
+LIMIT 100""",
+    "q17": """SELECT sum(l_extendedprice) / 7.0 AS avg_yearly
+FROM lineitem, part
+WHERE p_partkey = l_partkey AND p_brand = 'Brand#23' AND p_container = 'MED BOX'
+  AND l_quantity < (SELECT 0.2 * avg(l_quantity) FROM lineitem WHERE l_partkey = p_partkey)""",
+    "q20": """SELECT s_name, s_address
+FROM supplier, nation
+WHERE s_suppkey IN (
+    SELECT ps_suppkey FROM partsupp
+    WHERE ps_partkey IN (SELECT p_partkey FROM part WHERE p_name LIKE 'forest%')
+      AND ps_availqty > (
+        SELECT 0.5 * sum(l_quantity) FROM lineitem
+        WHERE l_partkey = ps_partkey AND l_suppkey = ps_suppkey
+          AND l_shipdate >= DATE '1994-01-01'
+          AND l_shipdate < DATE '1994-01-01' + INTERVAL '1' YEAR))
+  AND s_nationkey = n_nationkey AND n_name = 'CANADA'
+ORDER BY s_name""",
+}
+
+
+@pytest.mark.parametrize("semantics", ["duckdb", "portable"])
+@pytest.mark.parametrize("query", list(_TPCH_QUERIES))
+def test_tpch_correlated_scalar_subqueries_lift_as_duckdb_computes_them(query, semantics):
+    """q2, q17 and q20 as written (#3119): parts and keys with no rows in the
+    subquery (part 12, 13), ties in q2's minimum, and q20's filter on dates."""
+    result = check(_TPCH_QUERIES[query], _TPCH, semantics)
+    assert result.ok, f"{result.stage}: {result.detail}"
+
+
+def test_a_decorrelated_subquery_may_raise_on_every_key_of_its_table():
+    """The grouped side reads the subquery's table whatever the outer rows ask
+    for (ruling 388, R1): DuckDB raises on the cast of 'abc' with no outer row
+    for its key, so the plan must be allowed to raise there too."""
+    o = ibis.table({"a": "int64", "x": "int64"}, name="o")
+    r = ibis.table({"k": "int64", "s": "string"}, name="r")
+    q = "SELECT o.a FROM o WHERE o.x < (SELECT max(CAST(r.s AS INTEGER)) FROM r WHERE r.k = o.a)"
+    report = sv.verify(sv.sql(q, tables={"o": o, "r": r}), counterexamples=0)
+    assert report.verdict == sv.Verdict.UNPROVED
+    assert "may fail: domain error" in str(report)

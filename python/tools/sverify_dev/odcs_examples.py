@@ -53,8 +53,12 @@ WAITS_ON: tuple[tuple[str, dict[str, Any]], ...] = (
     ("logicalTypeOptions.format", {"design": "a format for text, which no row breaks"}),
     ("a SQL rule of another shape", {"design": "a template the contract's runner fills in"}),
     ("a rule for engine", {"design": "another tool's own rule language"}),
-    ("a share of rows", {"design": "sverify reads rules on every row"}),
-    ("a lower bound on the row count", {"design": "a lower bound depends on the data"}),
+    (
+        "a pattern: ODCS's regular expressions",
+        {"design": "an ECMA-262 pattern, which the engines' regular expressions read otherwise"},
+    ),
+    # A check on the object as a whole (`sv.DATASET_KINDS`): its design, #3198.
+    ("sverify proves conditions on each row", {"issue": 3198}),
     ("with a time zone on a timestamp without one", {"design": "the offset has no meaning there"}),
     (
         "without a time zone on a timestamp with one",
@@ -68,12 +72,15 @@ def waits_on(reason: str) -> dict[str, Any]:
 
 
 def _expanded(conds: list[Any]) -> list[str]:
-    """Condition labels with a key as its uniqueness and NOT NULLs, and the
-    two spellings of NOT NULL as one."""
-    from sverify.conditions import Key, label
+    """Condition labels with a key as its uniqueness and NOT NULLs, a
+    threshold as its strict condition (which the export states, as proved),
+    and the two spellings of NOT NULL as one."""
+    from sverify.conditions import Key, Threshold, label
 
     out = set()
     for c in conds:
+        if isinstance(c, Threshold):
+            c = c.cond
         if isinstance(c, Key):
             out.add(f"unique{c.cols}")
             out.update(f'"{col}" IS NOT NULL' for col in c.cols)
@@ -87,7 +94,7 @@ def round_trip(contract: Any, table: str) -> Any:
     the pass-through transform is refused."""
     import sverify as sv
     from sverify import odcs
-    from sverify.conditions import References
+    from sverify.conditions import References, Threshold
     from sverify.io import StaticSource
 
     conds = contract.conditions(table)
@@ -98,7 +105,11 @@ def round_trip(contract: Any, table: str) -> Any:
     try:
         src = StaticSource(contract.schema(table).to_pyarrow().empty_table(), name=table)
 
-        @sv.transform(requires={"x": conds}, ensures=conds)
+        # A threshold is no precondition; its strict condition is, and the
+        # export states what was proved, the strict condition.
+        strict = [c.cond if isinstance(c, Threshold) else c for c in conds]
+
+        @sv.transform(requires={"x": strict}, ensures=conds)
         def passed(x: Any) -> Any:
             return x
 

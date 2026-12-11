@@ -1,4 +1,4 @@
-"""SQL models: a transform's body written in SQL, `sv.sql(query, **tables)`,
+"""SQL models: a transform's body written in SQL, `sv.sql(query, tables=tables)`,
 and SQL as a step of `Node.pipe`, `sv.sql(query)`.
 
 Internal: not part of sverify's public API (`docs/stability.md`); it may
@@ -8,9 +8,9 @@ public name (`sql`) is re-exported by `sverify`.
     @sv.transform(requires={"orders": ["amount_cents >= 0"]}, ensures=["revenue_cents >= 0"])
     def revenue(orders):
         return sv.sql("SELECT region, sum(amount_cents) AS revenue_cents "
-                      "FROM orders GROUP BY region", orders=orders)
+                      "FROM orders GROUP BY region", tables={"orders": orders})
 
-The query is DuckDB's SQL, and reads each input by its keyword name. It
+The query is DuckDB's SQL, and reads each input by its mapping key. It
 becomes one relation of the Ibis expression (`ibis_substrait.SQLModel`),
 whose plan is sverify's lift of the query (`sverify.sql_lift`) with each
 input's plan spliced in where the query reads it. So a SQL model composes
@@ -40,6 +40,7 @@ from typing import Any, cast, overload
 import ibis.expr.types as ir
 import sqlglot as sg
 
+from sverify import _context
 from sverify.contracts import ContractedTransform
 from sverify.engine import checker_failed, run_checker
 from sverify.ibis_substrait import SQLModel, sql_model_schema, to_substrait_json
@@ -52,6 +53,7 @@ def sql(
     query: str,
     /,
     *,
+    tables: None = None,
     name: str | None = None,
     dialect: str = "duckdb",
     semantics: Semantics = "portable",
@@ -63,7 +65,7 @@ def sql(
     *,
     dialect: str = "duckdb",
     semantics: Semantics = "portable",
-    **tables: ir.Table,
+    tables: Mapping[str, ir.Table],
 ) -> ir.Table: ...
 def sql(
     query: str,
@@ -72,7 +74,7 @@ def sql(
     name: str | None = None,
     dialect: str = "duckdb",
     semantics: Semantics = "portable",
-    **tables: ir.Table,
+    tables: Mapping[str, ir.Table] | None = None,
 ) -> ir.Table | SQLStep:
     """SQL as a step of `Node.pipe`, or as the body of a transform.
 
@@ -84,9 +86,9 @@ def sql(
     documents it in a long query; it is checked, and doesn't change the
     binding.
 
-    With tables, `sql(query, orders=orders)` is `query` over those Ibis
+    With tables, `sql(query, tables={"orders": orders})` is `query` over those Ibis
     tables, as an Ibis table: the body of a transform written in SQL, which
-    reads each table by its keyword name.
+    reads each table by its mapping key.
 
     Either way, every table the query reads must be an input, so the plan
     is closed and checked. The query is DuckDB's SQL, and sverify's own lift
@@ -109,7 +111,7 @@ def sql(
         dialect: The query's SQL dialect: `"duckdb"`, the default and so
             far the only one.
         semantics: `"portable"` (the default) or `"duckdb"`.
-        **tables: For the body of a transform: the Ibis tables the query
+        tables: For the body of a transform: the Ibis tables the query
             reads, by name.
 
     Returns:
@@ -143,7 +145,7 @@ def sql(
     from sverify.sql import Unsupported
 
     semantics = _semantics(dialect, semantics)
-    if not tables:
+    if tables is None:
         return SQLStep(query, name, dialect, semantics)
     if name is not None:
         raise TypeError(
@@ -158,8 +160,6 @@ def sql(
                 "inside a transform (@sv.transform), which gets its inputs as tables"
             )
         if not isinstance(t, ir.Table):
-            if table_name == "as_":  # removed in 0.9.0 (#2081)
-                raise TypeError("sverify.sql takes name= since 0.9.0: sql(query, name=...)")
             raise TypeError(f"sverify.sql: {table_name} is not a table: {t!r}")
     names = tuple(tables)
     schemas = {n: t.schema() for n, t in tables.items()}
@@ -169,7 +169,8 @@ def sql(
         raise Unsupported(str(e)) from e
     inputs: Any = tuple(t.op() for t in tables.values())
     expr = SQLModel(query, inputs, names, schema, dialect, semantics).to_expr()
-    _check(expr)
+    # An input's `ibis.now()` reads the context, as `verify` reads it (#3254).
+    _check(_context.of_ibis(expr, semantics)[0])
     return expr
 
 
@@ -271,7 +272,7 @@ class SQLStep(ContractedTransform):
             )
 
         def body(**inputs: ir.Table) -> ir.Table:
-            return sql(query, dialect=dialect, semantics=self.semantics, **inputs)
+            return sql(query, dialect=dialect, semantics=self.semantics, tables=inputs)
 
         body.__name__ = body.__qualname__ = "sql"
         try:

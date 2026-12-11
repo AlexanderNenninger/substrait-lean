@@ -38,7 +38,7 @@ node.refresh()
 events = pa.concat_tables([events, pa.table({"id": [3], "ts": [30], "amount": [50]})])
 print(node.refresh())
 # big:
-#   events@v1→v2: 1 insert(s), 0 delete(s); Δ trusted as rows appended to events v1→v2, assuming rows only arrive with a greater ts
+#   events@v1→v2: 1 insert(s), 0 delete(s); Δ trusted as rows appended to events v1→v2, assuming rows only arrive with a greater ts; reads events in place at v2, its deletes found against the table it holds
 # ...
 ```
 

@@ -251,6 +251,8 @@ _NAME_LISTS = {
     "sverify_dev/probe_float_arith.py": 2,
     "sverify_dev/probe_statistics.py": 1,
     "sverify_dev/probe_window_sums.py": 1,
+    # OpenLineage producers (Spark, Snowflake, Flink, BigQuery), not engines.
+    "sverify_dev/sql_files_lineage.py": 1,
 }
 
 

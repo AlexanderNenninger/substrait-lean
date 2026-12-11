@@ -1,0 +1,20 @@
+{
+  "id": "F386",
+  "date": "2026-12-10",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "The context source (#1098 step 1) is M4 work at its smallest: CURRENT_TIMESTAMP/NOW() and CURRENT_DATE/TODAY() lift to columns now and today of a one-row source sverify.context, only for a dialect whose engine fact gives one value per statement; keys survive its cross join; sverify's own runs bind it once as a literal and report the binding; a plan reading it always recomputes and says why; contracts cannot name it; recorded as D80.",
+  "issues": [
+    1098,
+    742
+  ],
+  "amends": [
+    "F385"
+  ],
+  "amended_by": [
+    "F390"
+  ],
+  "source": "fable-ruling-385-177-current-timestamp.md",
+  "note": "Appended to ruling 385's file as its amendment. The maintainer answered R3 on 2026-12-10: \"Bring it into M4\". Ruling 385's refusal (R1) holds until the lift reads the context for a dialect."
+}

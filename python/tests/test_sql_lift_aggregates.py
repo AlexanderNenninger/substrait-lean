@@ -161,6 +161,9 @@ def test_median_of_a_float_is_refused_as_it_interpolates():
         ("SELECT string_agg(customer, customer) FROM orders", "constant separator"),
         ("SELECT bool_and(amount) FROM orders", "not supported"),
         ("SELECT list(cost ORDER BY id) FROM orders", "DECIMAL"),
+        ("SELECT string_agg(DISTINCT customer ORDER BY customer) FROM orders", "with ORDER BY"),
+        ("SELECT list(DISTINCT qty) FROM orders", "DISTINCT is not supported"),
+        ("SELECT first(DISTINCT qty) FROM orders", "DISTINCT is not supported"),
         ("SELECT first(qty ORDER BY amount + 1) FROM orders", "ORDER BY a column only"),
         ("SELECT any_value(DISTINCT id) FROM orders", "DISTINCT"),
         ("SELECT arg_min_null(id, qty) FROM orders", r"arg_min_null\(\) is not supported yet"),
@@ -200,14 +203,16 @@ def test_duckdb_avg_of_a_nullable_integer_cannot_divide_by_zero():
 
     jobs = ibis.table({"workflow": "!string", "duration_s": "int64"}, name="jobs")
     query = "SELECT workflow, avg(duration_s) AS a FROM jobs GROUP BY workflow"
-    report = sv.verify(sv.sql(query, jobs=jobs, semantics="duckdb"))
+    report = sv.verify(sv.sql(query, tables={"jobs": jobs}, semantics="duckdb"))
     assert not [i for i in report.issues if "division by zero" in str(i)], report
     con = ibis.duckdb.connect()
     con.raw_sql(
         "CREATE TABLE jobs AS SELECT * FROM (VALUES ('a', NULL::BIGINT), ('b', 4))"
         " t(workflow, duration_s)"
     )
-    rows = sv.sql(query, jobs=con.table("jobs"), semantics="duckdb").order_by("workflow")
+    rows = sv.sql(query, tables={"jobs": con.table("jobs")}, semantics="duckdb").order_by(
+        "workflow"
+    )
     assert rows.to_pyarrow().to_pylist() == [
         {"workflow": "a", "a": None},
         {"workflow": "b", "a": 4.0},
@@ -302,8 +307,8 @@ def test_sum_of_both_infinities_is_no_domain_error_under_duckdbs_semantics():
     t = ibis.table({"f": "float64"}, name="f")
     for fn in ("sum", "avg"):
         query = f"SELECT {fn}(f) AS v FROM f"
-        duck = sv.verify(sv.sql(query, f=t, semantics="duckdb"))
-        ref = sv.verify(sv.sql(query, f=t, semantics="portable"))
+        duck = sv.verify(sv.sql(query, tables={"f": t}, semantics="duckdb"))
+        ref = sv.verify(sv.sql(query, tables={"f": t}, semantics="portable"))
         assert not [i for i in duck.issues if "domain error" in str(i)], (fn, duck)
         assert [i for i in ref.issues if "domain error" in str(i)], (fn, ref)
 
@@ -318,7 +323,9 @@ def test_sum_of_an_expression_keeps_its_overflow_check_under_duckdbs_semantics()
     import sverify as sv
 
     t = ibis.table({"f": "float64"}, name="f")
-    report = sv.verify(sv.sql("SELECT sum(f + 1.0) AS v FROM f", f=t, semantics="duckdb"))
+    report = sv.verify(
+        sv.sql("SELECT sum(f + 1.0) AS v FROM f", tables={"f": t}, semantics="duckdb")
+    )
     assert report.verdict == Verdict.PROVED_WITH_CHECKS, report
 
 
@@ -336,7 +343,7 @@ def test_a_double_sum_that_overflows_is_refused_under_duckdbs_semantics(fn, valu
     from sverify.conditions import PreconditionError
 
     t = ibis.table({"f": "float64"}, name="f")
-    report = sv.verify(sv.sql(f"SELECT {fn}(f) AS v FROM f", f=t, semantics="duckdb"))
+    report = sv.verify(sv.sql(f"SELECT {fn}(f) AS v FROM f", tables={"f": t}, semantics="duckdb"))
     con = connect()
     con.create("f", t.schema(), [(v,) for v in values])
     with pytest.raises(PreconditionError, match="overflows"):
@@ -354,7 +361,7 @@ def test_a_double_sum_checks_for_a_nan_total_with_no_nan_input(fn):
     from sverify.sql import to_sql
 
     t = ibis.table({"f": "float64"}, name="f")
-    plan = sv.verify(sv.sql(f"SELECT {fn}(f) AS v FROM f", f=t, semantics="portable"))
+    plan = sv.verify(sv.sql(f"SELECT {fn}(f) AS v FROM f", tables={"f": t}, semantics="portable"))
     assert plan.internal_plan is not None
     written = to_sql(plan.internal_plan, "duckdb")
     assert "isnan" in written.lower() and "overflow to infinity" in written, written
@@ -388,3 +395,23 @@ def test_quantile_disc_of_a_decimal_beyond_2_pow_53_selects_exactly():
     tables = {"t": arrow_table(pa.schema([pa.field("d", pa.decimal128(20, 2))]), rows)}
     result = check("SELECT quantile_disc(d, 0.5) AS q, quantile_disc(d, 1) AS top FROM t", tables)
     assert result.ok, f"{result.stage}: {result.detail}"
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "SELECT customer, length(string_agg(DISTINCT customer, ',')) AS n FROM orders"
+        " GROUP BY customer",
+        "SELECT length(listagg(DISTINCT customer, ',')) AS n FROM orders",
+        "SELECT string_agg(DISTINCT customer, ',') AS s FROM orders WHERE id IN (1, 3, 5)",
+    ],
+)
+def test_a_distinct_string_agg_lifts_as_duckdb_reads_it(query):
+    """`string_agg(DISTINCT …)` and `LISTAGG(DISTINCT …)` without an ORDER BY
+    (dbt-real): each value once, NULLs skipped, read by what the order leaves
+    alone. Lean's rows match DuckDB's; the SQL writer does not write the
+    DISTINCT next to the aggregate's order yet, so the round trip is the stage
+    that stops."""
+    result = check(query, TABLES)
+    assert result.stage == "round trip", f"{result.stage}: {result.detail}"
+    assert "DISTINCT measure" in result.detail

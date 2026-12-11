@@ -8,7 +8,8 @@ import Sverify.Spark.LiftSearch
 Runs the lift generator's search (`engines/duckdb/Sverify/DuckDB/LiftSearch.lean`) under each
 semantics and writes what it finds, entries and proofs, to
 `engines/duckdb/Sverify/DuckDB/Lift/Duckdb` and `Reference`, and Spark's
-(`engines/spark/Sverify/Spark/LiftSearch.lean`) to `engines/spark/Sverify/Spark/Lift`. A build checks those
+(`engines/spark/Sverify/Spark/LiftSearch.lean`) to `engines/spark/Sverify/Spark/Lift` and
+`Lift/Reference`. A build checks those
 modules and never searches; run this when `DuckDB/SQL.lean`, the generator or
 the model's functions change (a build that fails in those modules says so).
 Not part of the library: `lake build` does not elaborate it.
@@ -44,6 +45,13 @@ generate_spark_lift liftSpark : SparkSem.spark
   using [FMath.apply, FMath.inDomain, FMath.lo?, FMath.hi?, Option.all, Value.pick, Value.ltB]
   cache sparkLiftCache
   writing "engines/spark/Sverify/Spark/Lift"
+
+-- Under the reference (`semantics="portable"`, #3120).
+set_option maxHeartbeats 400000 in
+generate_spark_lift liftSparkReference : SparkSem.reference
+  using [FMath.apply, FMath.inDomain, FMath.lo?, FMath.hi?, Option.all, Value.pick, Value.ltB]
+  cache sparkLiftCache
+  writing "engines/spark/Sverify/Spark/Lift/Reference"
 end
 
 end Substrait

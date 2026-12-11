@@ -21,7 +21,7 @@ from typing import Any
 import sqlglot as sg
 import sverify as sv
 
-from sverify_dbt.manifest import Test
+from sverify_dbt.manifest import Test, _norm
 from sverify_dbt.mapping_tables import TABLE_LEVEL, table_level
 
 Condition = Any
@@ -52,6 +52,9 @@ class Mapped:
     """A test of the model's column names alone, in the order of its result:
     None when it holds, else why not. It needs no proof, so `conditions`
     stays empty."""
+    kind: str | None = None
+    """The code of its kind in `sverify.DATASET_KINDS`, for a test on the
+    model as a whole that sverify refuses."""
 
 
 def ident(name: str) -> str:
@@ -153,7 +156,49 @@ def test_conditions(
         not_null: The columns known not NULL, for `unique` in `requires`.
         siblings: The other tests that hold on the relation, for
             `mutually_exclusive_ranges` in `requires`.
+
+    A test written in a way sverify rejects (a `field` that is no column
+    name, say) has no condition and says why: one test never stops the run
+    (#3181).
     """
+    try:
+        got = _test_conditions(test, side, table_of, not_null, siblings)
+    except (ValueError, TypeError) as e:
+        return Mapped([], f"sverify cannot read it: {e}; dbt still runs it")
+    if side == "ensures" and got.conditions and not test.strict:
+        # A test with thresholds holds when no row fails it, so its strict
+        # conditions prove it, if dbt passes it then. dbt compares
+        # `fail_calc` over the failing rows with each threshold
+        # (`default__get_test_sql`, dbt-adapters 1.24.5): `count(*)` of no
+        # rows is 0, any other aggregate of no rows NULL, whatever the size
+        # of the model, an empty one included. It is assumed downstream only
+        # once proved (`_Checker._holds`).
+        calc = _norm(test.fail_calc)
+        if re.fullmatch(r"count\([^()]*\)", calc):
+            none: float | None = 0
+        elif re.fullmatch(r"(sum|avg|min|max)\([^()]*\)", calc):
+            none = None
+        else:
+            return Mapped(
+                [],
+                f"fail_calc {test.fail_calc!r}: sverify reads count(...) and a bare sum, avg, "
+                "min or max, whose value over no failing rows it knows; dbt still runs it",
+            )
+        try:
+            for c in got.conditions:
+                sv.threshold(c, fails=test.fails_if, none_failing=none, empty=none)
+        except ValueError as e:
+            return Mapped([], f"{str(e).removeprefix('threshold: ')}; dbt still runs it")
+    return got
+
+
+def _test_conditions(
+    test: Test,
+    side: str,
+    table_of: Callable[[str], str | None],
+    not_null: set[str],
+    siblings: Sequence[Test],
+) -> Mapped:
     k, kw, col = test.kind, test.kwargs, test.column
     if k is None:
         return Mapped([], "a singular test: sverify-dbt reads generic tests only")
@@ -199,7 +244,13 @@ def test_conditions(
             expr = f"{ident(col)} {expr}"
         cond = f"coalesce(({expr}), TRUE)"
     elif base == "relationships" and col:
-        return _references(test, col, side, table_of)
+        return _references(test, (col,), (kw.get("field"),), side, table_of)
+    elif ns == "dbt_constraints" and base in ("primary_key", "unique_key"):
+        return _constraint_key(test, base, side, not_null, row_filter)
+    elif ns == "dbt_constraints" and base == "foreign_key":
+        fk = _as_list(kw.get("fk_column_names")) or [kw.get("fk_column_name") or col]
+        pk = _as_list(kw.get("pk_column_names")) or [kw.get("pk_column_name") or kw.get("field")]
+        return _references(test, tuple(fk), tuple(pk), side, table_of)
     elif base == "mutually_exclusive_ranges" and ns == "dbt_utils":
         return _ranges(test, side, siblings)
     elif base in TABLE_LEVEL:
@@ -213,6 +264,20 @@ def test_conditions(
     if cond is None:
         return Mapped([], f"the {k} test has no bounds or values")
     return Mapped([_filtered(cond, row_filter)], columns=_cols(test))
+
+
+def not_null_columns(test: Test) -> set[str]:
+    """The columns `test` keeps from being NULL on every row, as its
+    conditions say (`not_null`, a primary key; none under a `where`)."""
+    got = test_conditions(test, side="ensures", table_of=lambda _: None)
+    return {c for c in got.columns if f"{ident(c)} IS NOT NULL" in got.conditions}
+
+
+def key_columns(test: Test) -> set[str] | None:
+    """The columns `test` says are a key (at most one row each), or None."""
+    got = test_conditions(test, side="ensures", table_of=lambda _: None)
+    keys = (c.per_key() for c in got.conditions if not isinstance(c, str))
+    return next((set(k[0]) for k in keys if k and k[1] == 1), None)
 
 
 def _as_list(v: Any) -> list[Any]:
@@ -318,15 +383,46 @@ def _unique(
     return Mapped([sv.unique(*cols)], columns=cols)
 
 
-def _references(test: Test, col: str, side: str, table_of: Callable[[str], str | None]) -> Mapped:
+def _constraint_key(
+    test: Test, base: str, side: str, not_null: set[str], where: str | None
+) -> Mapped:
+    """dbt_constraints' `primary_key` and `unique_key`, as the package's test
+    SQL reads them (`default__test_primary_key`, 1.0.10): a `GROUP BY` of the
+    columns `HAVING count(*) > 1`, which counts NULLs as one key as
+    `sv.unique` does, and for a primary key any NULL in them too."""
+    cols = test.columns if test.columns is not None else ((test.column,) if test.column else None)
+    if not cols:
+        return Mapped([], "the test names no columns")
+    got = _unique(test, cols, side, not_null, where, nulls_ignored=False)
+    if base == "primary_key" and got.conditions:
+        got.conditions = [*(f"{ident(c)} IS NOT NULL" for c in cols), *got.conditions]
+    return got
+
+
+def _references(
+    test: Test,
+    cols: tuple[Any, ...],
+    fields: tuple[Any, ...],
+    side: str,
+    table_of: Callable[[str], str | None],
+) -> Mapped:
+    """`relationships` and dbt_constraints' `foreign_key`: each row whose
+    `cols` are all non-NULL matches a row of the referenced relation on its
+    `fields` (SQL's MATCH SIMPLE, as both tests' SQL reads it)."""
+    if not all(isinstance(c, str) and c for c in cols):
+        return Mapped([], "its columns are no list of column names; dbt still runs it")
     if side == "ensures":
-        return Mapped([], _NO_FOREIGN_KEYS, (col,))
+        return Mapped([], _NO_FOREIGN_KEYS, cols)
+    if test.where:
+        return Mapped([], "a foreign key with a where filter has no sverify condition", cols)
     others = [d for d in test.depends_on if d != test.on] or test.depends_on
     target = next((t for d in others if (t := table_of(d)) is not None), None)
-    field = test.kwargs.get("field")
-    if target is None or not field:
-        return Mapped([], "the model does not read the referenced relation", (col,))
-    return Mapped([sv.references(col, to=(target, field))], columns=(col,))
+    if target is None or not all(fields):
+        return Mapped([], "the model does not read the referenced relation", cols)
+    if len(fields) != len(cols) or not all(isinstance(f, str) for f in fields):
+        return Mapped([], "its field is not one column name per column; dbt still runs it", cols)
+    to = (target, fields[0] if len(fields) == 1 else list(fields))
+    return Mapped([sv.references(*cols, to=to)], columns=cols)
 
 
 def _ranges(test: Test, side: str, siblings: Sequence[Test]) -> Mapped:
@@ -432,7 +528,9 @@ def constraint_conditions(constraint: dict[str, Any], column: str | None) -> Map
     """A contract's constraint (`not_null`, `unique`, `primary_key`, `check`,
     `foreign_key`) as the conditions it guarantees about the model's rows."""
     kind = constraint.get("type")
-    cols = tuple(constraint.get("columns") or ([column] if column else []))
+    cols = tuple(_as_list(constraint.get("columns")) or ([column] if column else []))
+    if not all(isinstance(c, str) and c for c in cols):
+        return Mapped([], "its columns are not column names; dbt still runs it")
     if kind == "not_null" and cols:
         return Mapped([f"{ident(c)} IS NOT NULL" for c in cols], columns=cols)
     if kind == "unique" and cols:

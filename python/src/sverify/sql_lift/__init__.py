@@ -54,7 +54,8 @@ strings (`length`, `substring`, `trim`, `strpos`, `contains`, `starts_with`,
 LIKE and ILIKE, `||`, `concat`, `replace`, `repeat`, `left`, `upper`,
 `lower`); inner, left, right, full, semi, anti and cross joins; subqueries
 in FROM, uncorrelated scalar, IN and EXISTS subqueries, correlated [NOT] EXISTS
-and [NOT] IN as conjuncts of WHERE (a semi or anti join, #345), and non-recursive
+and [NOT] IN as conjuncts of WHERE (a semi or anti join, #345), correlated scalar
+subqueries of an aggregate per key (a left join with it grouped, #3119), and non-recursive
 CTEs; GROUP BY with `count`, `sum`, `avg`, `min` and
 `max`, DISTINCT and FILTER (WHERE …) in them, HAVING; window functions
 (ranking, `lag`/`lead`, first/last/nth value, aggregates; ROWS and RANGE
@@ -71,10 +72,12 @@ from sverify.sql_lift._base import (  # noqa: F401
     IS_PREDICATES,
     PORTABLE,
     RULES,
+    E,
     Lifted,
     LiftTable,
     Profile,
     Surface,
+    _fn,
     expand_table_shorthand,
     full_name,
     lift,
@@ -92,3 +95,7 @@ AREAS = ("core", "strings", "temporal", "nested", "relations", "casts", "blackbo
 
 for _area in AREAS:
     importlib.import_module(f"{__name__}.{_area}")
+
+# Re-exported for a dialect's translations (`Surface.translations`): `%` with
+# or without the raise at `MIN % -1`.
+from sverify.sql_lift.core import modulus  # noqa: E402, F401

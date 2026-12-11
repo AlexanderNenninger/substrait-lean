@@ -57,13 +57,15 @@
    "line": 191,
    "query": "b50ad24d66db535e",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 204,
    "query": "b5739f9a38353796",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   }
  ]
 }

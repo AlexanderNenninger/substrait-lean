@@ -8,9 +8,11 @@ profile (`SETTINGS`), ANSI mode among them (D73). The lift reads a construct
 only where a Spark fact states what Spark computes for it (`RULES`, ruling
 288 H1), over integers, booleans and strings (`values`); everything else is
 refused, naming #866. Doubles it reads in arithmetic, `CAST(DOUBLE AS BIGINT)`,
-`sum` and `avg` only, through Spark's generated Lean table (`substrait-check
---lift-table`, semantics `"spark"`): each entry is proved to mean what
-`Profile.spark` computes (`SparkFn` in `engines/spark/Sverify/Spark/SQL.lean`).
+`sum` and `avg` only, through Spark's generated Lean tables (`substrait-check
+--lift-table`): under semantics `"spark"` each entry is proved to mean what
+`Profile.spark` computes (`SparkFn` in `engines/spark/Sverify/Spark/SQL.lean`); under
+`"portable"` what the reference computes, which is Spark's value wherever the reference
+gives one (`liftSparkReference_refines_spark`, D54).
 Decimals it reads as columns, in `sum` and in a `CAST` to a decimal that keeps
 the scale or widens it, where Spark computes the reference's value
 (spark-sum-decimal, spark-cast-decimal).
@@ -24,6 +26,7 @@ import functools
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+import ibis.expr.datatypes as dt
 import sqlglot.expressions as sge
 from ibis.backends.sql.datatypes import PySparkType
 
@@ -319,7 +322,7 @@ def spark_sql() -> Surface:
         types=PySparkType,
         catalog="spark_catalog",
         db="default",
-        generated={"spark": "spark"},
+        generated={"spark": "spark", "portable": "spark-reference"},
         rules=RULES,
         syntax=SYNTAX,
         values=values,
@@ -330,6 +333,9 @@ def spark_sql() -> Surface:
         decimal_sum=_decimals.sum_of,
         rewrites=(_ansi_cast, _count_of_nothing, _comparison_chain),
         checks=(_check_unary_plus,),
+        # One value per query, fixed by the optimizer (spark-current-timestamp-per-query):
+        # a `TIMESTAMP_LTZ` and a `DATE`.
+        context={"now": dt.Timestamp(timezone="UTC"), "today": dt.date},
     )
 
 

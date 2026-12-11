@@ -1,0 +1,31 @@
+{
+  "id": "IB-16",
+  "project": "ibis",
+  "kind": "bug",
+  "version": "12.0.0",
+  "status": "confirmed",
+  "status_note": "Reproduces on Ibis 12.0.0, the latest release, with Polars 2.2.0; main (f836ea6e) compiles it the same way. No upstream issue found.",
+  "title": "Ibis's Polars backend gives each `ibis.now()` in a query a value of its own",
+  "summary": "The Polars compiler translates `ops.TimestampNow` to `pl.lit(datetime.datetime.now())` and `ops.DateNow` to `pl.lit(datetime.date.today())`, one Python call per occurrence while it compiles. Two reads of `ibis.now()` in one query are two values, about 100 µs apart, where Ibis's SQL backends write `CURRENT_TIMESTAMP`, one value per statement, and Polars's own SQL takes one time per statement.",
+  "repro": "```python\nimport ibis, polars as pl\ncon = ibis.polars.connect()\nt = con.create_table('t', pl.DataFrame({'x': [1]}))\nr = con.to_polars(t.mutate(a=ibis.now(), b=ibis.now()))\nprint(r['a'][0] == r['b'][0])\n# False: a and b differ by about 100 µs\n```",
+  "handling": "`verify` refuses `ibis.now()` and `ibis.today()` under `semantics=\"polars\"` and on tables bound to Polars, citing the fact (`sverify._context._refuse_on_polars`, ruling 386, K4): the context source holds one value per run, where the user's query reads several.",
+  "found_by": "#1098 step 1 (ruling 386, K4): engines/polars/probes/current_timestamp_per_query.py",
+  "files": [
+    "python/src/sverify/_context.py",
+    "python/tests/test_context.py"
+  ],
+  "facts": [
+    "polars-current-timestamp-per-query"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-12-10",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "ibis main": "f836ea6e",
+        "polars": "2.2.0"
+      },
+      "note": "The probe on homelab: a != b by 80 to 104 µs over four runs. main's compiler.py has the same translation. No duplicate among Ibis's issues."
+    }
+  ]
+}

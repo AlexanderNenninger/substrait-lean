@@ -241,13 +241,12 @@ def test_the_lift_quotes_the_sql(con) -> None:
         sv.verify("SELECT translate(s, 'x', 'y') AS m FROM t", tables={"t": t})
 
 
-@pytest.mark.parametrize("call", ["now()", "current_timestamp", "random()"])
+@pytest.mark.parametrize("call", ["random()", "uuid()", "current_timestamp(3)"])
 def test_non_deterministic_sql_is_refused_as_such(con, call) -> None:
+    """`now()` and `current_date` read the context (test_context.py)."""
     t = con.table("t")
     with pytest.raises(Unsupported, match="gives another value on every run"):
         sv.verify(f"SELECT {call} AS v FROM t", tables={"t": t})
-    with pytest.raises(Unsupported, match=r"ibis.now\(\) is not supported: the time differs"):
-        sv.verify(t.select(n=ibis.now()))
 
 
 # -- route classes and observations -------------------------------------------

@@ -219,10 +219,9 @@ def sortedRoot : Rel → Bool
 tests, beside the rows (`"without_row"`): `"robust_by_facts"` where, under
 the plan's bound, a postcondition holds on the engine's doubles by the
 engine's facts and not by a theorem (`"robust"`'s `"proved_on"`, #1045:
-Kahan sums, whose sign `TreeSum.sign` does not cover);
-`"allowed_orders_only"` where, under an observation that states its
-doubles, a postcondition is proved on every order of the reference but not
-on every result it allows (`Report.allowed`, #1071). -/
+Kahan sums, whose sign `TreeSum.sign` does not cover). A proved
+postcondition holds on every result the reference allows
+(`check_proved_allowed`), so no run rests on tests for its orders alone. -/
 def testedBecause (E : EngineProfile) (input : Json) (rep : ContractCheck.Report)
     (robust : Json) : List String :=
   let obs := (input.getObjVal? "observation").toOption
@@ -236,9 +235,7 @@ def testedBecause (E : EngineProfile) (input : Json) (rep : ContractCheck.Report
     proved.getD i false && !approxs.getD i false &&
       (r.getObjValAs? Bool "robust").toOption.getD false &&
       !(((r.getObjValAs? (Array String) "proved_on").toOption.getD #[]).contains E.name)
-  let ordersOnly := obs.isSome && !floatsPlan && (List.range proved.length).any fun i =>
-    proved.getD i false && !rep.allowed.getD i true && (rep.ignores.getD i none).isSome
-  (if byFacts then ["robust_by_facts"] else []) ++ (if ordersOnly then ["allowed_orders_only"] else [])
+  if byFacts then ["robust_by_facts"] else []
 
 /-- The verdict on an engine without a profile in this checker (an optional
 one, DataFusion): no option has a row, so the translation's tests stand for
@@ -634,7 +631,11 @@ Python only words its problems (`sverify.routes.reproducibility`):
   doubles per plan is met against the plan's `ε` as a postcondition's is (`planBound`, with no
   column held);
 * an option where a rerun may give another kind of value (`RerunStmt`'s `open`) is met by no lens
-  (`"rerun_open"`).
+  (`"rerun_open"`);
+* an option the engine states nothing for is met by no lens either, the sinks' default included
+  (`"rerun_unknown"`, ruling 291): an engine's entry must say what two runs give at every option
+  a plan may read. An engine without a profile here states nothing, so its reruns are refused
+  the same way, as one problem with `"profile": false`.
 
 The evidence is `proved` only where every option has a statement, each is proved, and the
 bound that meets the lenses is. -/
@@ -683,7 +684,10 @@ def rerunCheck (det exact : Bool) (required : Seen) (eps : List (String × EpsCo
   let mut proved := true
   let runs := eps.map fun (c, e) => (c, rerunBound e)
   for (d, s?) in rows do
-    let some (s, ev) := s? | proved := false; continue
+    let some (s, ev) := s?
+      | proved := false
+        problems := problems ++ [Json.mkObj ([("code", toJson "rerun_unknown")] ++ where_ d)]
+        continue
     let .upTo v := s
       | proved := false
         problems := problems ++ [Json.mkObj ([("code", toJson "rerun_open"),
@@ -700,12 +704,15 @@ def rerunCheck (det exact : Bool) (required : Seen) (eps : List (String × EpsCo
     problems := problems ++ pb.map fun p => (PProb.json p).mergeObj (Json.mkObj (where_ d))
   return (problems, proved)
 
-/-- `rerunCheck` as the request's `"rerun"` per engine; an engine without a profile here has no
-rows, and its translation's tests stand for its reruns. -/
+/-- `rerunCheck` as the request's `"rerun"` per engine. An engine without a profile here
+states no reruns, so a rerun on it is refused under every lens (`"rerun_unknown"`,
+`"profile": false`, ruling 291); its translation's tests stand for a single run only. -/
 def rerunJson (E : Option EngineProfile) (ds : List Dep) (det exact : Bool) (required : Seen)
     (eps : List (String × EpsCol)) : Json :=
-  let (problems, proved) := rerunCheck det exact required eps
-    (ds.map fun d => (d, E.bind (·.rerunAt? d.group d.option)))
+  let (problems, proved) := match E with
+    | some E => rerunCheck det exact required eps (ds.map fun d => (d, E.rerunAt? d.group d.option))
+    | none => ((rerunCheck det exact required eps []).1 ++
+        [Json.mkObj [("code", toJson "rerun_unknown"), ("profile", toJson false)]], false)
   Json.mkObj [("problems", Json.arr problems.toArray),
     ("evidence", toJson (if proved then "proved" else "tested"))]
 
@@ -768,10 +775,10 @@ private def sums (s : Seen) : List String × Bool :=
   ([], true)
 #guard codes (rerunCheck true true { q := { rows := .sequence } } eps
   [(sumDep, sumRow (some { rows := .tiesPermuted }))]) == (["rerun_missed"], true)
--- No row, or a row without a variation, rests on a test
--- (`test_a_missing_variation_reads_as_exact_on_a_test`).
-#guard codes (rerunCheck true true equivalent eps [(sumDep, none)]) == ([], false)
-#guard codes (rerunCheck true true equivalent eps [(sumDep, sumRow none)]) == ([], false)
+-- An option without a statement is met by no lens, the sinks' default included (ruling 291).
+#guard codes (rerunCheck true true equivalent eps [(sumDep, none)]) == (["rerun_unknown"], false)
+#guard codes (rerunCheck true true Seen.planBound eps [(sumDep, sumRow none)]) ==
+  (["rerun_unknown"], false)
 -- An exact variation carries its own evidence (`test_an_exact_variation_with_its_evidence`).
 #guard codes (rerunCheck true true equivalent eps [(sumDep, sumRow (some {}))]) ==
   ([], true)
@@ -792,6 +799,20 @@ private def sums (s : Seen) : List String × Bool :=
 #guard codes (rerunCheck true true (within { abs := some ⟨1, 9⟩ }) eps
   [(sumDep, some (RerunStmt.«open», .proved "t" []))]) == (["rerun_open"], false)
 #guard codes (rerunCheck true false Seen.planBound eps []) == ([], true)
+-- An engine's entry answers for every option a plan may read: one it states nothing for is
+-- refused (ruling 291), and so is an engine without a profile here, which states nothing:
+-- one problem, `"profile": false`, under every lens.
+private def unstated : Dep := ⟨"no.group", "no_option", [], false⟩
+private def rerunCodes (j : Json) : List String × String :=
+  (((j.getObjValAs? (Array Json) "problems").toOption.getD #[]).toList.map fun p =>
+    (p.getObjValAs? String "code").toOption.getD "",
+   (j.getObjValAs? String "evidence").toOption.getD "")
+#guard rerunCodes (rerunJson (some polarsRows) [unstated] true true Seen.planBound eps) ==
+  (["rerun_unknown"], "tested")
+#guard rerunCodes (rerunJson none [unstated] true true Seen.planBound eps) ==
+  (["rerun_unknown"], "tested")
+#guard rerunCodes (rerunJson none [] true true (within { abs := some ⟨1, 0⟩ }) eps) ==
+  (["rerun_unknown"], "tested")
 end rerunExamples
 
 variable [Boxes.Ambient]

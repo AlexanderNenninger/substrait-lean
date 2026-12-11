@@ -15,7 +15,8 @@
    "line": 26,
    "query": "2bb5ce2df3640a8b",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 48,

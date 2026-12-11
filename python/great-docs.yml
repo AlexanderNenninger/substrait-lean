@@ -55,6 +55,8 @@ reference:
       - non_overlapping
       - arrives_within
       - approx
+      - threshold
+      - DATASET_KINDS
       - within
       - equivalent
       - types.Unique
@@ -65,6 +67,8 @@ reference:
       - types.NonOverlapping
       - types.ArrivesWithin
       - types.Approx
+      - types.Threshold
+      - types.DatasetKind
       - types.PlannedCondition
 
   - title: What a report holds

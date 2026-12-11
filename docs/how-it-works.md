@@ -295,8 +295,12 @@ meaning, as DuckDB computes it. Ibis writes a `LIMIT`
 that is not an integer as a subquery over the table, which is refused.
 
 Subqueries: a correlated `[NOT] EXISTS` in a filter becomes a semi (anti) join
-on the subquery's condition; other correlated
-subqueries are refused. Uncorrelated ones go into the plan as Substrait
+on the subquery's condition. A correlated scalar subquery of `count`, `sum`,
+`avg`, `min` and `max`, correlated by equalities of its columns with the outer
+query's, becomes a left join with those aggregates grouped by its keys: one row
+per key, so each outer row is kept once, and a key with no rows reads NULL, or
+0 for `count`, as the subquery does ([#3119](https://github.com/AlexanderNenninger/substrait-lean/issues/3119)).
+Other correlated subqueries are refused. Uncorrelated ones go into the plan as Substrait
 subquery expressions, which the checker lifts into joins (`liftSubquery` in
 `frontend/Sverify/Frontend/Parse.lean`): a scalar subquery is a left join on
 `TRUE`, and the checker accepts it only where the derived keys prove at most

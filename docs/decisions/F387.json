@@ -1,0 +1,19 @@
+{
+  "id": "F387",
+  "date": "2026-12-10",
+  "decided_by": "fable",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "Of six dbt gaps, right-only ON conjuncts read as a filter on the right input, the dbt_constraints mapping and tolerant tests proved from strict ones are 1.0 (M4), refusals naming a dataset-level condition's kind are M5, a foreign key on a model's result is 1.0 only if `originS` covers its three cases, carried upstream keys stay after 1.0 (#705), and `generate_surrogate_key` stays unproved.",
+  "issues": [
+    177,
+    705
+  ],
+  "prs": [
+    3177
+  ],
+  "amended_by": [
+    "F392"
+  ],
+  "source": "fable-ruling-387-177-dbt-gap-scope.md"
+}

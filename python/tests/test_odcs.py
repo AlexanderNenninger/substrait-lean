@@ -274,7 +274,7 @@ DOC = textwrap.dedent(
 
 
 def test_read_maps_rules_to_conditions():
-    with pytest.warns(odcs.UnreadRuleWarning, match="6 ODCS rule"):
+    with pytest.warns(odcs.UnreadRuleWarning, match="5 ODCS rule"):
         c = odcs.read(DOC)
     conds = c.conditions()
     labels = [label(x) for x in conds]
@@ -294,14 +294,20 @@ def test_read_maps_rules_to_conditions():
     assert any(isinstance(x, MaxRows) and x.n == 5_000_000 for x in conds)
     assert any(isinstance(x, RowsPer) and x.cols == ("customer_id",) and x.n == 50 for x in conds)
     assert "NOT COALESCE((amount > 500 AND currency = 'USD'), FALSE)" in labels
+    # Fewer than 10 duplicates: proved by no duplicate, never assumed (#3196).
+    assert "threshold(unique(email), < 10)" in labels
     reasons = sorted(u.why.split(":")[0] for u in c.unread)
     assert reasons == [
-        "a lower bound on the row count",
         "a pattern",
         "a rule for engine 'soda'",
-        "a threshold on a count",
-        "a threshold on a count",
+        "a rule on AVG(amount)",
+        "a rule on the row count",
         "free text",
+    ]
+    # Checks on the object as a whole carry their kind (#3197).
+    assert sorted(u.kind for u in c.unread if u.kind) == [
+        "aggregate_statistic",
+        "row_count_lower_bound",
     ]
     assert str(c.schema()) == str(
         ibis.schema(
@@ -350,7 +356,7 @@ def test_read_rounds_a_fractional_row_cap_down(bound, cap):
 
 
 def test_read_strict_raises_on_unread_rules():
-    with pytest.raises(ValueError, match="6 ODCS rule"):
+    with pytest.raises(ValueError, match="5 ODCS rule"):
         odcs.read(DOC, strict=True)
 
 
@@ -528,6 +534,50 @@ def test_a_sql_rule_may_name_its_object() -> None:
     assert back.conditions() == [] and len(back.unread) == 1
 
 
+@pytest.mark.parametrize(
+    ("query", "threshold", "on", "kind"),
+    [
+        ("SELECT MAX(amount) AS m FROM orders", {"mustBeLessThan": 50000}, "MAX(amount)", None),
+        (
+            "SELECT quantile_cont(amount, 0.95) AS p FROM orders",
+            {"mustBeBetween": [10, 499]},
+            "QUANTILE_CONT(amount, 0.95)",
+            "aggregate_statistic",
+        ),
+        ("SELECT SUM(amount) FROM {object}", {"mustBe": 0}, "SUM(amount)", "aggregate_statistic"),
+    ],
+)
+def test_a_sql_rule_on_another_aggregate_says_so(query, threshold, on, kind) -> None:
+    """A rule whose query selects MAX or a percentile bounds that value, not a
+    count, and its unread reason names it (#3134). A statistic is refused with
+    its kind (#3197); a maximum is no statistic, since every row below the
+    bound states it."""
+    rule = {"type": "sql", "query": query, **threshold}
+    doc = {
+        "apiVersion": "v3.2.0",
+        "kind": "DataContract",
+        "id": "x",
+        "version": "1",
+        "status": "active",
+        "schema": [
+            {
+                "name": "orders",
+                "properties": [{"name": "amount", "logicalType": "integer"}],
+                "quality": [rule],
+            }
+        ],
+    }
+    with pytest.warns(odcs.UnreadRuleWarning):
+        contract = odcs.read(doc)
+    [u] = contract.unread
+    assert u.kind == kind
+    if kind is None:
+        assert u.why.split(":")[0] == f"a rule on {on}, not on a count"
+    else:
+        assert u.why == f"a rule on {on}: {sv.DATASET_KINDS[kind].refusal()}"
+        assert "sverify proves conditions on each row" in u.why
+
+
 def test_a_timestamp_bound_is_a_literal_of_the_columns_type() -> None:
     """A bound with a time zone on a column with one is a TIMESTAMPTZ. On a
     column without one it stays unread, since DuckDB's cast to TIMESTAMP
@@ -699,7 +749,6 @@ def test_read_lists_what_it_cannot_read_with_reasons():
     reasons = [u.why for u in c.unread]
     expect = [
         "logicalTypeOptions.multipleOf",
-        "a share of rows",
         "metric 'averageValue' sverify does not read",
         "a reference to no single column the contract defines",
         "a relationship that is not a foreign key",

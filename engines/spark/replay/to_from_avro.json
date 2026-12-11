@@ -39,7 +39,8 @@
    "line": 116,
    "query": "c40ceff7c4497963",
    "cls": "refused",
-   "construct": "DOT"
+   "construct": "DOT",
+   "issue": 866
   }
  ]
 }

@@ -126,6 +126,21 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - name: Record the merge a dispatched run tests
+        if: inputs.pr
+        env:
+          PR: ${{ inputs.pr }}
+        run: |
+          main=$(git rev-parse origin/main)
+          {
+            echo "This run tests refs/pull/$PR/merge, $(git rev-parse HEAD):"
+            echo "- first parent (main): $(git rev-parse HEAD^1)"
+            echo "- second parent (the pull request): $(git rev-parse HEAD^2)"
+            echo "- main's tip at checkout: $main"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(git rev-parse HEAD^1)" != "$main" ]; then
+            echo "::warning::The merge's first parent is not main's tip: this run may test an older base."
+          fi
       - id: diff
         env:
           EVENT: ${{ github.event_name }}
@@ -1029,9 +1044,11 @@ jobs:
   # Ibis's backend tests (#860): `sverify_dev.ibis_replay` runs them on
   # DuckDB with sverify as a plugin, and compares with the ledgers.
   #
-  # Spark's golden files (#2615): `sverify_dev.spark_replay` judges a slice
-  # of them through the Spark SQL lift against the ledgers, with no JVM.
-  # The `test (spark 1/2)` job checks a slice of `control.json` on Spark.
+  # Spark's golden files (#2615): `sverify_dev.spark_replay` judges every one
+  # through the Spark SQL lift against the ledgers, with no JVM (under a
+  # minute), and fails on a lost agreement or a new disagreement, as
+  # `duckdb-replay` does. The `test (spark 1/2)` job checks a slice of
+  # `control.json` on Spark.
   #
   # substrait-validator (#862): no release reads the Substrait sverify
   # writes, so the job builds it at the commit `sverify_dev.substrait_validator`
@@ -1164,24 +1181,29 @@ jobs:
       - name: Spark's golden files (#2615)
         working-directory: python
         run: |
-          # A sample of the files: the full replay is a homelab run (13 minutes).
-          sample="union except-all intersect-all group-by having natural-join operators order-by"
-          # shellcheck disable=SC2086
-          if ! uv run --no-sync python -m sverify_dev.spark_replay $sample --check > "$RUNNER_TEMP/spark.txt" 2>&1; then
-            echo "::warning title=Spark replay gate::outcomes differ from engines/spark/replay/; see the step's log and the summary"
-            echo "Spark replay" >> "$RUNNER_TEMP/drift"
+          # Every file; SQLGlot's notes on the statements it cannot read go
+          # to stderr, the gate's findings to stdout.
+          set +e
+          uv run --no-sync python -m sverify_dev.spark_replay --check > "$RUNNER_TEMP/spark.txt" 2> "$RUNNER_TEMP/spark-notes.txt"
+          code=$?
+          set -e
+          if [ "$code" != 0 ]; then
+            echo "::error title=Spark replay gate::a query that agreed no longer does, or a new disagreement; see the step's log, and record a deliberate change with --write"
+            echo "SQLGlot's last notes:"; tail -20 "$RUNNER_TEMP/spark-notes.txt"
           fi
-          grep -v '^{"ts"' "$RUNNER_TEMP/spark.txt" | tail -60
-          { echo "### Spark's golden files (#2615)"; echo '```'; grep -v '^{"ts"' "$RUNNER_TEMP/spark.txt" | tail -60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/spark.txt"
+          { echo "### Spark's golden files (#2615)"; echo '```'; tail -60 "$RUNNER_TEMP/spark.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
       - name: Drift fails a merge batch (#747)
-        if: needs.changes.outputs.batch == 'true'
+        # Also after the Spark gate failed, so a batch still names the others.
+        if: ${{ !cancelled() && needs.changes.outputs.batch == 'true' }}
         run: |
           if [ -s "$RUNNER_TEMP/drift" ]; then
             echo "::error title=Evidence drift::$(paste -sd, "$RUNNER_TEMP/drift") changed from their ledgers: a new disagreement or a lost agreement. Fix it, or record it with its issue in the ledger."
             exit 1
           fi
 
-  # sverify-dbt (dbt/): lint, typecheck and tests, then its check of the
+  # sverify-dbt (dbt/): typecheck and tests, then its check of the
   # sample project, `dbt build` without the tests it proved, and `dbt test`
   # of those on the data.
   dbt:
@@ -1205,13 +1227,8 @@ jobs:
       # sverify-dbt and its dev group from the workspace's one lock, which
       # holds this checkout's sverify too.
       - run: uv sync --locked
-      - run: |
-          uv run --no-sync ruff check .
-          # Text files name their encoding (PLW1514, a preview rule, alone), as
-          # sverify's `poe lint` checks: Windows reads cp1252 otherwise (#183).
-          uv run --no-sync ruff check --preview --select PLW1514 .
-          uv run --no-sync ruff format --check .
-          uv run --no-sync pyrefly check
+      # `static`'s `poe lint` lints dbt/ with the other members.
+      - run: uv run --no-sync pyrefly check
       # The sample project's packages once: the tests' copies of it take
       # them (tests/conftest.py), and the steps below too.
       - run: uv run --no-sync dbt --no-use-colors deps --project-dir examples/shop --profiles-dir examples/shop

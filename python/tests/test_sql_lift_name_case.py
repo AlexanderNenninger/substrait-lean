@@ -41,7 +41,7 @@ def test_names_are_duckdbs(query):
 
 
 def test_a_contract_names_the_column_as_written():
-    table = sv.sql(QUERIES[0], hits=ibis.table(HITS["hits"], name="hits"))
+    table = sv.sql(QUERIES[0], tables={"hits": ibis.table(HITS["hits"], name="hits")})
     report = sv.verify(table, ensures=[sv.unique("RegionID")], counterexamples=0)
     assert not report.errors
     assert [c.label for c in report.unproved] == []

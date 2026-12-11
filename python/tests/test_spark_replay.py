@@ -119,7 +119,8 @@ def test_collated_and_qualified_tables_are_not_read() -> None:
     assert _session("CREATE TABLE t (n INT NOT NULL)").tables["t"] is not None
     assert _session("CREATE TABLE db1.t (n INT)").tables["t"] is None
     with pytest.raises(sr.Skip):
-        sr._lift(_session("CREATE TABLE t (n INT)"), "SELECT n FROM db1.t")
+        q = "SELECT n FROM db1.t"
+        sr._lift(_session("CREATE TABLE t (n INT)"), q, sg.parse_one(q, read="spark"))
 
 
 @needs_repo
@@ -131,6 +132,32 @@ def test_no_disagreement_is_stored_without_its_issue() -> None:
             continue
         for r in json.loads(p.read_text())["results"]:
             assert r["cls"] != "disagree" or r.get("issue"), f"{p.stem}:{r['line']}"
+
+
+def test_a_refusal_waits_on_its_issue_its_upstream_bug_or_a_design() -> None:
+    assert sr.waits_on("X is not read in Spark SQL yet; tracked in #866 (https://…)") == {
+        "issue": 866
+    }
+    assert sr.waits_on("WITH RECURSIVE is not supported yet (#320)") == {"issue": 320}
+    assert sr.waits_on("a unary + is not read in Spark SQL: SQLGlot drops it (SG-12)") == {
+        "upstream": "SG-12"
+    }
+    assert sr.waits_on("'a%#1b' ILIKE … is not read in Spark SQL yet") == {"issue": 866}
+    assert "design" in sr.waits_on("abs of a string is not supported; write this step in Ibis")
+    assert sr.waits_on("something new") == {}
+
+
+@needs_repo
+def test_every_refusal_waits_on_something() -> None:
+    """#867: a refusal is filed per construct, by the issue or upstream bug its
+    message names, or a design reason (`DESIGNS`). A refusal with none is a
+    message to give its issue, or a design to record."""
+    for p in sorted(sr.LEDGERS.glob("*.json")):
+        if p == sr.CONTROL:
+            continue
+        for r in json.loads(p.read_text())["results"]:
+            if r["cls"] == "refused":
+                assert {"issue", "upstream", "design"} & r.keys(), f"{p.stem}:{r['line']}"
 
 
 @needs_repo

@@ -15,10 +15,10 @@ members = [
     "sverify",
     "sverify-dbt",
     "sverify-duckdb",
+    "sverify-fabric",
     "sverify-polars",
     "sverify-spark",
 ]
-overrides = [{ name = "sqlglot", specifier = "~=30.35.0" }]
 
 [[package]]
 name = "agate"
@@ -5047,8 +5047,8 @@ dev = [
     { name = "pytest-xdist" },
     { name = "ruff" },
     { name = "snowflake-connector-python" },
-    { name = "sqlglot" },
     { name = "sverify", extra = ["all"] },
+    { name = "sverify-fabric" },
 ]
 docs = [
     { name = "great-docs" },
@@ -5073,7 +5073,7 @@ requires-dist = [
     { name = "pyiceberg", extras = ["pyarrow", "sql-sqlite"], marker = "extra == 'iceberg'", specifier = ">=0.12.0" },
     { name = "pytest", marker = "extra == 'testing'", specifier = ">=9.2.0" },
     { name = "pyyaml", marker = "extra == 'odcs'", specifier = ">=6.0" },
-    { name = "sqlglot", specifier = ">=30.8.0,<30.18" },
+    { name = "sqlglot", specifier = ">=30.8.0,<30.36" },
     { name = "substrait", specifier = ">=0.37.0" },
     { name = "sverify", extras = ["duckdb"], marker = "extra == 'spark'", editable = "python" },
     { name = "sverify", extras = ["duckdb", "polars", "spark", "delta", "iceberg", "flight", "testing", "odcs", "openlineage"], marker = "extra == 'all'", editable = "python" },
@@ -5101,8 +5101,8 @@ dev = [
     { name = "pytest-xdist", specifier = ">=3.8.0" },
     { name = "ruff", specifier = ">=0.17.3" },
     { name = "snowflake-connector-python", specifier = "<5" },
-    { name = "sqlglot", specifier = ">=30.17.0" },
     { name = "sverify", extras = ["all"], editable = "python" },
+    { name = "sverify-fabric", editable = "engines/fabric" },
 ]
 docs = [{ name = "great-docs", specifier = ">=0.11.0" }]
 
@@ -5133,7 +5133,7 @@ requires-dist = [
     { name = "duckdb", specifier = ">=2.0.0,<2.1" },
     { name = "ibis-framework", extras = ["duckdb"], specifier = ">=12.0.0" },
     { name = "pyyaml", specifier = ">=6.0" },
-    { name = "sqlglot", specifier = ">=30.17.0" },
+    { name = "sqlglot" },
     { name = "sverify", editable = "python" },
 ]
 
@@ -5166,6 +5166,17 @@ requires-dist = [
     { name = "sverify", editable = "python" },
 ]
 provides-extras = ["run"]
+
+[[package]]
+name = "sverify-fabric"
+version = "0.11.0.dev0"
+source = { editable = "engines/fabric" }
+dependencies = [
+    { name = "sverify" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "sverify", editable = "python" }]
 
 [[package]]
 name = "sverify-polars"

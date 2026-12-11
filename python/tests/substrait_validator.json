@@ -8,10 +8,10 @@
   },
   "sverify_substrait": "0.106.0",
   "summary": {
-    "agree": 356,
+    "agree": 360,
     "disagree": 12,
     "refused": 190,
-    "skipped": 144
+    "skipped": 142
   },
   "refusals": {
     "date_part is not a function of Substrait's YAMLs: a conforming consumer would not know it; report.to_sql(dialect) writes the proved plan for an engine instead": 18,
@@ -1279,9 +1279,11 @@
     "coverage/aggregation/value_counts [apply]": {
       "outcome": "agree"
     },
-    "coverage/generic/now": {
-      "outcome": "skipped",
-      "reason": "ibis.now() is not supported: the time differs between runs; pass the time in as a column or constant; rewrite it with a supported operation or column type"
+    "coverage/generic/now [annotate]": {
+      "outcome": "agree"
+    },
+    "coverage/generic/now [apply]": {
+      "outcome": "agree"
     },
     "coverage/generic/param": {
       "outcome": "skipped",
@@ -1291,9 +1293,11 @@
       "outcome": "skipped",
       "reason": "RandomScalar is not supported: each run gives another value, so no contract can be proved about it; rewrite it with a supported operation or column type"
     },
-    "coverage/generic/today": {
-      "outcome": "skipped",
-      "reason": "ibis.today() is not supported: the date differs between runs; pass the date in as a column or constant; rewrite it with a supported operation or column type"
+    "coverage/generic/today [annotate]": {
+      "outcome": "agree"
+    },
+    "coverage/generic/today [apply]": {
+      "outcome": "agree"
     },
     "coverage/generic/try_cast [annotate]": {
       "outcome": "agree"

@@ -15,439 +15,512 @@
    "line": 2,
    "query": "dfb3a0756a636b16",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 10,
    "query": "02bba12b5e28e032",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 18,
    "query": "6b33794bcf9b37bd",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 26,
    "query": "0c4cc422d9c07199",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 34,
    "query": "a0f3e31dff7cf3b8",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 42,
    "query": "cbc44e6dbf23723d",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 66,
    "query": "e6601c4b2859728a",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 90,
    "query": "4bfeeed86f55ed45",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 98,
    "query": "99a003335b12bb44",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 106,
    "query": "00a91ad58841fa02",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 114,
    "query": "2421f778ae98c659",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 122,
    "query": "fdae22dff305e566",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 130,
    "query": "793979e25a29b7a5",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 154,
    "query": "450e6aa28e863a51",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 178,
    "query": "e76c9e15f119c9e7",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 186,
    "query": "258712c5bad33b84",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 194,
    "query": "90637e25a913b77d",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 202,
    "query": "0329a54f5485ad5b",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 210,
    "query": "bb27af9778a19f92",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 218,
    "query": "6c4bebefd52f1690",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 242,
    "query": "6fa9d8b7006bb396",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 266,
    "query": "99f61eb0316779c5",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 274,
    "query": "df530610025e3e67",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 282,
    "query": "36b3d179ff6193c0",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 290,
    "query": "c96ca76063245c06",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 298,
    "query": "68cb326dff862be5",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 306,
    "query": "32daf84907755e68",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 330,
    "query": "bbdaea888740adbe",
    "cls": "refused",
-   "construct": "function round"
+   "construct": "function round",
+   "issue": 866
   },
   {
    "line": 354,
    "query": "fef4a6c532a6e0b6",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 362,
    "query": "36bc89eea738099b",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 370,
    "query": "3606e8d0ac806415",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 378,
    "query": "81f3e974714f8f4d",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 386,
    "query": "7927ff7ac4105033",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 394,
    "query": "e3ef820899368847",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 418,
    "query": "41783cf39411300f",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 442,
    "query": "53a9c86d78843e6a",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 450,
    "query": "cccfb49675d675ad",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 458,
    "query": "1c3d4eab10a6ec28",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 466,
    "query": "7f80d6c1ce61e8a8",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 474,
    "query": "72915c3b738989d0",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 482,
    "query": "b5780e69cead6d5d",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 506,
    "query": "33bc20cd28d5db9f",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 530,
    "query": "f5723c4d50344a08",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 538,
    "query": "9e421f5043e5c30a",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 546,
    "query": "f2b9c8f62d173a7e",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 554,
    "query": "d744794aa8989aa0",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 562,
    "query": "4721cb87ebe54f55",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 570,
    "query": "b197c520bcae5550",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 594,
    "query": "5b100d9a4a290fb5",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 618,
    "query": "3e45a0f551ce89e5",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 626,
    "query": "c157283f9c9e7f08",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 634,
    "query": "3702c9743a7b7f59",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 642,
    "query": "8310f43abed383dd",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 650,
    "query": "ec3b57ed0b3ae795",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 658,
    "query": "ed2622a74badcd76",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 682,
    "query": "7d3877cab07a2a16",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 706,
    "query": "e90b4750de59b2db",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 714,
    "query": "eca35435ac23a75d",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 722,
    "query": "7aae40341ded7bc5",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 730,
    "query": "f7190e7eed988542",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 754,
    "query": "e351891cd4a00d5e",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 778,
    "query": "a6560b496b97e581",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 802,
    "query": "77e2f7d6a9d16b5d",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 810,
    "query": "3a6d5cc46db7e86f",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 818,
    "query": "1133bffdcd40b9e7",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 826,
    "query": "957519f90f1d8fed",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 834,
    "query": "53eaff920edccf40",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 842,
    "query": "8868d705854d37f6",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 850,
    "query": "c64c8301ccb7d08f",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 858,
    "query": "9976f4a6cf90656b",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 866,
    "query": "7cc8954bce65391d",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 874,
    "query": "1e6fb7c49d02fa6f",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 899,
    "query": "7c6b30c61ee38195",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   }
  ]
 }

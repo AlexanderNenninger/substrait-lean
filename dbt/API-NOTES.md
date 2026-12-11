@@ -36,6 +36,8 @@ Closed since:
 |---|---|---|
 | 11 | [substrait-lean#704](https://github.com/AlexanderNenninger/substrait-lean/issues/704) | `Report.output` types a column `nullable=False` where the checker proves it never NULL, and `Report.facts: dict[str, ColumnFacts]` holds `nullable`, `lower` and `upper` as data, with the old text as `str()` (ruling 184; no value set yet) |
 | 17 | [substrait-lean#708](https://github.com/AlexanderNenninger/substrait-lean/issues/708) | A finite value set per string column in the range analysis, up to 64 strings |
+| — | [substrait-lean#3196](https://github.com/AlexanderNenninger/substrait-lean/issues/3196) | `sverify.threshold(cond, passes=, fails=, none_failing=, empty=)`: whether a test with `error_if` or `warn_if` passes when no row fails it, and so is proved by its strict condition (`mapping.test_conditions`) |
+| — | [substrait-lean#3197](https://github.com/AlexanderNenninger/substrait-lean/issues/3197) | `sverify.DATASET_KINDS`: the kinds of check on a model as a whole, each with its refusal and reason code (`mapping_tables.TABLE_LEVEL`, `TestResult.reason`) |
 
 Filed (larger than substrait-lean#685; the checklist is [substrait-lean#692](https://github.com/AlexanderNenninger/substrait-lean/issues/692)):
 
@@ -304,6 +306,13 @@ from dbt's test is unsound for a nullable column.
 
 Sverify-dbt assumes a `unique` test only where a `not_null` test covers the
 column ([mapping.py](src/sverify_dbt/mapping.py), `_unique`).
+
+dbt_constraints' `primary_key` and `unique_key` need no such guard: the
+package's test (1.0.10) groups by the columns, which counts NULLs as one
+key, so each maps to `sv.unique` as it is, and `primary_key` adds a NOT
+NULL condition for each column. Its `foreign_key` skips a row with a NULL in
+any of its columns, as `sv.references` does (`_constraint_key`,
+`_references`, #3194).
 
 Proposed: `sv.unique(*cols, nulls="distinct")`, a key over the rows with no
 NULL in `cols`, which `Rel.keys_sound` can use for joins on those columns.

@@ -51,7 +51,8 @@
    "line": 144,
    "query": "a4196c647a06f271",
    "cls": "refused",
-   "construct": "QUERY TRANSFORM"
+   "construct": "QUERY TRANSFORM",
+   "issue": 866
   },
   {
    "line": 155,
@@ -207,7 +208,8 @@
    "line": 630,
    "query": "121a6853a423403d",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 640,
@@ -243,19 +245,22 @@
    "line": 737,
    "query": "03a4f64aed64ce59",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 757,
    "query": "9623aee74443f1c8",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 777,
    "query": "9f308ec1f8887acf",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 797,
@@ -273,7 +278,8 @@
    "line": 843,
    "query": "d5b089bf5350e96c",
    "cls": "refused",
-   "construct": "QUERY TRANSFORM"
+   "construct": "QUERY TRANSFORM",
+   "issue": 866
   }
  ]
 }

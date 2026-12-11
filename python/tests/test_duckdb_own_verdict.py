@@ -50,6 +50,31 @@ def test_the_verdict_is_duckdbs_own():
     assert "Known about the output under the portable semantics:" in str(duck)
 
 
+def test_an_option_duckdb_leaves_open_reads_as_other_values():
+    [c] = _verify("duckdb").ensures
+    pinned, _, opened = c.why.partition("may compute other values at ")
+    assert opened == "sum_order" and "sum_order" not in pinned, c.why
+
+
+def test_an_option_duckdb_pins_otherwise_reads_as_not_covered_yet():
+    """DuckDB's `list` keeps NULLs where the reference's skips them: one
+    value, not an open one, which the proof does not cover yet (#3175). The
+    reason names it on a condition that reads the list (ruling 384);
+    `test_duckdb_per_condition.py` has those that don't."""
+    sql = "SELECT g, array_agg(x) AS xs FROM t GROUP BY g"
+    ensures = ["coalesce(len(xs), 0) >= 0"]
+    portable = _verify("portable", sql, ensures)
+    assert all(c.proved for c in portable.ensures)
+    duck = _verify("duckdb", sql, ensures)
+    for c in duck.ensures:
+        assert not c.proved and c.reason == "profile_open", c
+        assert "agg_nulls" in c._profile_open
+        assert "DuckDB sets agg_nulls differently, which the proof does not cover yet" in c.why
+        assert "other values" not in c.why
+    back = sv.Report.from_json(duck.to_json())
+    assert [c.why for c in back.ensures] == [c.why for c in duck.ensures]
+
+
 def test_a_check_on_the_data_reports_the_violation():
     """The run stays native and checks the unproved postcondition on the
     data: three rows of 0.1 average to more than 0.1 on DuckDB."""
@@ -58,7 +83,7 @@ def test_a_check_on_the_data_reports_the_violation():
 
     @sv.transform(requires=REQUIRES, ensures=["a <= 0.1"], semantics="duckdb", on_unproved="check")
     def means(t):
-        return sv.sql(SQL, semantics="duckdb", t=t)
+        return sv.sql(SQL, semantics="duckdb", tables={"t": t})
 
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
@@ -111,11 +136,13 @@ def test_a_node_refreshes_on_duckdbs_verdict():
 
     @sv.transform(requires=REQUIRES, ensures=["a <= 0.1"], semantics="duckdb")
     def maxes(t):
-        return sv.sql("SELECT g, MAX(x) AS a FROM t GROUP BY g", semantics="duckdb", t=t)
+        return sv.sql(
+            "SELECT g, MAX(x) AS a FROM t GROUP BY g", semantics="duckdb", tables={"t": t}
+        )
 
     @sv.transform(requires=REQUIRES, ensures=["a <= 0.1"], semantics="duckdb", on_unproved="check")
     def means(t):
-        return sv.sql(SQL, semantics="duckdb", t=t)
+        return sv.sql(SQL, semantics="duckdb", tables={"t": t})
 
     src = StaticSource(ROWS, name="t")
     with warnings.catch_warnings():

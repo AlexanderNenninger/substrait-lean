@@ -344,8 +344,10 @@ plan's meaning under the engine's profile as `Report.meaning`
 ([#2545](https://github.com/AlexanderNenninger/substrait-lean/issues/2545)).
 Under `semantics="duckdb"` that verdict is the report's own, since the run on
 DuckDB is native: a postcondition the reference proves and DuckDB's profile
-leaves open is unproved, with the reason `profile_open`
-([#3086](https://github.com/AlexanderNenninger/substrait-lean/issues/3086)). The
+leaves open, or sets to another value, is unproved, with the reason
+`profile_open`
+([#3086](https://github.com/AlexanderNenninger/substrait-lean/issues/3086),
+[#3175](https://github.com/AlexanderNenninger/substrait-lean/issues/3175)). The
 proof under the reference carries over where every option the plan reads is
 one of two kinds:
 

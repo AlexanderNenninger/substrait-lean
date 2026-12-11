@@ -227,11 +227,169 @@ def key(*cols: str) -> Key:
 
 
 def expand_keys(conds: Sequence[Condition]) -> list[Condition]:
-    """`conds` with each `key` replaced by the conditions it stands for."""
+    """`conds` with each `key` replaced by the conditions it stands for, and
+    each `threshold` by its strict condition, which `ensures` proves."""
     out: list[Condition] = []
     for c in conds:
+        if isinstance(c, Threshold):
+            c = c.cond
         out += c.conditions if isinstance(c, Key) else [c]
     return out
+
+
+@dataclass(frozen=True)
+class DatasetKind:
+    """A kind of check on a dataset as a whole, which sverify does not prove:
+    its conditions hold on each row.
+
+    Attributes:
+        code: The reason code a reader records (`Unread.kind`, sverify-dbt's
+            `TestResult.reason`), on which a tool can leave the check to the
+            data tool that runs it.
+        name: The kind, as the refusal names it.
+        examples: The checks of this kind.
+    """
+
+    code: str
+    name: str
+    examples: str
+
+    def refusal(self) -> str:
+        """The refusal of a check of this kind."""
+        return f"{self.name} ({self.examples}): sverify proves conditions on each row"
+
+
+DATASET_KINDS: dict[str, DatasetKind] = {
+    k.code: k
+    for k in (
+        DatasetKind(
+            "aggregate_statistic",
+            "aggregate statistic",
+            "an average, sum, quantile or distinct count",
+        ),
+        DatasetKind("row_count_lower_bound", "row-count lower bound", "non-empty, at least n rows"),
+        DatasetKind("freshness", "freshness against the clock", "the newest row within an hour"),
+        DatasetKind(
+            "other_dataset",
+            "metric of another dataset",
+            "row counts or aggregates compared across tables",
+        ),
+    )
+}
+"""The kinds of dataset-level check sverify refuses, by reason code. Every
+reader names its refusal from here."""
+
+
+@dataclass(frozen=True)
+class Threshold:
+    """A check that lets some rows fail, stated by its strict condition (see
+    `threshold`). `ensures` proves it by proving `cond`; `requires` refuses
+    it, since rows may break `cond`.
+
+    Attributes:
+        cond: The strict condition: what every row meets when none fails.
+        passes: The comparisons the tool's measure meets when the check passes.
+        fails: The comparisons the tool's measure meets when the check fails.
+    """
+
+    cond: Any
+    passes: tuple[str, ...] = ()
+    fails: tuple[str, ...] = ()
+
+
+_COMPARISON = re.compile(
+    r"\s*(?:(?P<op>==|=|!=|<>|<=|>=|<|>)\s*(?P<k>[-+0-9.eE]+)"
+    r"|(?P<neg>not\s+)?between\s+(?P<lo>[-+0-9.eE]+)\s*%?\s+and\s+(?P<hi>[-+0-9.eE]+))\s*%?\s*",
+    re.IGNORECASE,
+)
+
+
+def _meets(measure: float | None, comparison: str) -> bool:
+    """Whether `measure` meets `comparison` ("< 10", "between 0 and 5", "!= 0"),
+    as SQL compares: a NULL measure meets none."""
+    m = _COMPARISON.fullmatch(comparison)
+    if m is None:
+        raise ValueError(
+            f"threshold: cannot read the comparison {comparison!r}; write an operator and a "
+            "number (`< 10`, `>= 0.95`) or `[not] between a and b`"
+        )
+    if measure is None:
+        return False
+    if m["op"]:
+        k = float(m["k"])
+        return {
+            "==": measure == k,
+            "=": measure == k,
+            "!=": measure != k,
+            "<>": measure != k,
+            "<": measure < k,
+            "<=": measure <= k,
+            ">": measure > k,
+            ">=": measure >= k,
+        }[m["op"]]
+    inside = float(m["lo"]) <= measure <= float(m["hi"])
+    return inside != bool(m["neg"])
+
+
+def threshold(
+    cond: Any,
+    *,
+    passes: Sequence[str] = (),
+    fails: Sequence[str] = (),
+    none_failing: float | None = 0,
+    empty: float | None = 0,
+) -> Threshold:
+    """A check that lets some rows fail (Great Expectations' `mostly`, Soda's
+    `invalid_count < 10` or `*_percent`, dbt's `error_if` and `warn_if`),
+    stated by its strict condition `cond`.
+
+    When `cond` holds on every row, no row fails, so the check passes if the
+    tool's measure at that point meets its threshold: `none_failing` on a
+    table with rows, `empty` on an empty one, where the tool's own SQL
+    decides. `threshold` checks both, and the result in `ensures` is proved
+    when `cond` is. It is no precondition: `requires` refuses it.
+
+    Args:
+        cond: The strict condition, in any form `ensures` takes.
+        passes: The comparisons the measure meets when the check passes, as
+            the tool writes its threshold: `"< 10"`, `">= 0.95"`,
+            `"between 0 and 5"`, `"not between 0 and 5"`.
+        fails: The comparisons the measure meets when the check fails, as
+            dbt's `error_if` and `warn_if`: `"!= 0"`, `"> 10"`.
+        none_failing: The measure when no row fails, on a table with rows:
+            0 for a count or share of failing rows, 1 for a share of passing
+            rows, None when the tool's SQL gives NULL (`SUM` of no rows).
+        empty: The measure on an empty table, or None when the tool's SQL
+            gives NULL or an error there (a share that divides by the row
+            count).
+
+    Returns:
+        A `Threshold`, for `ensures`.
+
+    Raises:
+        ValueError: The check fails even when no row breaks `cond` (on a table
+            with rows or on an empty one), it has no comparison, or a
+            comparison cannot be read.
+
+    Examples:
+        Soda's `invalid_count < 10` for valid values S, M and L:
+
+        ```python
+        sv.threshold("size IN ('S', 'M', 'L') OR size IS NULL", passes=["< 10"])
+        ```
+    """
+    passes, fails = tuple(passes), tuple(fails)
+    if not passes and not fails:
+        raise ValueError("threshold: give the comparisons the check passes or fails on")
+    for where, measure in (("when every row meets it", none_failing), ("on an empty table", empty)):
+        ok = all(_meets(measure, c) for c in passes) and not any(_meets(measure, c) for c in fails)
+        if not ok:
+            raise ValueError(
+                f"threshold: the check fails {where} (its measure is "
+                f"{'NULL' if measure is None else measure}), so its strict condition does not "
+                "prove it"
+            )
+    return Threshold(cond, passes, fails)
 
 
 @dataclass(frozen=True)
@@ -980,11 +1138,11 @@ class Postcondition:
     (`FloatBounds.StdModel.TreeSum.sign`). On the others it rests on the
     engine's facts, and a route there is tested."""
     allowed: bool = field(default=False, repr=False, compare=False)
-    """Proved on every result the reference allows, not only on the orders
-    `proved` covers (`contract_sound_allowed`, or `contract_sound_allowed_closed`
-    for a plan without open measures, `core/Sverify/Core/AllowedNear.lean`): the
-    plan has no open measure the condition reads (since D25 and D30 a double `SUM`,
-    `AVG` or statistical aggregate is not one; `QUANTILE_CONT` still is)."""
+    """Proved on every result the reference allows, whichever values the
+    plan's open measures take (`QUANTILE_CONT`, a black box). The checker's
+    proofs cover them all (`check_proved_allowed`, `check_keys_sound_allowed`),
+    so it equals `proved`; an answer that does not say so leaves it false, and
+    the condition then fails closed (`open_measure`)."""
     depends: tuple[str, ...] | None = field(default=None, repr=False, compare=False)
     """The components of an observation the condition's value depends on,
     as the checker computes them from the columns it reads (`Expr.depends`,
@@ -1017,6 +1175,10 @@ class Postcondition:
     """Proved under the reference, and not under the engine's own profile the
     report's verdict is under (`semantics="duckdb"`, ruling 375): the
     options that profile leaves open with no basis."""
+    _profile_why: str | None = field(default=None, repr=False, compare=False)
+    """With `_profile_open`, why in words: the options the profile pins to a
+    value other than the reference's, which the proof does not cover yet, and
+    those it leaves open (#3175)."""
     ties: bool = False
     """Unproved only because rows may tie: the checker proves it where every
     window orders its rows totally (`Report.ties` names where they
@@ -1045,7 +1207,9 @@ class Postcondition:
           (`references`, `rows_per`, `arrives_within`).
         * `"profile_open"`: it holds under the portable semantics, and the
           engine's own profile the verdict is under (`semantics="duckdb"`)
-          allows other values at an option the plan reads.
+          sets an option the plan reads to another value than the
+          reference's, or allows other values there, and the proof does
+          not cover that yet.
         * `"unknown"`: Lean knows nothing that decides it.
         """
         if self.proved:
@@ -1083,6 +1247,10 @@ class Postcondition:
         how to rule that out."""
         if self._open_measure is not None:
             return self._open_measure
+        # Before `detail`: the reference proves it, so what the analysis found
+        # under the reference is not why.
+        if self._profile_why is not None:
+            return self._profile_why
         if self.detail is not None:
             return self.detail
         if self.value == "not shown to be a key":
@@ -1253,6 +1421,9 @@ def label(cond: Condition) -> str:
         return f"approx({label(cond.cond)}, {given})"
     if isinstance(cond, Lenses):
         return cond.label
+    if isinstance(cond, Threshold):
+        given = ", ".join([*cond.passes, *(f"fails {c}" for c in cond.fails)])
+        return f"threshold({label(cond.cond)}, {given})"
     if isinstance(cond, str):
         return cond
     if isinstance(cond, Deferred):

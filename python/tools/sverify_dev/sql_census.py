@@ -82,7 +82,7 @@ def case(p: Prepared, semantics: str) -> dict[str, Any]:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         try:
-            table = sverify.sql(p.sql, semantics=semantics, **p.inputs)  # type: ignore[arg-type]
+            table = sverify.sql(p.sql, semantics=semantics, tables=p.inputs)  # type: ignore[arg-type]
         except Exception as e:  # noqa: BLE001 - recorded as the outcome
             return {"stage": "lift", "error": f"{type(e).__name__}: {_first_line(e)}"}
         try:

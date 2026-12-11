@@ -275,12 +275,77 @@ theorem Expr.pinned_sound {e : Expr} {r r' : Row} (ht : (e.eval r).isTrue = true
     rw [← he, ← he']
   all_goals (intro x hx; simp_all)
 
+/-- The keys of the rows where `c` is TRUE: the columns `c` pins to a constant
+are redundant, and the columns it equates stand in for each other (#694). -/
+def filterKeys (c : Expr) (ks : List (List Nat)) : List (List Nat) :=
+  dedup ((ks.map (·.filter (!c.pinned.contains ·))).flatMap (eqVariants c))
+
+theorem filterKeys_sound {c : Expr} {ks : List (List Nat)} {rows : Relation}
+    (hk : ∀ k ∈ ks, KeyOn k rows) :
+    ∀ k ∈ filterKeys c ks, KeyOn k (rows.filter fun x => (c.eval x).isTrue) := by
+  intro k hk'
+  simp only [filterKeys, mem_dedup, List.mem_flatMap, List.mem_map] at hk'
+  obtain ⟨_, ⟨k₀, hk₀, rfl⟩, hv⟩ := hk'
+  refine KeyOn.eqVariants ?_ (fun x hx => by
+    simp only [List.mem_filter] at hx; exact hx.2) hv
+  have := hk k₀ hk₀
+  unfold KeyOn at *
+  rw [List.pairwise_filter]
+  refine this.imp fun {x y} hne hx hy heq => hne ?_
+  have hp := Expr.pinned_sound hx hy
+  simp only [keyOf, List.map_inj_left, List.mem_filter, Bool.not_eq_true'] at heq ⊢
+  intro i hi
+  by_cases h : i ∈ c.pinned
+  · exact hp i h
+  · exact heq i ⟨hi, by simpa using h⟩
+
+/-- The conjuncts of a join condition that read only the right side, on the
+right side's own columns (#3193): `r.rk = 1` in `ON`, when the right side's
+row is a candidate for the join, filters the right side. -/
+def rightConjuncts (n : Nat) (on : Expr) : List Expr :=
+  (on.conjuncts.filter (·.allFields fun i => decide (n ≤ i))).map (·.mapFields (· - n))
+
+/-- The keys of a join's right side that hold on the rows its condition can
+match: those of the right side filtered by `rightConjuncts`. -/
+def rightFilterKeys (n : Nat) (on : Expr) (kb : List (List Nat)) : List (List Nat) :=
+  (rightConjuncts n on).foldl (fun ks c => filterKeys c ks) kb
+
+theorem foldl_filterKeys_sound {rows : Relation} :
+    ∀ (cs : List Expr) {ks : List (List Nat)}, (∀ k ∈ ks, KeyOn k rows) →
+      ∀ k ∈ cs.foldl (fun ks c => filterKeys c ks) ks,
+        KeyOn k (rows.filter fun x => cs.all fun c => (c.eval x).isTrue)
+  | [], _, hk, k, hk' => by
+      simp only [List.foldl_nil, List.all_nil] at hk' ⊢
+      rw [List.filter_eq_self.mpr fun _ _ => rfl]
+      exact hk k hk'
+  | c :: cs, _, hk, k, hk' => by
+      have := foldl_filterKeys_sound cs (filterKeys_sound hk) k hk'
+      simpa [List.filter_filter, Bool.and_comm] using this
+
+/-- The rows of the right side that satisfy a right-only conjunct of `on` with
+some left row `x` of `n` columns satisfy all of them. -/
+theorem rightConjuncts_true {n : Nat} {on : Expr} {x y : Row} (hx : x.length = n)
+    (ht : (on.eval (x ++ y)).isTrue = true) :
+    ∀ c ∈ rightConjuncts n on, (c.eval y).isTrue = true := by
+  intro c hc
+  simp only [rightConjuncts, List.mem_map, List.mem_filter] at hc
+  obtain ⟨c₀, ⟨hc₀, hall⟩, rfl⟩ := hc
+  rw [Expr.eval_mapFields (p := fun i => decide (n ≤ i)) (row := x ++ y) (g := (· - n))
+    (fun i hi => by
+      simp only [decide_eq_true_eq] at hi
+      obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hi
+      have := getD_append_right' (x := x) (y := y) j
+      rw [hx] at this
+      simpa using this.symm) hall]
+  exact Expr.conjuncts_sound on ht c₀ hc₀
+
 /-- Keys of a join: a key of the left side, plus the columns of a right key
 that the condition doesn't tie to the left side (`a.device = b.device` makes
-`b.device` redundant once `a`'s row is fixed). -/
+`b.device` redundant once `a`'s row is fixed). A right key may be one of the
+right side filtered by the condition's right-only conjuncts (`rightFilterKeys`). -/
 def joinKeys (n : Nat) (on : Expr) (ka kb : List (List Nat)) : List (List Nat) :=
   (ka.filter (·.all (· < n))).flatMap fun k =>
-    kb.map fun k' => k ++ (k'.filter (!determinedCol on n ·)).map (n + ·)
+    (rightFilterKeys n on kb).map fun k' => k ++ (k'.filter (!determinedCol on n ·)).map (n + ·)
 
 /-- `ROW_NUMBER()` with the partition columns is a key of a window. -/
 def windowKeys (part : List Nat) (n : Nat) (fns : List WinFn) : List (List Nat) :=
@@ -599,7 +664,7 @@ def Rel.keys (cat : Catalog) (A : String → List AVal) (F : String → List Fac
   -- Columns the condition equates stand in for each other (#694).
   | .filter r c =>
       closeKeys
-        (dedup (((r.keys cat A F K).map (·.filter (!c.pinned.contains ·))).flatMap (eqVariants c)))
+        (filterKeys c (r.keys cat A F K))
         (Rel.fdsNode (.filter r c) (r.arity cat) 0 (r.keys cat A F K) [] (r.fds cat A F K) [])
   -- A key may use any copy of its columns (DataFusion copies join columns this way).
   | .project r es =>
@@ -708,7 +773,7 @@ def Rel.keysStep (cat : Catalog) (K : TableCond) :
   | .read t, _, _, _, _ => K.keys t
   | .values _ rows, _, _, _, _ => if rows.length ≤ 1 then [[]] else []
   | .filter _ c, _, _, ka, _ =>
-      dedup ((ka.map (·.filter (!c.pinned.contains ·))).flatMap (eqVariants c))
+      filterKeys c ka
   | .project _ es, l, _, ka, _ =>
       (ka.filter (·.all (· < l.arity))).flatMap
         (variants fun i => copyCols l.arity es i ++ linCols l.arity es l.env i)
@@ -733,27 +798,27 @@ def Rel.laneK (cat : Catalog) (A : String → List AVal) (F : String → List Fa
   | r@(.semi a _ _ _) | r@(.orderBy a _) | r@(.distinct a) | r@(.aggregate a _ _) | r@(.unnest a _) =>
       let p := a.laneK cat A F K
       let fds := Rel.fdsNode r p.1.arity 0 p.2.1 [] p.2.2 []
-      (r.laneStep cat A F .none false false p.1 default,
+      (r.laneStep cat A F .none false false (fun _ => 0) p.1 default,
         closeKeys (r.keysStep cat K p.1 default p.2.1 []) fds, fds)
   | r@(.cross a b) | r@(.join a b _ _) | r@(.unionAll a b) =>
       let p := a.laneK cat A F K
       let q := b.laneK cat A F K
       let fds := Rel.fdsNode r p.1.arity q.1.arity p.2.1 q.2.1 p.2.2 q.2.2
-      (r.laneStep cat A F .none false false p.1 q.1,
+      (r.laneStep cat A F .none false false (fun _ => 0) p.1 q.1,
         closeKeys (r.keysStep cat K p.1 q.1 p.2.1 q.2.1) fds, fds)
   | r@(.read t) =>
       let fds := Rel.fdsNode r (cat t).arity 0 (K.keys t) [] [] []
-      (r.laneStep cat A F .none false false default default,
+      (r.laneStep cat A F .none false false (fun _ => 0) default default,
         closeKeys (r.keysStep cat K default default [] []) fds, fds)
   | r@(.values _ _) =>
       let fds := Rel.fdsNode r 0 0 [] [] [] []
-      (r.laneStep cat A F .none false false default default,
+      (r.laneStep cat A F .none false false (fun _ => 0) default default,
         closeKeys (r.keysStep cat K default default [] []) fds, fds)
 
 /-- **The pass computes the lane, `Rel.keys` and `Rel.fds`.** -/
 theorem Rel.laneK_eq (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
     (K : TableCond) (r : Rel) :
-    r.laneK cat A F K = (r.lane cat A F .none false false, r.keys cat A F K, r.fds cat A F K) := by
+    r.laneK cat A F K = (r.lane cat A F .none false false (fun _ => 0), r.keys cat A F K, r.fds cat A F K) := by
   induction r with
   | join a b ty on iha ihb =>
     cases ty <;> simp only [Rel.laneK, Rel.lane, iha, ihb, Rel.keysStep, Rel.keys, Rel.fds,
@@ -867,14 +932,17 @@ theorem flatMap_key {A : Relation} {ka kR : List Nat} {f : Row → Relation} (hk
     rwa [hpre x hx r hr, hpre x' hx' s hs] at this
 
 /-- The partners of one left row differ on the right key's columns that the
-condition doesn't tie to the left row. -/
-theorem match_block {B : Relation} {n : Nat} {on : Expr} {kb : List Nat} {x : Row}
-    (hx : x.length = n) (hkB : KeyOn kb B) :
+condition doesn't tie to the left row. A key of the right side on the rows
+that partner the left row is enough (`match_block`, `match_block_right`). -/
+theorem match_block_partners {B : Relation} {n : Nat} {on : Expr} {kb : List Nat} {x : Row}
+    (hx : x.length = n) (hkB : KeyOn kb (B.filter fun y => (on.eval (x ++ y)).isTrue)) :
     ((B.map (x ++ ·)).filter fun row => (on.eval row).isTrue).Pairwise fun r s =>
       keyOf ((kb.filter fun c => !determinedCol on n c).map (n + ·)) r ≠
         keyOf ((kb.filter fun c => !determinedCol on n c).map (n + ·)) s := by
   rw [List.pairwise_filter, List.pairwise_map]
-  refine hkB.imp fun {y y'} hne ht ht' heq => hne ?_
+  unfold KeyOn at hkB
+  rw [List.pairwise_filter] at hkB
+  refine hkB.imp fun {y y'} h ht ht' heq => h ht ht' ?_
   subst hx
   rw [keyOf_shift, keyOf_shift] at heq
   have hD := determines_sound (on := on) (kb := kb.filter (determinedCol on x.length))
@@ -884,6 +952,36 @@ theorem match_block {B : Relation} {n : Nat} {on : Expr} {kb : List Nat} {x : Ro
   cases h : determinedCol on x.length c
   · exact heq c ⟨hc, h⟩
   · exact hD c ⟨hc, h⟩
+
+theorem match_block {B : Relation} {n : Nat} {on : Expr} {kb : List Nat} {x : Row}
+    (hx : x.length = n) (hkB : KeyOn kb B) :
+    ((B.map (x ++ ·)).filter fun row => (on.eval row).isTrue).Pairwise fun r s =>
+      keyOf ((kb.filter fun c => !determinedCol on n c).map (n + ·)) r ≠
+        keyOf ((kb.filter fun c => !determinedCol on n c).map (n + ·)) s :=
+  match_block_partners hx (hkB.sublist List.filter_sublist)
+
+omit [Boxes.Ambient] in
+theorem filter_sublist_filter {α : Type} {P Q : α → Bool} (l : List α)
+    (h : ∀ y, P y = true → Q y = true) : (l.filter P).Sublist (l.filter Q) := by
+  have : l.filter P = (l.filter Q).filter P := by
+    rw [List.filter_filter]
+    refine List.filter_congr fun y _ => ?_
+    cases hP : P y
+    · simp
+    · simp [h y hP]
+  rw [this]; exact List.filter_sublist
+
+/-- `match_block` for a key of `joinKeys`: one of the right side's keys, or
+one of it filtered by the condition's right-only conjuncts (#3193). -/
+theorem match_block_right {B : Relation} {n : Nat} {on : Expr} {ks : List (List Nat)}
+    {kb : List Nat} {x : Row} (hx : x.length = n) (hk : ∀ k ∈ ks, KeyOn k B)
+    (hkb : kb ∈ rightFilterKeys n on ks) :
+    ((B.map (x ++ ·)).filter fun row => (on.eval row).isTrue).Pairwise fun r s =>
+      keyOf ((kb.filter fun c => !determinedCol on n c).map (n + ·)) r ≠
+        keyOf ((kb.filter fun c => !determinedCol on n c).map (n + ·)) s :=
+  match_block_partners hx
+    ((foldl_filterKeys_sound _ hk kb hkb).sublist
+      (filter_sublist_filter _ fun y hy => by simpa using rightConjuncts_true hx hy))
 
 theorem mem_windowRows_ext {part : List Nat} {fns : List WinFn} :
     ∀ {pre l : List Row} {row : Row}, row ∈ windowRows part fns pre l →
@@ -1201,20 +1299,7 @@ theorem Rel.keysFds_sound_all {cat : Catalog} (hcat : cat.WF) {A : String → Li
         simp only [Rel.fdsNode]
         exact (ih.2.of_subset fun x hx => (List.mem_filter.mp hx).1).append
           (eqFds_sound fun x hx => (List.mem_filter.mp hx).2)
-      simp only [mem_dedup, List.mem_flatMap, List.mem_map] at hk
-      obtain ⟨_, ⟨k₀, hk₀, rfl⟩, hv⟩ := hk
-      refine KeyOn.eqVariants ?_ (fun x hx => by
-        simp only [List.mem_filter] at hx; exact hx.2) hv
-      have := (keysFds_sound_all hcat hA hF hK hwf.1 hi).1 k₀ hk₀
-      unfold KeyOn at *
-      rw [List.pairwise_filter]
-      refine this.imp fun {x y} hne hx hy heq => hne ?_
-      have hp := Expr.pinned_sound hx hy
-      simp only [keyOf, List.map_inj_left, List.mem_filter, Bool.not_eq_true'] at heq ⊢
-      intro i hi
-      by_cases h : i ∈ c.pinned
-      · exact hp i h
-      · exact heq i ⟨hi, by simpa using h⟩
+      exact filterKeys_sound (fun k₀ hk₀ => (keysFds_sound_all hcat hA hF hK hwf.1 hi).1 k₀ hk₀) k hk
   | .project r es, hwf, _, ⟨i, hi, rfl⟩ => by
       simp only [Rel.keys, Rel.fds]
       have ih := keysFds_sound_all hcat hA hF hK (r := r) hwf.1 hi
@@ -1333,7 +1418,7 @@ theorem Rel.keysFds_sound_all {cat : Catalog} (hcat : cat.WF) {A : String → Li
           simp only [List.mem_filter, List.mem_map] at hr
           obtain ⟨⟨v, _, rfl⟩, _⟩ := hr
           exact keyOf_append_left fun c hc => hA' u hu ▸ hkr c hc)
-        (fun u hu => match_block (hA' u hu) ((keysFds_sound_all hcat hA hF hK hwf.2.1 hy).1 kb hkb))
+        (fun u hu => match_block_right (hA' u hu) (keysFds_sound_all hcat hA hF hK hwf.2.1 hy).1 hkb)
   | .join a b .left on, hwf, _, ⟨x, y, hx, hy, h⟩ => by
       simp only [Rel.keys, Rel.fds]
       have iha := keysFds_sound_all hcat hA hF hK (r := a) hwf.1 hx
@@ -1399,7 +1484,7 @@ theorem Rel.keysFds_sound_all {cat : Catalog} (hcat : cat.WF) {A : String → Li
         simp only []
         split
         · exact List.pairwise_singleton _ _
-        · exact match_block (hA' u hu) ((keysFds_sound_all hcat hA hF hK hwf.2.1 hy).1 kb hkb)
+        · exact match_block_right (hA' u hu) (keysFds_sound_all hcat hA hF hK hwf.2.1 hy).1 hkb
   | .fetch r _ cnt, hwf, _, ⟨i, hi, rfl⟩ => by
       simp only [Rel.keys, Rel.fds]
       have ih := keysFds_sound_all hcat hA hF hK (r := r) hwf hi

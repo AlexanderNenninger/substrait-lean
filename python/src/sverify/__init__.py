@@ -18,7 +18,9 @@ and Snowflake.
   output (`ensures`), which Lean proves. Conditions are Ibis expressions, SQL
   snippets, `unique` keys, `references` (foreign keys), `max_rows` caps, `rows_per`
   bounds and `non_overlapping` ranges; `approx` relaxes a condition by a tolerance
-  for rounding; `equivalent` names what the result's consumer observes (rows as a multiset, doubles
+  for rounding; `threshold` states a check that lets some rows fail by its strict
+  condition, and `DATASET_KINDS` lists the checks on a dataset as a whole it
+  refuses; `equivalent` names what the result's consumer observes (rows as a multiset, doubles
   `within` a tolerance, …).
 * A source (`sverify.io`) or a node piped into a transform,
   `orders.pipe(paid)`, builds a `Node` (as does the call form `paid(orders)`).
@@ -27,7 +29,7 @@ and Snowflake.
   their sources, and `group` refreshes several together. A batch of
   `sverify.io.Changes` feeds an in-memory source (`sverify.io.StaticSource`).
 * `sql(query)` is SQL as a step of `.pipe`, reading the chained node and
-  the keyword inputs by their table names; `sql(query, orders=orders)`
+  the keyword inputs by their table names; `sql(query, tables={"orders": orders})`
   writes a transform's body in SQL over its input tables.
 * `verify` proves a contract of an Ibis expression without a transform, and
   returns a `Report`; `paid.verify(orders=schema)` returns the report of a
@@ -52,6 +54,7 @@ from sverify import _meta, _renamed
 if _TYPE_CHECKING:
     from sverify.asof import asof_join
     from sverify.conditions import (
+        DATASET_KINDS,
         approx,
         arrives_within,
         key,
@@ -59,6 +62,7 @@ if _TYPE_CHECKING:
         non_overlapping,
         references,
         rows_per,
+        threshold,
         unique,
     )
     from sverify.contracts import ContractedTransform, transform, verify
@@ -83,6 +87,8 @@ _LAZY = {
     "non_overlapping": "sverify.conditions",
     "references": "sverify.conditions",
     "rows_per": "sverify.conditions",
+    "threshold": "sverify.conditions",
+    "DATASET_KINDS": "sverify.conditions",
     "transform": "sverify.contracts",
     "unique": "sverify.conditions",
     "verify": "sverify.contracts",
@@ -141,6 +147,8 @@ __all__ = [
     "non_overlapping",
     "references",
     "rows_per",
+    "threshold",
+    "DATASET_KINDS",
     "sql",
     "transform",
     "unique",

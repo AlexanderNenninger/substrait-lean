@@ -1212,25 +1212,25 @@
       "test": "dbt_expectations.expect_table_row_count_to_equal_other_table_times_factor",
       "model": "data_test_factored",
       "outcome": "not checked",
-      "why": "dbt_expectations.expect_table_row_count_to_equal_other_table_times_factor: it compares the row counts of two relations; dbt still runs it",
+      "why": "dbt_expectations.expect_table_row_count_to_equal_other_table_times_factor: metric of another dataset (row counts or aggregates compared across tables): sverify ",
       "dbt": "pass",
-      "design": "a test of two relations is not a condition on one model's output; sverify-dbt checks one model at a time, and dbt still runs it"
+      "issue": 3198
     },
     "dbt_expectations_expect_table_row_count_to_equal_other_table_times_factor_data_test_factored_ref_data_test___2__date_col.b5fb48a127": {
       "test": "dbt_expectations.expect_table_row_count_to_equal_other_table_times_factor",
       "model": "data_test_factored",
       "outcome": "not checked",
-      "why": "dbt_expectations.expect_table_row_count_to_equal_other_table_times_factor: it compares the row counts of two relations; dbt still runs it",
+      "why": "dbt_expectations.expect_table_row_count_to_equal_other_table_times_factor: metric of another dataset (row counts or aggregates compared across tables): sverify ",
       "dbt": "pass",
-      "design": "a test of two relations is not a condition on one model's output; sverify-dbt checks one model at a time, and dbt still runs it"
+      "issue": 3198
     },
     "dbt_expectations_expect_table_row_count_to_equal_other_table_times_factor_data_test_factored_ref_data_test___2__date_col__idx.5fc903e9f6": {
       "test": "dbt_expectations.expect_table_row_count_to_equal_other_table_times_factor",
       "model": "data_test_factored",
       "outcome": "not checked",
-      "why": "dbt_expectations.expect_table_row_count_to_equal_other_table_times_factor: it compares the row counts of two relations; dbt still runs it",
+      "why": "dbt_expectations.expect_table_row_count_to_equal_other_table_times_factor: metric of another dataset (row counts or aggregates compared across tables): sverify ",
       "dbt": "pass",
-      "design": "a test of two relations is not a condition on one model's output; sverify-dbt checks one model at a time, and dbt still runs it"
+      "issue": 3198
     },
     "dbt_expectations_expression_is_true_data_test__col_numeric_a_col_numeric_b_1_.72e60a34af": {
       "test": "dbt_expectations.expression_is_true((col_numeric_a + col_numeric_b = 1))",

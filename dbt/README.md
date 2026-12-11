@@ -62,9 +62,9 @@ stg_orders (models/staging/stg_orders.sql)
 
 customer_revenue_by_category (models/marts/customer_revenue_by_category.sql)
   not proved (dbt build still runs them):
-    dbt_utils.accepted_range(books): it holds in sverify's portable semantics, and DuckDB may compute other values here (its own profile leaves an option open, such as the order of a sum of doubles)
+    dbt_utils.accepted_range(books): it holds in sverify's portable semantics, and DuckDB sets nan_creation, float_overflow differently, which the proof does not cover yet, and may compute other values at sum_order
   contract: columns and types match
-    primary_key(customer_id): not proved, it holds in sverify's portable semantics, and DuckDB may compute other values here (its own profile leaves an option open, such as the order of a sum of doubles)
+    primary_key(customer_id): proved
   note: rows may tie in an ORDER BY of a window or ordered aggregate, so DuckDB picks the order: a test that depends on it is not proved
 
 orders_with_city (models/marts/orders_with_city.sql)
@@ -80,13 +80,11 @@ subscription_arr (models/marts/subscription_arr.sql)
     dbt_utils.accepted_range(arr)
 ```
 
-On this sample `check` exits 1, and that is the expected result.
-`customer_revenue_by_category`'s `primary_key` is not proved. Its sums are
-of doubles, whose order DuckDB leaves open, and sverify proves the model
-under DuckDB's own profile, which the model's run follows. It judges an open
-option per model, not per test, so the key and the `books` range lose their
-proof although neither depends on that order. They come back once sverify
-tells which tests read an open option.
+On this sample `check` exits 0: every contract constraint is proved. The
+`books` range is not, so `dbt build` still runs it. Its sums are of doubles,
+whose order DuckDB leaves open, and sverify proves the model under DuckDB's
+own profile, which the model's run follows. The key reads no sum, so it
+keeps its proof.
 
 `--selectors` adds a selector, `sverify_proved`, to the project's
 `selectors.yml` (keeping the others), and `dbt build` skips the tests it
@@ -191,11 +189,16 @@ The tests sverify-dbt reads:
 | `unique`, `dbt_expectations.expect_column_values_to_be_unique` | a key (`sv.unique`) |
 | `dbt_utils.unique_combination_of_columns`, `dbt_expectations.expect_compound_columns_to_be_unique` | a key over the columns |
 | `relationships` | a foreign key (`sv.references`), as a precondition only |
+| `dbt_constraints.primary_key` | each column `IS NOT NULL`, and a key over the columns |
+| `dbt_constraints.unique_key` | a key over the columns |
+| `dbt_constraints.foreign_key` | a foreign key over the columns, as a precondition only |
 
 NULLs pass each test, as they do in dbt. A test's `where` config and
 dbt-expectations' `row_condition` limit the condition to the rows they keep.
 dbt's `unique` lets NULLs repeat while a key counts them as one value, so a
 `unique` test is a precondition only on a column a `not_null` test covers too.
+dbt_constraints' `unique_key` groups its columns, so NULLs are one key
+there as in a key, and it needs no `not_null` test.
 
 When the proof needs a precondition no test states, such as a bound that
 rules out an overflow, the model's tests stay unproved and the report lists
