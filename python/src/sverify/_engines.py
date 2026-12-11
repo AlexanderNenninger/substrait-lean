@@ -37,6 +37,16 @@ CONTEXT_BACKENDS: frozenset[str] = frozenset(
     name for e in CONTEXT for name in (e, *_FOUND[e].modules)
 )
 
+#: The engines whose Ibis backend gives each `now()` its own value, by the
+#: engine's name or a module it runs on, with the fact that says so
+#: (`ProfilePlugin.context_refused`).
+CONTEXT_REFUSED: Mapping[str, str] = {
+    name: p.context_refused
+    for e, p in _FOUND.items()
+    if p.context_refused
+    for name in (e, *p.modules)
+}
+
 
 def _engine_extras() -> dict[str, str]:
     """The extras of sverify named for the engine package they install, with
