@@ -851,7 +851,8 @@ def engine_side(
         # Py4J's text names its call ids, which change from run to run: keep
         # the Java exception's class, where the text has one.
         java = re.search(r"\bjava\.[\w.]+(?:Error|Exception)\b", str(e))
-        return f"raises: {type(e).__name__}{f': {java[0]}' if java else ''}"
+        name = e.name if isinstance(e, _Raised) else type(e).__name__
+        return f"raises: {name}{f': {java[0]}' if java else ''}"
     if compare(got, golden, keys):
         return "agree"
     return f"disagree: {len(got)} rows, golden {len(golden)}"
@@ -883,6 +884,48 @@ _TRACKED = re.compile(r" \(#\d+\)$")
 def _untracked(verdict: str | None) -> str | None:
     """An engine outcome without the issue a stored one names (` (#3298)`)."""
     return None if verdict is None else _TRACKED.sub("", verdict)
+
+
+class _Raised(Exception):
+    """An engine's error whose text was read before its JVM stopped."""
+
+    def __init__(self, name: str, text: str) -> None:
+        super().__init__(text)
+        self.name = name
+
+
+class _FreshAfterRaise:
+    """A `Runner` on a Spark session that starts a new JVM after the engine
+    raises: an `OutOfMemoryError` (#3298) leaves the JVM's heap spent, and
+    the queries after it would raise too, on a runner with less memory."""
+
+    def __init__(self) -> None:
+        self.spark = _session_for_replay()
+
+    def run(self, plan: Any, tables: Mapping[str, Table]) -> list[tuple]:
+        from sverify.engines import UnsupportedError
+
+        try:
+            return spark_runner(self.spark)(plan, tables)
+        except UnsupportedError:
+            raise  # the lowering refused: nothing ran on Spark
+        except Exception as e:
+            # Py4J reads an error's text from the JVM: read it before the JVM
+            # stops, and raise it under the error's own name.
+            text = str(e)
+            self.stop()
+            self.spark = _session_for_replay()
+            raise _Raised(type(e).__name__, text) from None
+
+    def stop(self) -> None:
+        """Stop the session and the JVM behind it."""
+        from pyspark import SparkContext
+
+        self.spark.stop()
+        gateway = SparkContext._gateway
+        if gateway is not None:
+            gateway.shutdown()
+            SparkContext._gateway = SparkContext._jvm = None
 
 
 def engine_changes(
@@ -1088,15 +1131,14 @@ def main(argv: Sequence[str] | None = None) -> int:
 def _engine_main(root: Path, rels: Sequence[str], *, write: bool, check: bool) -> int:
     stored_control = json.loads(CONTROL.read_text()) if CONTROL.exists() else {}
     stored = json.loads(ENGINE.read_text()) if ENGINE.exists() else {}
-    spark = _session_for_replay()
+    jvm = _FreshAfterRaise()
     try:
-        run = spark_runner(spark)
         found = {}
         for rel in rels:
-            res = replay_file(root, rel, stored_control.get(rel, {}), run)
+            res = replay_file(root, rel, stored_control.get(rel, {}), jvm.run)
             found[rel] = {str(r["line"]): r["engine"] for r in res if "engine" in r}
     finally:
-        spark.stop()
+        jvm.stop()
     n = sum(len(v) for v in found.values())
     agree = sum(v == "agree" for lines in found.values() for v in lines.values())
     print(f"engine: Spark gives the golden rows for {agree} of {n} agreements")
