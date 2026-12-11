@@ -57,7 +57,7 @@ Pin the sverify version the package was built for in its dependencies. Two entry
 Give the plugin a runner and a dialect to run and write plans. [`sverify_duckdb`'s `PLUGIN`](../engines/duckdb/src/sverify_duckdb/__init__.py) sets, among others:
 
 - `runner`: `runner(con, plan_json, session, *, keep, finite, tie_free)` runs a plan in Lean's written form over a `Connection`'s tables;
-- `dialect`: the `sverify.sql.Dialect` that `to_sql` writes;
+- `dialect`: a callable without arguments that returns the `sverify.sql.Dialect` that `to_sql` writes (DuckDB's `_dialect` returns `DUCKDB`);
 - `settings`: the engine settings the profile assumes (`Setting`), checked before a routed run;
 - `installed_version` and `read_settings`: what a route checks the run against;
 - `functions`, `window_functions`, `refuses` and `guards`: the functions the engine runs that not every engine runs, and the ones it refuses with a reason;
