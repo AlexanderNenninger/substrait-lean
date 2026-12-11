@@ -1,0 +1,41 @@
+[project]
+name = "sverify-fabric"
+version = "0.11.0.dev0"
+description = "The Fabric Warehouse for sverify: T-SQL read as the Warehouse computes it"
+readme = "README.md"
+license = "MPL-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    # Released with sverify, at its version (#1189;
+    # .claude/skills/release-sverify/SKILL.md bumps both).
+    "sverify==0.11.0.dev0",
+]
+
+# sverify finds its engines here and nowhere else (`sverify.profiles`).
+[project.entry-points."sverify.profiles"]
+fabric = "sverify_fabric:PLUGIN"
+
+[project.urls]
+Source = "https://github.com/AlexanderNenninger/substrait-lean/tree/main/engines/fabric"
+Issues = "https://github.com/AlexanderNenninger/substrait-lean/issues"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sverify_fabric"]
+
+# The sdist: the package and its tests. The facts are the evidence for the
+# lift's rules.
+[tool.hatch.build.targets.sdist]
+include = ["src/sverify_fabric", "tests", "README.md", "LICENSE"]
+
+[tool.pyrefly]
+project-includes = ["src", "tests"]
+search-path = ["src", "tests", "../../python/src", "../../python/tests", "../../python/tools"]
+
+[tool.ruff]
+# sverify's settings.
+extend = "../../python/pyproject.toml"

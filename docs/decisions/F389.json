@@ -1,0 +1,14 @@
+{
+  "id": "F389",
+  "date": "2026-12-11",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "Spark's `power` lifts under `semantics=\"portable\"` as `CASE WHEN powOneInf(x, y) THEN y - y ELSE power(x, y) END`: the reference raises `nan_creation` where Spark creates a NaN at `power(±1, ±∞)` and gives Spark's NaN at `power(1, NaN)`, so D54 holds with no refusal and no listed exception; `semantics=\"spark\"` is unchanged, and the guarded form is the portable lift's alone.",
+  "issues": [
+    3120,
+    866
+  ],
+  "source": "fable-ruling-389-3120-spark-portable-power.md",
+  "note": "Amended in its own file the same day: while the Spark lift's RULES leaves `power` out, Lean #guards on SparkFn.eval stand in for the SQL-level tests, and the later PR that reads `power` lifts it under portable and keeps it refused under semantics=\"spark\", as SparkFn.refused .spark .power, until a fact pins Spark's domain behaviour. Spark's pow has no ulp row (sparkRows.elemUlps), so it is unbounded on Spark under both semantics; a probe row is a separate follow-up. D54 and D73 applied; no D-number."
+}

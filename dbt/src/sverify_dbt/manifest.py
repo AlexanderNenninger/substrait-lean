@@ -110,10 +110,11 @@ class Test:
     @property
     def columns(self) -> tuple[str, ...] | None:
         """The columns a multi-column test names (`combination_of_columns`,
-        `column_list`): None where it names none, `()` where the argument is
-        no list of column names (`[null]`, a bare string), which nothing
-        reads as columns (#2414)."""
-        raw = self.kwargs.get("combination_of_columns") or self.kwargs.get("column_list")
+        `column_list`, dbt_constraints' `column_names`): None where it names
+        none, `()` where the argument is no list of column names (`[null]`, a
+        bare string), which nothing reads as columns (#2414)."""
+        kw = self.kwargs
+        raw = kw.get("combination_of_columns") or kw.get("column_list") or kw.get("column_names")
         if not raw:
             return None
         if isinstance(raw, list) and all(isinstance(c, str) and c for c in raw):
@@ -128,7 +129,8 @@ class Test:
         if self.kwargs.get("expression"):
             col = f"{self.column} " if self.column else ""
             return f"{what}({col}{self.kwargs['expression']})"
-        named = self.columns if self.kwargs.get("combination_of_columns") else None
+        listed = self.kwargs.get("combination_of_columns") or self.kwargs.get("column_names")
+        named = self.columns if listed else None
         cols = named or ((self.column,) if self.column else ())
         return f"{what}({', '.join(cols)})" if cols else what
 

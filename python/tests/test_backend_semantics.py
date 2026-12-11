@@ -383,7 +383,7 @@ def test_polars_translator_keeps_duplicate_output_names(con):
 def proves(sql: str, ensures: str) -> bool:
     # The reference's casts truncate (#209 R9); DuckDB's round.
     j = ibis.table({"a": "int64"}, name="j")
-    r = sv.verify(sv.sql(sql, semantics="portable", j=j), ensures=[ensures])
+    r = sv.verify(sv.sql(sql, semantics="portable", tables={"j": j}), ensures=[ensures])
     return r.verdict == sv.Verdict.PROVED and r.ensures[0].proved
 
 

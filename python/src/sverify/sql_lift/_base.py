@@ -187,6 +187,14 @@ class Surface:
             Spark's): the lift reads them from the one-row input
             `sverify_context`, and `rules` need not name them. None refuses
             them.
+        translations: The dialect's own rules, by SQLGlot node class, read in
+            place of the shared rule of that class: each writes the core
+            expression equal to the engine's value, with a fact behind it
+            (F370 C1 and K1: T-SQL's string `=` is `rtrim(a, ' ') = rtrim(b, ' ')`).
+            A translation may call the shared rule (`RULES`) where it doesn't
+            change the meaning.
+        issue: The issue a refusal of a construct the dialect doesn't read yet
+            names (#866 for DuckDB's and Spark's lift, #3016 for T-SQL's).
     """
 
     read: str
@@ -209,6 +217,8 @@ class Surface:
     loose: frozenset[str] = IS_PREDICATES
     decimal_sum: Callable[[tuple[int, int]], tuple[int, int]] = lambda d: (38, d[1])
     context: Mapping[str, Any] | None = None
+    translations: Mapping[type, Callable[..., Any]] = dataclasses.field(default_factory=dict)
+    issue: int = 866
 
     @property
     def profiles(self) -> dict[str, Profile]:
@@ -387,7 +397,7 @@ def _table_semantics(lf: _Lift) -> str:
         raise SqlUnsupported(
             f"{lf.surface.title} SQL reads this construct only through a generated lift, "
             "which it does not have yet",
-            issue=866,
+            issue=lf.surface.issue,
             construct="GENERATED LIFT",
         )
     return found
@@ -406,7 +416,7 @@ def _generated(lf: _Lift, construct: str, args: Sequence[E]) -> E:
     if entry is None:
         raise SqlUnsupported(
             f"{lf.surface.title} SQL has no generated lift of {construct} yet",
-            issue=866,
+            issue=lf.surface.issue,
             construct=f"function {construct.lower()}",
         )
     if "refused" in entry:
@@ -735,6 +745,7 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         None,
     )
     _keep_case(tree)
+    _name_unnest_columns(tree)
     try:
         tree = qualify(
             tree,
@@ -1013,7 +1024,7 @@ def _check_rules(s: Surface, tree: sge.Expr) -> None:
             raise SqlUnsupported(
                 f"{_shown(node)} is not read in {s.title} SQL yet: no {s.title} fact "
                 "states what it computes",
-                issue=866,
+                issue=s.issue,
                 construct=_category(node),
                 sql=_shown(node),
             )
@@ -1182,13 +1193,17 @@ class E:
     `literal`: an integer written in the query (with its sign), as DuckDB's
     binder types it: it takes the type of the other integer operand where it
     fits (`_Lift.common`). A constant folded from other operands is not one:
-    `i8 + (50 + 50)` is an INTEGER (`duckdb-coerce-int-literal-width`)."""
+    `i8 + (50 + 50)` is an INTEGER (`duckdb-coerce-int-literal-width`).
+
+    `whole_days`: an interval from columns that is a count of whole days
+    (`n * INTERVAL 1 DAY`), so a DATE plus it is a date at midnight."""
 
     json: Json
     type: Any
     value: Any = _NO_VALUE
     midnight: bool = False
     literal: bool = False
+    whole_days: bool = False
 
     @property
     def constant(self) -> bool:
@@ -2938,7 +2953,7 @@ class _Lift:
             inner.set("negate", None)
             e = self.expr(inner, scope, bound)
             return E(_fn("not", [_bool_json(self, e)], dt.boolean), dt.boolean)
-        rule = RULES.get(type(node))
+        rule = self.surface.translations.get(type(node)) or RULES.get(type(node))
         if rule is None:
             raise SqlUnsupported(
                 f"{_shown(node)} is not supported yet",
@@ -2966,7 +2981,7 @@ class _Lift:
             raise SqlUnsupported(
                 f"{_shown(node)} is a {e.type}, a type {self.surface.title} SQL is not read "
                 "with yet",
-                issue=866,
+                issue=self.surface.issue,
                 construct=_category(node),
             )
         return e
@@ -2979,7 +2994,7 @@ class _Lift:
             raise SqlUnsupported(
                 f"{_shown(node)} of {', '.join(map(str, operands))} is not read in "
                 f"{self.surface.title} SQL yet",
-                issue=866,
+                issue=self.surface.issue,
                 construct=_category(node),
             )
 
@@ -2992,7 +3007,7 @@ class _Lift:
             raise SqlUnsupported(
                 f"{_shown(node)} compares {t} values, which {self.surface.title} SQL is not "
                 "read with yet",
-                issue=866,
+                issue=self.surface.issue,
                 construct=_category(node),
             )
 
@@ -3003,7 +3018,7 @@ class _Lift:
             raise SqlUnsupported(
                 f"{_shown(node)} orders {t} values, an order {self.surface.title} SQL is not "
                 "read with yet",
-                issue=866,
+                issue=self.surface.issue,
                 construct=_category(node),
             )
 
@@ -3039,7 +3054,7 @@ class _Lift:
             raise SqlUnsupported(
                 f"{self.surface.title} SQL converts a {e.type} to a {t} here, which is not "
                 "read yet: write the CAST",
-                issue=866,
+                issue=self.surface.issue,
                 construct="IMPLICIT CAST",
             )
         if e.constant:
@@ -3878,6 +3893,21 @@ def _count(node: sge.Expression, what: str) -> int:
         CONSTANT_FIX,
         construct=f"{what}",
     )
+
+
+def _name_unnest_columns(tree: sge.Expr) -> None:
+    """`FROM t, UNNEST(l) AS u` as `AS u(u)`: DuckDB names the column after the
+    bare alias, and binds `u` to it, where SQLGlot's `qualify` reads the
+    alias as a table only."""
+    for node in tree.find_all(sge.Unnest):
+        alias = node.args.get("alias")
+        if (
+            isinstance(node.parent, sge.From | sge.Join)
+            and isinstance(alias, sge.TableAlias)
+            and alias.name
+            and not alias.columns
+        ):
+            alias.set("columns", [alias.this.copy()])
 
 
 def _normalized(name: str) -> str:
