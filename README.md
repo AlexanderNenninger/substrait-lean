@@ -73,10 +73,13 @@ SQL string ─► SQLGlot lift ────────────────�
 * The two meet at one interface: Substrait JSON in, a report and rewritten
   plans out. Lean's parser and the writers that print each engine's SQL or
   Polars calls are trusted code; golden and differential tests cover them.
-  Each engine's generated lowering table is proved exact against the model of
-  its functions (`Lowering.duckdb_exact`, `Lowering.polars_exact`), Spark's
-  except IEEE division (`Lowering.spark_exact_except`), and the model's match to the real
-  engine rests on tests ([trusted base](docs/trusted-base.md)).
+  Each engine's generated lowering table computes the model's value wherever
+  the lowered expression doesn't raise (`Lowering.duckdb_exact`, and
+  `Lowering.polars_exact` where Polars's table lowers it). The entries whose
+  guard can raise where the reference has a value are Polars's decimal product
+  (`Lowering.polars_exact_except`) and Spark's IEEE division
+  (`Lowering.spark_exact_except`). The model's match to the real engine rests
+  on tests ([trusted base](docs/trusted-base.md)).
 
 | Directory | Contents |
 |---|---|
