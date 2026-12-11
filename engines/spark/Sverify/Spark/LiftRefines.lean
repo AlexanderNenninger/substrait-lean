@@ -50,7 +50,10 @@ theorem SparkSQL.spark_bin_of_ref {f : BinFn} (hf : f.sparkLifted = true) {v w x
     simp only [LiftLemmas.ref_fadd_float, LiftLemmas.ref_fsub_float, LiftLemmas.ref_fmul_float,
       LiftLemmas.ref_fdiv_float, LiftLemmas.ref_fmod_float] at h'
     repeat' split
-    all_goals first | (simp_all; done) | simpa using h
+    all_goals first
+      | (simp_all; done)
+      | (rename_i hn; by_cases hz : FloatCode.canon b = 0 <;> simp [hn, hz] at h'; done)
+      | simpa using h
 
 /-- **Spark's unary function gives the reference's value wherever the reference gives
 one**, on the functions the lift uses. At the double `2⁶³` `Profile.spark` keeps the
@@ -184,9 +187,10 @@ theorem SparkSQL.evalP_bin_of_ref {f : BinFn} (hf : f.sparkLifted = true) {a b :
       rw [hra, hrb] at h; rw [ha y hra, hb z hrb]
       exact SparkSQL.spark_bin_of_ref hf h
 
-theorem SparkType.haveAll_two {t u : SparkType} {xs : List Value} (h : SparkType.HaveAll [t, u] xs) :
-    ∃ a b, xs = [a, b] ∧ t.Has a ∧ u.Has b := by
-  rcases xs with _ | ⟨a, _ | ⟨b, _ | ⟨c, rest⟩⟩⟩ <;> simp_all [SparkType.HaveAll]
+theorem SparkType.haveAll_two {t u : SparkType} :
+    ∀ {xs : List Value}, SparkType.HaveAll [t, u] xs → ∃ a b, xs = [a, b] ∧ t.Has a ∧ u.Has b
+  | [a, b], h => ⟨a, b, rfl, by simpa [SparkType.HaveAll] using h⟩
+  | [], h | [_], h | _ :: _ :: _ :: _, h => by simp [SparkType.HaveAll] at h
 
 /-- **The reference's reading of a Spark function refines Spark's** (#3120): for a
 function the reference does not refuse, on arguments of its types, a value the
@@ -220,10 +224,16 @@ theorem SparkFn.reference_refines_spark {f : SparkFn} (_ : f.refused .reference 
         exact SparkSQL.spark_fpow_of_ref hp h
       · simp only [hp, ↓reduceIte] at h
         exact SparkSQL.spark_fpow_of_class hp h
+    -- A `NULL` argument: the guard is not true (each disjunct reads it in an `=`), and
+    -- `power` is `NULL` under both.
     all_goals
-      simp_all [SparkFn.powOneInfE, Expr.evalP, Lowering.ref_eq, Lowering.ref_or, Lowering.ref_and,
-        BinFn.apply, or3, and3, Value.isTrue, LiftLemmas.ref_fpow_null_l, LiftLemmas.ref_fpow_null_r,
-        SparkSQL.spark_bin, sparkBin]
+      simp only [SparkFn.powOneInfE, Expr.evalP, List.getD_cons_zero, List.getD_cons_succ,
+        Outcome.ok_bind, Lowering.ref_eq, Lowering.ref_or, Lowering.ref_and, isTrue_or3,
+        isTrue_and3, BinFn.apply, Value.isTrue, Bool.false_and, Bool.and_false, Bool.false_or,
+        Bool.or_false, Bool.false_eq_true, ↓reduceIte, LiftLemmas.ref_fpow_null_l,
+        LiftLemmas.ref_fpow_null_r] at h ⊢
+      rw [SparkSQL.spark_bin]
+      simpa [sparkBin, LiftLemmas.ref_fpow_null_l, LiftLemmas.ref_fpow_null_r] using h
 
 /-- **A lifted template that gives a value gives Spark's** (D54). -/
 theorem SparkLiftEntry.refines_spark {f : SparkFn} (E : SparkLiftEntry .reference f)
