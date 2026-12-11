@@ -59,6 +59,9 @@ LIST_QUERIES = [
     "SELECT a, x FROM t, UNNEST(l) AS u(x)",
     "SELECT t.a, u.x + 1 AS y FROM t CROSS JOIN UNNEST(t.l) AS u(x) WHERE t.a > 1",
     "SELECT a, x FROM t, UNNEST([a, 10]) AS u(x)",
+    # A bare alias names the column too, and `u` binds to it before the table.
+    "SELECT a, u FROM t, UNNEST(l) AS u",
+    "SELECT a, u + 1 AS v FROM t CROSS JOIN UNNEST(l) AS u WHERE u > 1",
 ]
 
 
@@ -105,6 +108,9 @@ def test_lists_lift_as_duckdb_reads_them(sql):
         ("SELECT 'abc'[1] AS x", "indexing a string"),
         ("SELECT a, x FROM t, UNNEST(a) AS u(x)", "UNNEST of a int64"),
         ("SELECT a FROM t, UNNEST(l, l) AS u(x, y)", "one list"),
+        # Without an alias DuckDB names the column `unnest`; SQLGlot resolves no such name.
+        ("SELECT a, unnest FROM t, UNNEST(l)", "'unnest' could not be resolved"),
+        ("SELECT t FROM t", "t is not supported yet"),
     ],
 )
 def test_list_refusals_say_why(sql, why):

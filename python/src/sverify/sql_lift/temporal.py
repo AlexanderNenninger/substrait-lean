@@ -265,14 +265,8 @@ def _count_times(lf: _Lift, n: E, iv: E) -> E:
     return E(
         _fn("multiply", [count, literal(micros, dt.int64)], dt.int64, _overflow(lf, dt.int64)),
         iv.type,
+        whole_days=micros % _DAY == 0,
     )
-
-
-def _whole_days(iv: E) -> bool:
-    """Whether a count of an interval (`_count_times`) is of whole days."""
-    args = iv.json.get("scalarFunction", {}).get("arguments", [])
-    us = args[1]["value"].get("literal", {}).get("i64") if len(args) == 2 else None
-    return us is not None and int(us) % _DAY == 0
 
 
 def _add_months(d: dt_.date, months: int) -> dt_.date:
@@ -322,7 +316,7 @@ def _temporal_plus(name: str, a: E, b: E) -> E:
     if not b.constant:
         # An interval from columns is microseconds (`_timestamp_diff`): on a
         # timestamp it adds as DuckDB's days and microseconds do.
-        if a.type.is_date() and not a.constant and _whole_days(b):
+        if a.type.is_date() and not a.constant and b.whole_days:
             # `DATE + n * INTERVAL 1 DAY`: the date at midnight, as a constant's (#807).
             return E(_fn(name, [a.json, b.json], dt.date), dt.date, midnight=True)
         if a.type.is_date() and not a.constant:
