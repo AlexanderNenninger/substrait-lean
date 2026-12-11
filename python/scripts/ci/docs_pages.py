@@ -1,13 +1,13 @@
 """Write the docs site's generated pages before `great-docs build` (`poe docs-build`).
 
 Great Docs renders the directories `python/examples/`, `python/semantics/`,
-`python/design/` and `python/ledgers/` as sections of the site (`sections:` in
-`great-docs.yml`), and Quarto's search indexes them, entry by entry. They are
+`python/design/`, `python/dbt/` and `python/ledgers/` as sections of the
+site (`sections:` in `great-docs.yml`), and Quarto's search indexes them, entry by entry. They are
 written here, at build time, and ignored by git (CLAUDE.md, "Generated
 files"):
 
 - `examples/`: `docs/getting-started.md`, as `examples/examples.md`;
-- `semantics/` and `design/`: the reference and design pages of `docs/`
+- `semantics/`, `design/` and `dbt/`: the reference and design pages of `docs/`
   (`DOC_SECTIONS`), with GitHub's heading anchors. Links between pages the
   site has stay on the site; links to other files of the repository point at
   GitHub.
@@ -653,6 +653,13 @@ DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
             " by bug class",
         ),
         ("docs/prior-work.md", "Prior work", "The work sverify builds on, and related tools"),
+    ],
+    "dbt": [
+        (
+            "docs/how-to-dbt.md",
+            "Checking a dbt project",
+            "sverify-dbt: the tests and contracts it proves, its options and its limits",
+        ),
     ],
 }
 

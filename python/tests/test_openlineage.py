@@ -156,6 +156,15 @@ def test_refresh_emits_start_and_complete(tmp_path):
     }
     assert c["route"]["engine"] == "duckdb" and c["outcome"] == "ok" and c["quarantined"] == 0
     assert "substrait" in c
+    # The standard `test` run facet: one test per postcondition, all proved.
+    tests = {t["name"]: t for t in done["run"]["facets"]["test"]["tests"]}
+    assert {k: t["status"] for k, t in tests.items()} == dict.fromkeys(
+        ["(_.amount > 10)", "(_.amount < 1000)", "unique(id)", '"id" IS NOT NULL'], "pass"
+    )
+    assert tests["unique(id)"]["type"] == "unique"
+    assert tests["unique(id)"]["params"] == {"columns": ["id"]}
+    assert tests["(_.amount > 10)"]["contentType"] == "sql"
+    assert "test" not in start["run"]["facets"]
     # Column lineage: each column is its input's, the filter reads amount.
     cl = facets["columnLineage"]
     assert cl["fields"]["amount"]["inputFields"] == [
@@ -169,6 +178,26 @@ def test_refresh_emits_start_and_complete(tmp_path):
     assert [(d["field"], d["transformations"]) for d in cl["dataset"]] == [
         ("amount", [{"type": "INDIRECT", "subtype": "FILTER"}])
     ]
+
+
+def test_the_test_facet_reads_each_status():
+    """Proved passes, checked follows the run, neither is skipped; a row
+    bound is a `row_count` test."""
+    contract = {
+        "ensures": [
+            {"label": "a", "status": "proved", "max_rows": 1},
+            {"label": "b", "status": "checked", "sql": "x > 0"},
+            {"label": "c", "status": "not_proved"},
+        ]
+    }
+    for ok, checked in ((True, "pass"), (False, "fail")):
+        facet = ol._test_facet(contract, ok)
+        assert facet is not None
+        _check(facet, facet["_schemaURL"])
+        assert [t["status"] for t in facet["tests"]] == ["pass", checked, "skip"]
+    a = ol._test_facet(contract, True)["tests"][0]  # type: ignore[index]
+    assert (a["type"], a["expected"]) == ("row_count", "<= 1")
+    assert ol._test_facet({"ensures": []}, True) is None
 
 
 def test_column_lineage_of_a_join_and_an_aggregate(tmp_path):

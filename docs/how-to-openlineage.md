@@ -74,11 +74,20 @@ the data as `dataQualityAssertions`, and two more facets:
   ([openlineage-contract-facet.schema.json](../python/src/sverify/schemas/openlineage-contract-facet.schema.json),
   served on the docs site at
   `https://alexandernenninger.github.io/sverify/schemas/openlineage-contract-facet/<format>.json`,
-  format 1): the node, the sha256 of its plan, each postcondition with its
+  format 3): the node, the sha256 of its plan, each postcondition with its
   status (`proved`, `checked`, `not_proved`), the preconditions, the route
   and class, the outcome, quarantined rows, and the proved plan exported
   to Substrait ([Exporting to Substrait](how-to-export.md#exporting-to-substrait);
   `Lineage(plan=False)` leaves it out).
+
+The COMPLETE or FAIL run also carries OpenLineage's standard `test` facet,
+the shape dbt's integration uses for its tests
+([TestRunFacet](https://openlineage.io/docs/spec/facets/run-facets/test_run)):
+one test per postcondition, named by its label. A proved postcondition
+passes, one checked on the data passes or fails with the run, and one
+neither proved nor checked is skipped. A key is a `unique` test, a row bound
+a `row_count` test, and a row condition a `custom_sql` test whose content is
+its SQL.
 
 A refresh that raises sends FAIL with the exception's type, and its text
 only for sverify's own errors (`sverify.errors.SverifyError`): another
