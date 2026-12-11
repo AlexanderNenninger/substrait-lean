@@ -142,10 +142,14 @@ def SparkFn.meaning : SparkFn → Expr
 /-- `powOneInf`'s class as an expression of `power`'s arguments: `x = ±1` with
 `y = ±∞`, or `x = 1` with `y` NaN (`is_nan` is `= NaN`, as the parser reads it). -/
 def SparkFn.powOneInfE : Expr :=
-  let eq (i : Nat) (c : Int) : Expr := .bin .eq (.field i) (.lit (.float c))
-  .bin .or (.bin .and (.bin .or (eq 0 FloatCode.one) (eq 0 FloatCode.negOne))
-      (.bin .or (eq 1 FloatCode.posInf) (eq 1 FloatCode.negInf)))
-    (.bin .and (eq 0 FloatCode.one) (eq 1 FloatCode.nan))
+  .bin .or
+    (.bin .and
+      (.bin .or (.bin .eq (.field 0) (.lit (.float FloatCode.one)))
+        (.bin .eq (.field 0) (.lit (.float FloatCode.negOne))))
+      (.bin .or (.bin .eq (.field 1) (.lit (.float FloatCode.posInf)))
+        (.bin .eq (.field 1) (.lit (.float FloatCode.negInf)))))
+    (.bin .and (.bin .eq (.field 0) (.lit (.float FloatCode.one)))
+      (.bin .eq (.field 1) (.lit (.float FloatCode.nan))))
 
 /-- **What the function means under the semantics** (ruling 389, D54). Under Spark's,
 `SparkFn.meaning`. Under the reference's, `power` is guarded on `powOneInf`'s class,

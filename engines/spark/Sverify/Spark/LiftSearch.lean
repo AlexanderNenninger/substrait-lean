@@ -192,11 +192,21 @@ syntax (name := sparkLiftTemplateTac) "spark_lift_template " num " [" ident,* "]
 syntax (name := sparkLiftAggTac) "spark_lift_agg" : tactic
 syntax (name := sparkLiftNoNanTac) "spark_lift_noNan" : tactic
 
+/-- The proof tactic for an entry: a template that is its meaning, as the reference's
+guarded `power` (ruling 389), needs no splits, so unfold the meaning and compare first;
+otherwise `LiftGen.liftTac`. -/
+def sparkLiftTac (n : Nat) (extra : Array Name) : TermElabM Syntax := do
+  let same ← if n == 1 then `(tactic| (intro x _; simp only [SparkFn.eval, SparkSem.profile,
+      SparkFn.meaningIn, SparkFn.powOneInfE]; with_reducible exact Outcome.agree_refl _))
+    else `(tactic| (intro x y _ _; simp only [SparkFn.eval, SparkSem.profile,
+      SparkFn.meaningIn, SparkFn.powOneInfE]; with_reducible exact Outcome.agree_refl _))
+  `(tactic| first | $same:tactic | $(← LiftGen.liftTac lemmas n extra):tactic)
+
 open Tactic in
 @[tactic sparkLiftTemplateTac] def evalSparkLiftTemplate : Tactic := fun stx => do
   Generated.proveOrAdmit do
     let extra ← stx[3].getSepArgs.mapM fun i => realizeGlobalConstNoOverloadWithInfo i
-    evalTactic (← LiftGen.liftTac lemmas stx[1].isNatLit?.get! extra)
+    evalTactic (← sparkLiftTac stx[1].isNatLit?.get! extra)
 
 /-- The proof tactic for an aggregate (DuckDB's `LiftSearch.aggTac` without its exact integer
 sum): `SUM` and `AVG` of doubles from the guarded measure and the extremes (`SumGuard`), or the
@@ -272,7 +282,7 @@ def spec : LiftGen.Spec SparkFn SparkType SparkAgg SparkSem where
   native := fun s => s == .spark
   fnSql := SparkFn.sql
   aggSql := SparkAgg.sql
-  liftTac := LiftGen.liftTac lemmas
+  liftTac := sparkLiftTac
   aggTac := aggTac
   noNanTac := noNanTac
   areaOf := areaOf
