@@ -162,7 +162,7 @@ main table.lg-table, main .gd-table-scroll > table.lg-table {
 .lg-table thead th {
   position: sticky; top: var(--lg-top); z-index: 2; background: var(--lg-head);
   border-bottom: 1px solid var(--lg-line-strong); font-size: 0.75rem; font-weight: 600;
-  letter-spacing: 0.06em; text-transform: uppercase; color: var(--lg-muted);
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--lg-muted); overflow-wrap: normal;
 }
 .lg-table thead th:first-child { border-top-left-radius: 12px; }
 .lg-table thead th:last-child { border-top-right-radius: 12px; }
@@ -231,9 +231,9 @@ main table.lg-table, main .gd-table-scroll > table.lg-table {
 .lg-area h2 { font-size: 1.35rem; margin: 1.5rem 0 0.75rem; border: 0; padding: 0; }
 .lg-area:first-child h2 { margin-top: 0; }
 .lg-area h2 .lg-sub { font-family: "Inter", system-ui, sans-serif; font-size: 0.95rem; font-weight: 500; }
-.lg-area .lg-table thead th:nth-child(1) { width: 26%; }
-.lg-area .lg-table thead th:nth-child(3) { width: 18%; }
-.lg-area .lg-table thead th:nth-child(4) { width: 14%; }
+.lg-area .lg-table thead th:nth-child(1) { width: 25%; }
+.lg-area .lg-table thead th:nth-child(3) { width: 19%; }
+.lg-area .lg-table thead th:nth-child(4) { width: 16%; }
 .lg-more { margin-top: 0.6rem; }
 .lg-more button {
   background: none; border: 0; padding: 0.4rem 0; min-height: 2.5rem;
