@@ -97,6 +97,9 @@ class Test:
     error_if: str = "!= 0"
     warn_if: str = "!= 0"
     fail_calc: str = "count(*)"
+    dialect: str = "duckdb"
+    """The SQL its arguments are written in (`expression`, `where`): the
+    adapter's."""
 
     @property
     def blocks(self) -> bool:
@@ -192,15 +195,17 @@ class Project:
 
 
 class ProjectError(Exception):
-    """The project cannot be read: no manifest, or not the DuckDB adapter."""
+    """The project cannot be read: no manifest, or an adapter no installed
+    sverify profile reads."""
 
 
 def load(project: str | Path, target_path: str | Path = "target") -> Project:
     """Read `<project>/<target_path>/manifest.json` (and `catalog.json`).
 
     Raises:
-        ProjectError: There is no manifest (run `dbt compile` first), or the
-            project does not use the DuckDB adapter.
+        ProjectError: There is no manifest (run `dbt compile` first), or no
+            installed sverify profile reads the project's adapter
+            (`sverify_dbt.adapters`).
     """
     root = Path(project)
     target = root / target_path
@@ -218,11 +223,9 @@ def load(project: str | Path, target_path: str | Path = "target") -> Project:
             stacklevel=2,
         )
     adapter = meta.get("adapter_type") or "unknown"
-    if adapter != "duckdb":
-        raise ProjectError(
-            f"the project uses the {adapter} adapter; sverify-dbt reads DuckDB projects only "
-            "(other dialects' SQL: see #866)"
-        )
+    from sverify_dbt.adapters import plugin  # it reads `ProjectError` from here
+
+    plugin(adapter)
     catalog = _catalog(target / "catalog.json")
     relations: dict[str, Relation] = {}
     for uid, n in [*manifest["nodes"].items(), *manifest["sources"].items()]:
@@ -288,6 +291,7 @@ def load(project: str | Path, target_path: str | Path = "target") -> Project:
             error_if=config.get("error_if") or "!= 0",
             warn_if=config.get("warn_if") or "!= 0",
             fail_calc=config.get("fail_calc") or "count(*)",
+            dialect=adapter,
         )
     return Project(
         root=root,
@@ -342,8 +346,9 @@ def _catalog(path: Path) -> dict[str, dict[str, str]]:
 
 
 def _unquoted(name: Any) -> Any:
-    """A column name as DuckDB reads it: dbt writes the name of a column with
-    `quote: true` in double quotes, a quote inside doubled (#3159)."""
-    if isinstance(name, str) and len(name) >= 2 and name[0] == name[-1] == '"':
-        return name[1:-1].replace('""', '"')
+    """A column name unquoted: dbt writes the name of a column with `quote:
+    true` in the adapter's quotes, double quotes or backticks, a quote inside
+    doubled (#3159)."""
+    if isinstance(name, str) and len(name) >= 2 and name[0] == name[-1] and name[0] in '"`':
+        return name[1:-1].replace(name[0] * 2, name[0])
     return name

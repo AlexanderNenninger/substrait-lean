@@ -17,12 +17,11 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-import duckdb
 import sqlglot as sg
-import sverify as sv
 from sverify.errors import ConditionError, UnsupportedError
 
-from sverify_dbt import mapping
+from sverify_dbt import adapters, mapping
+from sverify_dbt.adapters import first_line as _first_line
 from sverify_dbt.manifest import Project, Relation, Test, load
 from sverify_dbt.result import (
     CheckResult,
@@ -55,7 +54,8 @@ def check(
         checked, the contract, and the source tests it needs.
 
     Raises:
-        sverify_dbt.ProjectError: No manifest, or not a DuckDB project.
+        sverify_dbt.ProjectError: No manifest, or no installed sverify
+            profile reads the project's adapter.
     """
     proj = project if isinstance(project, Project) else load(project, target_path)
     return _Checker(proj, counterexamples).run(set(select) if select else None)
@@ -73,7 +73,8 @@ class _Checker:
         self.p = project
         self.counterexamples = counterexamples
         self.names = _input_names(project.relations.values())
-        self.con = duckdb.connect()
+        self.engine = adapters.engine(project.adapter)
+        self.dialect = self.engine.dialect
         self.results: dict[str, ModelResult] = {}
         self.proved: set[str] = set()
         """Unique ids of the tests proved so far, upstream first."""
@@ -83,7 +84,7 @@ class _Checker:
         self.file_typed: set[str] = set()
         """The sources whose column types were read from their files."""
         self.by_name = {
-            _parts(sg.exp.to_table(r.relation_name, dialect="duckdb")): r
+            _parts(sg.exp.to_table(r.relation_name, dialect=self.dialect)): r
             for r in project.relations.values()
             if r.relation_name and r.resource_type == "source"
         }
@@ -155,13 +156,13 @@ class _Checker:
         read one before its refresh while its tests check the new table. A
         name no relation has (a view a macro points at) stays refused too."""
         try:
-            tree = sg.parse_one(sql, read="duckdb")
+            tree = sg.parse_one(sql, read=self.dialect)
         except sg.errors.SqlglotError:
             return []  # `_rewrite` refuses it
         # A name an input already has is that input, whichever relation
         # `by_name` holds for it.
         have = {
-            _parts(sg.exp.to_table(r.relation_name, dialect="duckdb"))
+            _parts(sg.exp.to_table(r.relation_name, dialect=self.dialect))
             for r in inputs
             if r.relation_name
         }
@@ -175,9 +176,9 @@ class _Checker:
         return list(out.values())
 
     def _ensure_relation(self, r: Relation) -> str | None:
-        """Make `r` an empty table of the scratch DuckDB database, with the
-        project's column types (a model's, those DuckDB gave its SQL); None
-        when done, else why it cannot be.
+        """Make `r` an input table of the engine, with the project's column
+        types (a model's, those the engine gave its SQL); None when done,
+        else why it cannot be.
 
         A model is a table and no view: DuckDB inlines a view into every
         query that reads it, so a project whose models read a model twice
@@ -193,11 +194,15 @@ class _Checker:
             if res is None or res.sql is None:
                 why = f"{r.ref} could not be read" + (f" ({res.refused})" if res else "")
             else:
-                why = self._create_table(name, res.duckdb_types, f"DuckDB cannot plan {r.ref}")
+                why = self.engine.create(
+                    name, res.types, f"{self.engine.title} cannot plan {r.ref}"
+                )
         else:
             types = r.declared_types()
             if types is None and r.external:
-                types, why = self._file_types(r)
+                types, why = self.engine.file_types(r, self.p.root)
+                if types is not None:
+                    self.file_typed.add(r.unique_id)
             if types is None:
                 why = why or (
                     f"{r.ref} has no column types: give each of its columns a data_type in "
@@ -205,46 +210,11 @@ class _Checker:
                     "that target/catalog.json has the types of the loaded table"
                 )
             else:
-                why = self._create_table(
-                    name, types, f"DuckDB does not know the column types of {r.ref}"
+                why = self.engine.create(
+                    name, types, f"{self.engine.title} does not know the column types of {r.ref}"
                 )
         self.created[r.unique_id] = why
         return why
-
-    def _file_types(self, r: Relation) -> tuple[dict[str, str] | None, str | None]:
-        """The column types of a source dbt-duckdb reads from files, as
-        DuckDB reads them, paths taken from the project's directory as dbt
-        runs it (#3171); or why there are none. A URL is never opened."""
-        path = r.relation_name or ""
-        if "://" in path:
-            return None, (
-                f"{r.ref} is read from {path}, a URL sverify-dbt does not open: give each of "
-                "its columns a data_type in its YAML"
-            )
-        # No extension loads, so no URL scheme (httpfs, S3) can be read.
-        con = duckdb.connect(
-            config={"autoload_known_extensions": False, "autoinstall_known_extensions": False}
-        )
-        try:
-            con.execute("SET file_search_path = ?", [str(self.p.root)])
-            rows = con.execute(f"DESCRIBE SELECT * FROM {path}").fetchall()
-        except duckdb.Error as e:
-            return None, (
-                f"{r.ref} is read from {path}, whose columns DuckDB cannot read: "
-                f"{_first_line(e)}; give each of its columns a data_type in its YAML"
-            )
-        finally:
-            con.close()
-        self.file_typed.add(r.unique_id)
-        return {row[0]: row[1] for row in rows}, None
-
-    def _create_table(self, name: str, types: dict[str, str], failure: str) -> str | None:
-        cols = ", ".join(f"{_q(c)} {t}" for c, t in types.items())
-        try:
-            self.con.execute(f"CREATE TABLE {_q(name)} ({cols})")
-        except duckdb.Error as e:
-            return f"{failure}: {_first_line(e)}"
-        return None
 
     def _not_null(self, r: Relation) -> set[str]:
         """The columns of `r` its tests or contract keep from being NULL."""
@@ -341,36 +311,28 @@ class _Checker:
                 return res.refuse(why)
             if r.unique_id in self.file_typed:
                 res.notes.append(
-                    f"{r.ref} has the column types DuckDB reads from {r.relation_name}, "
-                    "since its YAML gives none"
+                    f"{r.ref} has the column types {self.engine.title} reads from "
+                    f"{r.relation_name}, since its YAML gives none"
                 )
         try:
             res.sql = _rewrite(
                 m.compiled_code,
                 {r.relation_name: self.names[r.unique_id] for r in inputs if r.relation_name},
                 own=m.relation_name,
+                dialect=self.dialect,
             )
         except _Unreadable as e:
             return res.refuse(str(e))
+        names = [self.names[r.unique_id] for r in inputs]
         try:
-            out = self.con.execute(f"DESCRIBE {res.sql}").fetchall()
-        except duckdb.Error as e:
+            res.types = self.engine.plan(res.sql, names)
+        except adapters.Unplannable as e:
             res.sql = None
-            return res.refuse(
-                f"DuckDB cannot plan the compiled SQL: {_first_line(e)}; sverify-dbt reads "
-                "DuckDB projects (other adapters: see #866)"
-            )
-        res.duckdb_types = {row[0]: row[1] for row in out}
-        # sverify reads DuckDB's type names (`verify(tables=...)`).
-        tables = {
-            self.names[r.unique_id]: {
-                row[0]: row[1]
-                for row in self.con.execute(
-                    f"DESCRIBE SELECT * FROM {_q(self.names[r.unique_id])}"
-                ).fetchall()
-            }
-            for r in inputs
-        }
+            return res.refuse(str(e))
+        except (UnsupportedError, ValueError) as e:  # the front-end's lift refuses it
+            res.sql = None
+            return res.refuse(_refusal(e))
+        tables = {n: self.engine.columns(n) for n in names}
         requires, res.not_assumed = self._requires(m, inputs)
         ensures = self._ensures(m, res)
         report = self._verify(res, tables, requires, ensures)
@@ -431,12 +393,11 @@ class _Checker:
         try:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                report = sv.verify(
+                report = self.engine.verify(
                     res.sql,  # type: ignore[arg-type]
-                    tables=tables,
+                    tables,
                     requires=req,
                     ensures=cs,
-                    semantics="duckdb",
                     on_inferred="error",
                     counterexamples=0,
                 )
@@ -446,7 +407,7 @@ class _Checker:
 
     def _ensures(self, m: Relation, res: ModelResult) -> list[tuple[Any, list]]:
         """The conditions to prove, each with its test or constraint result."""
-        cols = set(res.duckdb_types)
+        cols = set(res.types)
         out: list[tuple[Any, list]] = []
         for t in self.p.tests_on(m.unique_id):
             tr = TestResult(test=t.unique_id, name=t.name, label=t.short, kind="test")
@@ -454,7 +415,7 @@ class _Checker:
             got = mapping.test_conditions(t, side="ensures", table_of=lambda _: None)
             missing = [c for c in got.columns if c not in cols]
             if got.schema:
-                bad = got.schema(list(res.duckdb_types))
+                bad = got.schema(list(res.types))
                 tr.status, tr.why = ("proved", None) if bad is None else ("not_proved", bad)
                 if bad is None:
                     self.proved.add(t.unique_id)
@@ -474,7 +435,7 @@ class _Checker:
                     test=None, name=None, label=mapping.constraint_label(k, col), kind="constraint"
                 )
                 res.constraints.append(tr)
-                got = mapping.constraint_conditions(k, col)
+                got = mapping.constraint_conditions(k, col, self.dialect)
                 missing = [c for c in got.columns if c not in cols]
                 if missing:
                     tr.skip(f"the model has no column {', '.join(missing)}")
@@ -492,12 +453,11 @@ class _Checker:
         def go(req: dict, ens: list) -> Any:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                return sv.verify(
+                return self.engine.verify(
                     res.sql,  # type: ignore[arg-type]
-                    tables=tables,
+                    tables,
                     requires=req,
                     ensures=ens,
-                    semantics="duckdb",
                     on_inferred="error",
                     counterexamples=self.counterexamples,
                 )
@@ -579,8 +539,8 @@ class _Checker:
         res.deterministic = report.deterministic
         if not report.deterministic:
             res.notes.append(
-                "rows may tie in an ORDER BY of a window or ordered aggregate, so DuckDB "
-                "picks the order: a test that depends on it is not proved"
+                "rows may tie in an ORDER BY of a window or ordered aggregate, so "
+                f"{self.engine.title} picks the order: a test that depends on it is not proved"
             )
         res.assumed = [i.shown or i.expr for i in report.assumed]
         for tr, cs in ensures:
@@ -605,7 +565,7 @@ class _Checker:
             else:
                 c = bad[0]
                 tr.status = "not_proved"
-                tr.why = _why(c)
+                tr.why = _why(c, self.engine.title)
                 tr.reason = c.reason
                 tr.counterexample = str(c.counterexample) if c.counterexample else None
                 tr.would_hold = {}
@@ -669,10 +629,11 @@ class _Checker:
 
     def _contract(self, report: Any, m: Relation, res: ModelResult) -> list[ContractIssue]:
         """The declared columns and types against the proved output schema
-        (`Report.output`) and DuckDB's own types for the compiled SQL."""
+        (`Report.output`) and the engine's own types for the compiled SQL."""
         issues: list[ContractIssue] = []
-        proved = {c: _duck_name(self.con, _ibis_to_duckdb(t)) for c, t in report.output.items()}
-        actual = {c: _duck_name(self.con, t) for c, t in res.duckdb_types.items()}
+        title = self.engine.title
+        proved = {c: self.engine.proved_name(t) for c, t in report.output.items()}
+        actual = {c: self.engine.type_name(t) for c, t in res.types.items()}
         declared = {c.name: c.data_type for c in m.columns.values()}
         for c in declared:
             if c not in actual:
@@ -690,15 +651,15 @@ class _Checker:
             if t is None:
                 issues.append(ContractIssue(column=c, problem="declared without a data_type"))
                 continue
-            want = _duck_name(self.con, t)
+            want = self.engine.type_name(t)
             if want != actual[c]:
                 issues.append(
-                    ContractIssue(column=c, problem=f"declared {t}, but DuckDB gives {actual[c]}")
+                    ContractIssue(column=c, problem=f"declared {t}, but {title} gives {actual[c]}")
                 )
             if proved.get(c) and proved[c] != actual[c]:
                 res.notes.append(
-                    f"column {c}: sverify's plan has type {proved[c]}, and DuckDB's SQL gives "
-                    f"{actual[c]}; the contract check uses DuckDB's"
+                    f"column {c}: sverify's plan has type {proved[c]}, and {title}'s SQL gives "
+                    f"{actual[c]}; the contract check uses {title}'s"
                 )
         return issues
 
@@ -733,17 +694,17 @@ def _parts(t: sg.exp.Table) -> tuple[str, ...]:
     return tuple(p.lower() for p in (t.catalog, t.db, t.name) if p)
 
 
-def _rewrite(sql: str, inputs: dict[str, str], own: str | None = None) -> str:
-    """`sql` with each relation of `inputs` (dbt's `relation_name`) read by
-    its input name, keeping what the query calls it (its alias, else its
-    table name)."""
+def _rewrite(sql: str, inputs: dict[str, str], *, dialect: str, own: str | None = None) -> str:
+    """`sql`, in `dialect`, with each relation of `inputs` (dbt's
+    `relation_name`) read by its input name, keeping what the query calls it
+    (its alias, else its table name)."""
     try:
-        tree = sg.parse_one(sql, read="duckdb")
+        tree = sg.parse_one(sql, read=dialect)
     except sg.errors.SqlglotError as e:  # a ParseError, or a TokenError
         raise _Unreadable(f"the compiled SQL does not parse: {_first_line(e)}") from e
     wanted = {}
     for rel, name in inputs.items():
-        t = sg.exp.to_table(rel, dialect="duckdb")
+        t = sg.exp.to_table(rel, dialect=dialect)
         wanted[_parts(t)] = name
     ctes = {c.alias_or_name.lower() for c in tree.find_all(sg.exp.CTE)}
 
@@ -754,7 +715,7 @@ def _rewrite(sql: str, inputs: dict[str, str], own: str | None = None) -> str:
         hits = [n for p, n in wanted.items() if p[-len(parts) :] == parts]
         return hits[0] if len(hits) == 1 else None
 
-    own_parts = _parts(sg.exp.to_table(own, dialect="duckdb")) if own else None
+    own_parts = _parts(sg.exp.to_table(own, dialect=dialect)) if own else None
     unknown = []
     for t in list(tree.find_all(sg.exp.Table)):
         if isinstance(t.this, sg.exp.GenerateSeries):
@@ -763,7 +724,7 @@ def _rewrite(sql: str, inputs: dict[str, str], own: str | None = None) -> str:
             # A table function (`read_csv('…')`) opens a file or URL when
             # DuckDB binds it in `DESCRIBE`: refuse before any DuckDB call.
             raise _Unreadable(
-                f"it reads {t.this.sql('duckdb')}, a table function; sverify-dbt reads "
+                f"it reads {t.this.sql(dialect)}, a table function; sverify-dbt reads "
                 "the refs and sources of the model, never a file or URL: load it as a "
                 "seed or a source and read it with {{ ref() }} or {{ source() }}"
             )
@@ -777,10 +738,10 @@ def _rewrite(sql: str, inputs: dict[str, str], own: str | None = None) -> str:
                 "`dbt compile --full-refresh`"
             )
         if name is None:
-            unknown.append(t.sql("duckdb"))
+            unknown.append(t.sql(dialect))
             continue
         alias = t.alias or t.name
-        new = sg.exp.to_table(_q(name), dialect="duckdb")
+        new = sg.exp.Table(this=sg.exp.to_identifier(name, quoted=True))
         if alias != name:
             new.set("alias", sg.exp.TableAlias(this=sg.exp.to_identifier(alias)))
         t.replace(new)
@@ -790,21 +751,12 @@ def _rewrite(sql: str, inputs: dict[str, str], own: str | None = None) -> str:
             "model (a hard-coded table name, or one a macro wrote); read it with "
             "{{ ref() }} or {{ source() }}"
         )
-    return tree.sql("duckdb")
-
-
-def _q(name: str) -> str:
-    return '"' + name.replace('"', '""') + '"'
+    return tree.sql(dialect)
 
 
 def _checked(ensures: list) -> list:
     """The conditions of the tests still to check, in order."""
     return [c for tr, cs in ensures if tr.status != "not_checked" for c in cs]
-
-
-def _first_line(e: BaseException) -> str:
-    lines = str(e).strip().splitlines()
-    return lines[0] if lines else type(e).__name__
 
 
 # A clock function's refusal (`CURRENT_TIME`, `NOW()`, `TRANSACTION_TIMESTAMP()`)
@@ -842,30 +794,31 @@ def _refusal(e: BaseException) -> str:
 
 
 _WHY = {
-    "lenses": "proved only for some row orders DuckDB may pick",
+    "lenses": "proved only for some row orders {engine} may pick",
     "not_a_key": "the tests upstream do not make it a key",
     "open_measure": "a quantile, a median or a black box has results the proof does not cover yet",
-    "ties": "rows may tie in an ORDER BY, so DuckDB picks which rows it keeps",
+    "ties": "rows may tie in an ORDER BY, so {engine} picks which rows it keeps",
     "always_false": "every row fails it",
     "may_be_false": "sverify cannot rule out a row that fails it, from the tests upstream",
     "may_be_null": "sverify cannot rule out a row that fails it, from the tests upstream",
     "not_proved_kind": "sverify checks this kind of condition on data only",
     "profile_open": (
-        "it holds in sverify's portable semantics, and DuckDB sets an option the model "
+        "it holds in sverify's portable semantics, and {engine} sets an option the model "
         "reads differently, which the proof does not cover yet, or may compute other "
         "values there"
     ),
 }
 
 
-def _why(c: Any) -> str:
+def _why(c: Any, engine: str) -> str:
     """Why a condition is not proved, in a dbt user's terms
     (`Postcondition.reason`; its `why` speaks of `sv.unique` and
     `requires`)."""
     if c.reason == "profile_open" and getattr(c, "_profile_why", None):
         # Names the options, pinned or open (#3175).
         return c._profile_why
-    return _WHY.get(c.reason, f"sverify only knows it is {c.value}")
+    why = _WHY.get(c.reason)
+    return why.format(engine=engine) if why else f"sverify only knows it is {c.value}"
 
 
 def _label(c: Any) -> str:
@@ -935,18 +888,3 @@ def _needed(report: Any, checker: _Checker, m: Relation) -> list[NeededTest]:
             )
         )
     return out
-
-
-def _ibis_to_duckdb(t: Any) -> str:
-    from ibis.backends.sql.datatypes import DuckDBType
-
-    return DuckDBType.to_string(t)
-
-
-def _duck_name(con: duckdb.DuckDBPyConnection, t: str) -> str:
-    """DuckDB's own name of a type: `int` is INTEGER, `text` VARCHAR."""
-    try:
-        row = con.execute(f"SELECT typeof(CAST(NULL AS {t}))").fetchone()
-        return str(row[0]) if row else t.upper()
-    except duckdb.Error:
-        return t.upper()
