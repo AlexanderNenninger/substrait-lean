@@ -24,9 +24,9 @@ import sqlglot
 from packaging.version import Version
 
 from _repo import needs_repo
-from sverify._checker import checker_path
 from sverify._lean_eval import with_tables
 from sverify.plan_json import Unsupported
+from sverify.routes import _options_json
 from sverify.sql_lift import lift_table
 from sverify.testing import LeanRaised, canonical, lean_values
 from sverify_spark import ASSUMES, SETTINGS
@@ -201,10 +201,7 @@ def test_the_profile_is_lean_profile_spark() -> None:
     """H4: each value the lift reads is `Profile.spark`'s one choice
     (`substrait-check --options`), and the fields whose choice is not one
     value are read by no construct of `RULES`."""
-    out = subprocess.run(
-        [str(checker_path()), "--options"], capture_output=True, text=True, check=True
-    ).stdout
-    data = json.loads(out)
+    data = _options_json()
     rows = {(r["group"], r["option"]): r["choice"] for r in data["choices"]["spark"]}
 
     def one(group: str | None, option: str) -> str:
