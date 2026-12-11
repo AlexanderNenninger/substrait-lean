@@ -128,20 +128,7 @@ theorem Rel.keysFds_sound_allowed {cat : Catalog} (hcat : cat.WF) {A : String �
         simp only [Rel.fdsNode]
         exact (ih.2.of_subset fun x hx => (List.mem_filter.mp hx).1).append
           (eqFds_sound fun x hx => (List.mem_filter.mp hx).2)
-      simp only [mem_dedup, List.mem_flatMap, List.mem_map] at hk
-      obtain ⟨_, ⟨k₀, hk₀, rfl⟩, hv⟩ := hk
-      refine KeyOn.eqVariants ?_ (fun x hx => by
-        simp only [List.mem_filter] at hx; exact hx.2) hv
-      have := (keysFds_sound_allowed hcat hA hF hK hwf.1 hi).1 k₀ hk₀
-      unfold KeyOn at *
-      rw [List.pairwise_filter]
-      refine this.imp fun {x y} hne hx hy heq => hne ?_
-      have hp := Expr.pinned_sound hx hy
-      simp only [keyOf, List.map_inj_left, List.mem_filter, Bool.not_eq_true'] at heq ⊢
-      intro i hi
-      by_cases h : i ∈ c.pinned
-      · exact hp i h
-      · exact heq i ⟨hi, by simpa using h⟩
+      exact filterKeys_sound (fun k₀ hk₀ => (keysFds_sound_allowed hcat hA hF hK hwf.1 hi).1 k₀ hk₀) k hk
   | .project r es, hwf, _, ⟨i, hi, rfl⟩ => by
       simp only [Rel.keys, Rel.fds]
       have ih := keysFds_sound_allowed hcat hA hF hK (r := r) hwf.1 hi
@@ -260,7 +247,7 @@ theorem Rel.keysFds_sound_allowed {cat : Catalog} (hcat : cat.WF) {A : String �
           simp only [List.mem_filter, List.mem_map] at hr
           obtain ⟨⟨v, _, rfl⟩, _⟩ := hr
           exact keyOf_append_left fun c hc => hA' u hu ▸ hkr c hc)
-        (fun u hu => match_block (hA' u hu) ((keysFds_sound_allowed hcat hA hF hK hwf.2.1 hy).1 kb hkb))
+        (fun u hu => match_block_right (hA' u hu) (keysFds_sound_allowed hcat hA hF hK hwf.2.1 hy).1 hkb)
   | .join a b .left on, hwf, _, ⟨x, y, hx, hy, h⟩ => by
       simp only [Rel.keys, Rel.fds]
       have iha := keysFds_sound_allowed hcat hA hF hK (r := a) hwf.1 hx
@@ -326,7 +313,7 @@ theorem Rel.keysFds_sound_allowed {cat : Catalog} (hcat : cat.WF) {A : String �
         simp only []
         split
         · exact List.pairwise_singleton _ _
-        · exact match_block (hA' u hu) ((keysFds_sound_allowed hcat hA hF hK hwf.2.1 hy).1 kb hkb)
+        · exact match_block_right (hA' u hu) (keysFds_sound_allowed hcat hA hF hK hwf.2.1 hy).1 hkb
   | .fetch r _ cnt, hwf, _, ⟨i, hi, rfl⟩ => by
       simp only [Rel.keys, Rel.fds]
       have ih := keysFds_sound_allowed hcat hA hF hK (r := r) hwf hi
