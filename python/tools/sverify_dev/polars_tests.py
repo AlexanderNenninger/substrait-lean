@@ -52,8 +52,6 @@ workflow does on main.
 
 from __future__ import annotations
 
-import argparse
-import collections
 import contextlib
 import datetime as dt
 import hashlib
@@ -62,16 +60,14 @@ import json
 import math
 import os
 import re
-import subprocess
-import sys
 import tempfile
 import warnings
 from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
-from sverify_dev import _git
-from sverify_dev.ibis_replay import normalize
+from sverify_dev import _git, replay_ledger
+from sverify_dev.replay_ledger import normalize
 
 ROOT = Path(__file__).resolve().parents[3]
 LEDGERS = ROOT / "engines" / "polars" / "replay"
@@ -134,9 +130,7 @@ MODULES = (
     "functions",
 )
 
-OUTCOMES = ("agree", "disagree", "unattributed", "refused", "unproved", "skipped")
-#: How bad an outcome is, worst first, for a test's worst collect.
-_RANK = {"disagree": 0, "unattributed": 1, "refused": 2, "unproved": 3, "agree": 4, "skipped": 5}
+OUTCOMES = replay_ledger.outcomes("unattributed", "unproved")
 #: The collects of one test replayed at most; the rest are counted only.
 MAX_COLLECTS = 8
 #: The input rows a collect inlines into the checker at most: a larger one is
@@ -172,23 +166,19 @@ def replay(
     with tempfile.TemporaryDirectory() as tmp:
         out = out or Path(tmp) / "replay.jsonl"
         env = {
-            **os.environ,
             "SVERIFY_POLARS_TESTS_OUT": str(out),
             "PYTHONPATH": os.pathsep.join([str(ROOT / "python" / "tools"), str(here)]),
         }
-        for module in modules:
-            cmd = [
-                sys.executable, "-m", "pytest", "-q",
-                "-p", "no:sverify", "-p", "no:cacheprovider", "-p", "sverify_dev.polars_tests",
-                "-o", "addopts=", "-o", "filterwarnings=ignore", "-o", "xfail_strict=false",
-                *(["-n", str(workers)] if workers > 1 else []),
-                f"tests/unit/{module}",
-            ]  # fmt: skip
-            subprocess.run(cmd, cwd=here, env=env, check=False, stdout=subprocess.DEVNULL)
-            print(f"replayed {module}", file=sys.stderr, flush=True)
-        if not out.exists():
-            raise SystemExit("the replay wrote nothing: run pytest by hand to see why")
-        return [json.loads(line) for line in out.read_text().splitlines() if line.strip()]
+        runs = [
+            (
+                replay_ledger.pytest_command(
+                    "sverify_dev.polars_tests", workers, f"tests/unit/{module}"
+                ),
+                f"replayed {module}",
+            )
+            for module in modules
+        ]
+        return replay_ledger.run_pytest(runs, here, env, out)
 
 
 # -- the translator --------------------------------------------------------------
@@ -1015,7 +1005,7 @@ def replay_collect(plan_text: str, result: Any) -> dict[str, Any]:
 
 # -- the plugin ------------------------------------------------------------------
 
-_current: dict[str, Any] = {"test": None, "replays": [], "skip": None, "untranslated": set()}
+_current = replay_ledger.Recorder("SVERIFY_POLARS_TESTS_OUT", skip=lambda: None, untranslated=set)
 _busy = [False]
 
 
@@ -1086,26 +1076,12 @@ def pytest_configure(config: Any) -> None:
 
 def pytest_runtest_setup(item: Any) -> None:
     hypothesis = getattr(getattr(item, "obj", None), "is_hypothesis_test", False)
-    _current["test"], _current["replays"], _current["untranslated"] = item.nodeid, [], set()
-    _current["skip"] = "a Hypothesis test: its inputs change each run" if hypothesis else None
+    skip = "a Hypothesis test: its inputs change each run" if hypothesis else None
+    _current.start(item.nodeid, skip=skip)
 
 
 def pytest_runtest_logreport(report: Any) -> None:
-    # Under xdist the controller sees the workers' reports too: only the
-    # process that ran the test writes it.
-    if _current["test"] != report.nodeid:
-        return
-    if report.when == "call" or (report.when == "setup" and report.outcome != "passed"):
-        passed = report.outcome == "passed" and not hasattr(report, "wasxfail")
-        rec = {
-            "test": report.nodeid,
-            "passed": passed,
-            "skip": _current["skip"],
-            "replays": list(_current["replays"]),
-        }
-        with open(os.environ["SVERIFY_POLARS_TESTS_OUT"], "a", encoding="utf-8") as f:
-            f.write(json.dumps(rec) + "\n")
-        _current["test"] = None
+    _current.logreport(report, skip=_current["skip"])
 
 
 # -- the ledgers -----------------------------------------------------------------
@@ -1133,12 +1109,9 @@ def classify(rec: dict[str, Any], triaged: dict[str, dict[str, Any]]) -> dict[st
                 if t["as"] == "skipped: translation":
                     r = {**r, "outcome": "skipped", "reason": f"translation: {t['reason']}"}
         replays.append(r)
-    decided = [r for r in replays if r["outcome"] != "skipped"]
-    if not decided:
-        reasons = sorted({r.get("reason", "") for r in replays})
-        return {"outcome": "skipped", "reason": reasons[0] if reasons else "collects nothing"}
-    worst = dict(min(decided, key=lambda r: _RANK[r["outcome"]]))
-    worst["collects"] = len(rec["replays"])
+    worst = replay_ledger.worst(replays, "collects nothing")
+    if worst["outcome"] != "skipped":
+        worst["collects"] = len(rec["replays"])
     return worst
 
 
@@ -1150,136 +1123,75 @@ def _module(test: str) -> str:
 
 def ledgers(records: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     triaged = triage()
-    out: dict[str, dict[str, Any]] = {}
-    for rec in records:
-        test = rec["test"].split("::", 1)[1]
-        out.setdefault(_module(rec["test"]), {})[test] = classify(rec, triaged)
-    result = {}
-    for module, results in sorted(out.items()):
-        counts = collections.Counter(r["outcome"] for r in results.values())
-        path = module.replace("__", "/")
-        result[module] = {
+    by_module = replay_ledger.by_module(records, _module, lambda rec: classify(rec, triaged))
+    return {
+        module: {
             "polars": TAG,
-            "source": f"{REPO}/tree/{TAG}/{TESTS}/unit/{path}.py",
+            "source": f"{REPO}/tree/{TAG}/{TESTS}/unit/{module.replace('__', '/')}.py",
             "license": "MIT",
             "module": module,
-            "summary": {k: counts.get(k, 0) for k in OUTCOMES},
+            "summary": replay_ledger.counts(results.values(), OUTCOMES),
             "results": dict(sorted(results.items())),
         }
-    return result
-
-
-def summary(ledger_set: dict[str, dict[str, Any]]) -> dict[str, int]:
-    total: collections.Counter[str] = collections.Counter()
-    for led in ledger_set.values():
-        total.update(led["summary"])
-    return {k: total.get(k, 0) for k in OUTCOMES}
+        for module, results in by_module.items()
+    }
 
 
 README = ROOT / "engines" / "polars" / "facts" / "README.md"
-_MARKERS = ("<!-- replay:start -->", "<!-- replay:end -->")
 
 
 def stored_ledgers() -> dict[str, dict[str, Any]]:
     """The ledgers in `LEDGERS`, by module."""
-    paths = sorted(p for p in LEDGERS.glob("*.json") if p != TRIAGE)
-    return {p.stem: json.loads(p.read_text()) for p in paths}
+    return replay_ledger.stored(LEDGERS, but=[TRIAGE])
 
 
 def write_summary(ledger_set: dict[str, dict[str, Any]], readme: Path = README) -> None:
     """The totals and a row per module between `readme`'s `replay` markers."""
-    total = summary(ledger_set)
+    total = replay_ledger.summary(ledger_set, OUTCOMES)
     lines = [
-        _MARKERS[0],
         f"Totals over {sum(total.values())} tests of Polars's `{TAG}` suite: "
         + ", ".join(f"{n} {k}" for k, n in total.items())
         + ".",
         "",
-        "| Module | " + " | ".join(k.capitalize() for k in OUTCOMES) + " |",
-        "|---|" + "---:|" * len(OUTCOMES),
+        *replay_ledger.table(OUTCOMES, "Module"),
     ]
     for module, led in sorted(ledger_set.items()):
         link = os.path.relpath(LEDGERS / f"{module}.json", readme.parent)
         counts = " | ".join(str(led["summary"][k]) for k in OUTCOMES)
         lines.append(f"| [{module.replace('__', '/')}]({link}) | {counts} |")
-    lines.append(_MARKERS[1])
-    text = readme.read_text(encoding="utf-8")
-    start, end = text.find(_MARKERS[0]), text.find(_MARKERS[1])
-    if start < 0 or end < 0:
-        raise SystemExit(f"{readme} has no {_MARKERS[0]} … {_MARKERS[1]} block")
-    readme.write_text(
-        text[:start] + "\n".join(lines) + text[end + len(_MARKERS[1]) :], encoding="utf-8"
-    )
+    replay_ledger.write_block(readme, "replay", lines)
 
 
 def changes(fresh: dict[str, dict[str, Any]]) -> tuple[list[str], list[str]]:
-    """How a fresh replay differs from the stored ledgers: what fails the gate
-    (a new disagreement, an `unattributed` collect nobody triaged, a test that
-    agreed and no longer does), and what only drifted."""
-    fails, notes = [], []
-    for module, led in fresh.items():
-        path = LEDGERS / f"{module}.json"
-        old = json.loads(path.read_text())["results"] if path.exists() else {}
-        for test, r in led["results"].items():
-            was, now = old.get(test, {}).get("outcome"), r["outcome"]
-            why = r.get("reason") or r.get("construct", "")
-            line = f"{module}::{test}: {was} -> {now} ({why})"
-            if now == "unattributed" and "triaged" not in r:
-                fails.append(f"{line} [untriaged, plan {r['plan']}]")
-            elif was == now:
-                continue
-            elif now == "disagree" or was == "agree":
-                fails.append(line)
-            else:
-                notes.append(line)
-    return fails, notes
+    """How a fresh replay differs from the stored ledgers (`replay_ledger.changes`),
+    and an `unattributed` collect nobody triaged fails whatever it was."""
+    return replay_ledger.changes(
+        fresh,
+        LEDGERS,
+        entries=lambda led: led["results"],
+        name=lambda m, t: f"{m}::{t}",
+        finding=lambda r: (
+            f"untriaged, plan {r['plan']}"
+            if r["outcome"] == "unattributed" and "triaged" not in r
+            else None
+        ),
+    )
+
+
+SUITE = replay_ledger.Suite(
+    ledgers=LEDGERS,
+    modules=MODULES,
+    kinds=OUTCOMES,
+    replay=replay,
+    judge=ledgers,
+    changes=changes,
+    stored=stored_ledgers,
+    write_summary=write_summary,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("modules", nargs="*", default=list(MODULES))
-    ap.add_argument("--write", action="store_true", help="rewrite the ledgers")
-    ap.add_argument("--check", action="store_true", help="compare with the ledgers")
-    ap.add_argument("--summary", action="store_true", help="the stored ledgers' totals")
-    ap.add_argument(
-        "--write-summary",
-        action="store_true",
-        help="rewrite the facts README's block from the stored ledgers, not replaying",
-    )
-    ap.add_argument("-n", "--workers", type=int, default=2)
-    ap.add_argument("--save", type=Path, help="append the replay's records (JSONL) here")
-    ap.add_argument("--load", type=Path, help="read the records a --save wrote, not replaying")
-    args = ap.parse_args(argv)
-    if args.summary or args.write_summary:
-        stored = stored_ledgers()
-        if args.write_summary:
-            write_summary(stored)
-        print(json.dumps(summary(stored)))
-        return 0
-    if args.load:
-        records = [json.loads(line) for line in args.load.read_text().splitlines() if line]
-    else:
-        records = replay(args.modules, args.workers, args.save)
-    fresh = ledgers(records)
-    print(json.dumps(summary(fresh)))
-    for module, led in fresh.items():
-        print(f"{module}: {json.dumps(led['summary'])}")
-    fails, notes = changes(fresh)
-    if args.write:
-        LEDGERS.mkdir(parents=True, exist_ok=True)
-        for module, led in fresh.items():
-            text = json.dumps(led, indent=2, ensure_ascii=False) + "\n"
-            (LEDGERS / f"{module}.json").write_text(text)
-        write_summary(stored_ledgers())
-    if notes:
-        print(f"{len(notes)} change(s) the ledgers take when rewritten:")
-        print("\n".join(f"  {n}" for n in notes[:20]))
-    if fails:
-        print(f"{len(fails)} finding(s):", file=sys.stderr)
-        print("\n".join(fails[:50]), file=sys.stderr)
-        if args.check:
-            return 1
-    return 0
+    return SUITE.main(argv, (__doc__ or "").splitlines()[0])
 
 
 if __name__ == "__main__":

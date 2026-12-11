@@ -1,0 +1,294 @@
+"""The ledger core the replays of the engines' own test suites share (#3382).
+
+Maintainer tooling (`sverify_dev`): not in the wheel, and not part of sverify's
+API.
+
+The DuckDB (`slt`, `duckdb_replay`), Polars (`polars_tests`), Ibis
+(`ibis_replay`) and Spark (`spark_replay`) replays keep what differs by
+engine: collecting the cases, translating them, running them and comparing
+the values. This module holds what they share: the outcomes and their order,
+the gate's rule, the comparison with the stored ledgers, the README's
+summary block, and, for the two replays that run a suite under pytest
+(Polars's and Ibis's), the pytest command, the plugin's record of each test,
+a test's worst outcome and the command line.
+"""
+
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import os
+import re
+import subprocess
+import sys
+from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+#: Every outcome a replay gives, in the order its summaries list them. Each
+#: replay gives a subsequence: all give `agree`, `disagree`, `refused` and
+#: `skipped`; Polars's and Ibis's add `unproved`, and Polars's `unattributed`.
+OUTCOMES = ("agree", "disagree", "unattributed", "refused", "unproved", "skipped")
+#: How bad an outcome is, worst first: a test's outcome is its worst case's.
+RANK = {o: i for i, o in enumerate(("disagree", "unattributed", "refused", "unproved", "agree"))}
+RANK["skipped"] = len(RANK)
+
+
+def outcomes(*extra: str) -> tuple[str, ...]:
+    """The outcomes of a replay that gives `extra` beside the four every replay
+    gives, in `OUTCOMES`' order."""
+    return tuple(o for o in OUTCOMES if o in ("agree", "disagree", "refused", "skipped", *extra))
+
+
+def normalize(text: str, limit: int = 160) -> str:
+    """A reason without the expression's own names and numbers."""
+    text = (text.strip().splitlines() or [""])[0]
+    text = re.sub(r"'[^']*'|\"[^\"]*\"|`[^`]*`", "…", text)
+    text = re.sub(r"https?://\S+", "", text)
+    # Numbers go, but not the issues a refusal names (`#173`).
+    text = re.sub(r"(?<!#)\b\d+(\.\d+)?\b", "N", text)
+    return text[:limit]
+
+
+def fails(was: str | None, now: str) -> bool:
+    """The gate's rule: a new disagreement, or a case that agreed and no longer
+    does. Any other change only drifted, and the ledgers take it when next
+    written."""
+    return now == "disagree" or was == "agree"
+
+
+def changes[K: Hashable](
+    fresh: Mapping[str, dict[str, Any]],
+    ledgers: Path,
+    *,
+    entries: Callable[[dict[str, Any]], Mapping[K, Mapping[str, Any]]],
+    name: Callable[[str, K], str],
+    field: str = "outcome",
+    finding: Callable[[Mapping[str, Any]], str | None] | None = None,
+) -> tuple[list[str], list[str]]:
+    """How the `fresh` ledgers (by area) differ from those stored in `ledgers`:
+    what fails the gate and what only drifted. `entries` keys a ledger's
+    results, `name` names one in a line, `field` holds its outcome, and
+    `finding` says why an entry fails whatever it was before."""
+    failed, notes = [], []
+    for area, led in fresh.items():
+        path = ledgers / f"{area}.json"
+        old = entries(json.loads(path.read_text())) if path.exists() else {}
+        for key, r in entries(led).items():
+            was, now = old.get(key, {}).get(field), r[field]
+            why = r.get("reason") or r.get("construct", "")
+            line = f"{name(area, key)}: {was} -> {now} ({why})"
+            if finding is not None and (f := finding(r)) is not None:
+                failed.append(f"{line} [{f}]")
+            elif was != now:
+                (failed if fails(was, now) else notes).append(line)
+    return failed, notes
+
+
+def counts(
+    results: Iterable[Mapping[str, Any]], kinds: Sequence[str], field: str = "outcome"
+) -> dict[str, int]:
+    """How many of `results` have each outcome of `kinds`."""
+    found = collections.Counter(r[field] for r in results)
+    return {k: found.get(k, 0) for k in kinds}
+
+
+def summary(ledger_set: Mapping[str, Mapping[str, Any]], kinds: Sequence[str]) -> dict[str, int]:
+    """The ledgers' summaries added up."""
+    total: collections.Counter[str] = collections.Counter()
+    for led in ledger_set.values():
+        total.update(led["summary"])
+    return {k: total.get(k, 0) for k in kinds}
+
+
+def stored(
+    ledgers: Path, pattern: str = "*.json", but: Iterable[Path] = ()
+) -> dict[str, dict[str, Any]]:
+    """The ledgers in `ledgers` by area: the files `pattern` matches but `but`."""
+    skip = set(but)
+    paths = sorted(p for p in ledgers.glob(pattern) if p not in skip)
+    return {p.stem: json.loads(p.read_text()) for p in paths}
+
+
+def write_block(readme: Path, marker: str, lines: Sequence[str], *, create: bool = False) -> Path:
+    """Put `lines` between `readme`'s `<!-- marker:start -->` and
+    `<!-- marker:end -->`. A README without them fails, or with `create` gets
+    the block at its end."""
+    start, end = f"<!-- {marker}:start -->", f"<!-- {marker}:end -->"
+    block = "\n".join([start, *lines, end])
+    text = readme.read_text(encoding="utf-8") if readme.exists() else ""
+    i, j = text.find(start), text.rfind(end)
+    if i >= 0 and j >= 0:
+        text = text[:i] + block + text[j + len(end) :]
+    elif create:
+        text = text + ("\n" if text else "") + block + "\n"
+    else:
+        raise SystemExit(f"{readme} has no {start} … {end} block")
+    readme.write_text(text, encoding="utf-8")
+    return readme
+
+
+def table(kinds: Sequence[str], first: str, extra: Sequence[str] = ()) -> list[str]:
+    """A summary table's head: `first`, a column per outcome, then `extra`."""
+    head = [first, *(k.capitalize() for k in kinds), *extra]
+    rule = ["---", *("---:" for _ in kinds), *("---" for _ in extra)]
+    return ["| " + " | ".join(head) + " |", "|" + "|".join(rule) + "|"]
+
+
+# -- the replays that run a suite under pytest (Polars's, Ibis's) -------------------
+
+
+def pytest_command(plugin: str, workers: int, *args: str) -> list[str]:
+    """The pytest run of a suite's tests with `plugin` loaded: the suite's own
+    options, warning filters and strict xfails off, sverify's plugin out."""
+    return [
+        sys.executable, "-m", "pytest", "-q",
+        "-p", "no:sverify", "-p", "no:cacheprovider", "-p", plugin,
+        "-o", "addopts=", "-o", "filterwarnings=ignore", "-o", "xfail_strict=false",
+        *(["-n", str(workers)] if workers > 1 else []),
+        *args,
+    ]  # fmt: skip
+
+
+def run_pytest(
+    runs: Iterable[tuple[list[str], str | None]], cwd: Path, env: Mapping[str, str], out: Path
+) -> list[dict[str, Any]]:
+    """Run each pytest command of `runs` (printing its note, if any, when it
+    ends) and read the records the plugin appended to `out`."""
+    for cmd, note in runs:
+        subprocess.run(
+            cmd, cwd=cwd, env={**os.environ, **env}, check=False, stdout=subprocess.DEVNULL
+        )
+        if note:
+            print(note, file=sys.stderr, flush=True)
+    if not out.exists():
+        raise SystemExit("the replay wrote nothing: run pytest by hand to see why")
+    return read_records(out)
+
+
+def read_records(path: Path) -> list[dict[str, Any]]:
+    """The records of a JSON-lines file."""
+    return [
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    ]
+
+
+class Recorder(dict[str, Any]):
+    """The plugin's record of the test running in this process: its cases
+    (`replays`) and anything else the replay keeps (`fresh` gives each test's
+    starting values); one JSON line per test, to the file `env` names."""
+
+    def __init__(self, env: str, **fresh: Callable[[], Any]) -> None:
+        super().__init__(test=None, replays=[], **{k: f() for k, f in fresh.items()})
+        self.env, self.fresh = env, fresh
+
+    def start(self, test: str, **values: Any) -> None:
+        self.update({k: f() for k, f in self.fresh.items()}, **values, test=test, replays=[])
+
+    def logreport(self, report: Any, **extra: Any) -> None:
+        # Under xdist the controller sees the workers' reports too: only the
+        # process that ran the test writes it.
+        if self["test"] != report.nodeid:
+            return
+        if report.when == "call" or (report.when == "setup" and report.outcome != "passed"):
+            passed = report.outcome == "passed" and not hasattr(report, "wasxfail")
+            rec = {
+                "test": report.nodeid,
+                "passed": passed,
+                **extra,
+                "replays": list(self["replays"]),
+            }
+            with open(os.environ[self.env], "a", encoding="utf-8") as f:
+                f.write(json.dumps(rec) + "\n")
+            self["test"] = None
+
+
+def worst(replays: Sequence[Mapping[str, Any]], nothing: str) -> dict[str, Any]:
+    """A test's outcome: its worst case's, or `skipped` with the first reason
+    of its skipped cases (`nothing` when it has none)."""
+    decided = [r for r in replays if r["outcome"] != "skipped"]
+    if not decided:
+        reasons = sorted({r.get("reason", "") for r in replays})
+        return {"outcome": "skipped", "reason": reasons[0] if reasons else nothing}
+    return dict(min(decided, key=lambda r: RANK[r["outcome"]]))
+
+
+def by_module(
+    records: Iterable[dict[str, Any]],
+    module: Callable[[str], str],
+    classify: Callable[[dict[str, Any]], dict[str, Any]],
+) -> dict[str, dict[str, dict[str, Any]]]:
+    """Each test's outcome (`classify`) by ledger (`module` of its node id) and
+    test, the ledgers in order."""
+    out: dict[str, dict[str, dict[str, Any]]] = {}
+    for rec in records:
+        out.setdefault(module(rec["test"]), {})[rec["test"].split("::", 1)[1]] = classify(rec)
+    return dict(sorted(out.items()))
+
+
+@dataclass(frozen=True)
+class Suite:
+    """A replay that runs a suite's tests under pytest: where its ledgers are,
+    what it gives, and how it replays, judges and summarises them."""
+
+    ledgers: Path
+    modules: Sequence[str]
+    kinds: Sequence[str]
+    replay: Callable[[Sequence[str], int, Path | None], list[dict[str, Any]]]
+    judge: Callable[[Iterable[dict[str, Any]]], dict[str, dict[str, Any]]]
+    changes: Callable[[dict[str, dict[str, Any]]], tuple[list[str], list[str]]]
+    stored: Callable[[], dict[str, dict[str, Any]]]
+    write_summary: Callable[[dict[str, dict[str, Any]]], None] | None = None
+
+    def write(self, fresh: Mapping[str, Mapping[str, Any]]) -> None:
+        self.ledgers.mkdir(parents=True, exist_ok=True)
+        for module, led in fresh.items():
+            text = json.dumps(led, indent=2, ensure_ascii=False) + "\n"
+            (self.ledgers / f"{module}.json").write_text(text)
+
+    def main(self, argv: Sequence[str] | None, description: str) -> int:
+        ap = argparse.ArgumentParser(description=description)
+        ap.add_argument("modules", nargs="*", default=list(self.modules))
+        ap.add_argument("--write", action="store_true", help="rewrite the ledgers")
+        ap.add_argument("--check", action="store_true", help="compare with the ledgers")
+        ap.add_argument("--summary", action="store_true", help="the stored ledgers' totals")
+        if self.write_summary is not None:
+            ap.add_argument(
+                "--write-summary",
+                action="store_true",
+                help="rewrite the facts README's block from the stored ledgers, not replaying",
+            )
+        ap.add_argument("-n", "--workers", type=int, default=2)
+        ap.add_argument("--save", type=Path, help="append the replay's records (JSONL) here")
+        ap.add_argument("--load", type=Path, help="read the records a --save wrote, not replaying")
+        args = ap.parse_args(argv)
+        if args.summary or getattr(args, "write_summary", False):
+            led = self.stored()
+            if getattr(args, "write_summary", False) and self.write_summary is not None:
+                self.write_summary(led)
+            print(json.dumps(summary(led, self.kinds)))
+            return 0
+        if args.load:
+            records = read_records(args.load)
+        else:
+            records = self.replay(args.modules, args.workers, args.save)
+        fresh = self.judge(records)
+        print(json.dumps(summary(fresh, self.kinds)))
+        for module, led in fresh.items():
+            print(f"{module}: {json.dumps(led['summary'])}")
+        failed, notes = self.changes(fresh)
+        if args.write:
+            self.write(fresh)
+            if self.write_summary is not None:
+                self.write_summary(self.stored())
+        if notes:
+            print(f"{len(notes)} change(s) the ledgers take when rewritten:")
+            print("\n".join(f"  {n}" for n in notes[:20]))
+        if failed:
+            print(f"{len(failed)} finding(s):", file=sys.stderr)
+            print("\n".join(failed[:50]), file=sys.stderr)
+            if args.check:
+                return 1
+        return 0

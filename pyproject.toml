@@ -252,6 +252,11 @@ help = "Spark's own SQL tests against the lift, against their ledger: `poe repla
 cmd = "python -m sverify_dev.spark_replay"
 cwd = "python"
 
+[tool.poe.groups.replay.tasks.replay-polars]
+help = "Polars's own unit tests through sverify, against their ledger: `poe replay-polars [modules] --check`"
+cmd = "python -m sverify_dev.polars_tests"
+cwd = "python"
+
 [tool.poe.groups.replay.tasks.replay-ibis]
 help = "Ibis's own tests through sverify, against their ledger: `poe replay-ibis --check`"
 cmd = "python -m sverify_dev.ibis_replay"
@@ -333,6 +338,7 @@ sequence = [
     "python -m sverify_dev.decisions --write",
     "python -m sverify_dev.slt --write-summary",
     "python -m sverify_dev.polars_tests --write-summary",
+    "python -m sverify_dev.spark_replay --write-summary",
 ]
 default_item_type = "cmd"
 cwd = "python"
