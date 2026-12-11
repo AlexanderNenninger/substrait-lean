@@ -20,13 +20,15 @@
    "line": 27,
    "query": "66b58f16cd14b5e0",
    "cls": "refused",
-   "construct": "VAR"
+   "construct": "VAR",
+   "issue": 866
   },
   {
    "line": 36,
    "query": "9818175cde7d121d",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   }
  ]
 }

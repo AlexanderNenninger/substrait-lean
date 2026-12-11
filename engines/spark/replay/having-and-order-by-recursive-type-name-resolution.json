@@ -15,271 +15,316 @@
    "line": 2,
    "query": "ad56689caf724dce",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 10,
    "query": "dc6f4a67708c945f",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 18,
    "query": "b7f2b7497dedb845",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 26,
    "query": "e75c60bb96dacea4",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 34,
    "query": "6f4c6c9d7366a481",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 42,
    "query": "b08e05a94a51b7f7",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 50,
    "query": "d50afe7a46aeb79f",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 58,
    "query": "e231b00498439878",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 66,
    "query": "139ffbabe5e75d8e",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 74,
    "query": "6c88ba46477fc90b",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 82,
    "query": "1093aaa971022a97",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 90,
    "query": "ec37bf9e6d54a72d",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 98,
    "query": "06fdcd6ec085681a",
    "cls": "refused",
-   "construct": "function array"
+   "construct": "function array",
+   "issue": 866
   },
   {
    "line": 106,
    "query": "7db6ee54663ada03",
    "cls": "refused",
-   "construct": "function array"
+   "construct": "function array",
+   "issue": 866
   },
   {
    "line": 122,
    "query": "a87de4c8f2651018",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 130,
    "query": "424c3c72b1a80710",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 138,
    "query": "c4ab4a105670e643",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 146,
    "query": "c1e209c774e7bddf",
    "cls": "refused",
-   "construct": "function array"
+   "construct": "function array",
+   "issue": 866
   },
   {
    "line": 154,
    "query": "91ef625fd8a20d4e",
    "cls": "refused",
-   "construct": "function array"
+   "construct": "function array",
+   "issue": 866
   },
   {
    "line": 170,
    "query": "18e111bee811b0c4",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 178,
    "query": "836ee3d23400678b",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 186,
    "query": "b0f18b95949b201e",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 194,
    "query": "ba0a43d08f5fdab5",
    "cls": "refused",
-   "construct": "function var_map"
+   "construct": "function var_map",
+   "issue": 866
   },
   {
    "line": 202,
    "query": "12d43b030008acd3",
    "cls": "refused",
-   "construct": "function var_map"
+   "construct": "function var_map",
+   "issue": 866
   },
   {
    "line": 218,
    "query": "fb841af8dbf1bc6e",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 228,
    "query": "7c9a2b6e29d30451",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 239,
    "query": "6daa81b05705a497",
    "cls": "refused",
-   "construct": "function array"
+   "construct": "function array",
+   "issue": 866
   },
   {
    "line": 249,
    "query": "b3706b4f4b13e77d",
    "cls": "refused",
-   "construct": "function array"
+   "construct": "function array",
+   "issue": 866
   },
   {
    "line": 260,
    "query": "e2a365f723032969",
    "cls": "refused",
-   "construct": "function var_map"
+   "construct": "function var_map",
+   "issue": 866
   },
   {
    "line": 270,
    "query": "70854d1e48cc5a33",
    "cls": "refused",
-   "construct": "function var_map"
+   "construct": "function var_map",
+   "issue": 866
   },
   {
    "line": 281,
    "query": "20dbf324168ade04",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 289,
    "query": "c4d8888f111b3b46",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 297,
    "query": "b33f0a35a33939fe",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 305,
    "query": "53e9568540c523e4",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 313,
    "query": "597a6c6e33123626",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 321,
    "query": "79d1ed607bae3565",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   },
   {
    "line": 329,
    "query": "2030eb76530243c2",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 341,
    "query": "43374630c06c95b2",
    "cls": "refused",
-   "construct": "BRACKET"
+   "construct": "BRACKET",
+   "issue": 866
   },
   {
    "line": 353,
    "query": "9072390b3b4ae9f6",
    "cls": "refused",
-   "construct": "BRACKET"
+   "construct": "BRACKET",
+   "issue": 866
   },
   {
    "line": 365,
    "query": "514eb849853cc78e",
    "cls": "refused",
-   "construct": "DOT"
+   "construct": "DOT",
+   "issue": 866
   },
   {
    "line": 379,
    "query": "0f4fc879462bb324",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 393,
    "query": "9baa6df96c16dd03",
    "cls": "refused",
-   "construct": "BRACKET"
+   "construct": "BRACKET",
+   "issue": 866
   },
   {
    "line": 407,
    "query": "3ac9981c98e21985",
    "cls": "refused",
-   "construct": "BRACKET"
+   "construct": "BRACKET",
+   "issue": 866
   },
   {
    "line": 420,
    "query": "d2a583317e8bda47",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 432,
    "query": "16bd68df3f322484",
    "cls": "refused",
-   "construct": "function struct"
+   "construct": "function struct",
+   "issue": 866
   }
  ]
 }

@@ -50,7 +50,6 @@ import hashlib
 import json
 import os
 import re
-import sys
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
@@ -75,6 +74,42 @@ SKIP_DIRS = {
     "scripting": "SQL scripting",
     "variant": "the VARIANT type",
 }
+
+#: What a refusal waits on where its message names no issue (#N) and no
+#: upstream bug (SG-12): a design reason, by a phrase of the message. A
+#: refusal that matches none fails `test_every_refusal_waits_on_something`.
+DESIGNS: tuple[tuple[str, str], ...] = (
+    ("write this step in Ibis", "outside the SQL lift's subset on every dialect; Ibis states it"),
+    ("is not read in Spark SQL yet", "#866"),
+    ("cannot resolve the SQL's names", "a name the declared schemas lack"),
+    ("which is not an input", "a name the declared schemas lack"),
+    ("only the inputs' tables can be read", "a name the declared schemas lack"),
+    ("alias one of them", "an ambiguous output name the user renames"),
+    ("rename the alias", "an ambiguous output name the user renames"),
+    ("HAVING without GROUP BY", "a HAVING the user gives a GROUP BY"),
+    ("is a HUGEINT", "a literal past the model's integers; the message says how to write it"),
+    ("is not supported; cast the column", "a type the model lacks"),
+    ("SQLGlot cannot parse", "SQL that SQLGlot's Spark dialect does not parse"),
+    ("cannot read '", "#866"),
+    ("is not allowed here", "an aggregate where SQL allows none"),
+    ("Spark resolves names by their case", "a name the user writes in its declared case"),
+    ("does not fit; write a value", "a constant its type does not hold"),
+)
+_UPSTREAM = re.compile(r"\b(?:SG|DD|PL|SP|IB)-\d+\b")
+
+
+def waits_on(message: str) -> dict[str, Any]:
+    """What a refusal with `message` waits on: the issue it names, the
+    upstream bug it names, or its design reason (`DESIGNS`); empty if none."""
+    if m := re.search(r"tracked in #(\d+)|\(#(\d+)\)", message):
+        return {"issue": int(m[1] or m[2])}
+    if m := _UPSTREAM.search(message):
+        return {"upstream": m[0]}
+    for phrase, why in DESIGNS:
+        if phrase in message:
+            return {"issue": int(why[1:])} if why.startswith("#") else {"design": why}
+    return {}
+
 
 #: Spark's error classes the model's raises stand for (G4): each with the
 #: fact that states Spark raises it and the reference's issue kinds
@@ -373,7 +408,7 @@ def _query_table(session: Session, body: Any, *, view: bool) -> Table:
     text = body.sql("spark")
     if sg.parse_one(text, read="spark") != body:
         raise ValueError("SQLGlot's text of the query reads as another query")
-    lifted, rows = _lift(session, text)
+    lifted, rows = _lift(session, text, body)  # body is text's tree (checked above)
     values = _evaluate(lifted.plan, rows)
     reads = frozenset(n.lower() for n in rows) if view else frozenset()
     return Table(ibis.schema(dict(lifted.schema.items())), values, reads)
@@ -386,19 +421,18 @@ class Skip(Exception):
     """The replay cannot judge the query; the message says why."""
 
 
-def _lift(session: Session, query: str) -> tuple[Any, dict[str, list[tuple]]]:
+def _lift(session: Session, query: str, tree: Any) -> tuple[Any, dict[str, list[tuple]]]:
     """The lift of `query` over the session's tables, and the rows they hold.
+    `tree` is `query` as `replay_file` parsed it, read for its table names.
 
     Raises:
         Skip: The query reads a table the setup did not build.
         Unsupported: The lift refuses it.
     """
-    import sqlglot as sg
     import sqlglot.expressions as sge
 
     from sverify_spark.sql import lift_spark
 
-    tree = sg.parse_one(query, read="spark")
     ctes = {c.alias_or_name.lower() for c in tree.find_all(sge.CTE)}
     names = {t.name for t in tree.find_all(sge.Table) if t.name and t.name.lower() not in ctes}
     schemas, rows = {}, {}
@@ -636,16 +670,23 @@ def replay_file(
             out.append({**rec, "cls": "skipped", "reason": "nondeterministic"})
             continue
         if stmt is None:
-            out.append({**rec, "cls": "refused", "construct": "SQL SYNTAX (SQLGlot)"})
+            out.append(
+                {
+                    **rec,
+                    "cls": "refused",
+                    "construct": "SQL SYNTAX (SQLGlot)",
+                    **waits_on("SQLGlot cannot parse it"),
+                }
+            )
             continue
         try:
-            lifted, rows = _lift(session, case.query)
+            lifted, rows = _lift(session, case.query, stmt)
         except Skip as e:
             out.append({**rec, "cls": "skipped", "reason": str(e)})
             continue
         except Unsupported as e:
             construct = getattr(e, "construct", None) or type(e).__name__
-            out.append({**rec, "cls": "refused", "construct": str(construct)})
+            out.append({**rec, "cls": "refused", "construct": str(construct), **waits_on(str(e))})
             continue
         except Exception as e:  # noqa: BLE001 - the lift failing is a finding
             out.append({**rec, "cls": "disagree", "reason": f"lift: {type(e).__name__}: {e}"[:200]})
@@ -756,13 +797,31 @@ def ledger(rel: str, results: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def refused_by(results: Iterable[Mapping[str, Any]]) -> collections.Counter[str]:
+    """The refusals by what they wait on: `#866`, `SG-12` or `design`."""
+    by: collections.Counter[str] = collections.Counter()
+    for r in results:
+        if r["cls"] == "refused":
+            if "issue" in r:
+                by[f"#{r['issue']}"] += 1
+            else:
+                by[r.get("upstream") or ("design" if "design" in r else "nothing")] += 1
+    return by
+
+
+def _by_text(by: collections.Counter[str]) -> str:
+    return ", ".join(f"{k} {v}" for k, v in by.most_common())
+
+
 def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) -> None:
     """The totals against every query of the golden files (H4) and a row per
     file with a decided query, between `readme`'s `replay` markers."""
     total: collections.Counter[str] = collections.Counter()
     reasons: collections.Counter[str] = collections.Counter()
+    waits: collections.Counter[str] = collections.Counter()
     for led in ledgers.values():
         total.update(led["summary"])
+        waits.update(refused_by(led["results"]))
         for r in led["results"]:
             if r["cls"] == "skipped":
                 reasons[r["reason"].split(":")[0]] += 1
@@ -774,18 +833,21 @@ def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) 
         + ", ".join(f"{total[k]} {k}" for k in OUTCOMES)
         + "; skipped by reason: "
         + ", ".join(f"{k} {v}" for k, v in reasons.most_common())
+        + f"; refused by what each waits on: {_by_text(waits)}"
         + f". {ambiguous} of the agreements {'rests' if ambiguous == 1 else 'rest'} on a cell"
         + " whose text is ambiguous"
         + " (a string `NULL`).",
         "",
-        "| File | " + " | ".join(k.capitalize() for k in OUTCOMES) + " |",
-        "|---|" + "---:|" * len(OUTCOMES),
+        "| File | " + " | ".join(k.capitalize() for k in OUTCOMES) + " | Refused by |",
+        "|---|" + "---:|" * len(OUTCOMES) + "---|",
     ]
     for area, led in sorted(ledgers.items()):
         s = led["summary"]
         if s["agree"] or s["disagree"]:
             link = os.path.relpath(LEDGERS / f"{area}.json", readme.parent)
-            lines.append(f"| [{area}]({link}) | " + " | ".join(str(s[k]) for k in OUTCOMES) + " |")
+            by = _by_text(refused_by(led["results"]))
+            row = " | ".join(str(s[k]) for k in OUTCOMES)
+            lines.append(f"| [{area}]({link}) | {row} | {by} |")
     lines.append(_MARKERS[1])
     text = readme.read_text(encoding="utf-8")
     start, end = text.find(_MARKERS[0]), text.find(_MARKERS[1])
@@ -875,7 +937,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if notes:
         print(f"{len(notes)} change(s) the ledgers take when rewritten")
     if fails:
-        print("\n".join(fails[:50]), file=sys.stderr)
+        print("\n".join(fails[:50]))
         if args.check:
             return 1
     return 0

@@ -15,7 +15,8 @@
    "line": 190,
    "query": "ab133c8e0a574f11",
    "cls": "refused",
-   "construct": "function nanvl"
+   "construct": "function nanvl",
+   "issue": 866
   }
  ]
 }

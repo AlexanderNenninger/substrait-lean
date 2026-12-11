@@ -27,13 +27,15 @@
    "line": 18,
    "query": "180f51d267251475",
    "cls": "refused",
-   "construct": "CAST"
+   "construct": "CAST",
+   "issue": 866
   },
   {
    "line": 26,
    "query": "4b98431df8077d3f",
    "cls": "refused",
-   "construct": "function timestamp_from_parts"
+   "construct": "function timestamp_from_parts",
+   "issue": 866
   }
  ]
 }

@@ -15,79 +15,92 @@
    "line": 18,
    "query": "f7805ce6fb571ce1",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 30,
    "query": "7cc06e46896b06a3",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 42,
    "query": "be2672b63c69c4bd",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 54,
    "query": "4e856e665783d943",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 69,
    "query": "7afc1fa84dafcc25",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 81,
    "query": "f743bea3cfd3c16e",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 93,
    "query": "57b59117dea8edd7",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 103,
    "query": "a5f665c602970151",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 115,
    "query": "624fc3f84801f77c",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 128,
    "query": "2db743c840b290db",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 153,
    "query": "32881cc9349bee47",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 179,
    "query": "da916e4cc17c86a8",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 205,
    "query": "9fb7192e3a97c3ec",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 230,
@@ -111,13 +124,15 @@
    "line": 360,
    "query": "f7805ce6fb571ce1",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   },
   {
    "line": 398,
    "query": "cfef46f004492f7f",
    "cls": "refused",
-   "construct": "SQL SYNTAX (SQLGlot)"
+   "construct": "SQL SYNTAX (SQLGlot)",
+   "design": "SQL that SQLGlot's Spark dialect does not parse"
   }
  ]
 }

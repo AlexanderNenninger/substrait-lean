@@ -31,7 +31,8 @@
    "line": 43,
    "query": "e66725f60242bc2c",
    "cls": "refused",
-   "construct": "COLUMN"
+   "construct": "COLUMN",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 54,
@@ -43,7 +44,8 @@
    "line": 65,
    "query": "0c1bcdd734d2074f",
    "cls": "refused",
-   "construct": "GROUP BY"
+   "construct": "GROUP BY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 81,
@@ -54,25 +56,29 @@
    "line": 89,
    "query": "5ec14944e36d0476",
    "cls": "refused",
-   "construct": "function concat_ws"
+   "construct": "function concat_ws",
+   "issue": 866
   },
   {
    "line": 105,
    "query": "dc48ac3d4f914e5c",
    "cls": "refused",
-   "construct": "GROUP"
+   "construct": "GROUP",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 116,
    "query": "cdc3dc7af222b63f",
    "cls": "refused",
-   "construct": "GROUP"
+   "construct": "GROUP",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 127,
    "query": "38713d9d79d13826",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 135,
@@ -84,7 +90,8 @@
    "line": 154,
    "query": "013c60984c719a87",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 170,
@@ -96,61 +103,71 @@
    "line": 189,
    "query": "9d7e43ac8865a38c",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 200,
    "query": "936851846ae0df2c",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 213,
    "query": "4e9857e66586eaf8",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 224,
    "query": "5c85435e5f973fcb",
    "cls": "refused",
-   "construct": "function exists"
+   "construct": "function exists",
+   "issue": 866
   },
   {
    "line": 235,
    "query": "97330a87f974a227",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 258,
    "query": "53608180bc4f928b",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 280,
    "query": "8acce94d9ba0b4eb",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 290,
    "query": "cdc3dc7af222b63f",
    "cls": "refused",
-   "construct": "GROUP"
+   "construct": "GROUP",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 301,
    "query": "6842238a8a24ae7b",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 316,
    "query": "176d3f35bdc9a924",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 330,
@@ -161,25 +178,29 @@
    "line": 338,
    "query": "08efa0ae4c4d66cc",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 346,
    "query": "c722d93e4df4cc49",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 354,
    "query": "f933a84249e721e5",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 362,
    "query": "2134990727b60084",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 393,
@@ -191,7 +212,8 @@
    "line": 416,
    "query": "38713d9d79d13826",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 438,
@@ -203,13 +225,15 @@
    "line": 461,
    "query": "cdc3dc7af222b63f",
    "cls": "refused",
-   "construct": "GROUP"
+   "construct": "GROUP",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 472,
    "query": "41d1e53b283c7d29",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   }
  ]
 }

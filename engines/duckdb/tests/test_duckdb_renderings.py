@@ -105,6 +105,43 @@ def test_decimals_of_different_scales_compare_past_what_one_cast_holds(op: str) 
     _agree(f"SELECT i, b {op} a AS o FROM r", schema, rows)
 
 
+LITERALS = ["1", "-1", "0", "1.5", "-2.50", "999.99", "-999.99", "1000", "1.005", "-1000.01"]
+"""Constants against a `DECIMAL(5, 2)` column: integers, a lower-scale and a same-scale
+decimal, a negative one, the largest the column holds (`999.99`) and one past it
+(`1000`, which takes the unscaled form), and a finer one (`1.005`)."""
+
+
+@pytest.mark.parametrize("op", ["=", "<", ">", "<=", ">=", "<>"])
+def test_a_decimal_column_against_a_constant_equals_the_reference(op: str) -> None:
+    """A constant that fits the column's type is compared in that type, with the
+    constant on either side and a NULL column value; one past it or finer than
+    it keeps the unscaled form (duckdb-decimal-compare-scale)."""
+    values = [None, Decimal("0.00"), Decimal("1.00"), Decimal("-1.00"), Decimal("1.50"),
+              Decimal("-2.50"), Decimal("999.99"), Decimal("-999.99"), Decimal("1.01")]  # fmt: skip
+    rows = [(v,) for v in values]
+    for c in LITERALS:
+        schema = _typed(a=pa.decimal128(5, 2))
+        _agree(f"SELECT i, a {op} {c} AS o FROM r", schema, rows)
+        _agree(f"SELECT i, {c} {op} a AS o FROM r", schema, rows)
+
+
+def test_between_constants_equals_the_reference() -> None:
+    rows = [
+        (v,) for v in [None, Decimal("0.99"), Decimal("1.00"), Decimal("50.00"), Decimal("50.01")]
+    ]
+    _agree("SELECT i, a BETWEEN 1 AND 50 AS o FROM r", _typed(a=pa.decimal128(15, 2)), rows)
+
+
+def test_a_constant_that_fits_is_written_without_the_unscaled_form() -> None:
+    from sverify.sql.core import Dec
+    from sverify_duckdb.dialect import DUCKDB
+
+    fits = DUCKDB.decimal_compare("lt", "x", Dec(5, 2), "1", "int", (None, (1, 0)))
+    assert "HUGEINT" not in fits and "DECIMAL(5, 2)" in fits
+    past = DUCKDB.decimal_compare("lt", "x", Dec(5, 2), "1000", "int", (None, (1000, 0)))
+    assert "HUGEINT" in past
+
+
 def _agree_ibis(expr: ibis.Table, columns: dict[str, pa.DataType], rows: list[tuple]) -> None:
     """The column `o` of an Ibis `expr` over `r`, by the row number `i`."""
     plan = written_plan(to_substrait_json(expr))

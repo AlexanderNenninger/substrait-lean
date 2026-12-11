@@ -201,31 +201,36 @@
    "line": 1219,
    "query": "14957d4f1b73135f",
    "cls": "refused",
-   "construct": "function ascii"
+   "construct": "function ascii",
+   "issue": 866
   },
   {
    "line": 1227,
    "query": "adb21045443ab6da",
    "cls": "refused",
-   "construct": "function chr"
+   "construct": "function chr",
+   "issue": 866
   },
   {
    "line": 1235,
    "query": "e26bb3fc962f30b1",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1243,
    "query": "211f9153c0d7663e",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 1251,
    "query": "28ab6c872f0485b3",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   }
  ]
 }
