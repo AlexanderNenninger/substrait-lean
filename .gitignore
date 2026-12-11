@@ -26,6 +26,7 @@ __marimo__/
 /python/index.md
 /python/semantics/
 /python/design/
+/python/dbt/
 /python/ledgers/
 
 # Coverage data (`poe test-cov`, #750).
