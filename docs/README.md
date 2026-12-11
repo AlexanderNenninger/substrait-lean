@@ -110,6 +110,7 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [decisions.md](decisions.md) | The decision log: each choice of the reference, the core and the profiles, with when and why |
 | [ledger.md](ledger.md) | Every project decision in one list, by scope, with who decided and what is in force, generated from [`decisions/`](decisions/) |
 | [proofs.md](proofs.md) | Each guarantee with its theorem, what is trusted, one line per Lean module |
+| [review-guide.md](review-guide.md) | The outside review of the statements (#1090): what to read, each statement's hypotheses and axioms, the trusted base, where to look first |
 | [coverage-targets.md](coverage-targets.md) | The constructs 1.0 covers, by area, with where each stands |
 | [coverage.md](coverage.md) | The Ibis operations that reach the checker and the engines that run their plans, generated on `main` |
 | [layers.md](layers.md) | The layers of the Python package |
