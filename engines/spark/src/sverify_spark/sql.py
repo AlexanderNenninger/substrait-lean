@@ -525,9 +525,9 @@ def _arithmetic(lf: Any, node: sge.Expression, sub: Any, scope: Any) -> E:
             raise SqlUnsupported(DECIMAL_MOD_38, construct="MODULO")
         raise SqlUnsupported(
             f"{shown} is a decimal of more than 38 digits, whose scale Spark cuts and "
-            "rounds to (spark-decimal-arith)",
+            "rounds (spark-decimal-arith), which waits for the reference's rescale (#27)",
             hint="cast an operand to a DECIMAL with fewer digits",
-            issue=866,
+            issue=27,
             construct=name.upper(),
         )
     p, s = out
@@ -537,7 +537,7 @@ def _arithmetic(lf: Any, node: sge.Expression, sub: Any, scope: Any) -> E:
     if name in ("add", "subtract") and operand_checked([_model_digits(x) for x in (a, b)]):
         raise SqlUnsupported(
             f"{shown} brings an operand to scale {s} past 38 digits, where the reference "
-            "raises on the operand and Spark doesn't (D56)",
+            "raises on the operand and Spark doesn't (D56), which the lift reads later (#866)",
             hint="cast an operand to a DECIMAL with fewer digits",
             issue=866,
             construct=name.upper(),
@@ -561,7 +561,7 @@ def _division(lf: Any, node: sge.Div, sub: Any, scope: Any) -> E:
     if any(sub(n).type.is_decimal() for n in (node.this, node.expression)):
         raise SqlUnsupported(
             f"{node.sql('spark')} divides a DECIMAL, whose quotient Spark rounds at a scale "
-            "of its own; the reference's decimal quotient waits for #27",
+            "of its own, which waits for the reference's decimal quotient (#27)",
             hint="CAST an operand to DOUBLE to divide as doubles",
             issue=27,
             construct="DIVISION",
