@@ -628,11 +628,25 @@ def opName : Rel → String
 /-- Each relation of `r` in pre-order, with its depth, its row bound on
 the capped plan, an aggregate's bound on the rows of a group, and the bound
 on its rows' data size at its kinds (`AVal.rowMax`, `Rel.bytes_le_capped_all`;
-`none` where the parser's kinds don't cover its columns). -/
-def relationBounds (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
+`none` where the parser's kinds don't cover its columns). Returns `r`'s lane
+too, so each node's description comes from its inputs' (`Rel.laneStep`,
+`Rel.lane_eq`: its `env` is `Rel.aeval` with `T = .none`) and the pass stays
+linear in the plan, where an `aeval` per node would be quadratic in its depth. -/
+def relationBoundsLane (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
     (K : TableCond) (caps : String → Option Nat)
     (P : String → List (List Nat × Nat)) (tables : Tables) (d : Nat) (r : Rel) :
-    List RelationBound :=
+    Rel.Lane × List RelationBound :=
+  let (la, lb, rest) : Rel.Lane × Rel.Lane × List RelationBound := match r with
+    | .read _ | .values _ _ => (default, default, [])
+    | .filter i _ | .project i _ | .emit i _ | .fetch i _ _ | .window i _ _ _ | .orderBy i _
+    | .distinct i | .aggregate i _ _ | .unnest i _ =>
+      let (l, xs) := relationBoundsLane cat A F K caps P tables (d + 1) i
+      (l, default, xs)
+    | .cross a b | .join a b _ _ | .unionAll a b | .semi a b _ _ =>
+      let (l₁, xs₁) := relationBoundsLane cat A F K caps P tables (d + 1) a
+      let (l₂, xs₂) := relationBoundsLane cat A F K caps P tables (d + 1) b
+      (l₁, l₂, xs₁ ++ xs₂)
+  let lane := r.laneStep cat A F .none false false (fun _ => 0) la lb
   let group := match r with
     | .aggregate i gs _ =>
       let c := i.capped cat A F K caps
@@ -643,19 +657,18 @@ def relationBounds (cat : Catalog) (A : String → List AVal) (F : String → Li
       | none, b => if gs.isEmpty then b else none
     | _ => none
   let ks := r.kinds tables
-  let bytes := if ks.length == r.arity cat then AVal.rowMax ks (r.aeval cat A F .none) else none
+  let bytes := if ks.length == lane.arity then AVal.rowMax ks lane.env else none
   let here : RelationBound :=
     { op := opName r, depth := d, rows := (r.capped cat A F K caps).maxRows, groupRows := group,
       rowBytes := bytes }
-  let rest := match r with
-    | .read _ | .values _ _ => []
-    | .filter i _ | .project i _ | .emit i _ | .fetch i _ _ | .window i _ _ _ | .orderBy i _
-    | .distinct i | .aggregate i _ _ | .unnest i _ =>
-      relationBounds cat A F K caps P tables (d + 1) i
-    | .cross a b | .join a b _ _ | .unionAll a b | .semi a b _ _ =>
-      relationBounds cat A F K caps P tables (d + 1) a ++
-        relationBounds cat A F K caps P tables (d + 1) b
-  here :: rest
+  (lane, here :: rest)
+
+/-- `relationBoundsLane`'s relations. -/
+def relationBounds (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
+    (K : TableCond) (caps : String → Option Nat)
+    (P : String → List (List Nat × Nat)) (tables : Tables) (d : Nat) (r : Rel) :
+    List RelationBound :=
+  (relationBoundsLane cat A F K caps P tables d r).2
 
 /-- The relations of `r` in pre-order, as `relationBounds` lists them. -/
 def preorder (r : Rel) : List Rel :=
