@@ -274,7 +274,7 @@ DOC = textwrap.dedent(
 
 
 def test_read_maps_rules_to_conditions():
-    with pytest.warns(odcs.UnreadRuleWarning, match="6 ODCS rule"):
+    with pytest.warns(odcs.UnreadRuleWarning, match="5 ODCS rule"):
         c = odcs.read(DOC)
     conds = c.conditions()
     labels = [label(x) for x in conds]
@@ -294,13 +294,14 @@ def test_read_maps_rules_to_conditions():
     assert any(isinstance(x, MaxRows) and x.n == 5_000_000 for x in conds)
     assert any(isinstance(x, RowsPer) and x.cols == ("customer_id",) and x.n == 50 for x in conds)
     assert "NOT COALESCE((amount > 500 AND currency = 'USD'), FALSE)" in labels
+    # Fewer than 10 duplicates: proved by no duplicate, never assumed (#3196).
+    assert "threshold(unique(email), < 10)" in labels
     reasons = sorted(u.why.split(":")[0] for u in c.unread)
     assert reasons == [
         "a lower bound on the row count",
         "a pattern",
         "a rule for engine 'soda'",
         "a rule on AVG(amount), not on a count",
-        "a threshold on a count",
         "free text",
     ]
     assert str(c.schema()) == str(
@@ -350,7 +351,7 @@ def test_read_rounds_a_fractional_row_cap_down(bound, cap):
 
 
 def test_read_strict_raises_on_unread_rules():
-    with pytest.raises(ValueError, match="6 ODCS rule"):
+    with pytest.raises(ValueError, match="5 ODCS rule"):
         odcs.read(DOC, strict=True)
 
 
@@ -734,7 +735,6 @@ def test_read_lists_what_it_cannot_read_with_reasons():
     reasons = [u.why for u in c.unread]
     expect = [
         "logicalTypeOptions.multipleOf",
-        "a share of rows",
         "metric 'averageValue' sverify does not read",
         "a reference to no single column the contract defines",
         "a relationship that is not a foreign key",

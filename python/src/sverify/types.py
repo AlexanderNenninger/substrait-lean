@@ -3,9 +3,9 @@
 a refresh did, and where a node stands. You get them from sverify; you don't build them.
 
 Conditions, what `sv.unique`, `sv.key`, `sv.references`, `sv.max_rows`,
-`sv.rows_per`, `sv.non_overlapping`, `sv.arrives_within` and `sv.approx`
-return: `Unique`, `Key`, `References`, `MaxRows`, `RowsPer`,
-`NonOverlapping`, `ArrivesWithin` and `Approx`, and a `PlannedCondition`
+`sv.rows_per`, `sv.non_overlapping`, `sv.arrives_within`, `sv.approx` and
+`sv.threshold` return: `Unique`, `Key`, `References`, `MaxRows`, `RowsPer`,
+`NonOverlapping`, `ArrivesWithin`, `Approx` and `Threshold`, and a `PlannedCondition`
 read back from a Substrait export. `SQLStep` is what `sv.sql` returns.
 
 The report (`sverify.verify`, `Report`):
@@ -55,6 +55,7 @@ from sverify.conditions import (
     Postcondition,
     References,
     RowsPer,
+    Threshold,
     Unique,
 )
 from sverify.counterexample import Counterexample
@@ -95,6 +96,7 @@ __all__ = [
     "SourceRefresh",
     "StageRefresh",
     "Status",
+    "Threshold",
     "Unique",
     "Within",
 ]

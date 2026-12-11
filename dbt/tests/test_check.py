@@ -356,6 +356,41 @@ def test_model_tests_are_inputs_downstream(make_project) -> None:
     assert any("severity warn" in s for s in res["b"].not_assumed)
 
 
+def test_a_test_with_a_threshold_is_proved_and_not_assumed(make_project) -> None:
+    """A test that lets some rows fail (`error_if: "> 10"`) is proved by its
+    strict condition, and when unproved it is no precondition downstream:
+    rows may fail it while `dbt build` goes on (ruling 387)."""
+    root = make_project(
+        {
+            "models/_sources.yml": SOURCES,
+            "models/a.sql": "select id, cents from {{ source('raw', 'payments') }}\n",
+            "models/b.sql": "select id, cents from {{ ref('a') }}\n",
+            "models/_models.yml": """\
+            version: 2
+            models:
+              - name: a
+                columns:
+                  - name: id
+                    data_tests:
+                      - not_null:
+                          config: {error_if: "> 10"}
+                  - name: cents
+                    data_tests:
+                      - not_null:
+                          config: {error_if: "> 10"}
+              - name: b
+                columns:
+                  - name: cents
+                    data_tests: [not_null]
+        """,
+        }
+    )
+    res = sverify_dbt.check(root, counterexamples=0)
+    assert statuses(res["a"]) == {"not_null(id)": "proved", "not_null(cents)": "not_proved"}
+    assert statuses(res["b"]) == {"not_null(cents)": "not_proved"}
+    assert any("not_null(cents)" in s and "not proved" in s for s in res["b"].not_assumed)
+
+
 def _incremental(make_project, config: str):
     return sverify_dbt.check(
         make_project(
