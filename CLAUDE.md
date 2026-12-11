@@ -184,12 +184,19 @@ ssh homelab 'bash -s -- <branch>' < python/scripts/ci/homelab_qa.sh
 ```
 
 The `homelab-qa` driver sends main's copy of this script, and `homelab-run`
-runs any other long job there (regens, bisects, profiles) in a capped
+runs any other long job there (regens, re-recordings, bisects, profiles) in a capped
 `/tmp/substrait-lean-run-*` directory. An attached run ends with its ssh
 connection, so start anything longer than a few minutes with
 `homelab-run --detach` and follow it with `homelab-run --attach ID`, which
 can be repeated after a drop. A session that wants to be woken when the run
 ends starts the attach as a background task.
+
+Jobs that write files back into a branch, the Lean regens and the replay
+ledgers' re-recordings, run either way: on homelab, or on a GitHub runner
+through the `Regenerate` workflow (`gh workflow run regen.yml -f branch=…
+-f task=…`, [development.md](docs/development.md#generated-files) lists the
+tasks), which commits the result to the branch. Pick whichever is free.
+Benchmarks, probes, long fuzzing and checker runs stay on homelab.
 
 The script clones the branch into `/tmp/substrait-lean-<uuid>`, reuses a
 warm Lean build, runs `poe qa` (or the poe tasks named after the branch)
@@ -382,7 +389,8 @@ each for its engine's default settings only) and the SQL lifts
 committed, and a build only checks them. When a build fails there, or a golden test of theirs changes, regenerate
 them with `poe regen-lowering` or `poe regen-lift` and commit the result. Both
 cap Lean at 8 GB (`-M 8192`; the lowering's search peaks near 7.4 GB), so run
-them on homelab (`homelab-run --detach`).
+them on a GitHub runner (`gh workflow run regen.yml -f branch=… -f task=regen-lift`)
+or on homelab (`homelab-run --detach`), whichever is free.
 
 Their proofs are checked only when the lakefile's `check_generated` option is
 on (`engines/Sverify/Engines/Generated.lean`). It is off by default, so a local

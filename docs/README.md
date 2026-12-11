@@ -58,6 +58,7 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [how-to-nodes.md](how-to-nodes.md) | Nodes, composing contracts, refresh | |
 | [how-to-quarantine.md](how-to-quarantine.md) | What a refresh does with rows that break a precondition | |
 | [how-to-table-formats.md](how-to-table-formats.md) | A complete job in outline, and Delta Lake and Iceberg sources and sinks | |
+| [how-to-dbt.md](how-to-dbt.md) | Checking a dbt project's tests and contracts with sverify-dbt, and skipping the proved tests | dbt |
 | [how-to-credentials.md](how-to-credentials.md) | Named secrets and what each node uses | |
 | [how-to-openlineage.md](how-to-openlineage.md) | Lineage events with the contract | |
 | [how-to-time-buckets.md](how-to-time-buckets.md) | Bounded state for late-arriving streams | |
@@ -75,6 +76,9 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [reference-semantics.md](reference-semantics.md) | What a plan means, row by row: the open choices, every option's value, the Ibis frontend and how the model holds a plan | Semantics |
 | [stability.md](stability.md) | What 1.x keeps: the formats, the proofs, the API, the engines | Semantics |
 | [upgrading.md](upgrading.md) | Upgrading from 0.9 to 0.10 and from 0.8 to 0.9: a migration note with an example for each breaking change, and the evidence of each soundness fix | Semantics |
+| [engine-duckdb.md](engine-duckdb.md) | DuckDB: when you need it, install and version, what is proved, shims, known differences, settings, limits | Engines |
+| [engine-polars.md](engine-polars.md) | Polars, on its streaming engine: the same entries | Engines |
+| [engine-spark.md](engine-spark.md) | Spark 4: the same entries | Engines |
 | [realizability.md](realizability.md) | Each engine's class on every option, generated | Ledgers |
 | The ledgers | Upstream bugs, spec gaps, engine facts, the checklist's coverage | Ledgers |
 
@@ -110,6 +114,7 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [decisions.md](decisions.md) | The decision log: each choice of the reference, the core and the profiles, with when and why |
 | [ledger.md](ledger.md) | Every project decision in one list, by scope, with who decided and what is in force, generated from [`decisions/`](decisions/) |
 | [proofs.md](proofs.md) | Each guarantee with its theorem, what is trusted, one line per Lean module |
+| [review-guide.md](review-guide.md) | The outside review of the statements (#1090): what to read, each statement's hypotheses and axioms, the trusted base, where to look first |
 | [coverage-targets.md](coverage-targets.md) | The constructs 1.0 covers, by area, with where each stands |
 | [coverage.md](coverage.md) | The Ibis operations that reach the checker and the engines that run their plans, generated on `main` |
 | [layers.md](layers.md) | The layers of the Python package |

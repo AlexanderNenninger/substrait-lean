@@ -1,15 +1,16 @@
 """Write the docs site's generated pages before `great-docs build` (`poe docs-build`).
 
-Great Docs renders the directories `python/examples/`, `python/semantics/`,
-`python/design/` and `python/ledgers/` as sections of the site (`sections:` in
-`great-docs.yml`), and Quarto's search indexes them, entry by entry. They are
-written here, at build time, and ignored by git (CLAUDE.md, "Generated
+Great Docs renders the directories `python/examples/`, `python/engines/`,
+`python/semantics/`, `python/design/`, `python/dbt/` and `python/ledgers/` as sections of
+the site (`sections:` in `great-docs.yml`), and Quarto's search indexes them, entry by
+entry. They are written here, at build time, and ignored by git (CLAUDE.md, "Generated
 files"):
 
 - `examples/`: `docs/getting-started.md`, as `examples/examples.md`;
-- `semantics/` and `design/`: the reference and design pages of `docs/`
-  (`DOC_SECTIONS`), with GitHub's heading anchors. Links between pages the
-  site has stay on the site; links to other files of the repository point at
+- `engines/`, `semantics/`, `design/` and `dbt/`: the engine pages, and the reference and
+  design pages of `docs/` (`DOC_SECTIONS`; `python/engines/` is a generated folder, apart
+  from the repository's top-level `engines/`), with GitHub's heading anchors. Links between
+  pages the site has stay on the site; links to other files of the repository point at
   GitHub.
 - `ledgers/`: the upstream ledger (`docs/upstream/bugs/*.json`, bugs and spec
   gaps), each engine's facts (`engines/<engine>/facts/`),
@@ -23,7 +24,7 @@ files"):
 
 Usage, from `python/`:
 
-    python scripts/ci/docs_pages.py            # writes index.md and the four sections
+    python scripts/ci/docs_pages.py            # writes index.md and the sections
     python scripts/ci/docs_pages.py --out DIR  # writes them under DIR
 """
 
@@ -597,6 +598,11 @@ def _short(text: str, n: int = 200) -> str:
 #: layers) stay off the site; links to them go to GitHub. `docs/README.md` maps
 #: every page to its kind.
 DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
+    "engines": [
+        ("docs/engine-duckdb.md", "DuckDB", "sverify-duckdb: the default engine and table store"),
+        ("docs/engine-polars.md", "Polars", "sverify-polars: plans as lazy frames, streaming"),
+        ("docs/engine-spark.md", "Spark", "sverify-spark: Spark 4 and its SQL"),
+    ],
     "semantics": [
         ("docs/reference-semantics.md", "Reference semantics", "What a plan means, row by row"),
         ("docs/stability.md", "Stability in 1.x", "The formats, proofs, API and engines 1.x keeps"),
@@ -653,6 +659,13 @@ DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
             " by bug class",
         ),
         ("docs/prior-work.md", "Prior work", "The work sverify builds on, and related tools"),
+    ],
+    "dbt": [
+        (
+            "docs/how-to-dbt.md",
+            "Checking a dbt project",
+            "sverify-dbt: the tests and contracts it proves, its options and its limits",
+        ),
     ],
 }
 

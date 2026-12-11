@@ -23,9 +23,11 @@ __marimo__/
 /python/.great-docs*/
 # The site's generated pages (`poe docs-pages`, python/scripts/ci/docs_pages.py)
 /python/examples/
+/python/engines/
 /python/index.md
 /python/semantics/
 /python/design/
+/python/dbt/
 /python/ledgers/
 
 # Coverage data (`poe test-cov`, #750).

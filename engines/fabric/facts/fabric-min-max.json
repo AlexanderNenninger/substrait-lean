@@ -1,0 +1,49 @@
+{
+  "id": "fabric-min-max",
+  "engine": "fabric",
+  "engine_version": "unknown",
+  "title": "`MIN` and `MAX` skip NULLs and keep their argument's type",
+  "verdict": "confirmed on Fabric (recorded privately): MIN and MAX ignore NULLs, return their argument's type, and MAX of no rows is NULL",
+  "area": "aggregates",
+  "options": [],
+  "constructs": [
+    "MIN",
+    "MAX"
+  ],
+  "settings": {},
+  "description": [
+    "`MIN` and `MAX` ignore NULL values and return a value of their argument's type.",
+    "`MAX` returns NULL when there is no row; what `MIN` returns over no rows, and both over only NULLs, is recorded privately."
+  ],
+  "reference": [
+    "The reference's `min` and `max` skip NULLs, keep their argument's type and give NULL over no rows, so the T-SQL lift reads them over integers as they are (F370). `MIN` and `MAX` of strings wait for string order (F371)."
+  ],
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-11",
+      "method": "docs",
+      "checked_by": "#3016 docs pass (Microsoft Learn, read 2026-12-11)",
+      "evidence": [
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/functions/max-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. MAX ignores any null values, returns NULL when there is no row to select, and returns a value of the expression's type"
+        },
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/functions/min-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. MIN ignores any null values and returns a value of the expression's type"
+        }
+      ],
+      "notes": "The T-SQL lift's slice 2a reads these constructs (#3016)."
+    },
+    {
+      "checked_at": "2026-12-11",
+      "method": "probe",
+      "checked_by": "probe on Fabric, recorded privately"
+    }
+  ],
+  "issues": [
+    3016
+  ]
+}

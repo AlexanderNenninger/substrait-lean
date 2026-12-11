@@ -340,9 +340,13 @@ skill:
 sections:
   - title: Getting started
     dir: examples
+  - title: Engines
+    dir: engines
   - title: Semantics
     dir: semantics
   - title: Design
     dir: design
+  - title: dbt
+    dir: dbt
   - title: Ledgers
     dir: ledgers
