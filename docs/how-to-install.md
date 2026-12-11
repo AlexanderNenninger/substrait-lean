@@ -40,20 +40,9 @@ links it.
 ## Container image
 
 [distribution/docker/Dockerfile](../distribution/docker/Dockerfile) builds an image with sverify and the
-`delta`, `iceberg` and `duckdb` extras on a slim Python, for CI and for
-refreshes run as in-cloud jobs. No registry publishes it yet
-([#770](https://github.com/AlexanderNenninger/sverify/issues/770)), so
-build it from a release, with the dependency versions of `uv.lock`:
-
-```bash
-# skip: builds a container image on the reader's machine
-distribution/docker/constraints.sh
-docker build --build-arg VERSION=0.9.0 --tag sverify distribution/docker
-docker run --rm --volume "$PWD:/work" sverify sverify check pipelines/orders.py
-```
-
-The Wheels workflow builds it from each run's wheels and checks the
-[pipelines template](templates/pipelines/README.md) in it (job `image`).
+`delta`, `iceberg` and `duckdb` extras. No registry publishes it yet
+([#770](https://github.com/AlexanderNenninger/sverify/issues/770)).
+[The container image](image.md) says what is in it, how to build it and how to run `check` in it.
 
 ## Nightly builds
 

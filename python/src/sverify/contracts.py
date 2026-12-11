@@ -72,6 +72,7 @@ import json
 import math
 import os
 import re
+import sys
 import warnings
 import weakref
 from collections.abc import Callable, Collection, Container, Iterator, Mapping, Sequence
@@ -176,6 +177,7 @@ if TYPE_CHECKING:
     from sverify.conditions import Discharged, Postcondition
     from sverify.counterexample import Counterexample
     from sverify.observation import Lenses
+    from sverify.openlineage import Query
     from sverify.report import ColumnFacts, Issue, Needed, Report, VerificationError
 
 type Policies = dict[str, dict[str, set[Policy | None]]]
@@ -732,7 +734,7 @@ def default_counterexamples() -> int:
 
 
 def verify(
-    query: Transform,
+    query: Transform | Query,
     /,
     *,
     requires: Mapping[str, Sequence[Condition]] | Sequence[Condition] | None = None,
@@ -770,8 +772,10 @@ def verify(
     when a postcondition is unproved: it returns the report.
 
     Args:
-        transform: The transformation, as an Ibis table expression or a SQL
-            query.
+        transform: The transformation, as an Ibis table expression, a SQL
+            query, or a `sverify.openlineage.Query` read from the events of
+            a dbt or Airflow job (its `schema` facets are the tables, and its
+            dialect picks the lift).
         requires: Preconditions, as a mapping from input table name to its
             conditions (Ibis expressions, SQL snippets, `unique` or
             `references`), or, for a transformation with one input, a list
@@ -864,6 +868,13 @@ def verify(
         str(report.facts["total"])  # 'an integer ≥ 1'
         ```
     """
+    # A `Query` exists only once `sverify.openlineage` is imported.
+    lineage = sys.modules.get("sverify.openlineage")
+    if lineage is not None and isinstance(query, lineage.Query):
+        # Its inputs' schema facets are the tables.
+        if tables is not None:
+            raise TypeError("a Query brings its own tables from the events; give no tables=")
+        query, tables = query._for_verify(semantics)
     transform = query
     on_inferred = _checked_on_inferred(on_inferred)
     bound: list[str] = []
