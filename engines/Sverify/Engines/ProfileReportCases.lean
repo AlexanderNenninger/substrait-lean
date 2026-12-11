@@ -3,6 +3,7 @@ import Sverify.Analysis.Guards
 import Sverify.Analysis.Safety
 import Sverify.Engines.NoDouble
 import Sverify.Core.NoList
+import Sverify.Analysis.TaintReset
 
 /-!
 # Which options a plan leaves unreached (#2545, rulings 309 and 310)
@@ -995,36 +996,35 @@ def Absorbers.byNonEmpty (a : Absorbers) (os : List String) : List String :=
 def Absorbers.byNoList (a : Absorbers) (os : List String) : List String :=
   if a.noList then os.filter (· ∈ listOptions) else []
 
-/-- **The decision is sound, with more issue options unreached**: where every
-option `r` reads that `u` moves off the reference has a basis or is one of
-`extra`, issue options no call of `r` is in the scope of, the engine's table
-allows only reference results. `extra` is the assumed issues' (ruling 341,
-`ProfileReportAssumed.lean`); `Rel.allowed_of_basis` has none. -/
-theorem Rel.allowed_of_basisWith {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+/-- **The decision is sound, for the absorbers of any options `os`**: where
+every option `r` reads that `u` moves off the reference is one of `os` with a
+basis, or one of `extra`, issue options no call of `r` is in the scope of, the
+engine's table allows only reference results. `extra` is the assumed issues'
+(ruling 341, `ProfileReportAssumed.lean`). The absorbers are those of `os`, so
+a table `u` that moves fewer options than the one the report decided on (the
+reset table of ruling 384) is decided by the same verdicts. -/
+theorem Rel.allowed_of_basisOn {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
     {F : String → List Fact}
     (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
     (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys} (hT : T.SoundAll cat)
     {tk : String → List Kind} (hk : cat.HasKinds tk) {u : ProfileTable} {r : Rel}
     (hwf : r.WF cat) (hsm : r.SmallAll cat) {extra : List String}
-    (hext : ∀ o ∈ extra, o ∈ issueOptions) (hnX : ¬r.HitsAll cat extra)
-    (hb : (r.untransferred u).all (fun o =>
-      ((r.absorbers cat A F T tk (r.untransferred u)).basis o).isSome || extra.contains o) = true)
+    (hext : ∀ o ∈ extra, o ∈ issueOptions) (hnX : ¬r.HitsAll cat extra) {os : List String}
+    (hb : ∀ o ∈ r.untransferred u,
+      (o ∈ os ∧ ((r.absorbers cat A F T tk os).basis o).isSome = true) ∨ o ∈ extra)
     {out : Relation} (h : r.AllowedP u cat out) : r.Allowed cat out := by
-  let os := r.untransferred u
   let a := r.absorbers cat A F T tk os
   let osI := a.byIssues os
   let osD := a.byNoDouble os
   let osE := a.byNonEmpty os
   let osL := a.byNoList os
-  have hsub : ∀ o ∈ os, o ∈ osI ++ (osD ++ (osE ++ (osL ++ extra))) := fun o ho => by
-    have hs := List.all_eq_true.mp hb o ho
-    simp only [Bool.or_eq_true, List.contains_iff_mem] at hs
+  have hsub : ∀ o ∈ r.untransferred u, o ∈ osI ++ (osD ++ (osE ++ (osL ++ extra))) := fun o ho => by
     simp only [osI, osD, osE, osL, Absorbers.byIssues, Absorbers.byNoDouble, Absorbers.byNonEmpty,
       Absorbers.byNoList, List.mem_append]
-    rcases hs with hs | hs
+    rcases hb o ho with ⟨hos, hs⟩ | hs
     · simp only [Absorbers.basis] at hs
       repeat' split at hs
-      all_goals simp_all [a, os]
+      all_goals simp_all [a]
     · simp [hs]
   have hos : ScopedOnly (osI ++ (osD ++ (osE ++ (osL ++ extra)))) := fun o ho => by
     simp only [osI, osD, osE, osL, Absorbers.byIssues, Absorbers.byNoDouble, Absorbers.byNonEmpty,
@@ -1087,6 +1087,26 @@ theorem Rel.allowed_of_basisWith {cat : Catalog} (hcat : cat.WF) {A : String →
       rw [this]; exact Rel.not_hitsAll_nil
   exact Rel.allowed_of_unreached hos hl (Rel.not_hitsAll_append hnI (Rel.not_hitsAll_append hnD
     (Rel.not_hitsAll_append hnE (Rel.not_hitsAll_append hnL hnX)))) h
+
+/-- **The decision is sound, with more issue options unreached**: where every
+option `r` reads that `u` moves off the reference has a basis or is one of
+`extra`, issue options no call of `r` is in the scope of, the engine's table
+allows only reference results. `extra` is the assumed issues' (ruling 341,
+`ProfileReportAssumed.lean`); `Rel.allowed_of_basis` has none. -/
+theorem Rel.allowed_of_basisWith {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+    {F : String → List Fact}
+    (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys} (hT : T.SoundAll cat)
+    {tk : String → List Kind} (hk : cat.HasKinds tk) {u : ProfileTable} {r : Rel}
+    (hwf : r.WF cat) (hsm : r.SmallAll cat) {extra : List String}
+    (hext : ∀ o ∈ extra, o ∈ issueOptions) (hnX : ¬r.HitsAll cat extra)
+    (hb : (r.untransferred u).all (fun o =>
+      ((r.absorbers cat A F T tk (r.untransferred u)).basis o).isSome || extra.contains o) = true)
+    {out : Relation} (h : r.AllowedP u cat out) : r.Allowed cat out :=
+  Rel.allowed_of_basisOn hcat hA hF hT hk hwf hsm hext hnX (fun o ho => by
+    have hs := List.all_eq_true.mp hb o ho
+    simp only [Bool.or_eq_true, List.contains_iff_mem] at hs
+    exact hs.imp (fun h => ⟨ho, h⟩) id) h
 
 /-- **The decision is sound**: where every option `r` reads that `u` moves off the
 reference has a basis, the engine's table allows only reference results. -/
@@ -1152,6 +1172,161 @@ theorem keys_sound_profile {cat : Catalog} (hcat : cat.WF) {A : String → List 
     {out : Relation} (h : r.AllowedP u cat out) : ∀ k ∈ r.keys cat A F K, KeyOn k out :=
   fun k hkey => Rel.keys_sound_all hcat hA hF hK hwf k hkey
     (Rel.allowed_orderAllowed hc (Rel.allowed_of_basis hcat hA hF hT' hk hwf hsm hb h))
+
+/-! ## Per condition (ruling 384)
+
+Where some options have no basis, the reset table `u.refAt X` takes the
+reference's choices at them (`TaintReset.lean`). Each result `u` allows agrees
+with one the reset allows on the columns `Rel.taint` leaves clean
+(`Rel.taint_sim`), and the reset moves only options with a basis, so that one
+is a result the reference allows (`Rel.allowed_of_basisOn`). A condition that
+reads only clean columns keeps the reference's proof. -/
+
+omit [Boxes.Ambient] in
+theorem ProfileTable.leAtB_self (t : ProfileTable) (p : Read) : t.leAtB t p = true := by
+  simp only [leAtB, List.all_eq_true, List.any_eq_true]
+  exact fun b hb => ⟨b, hb, by simp [behaviourLe]⟩
+
+omit [Boxes.Ambient] in
+/-- The reset moves off the reference only options outside `X` that `u` moves. -/
+theorem Rel.untransferred_refAt {u : ProfileTable} {X : List String} {r : Rel} {o : String}
+    (h : o ∈ r.untransferred (u.refAt X)) : o ∉ X ∧ o ∈ r.untransferred u := by
+  obtain ⟨p, hpf, rfl⟩ := List.mem_map.mp (List.mem_eraseDups.mp h)
+  obtain ⟨hp, hle⟩ := List.mem_filter.mp hpf
+  have hle' : (u.refAt X).leAtB Profile.reference.table p = false := by simpa using hle
+  have hx : p.2.1 ∉ X := fun hm => by
+    have : (u.refAt X).leAtB Profile.reference.table p =
+        Profile.reference.table.leAtB Profile.reference.table p := by
+      simp only [ProfileTable.leAtB, ProfileTable.refAt_allows_of_mem hm]
+    rw [this, ProfileTable.leAtB_self] at hle'
+    exact Bool.noConfusion hle'
+  have heq : (u.refAt X).leAtB Profile.reference.table p = u.leAtB Profile.reference.table p := by
+    simp only [ProfileTable.leAtB, ProfileTable.refAt_allows_of_not_mem hx]
+  exact ⟨hx, List.mem_eraseDups.mpr (List.mem_map.mpr
+    ⟨p, List.mem_filter.mpr ⟨hp, by simp [← heq, hle']⟩, rfl⟩)⟩
+
+/-- The options to reset for the options `X₀` without a basis: `X₀`, and each
+tainted measure's interpreted options (`Rel.resetTotal` asks for them). Each
+round adds one of the three options `aggInterpreted` or none. -/
+def Rel.resetOptions (r : Rel) (cat : Catalog) (X₀ : List String) : List String :=
+  let step (X : List String) : List String :=
+    (X ++ (r.taintedMeasures (.ofReset X) cat).flatMap (·.fn.interp)).eraseDups
+  step (step (step X₀))
+
+/-- The decidable side of the reset (ruling 384 C3): the table allows every
+sort key a NULL placement, and each tainted measure's interpreted options are
+reset. -/
+def Rel.resetTotal (r : Rel) (cat : Catalog) (u : ProfileTable) (X : List String) : Bool :=
+  u.nullsTotal && (r.taintedMeasures (.ofReset X) cat).all fun m => m.fn.interp.all X.contains
+
+/-- **Each result the engine's table allows agrees with one the reference
+allows** on the columns the reset `X` leaves clean (ruling 384 S1), where every
+option `r` reads that `u` moves off the reference is in `X` or has a basis, the
+reset is total (`Rel.resetTotal`), and its taint leaves the rows clean. -/
+theorem Rel.allowed_of_reset {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+    {F : String → List Fact}
+    (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys} (hT : T.SoundAll cat)
+    {tk : String → List Kind} (hk : cat.HasKinds tk) {u : ProfileTable} {r : Rel}
+    (hwf : r.WF cat) (hsm : r.SmallAll cat) {X : List String}
+    (hb : ∀ o ∈ r.untransferred u,
+      o ∈ X ∨ ((r.absorbers cat A F T tk (r.untransferred u)).basis o).isSome = true)
+    (htot : r.resetTotal cat u X = true) (hrows : (r.taint (.ofReset X) cat).rows = false)
+    {out : Relation} (h : r.AllowedP u cat out) :
+    ∃ out', r.Allowed cat out' ∧
+      RowsSim (r.taint (.ofReset X) cat).cols (r.taint (.ofReset X) cat).order out out' := by
+  simp only [Rel.resetTotal, Bool.and_eq_true, List.all_eq_true] at htot
+  obtain ⟨I, hI, ho⟩ := h
+  obtain ⟨out', ho', hs⟩ := Rel.taint_sim hcat (TaintSources.ofReset_sim htot.1 X I) hwf hrows
+    (fun m hm o ho => by simpa using htot.2 m hm o ho) ho
+  refine ⟨out', Rel.allowed_of_basisOn hcat hA hF hT hk hwf hsm (extra := []) (by simp)
+    Rel.not_hitsAll_nil (os := r.untransferred u) (fun o ho => ?_) ⟨I.reset X, hI.reset X, ho'⟩, hs⟩
+  obtain ⟨hx, hou⟩ := Rel.untransferred_refAt ho
+  exact .inl ⟨hou, (hb o hou).resolve_left hx⟩
+
+/-- Rows related under a taint agree on a clean expression. -/
+theorem ColsAgree.eval_eq {t : Taint} {x y : Row} (h : ColsAgree t.cols x y) {e : Expr}
+    (he : e.cols.any t.col = false) : e.eval x = e.eval y :=
+  Expr.eval_agree e (fun c _ => by cases c <;> simp [CallAgree]) fun i hi =>
+    h.2 i (by simpa [Taint.col] using List.any_eq_false.mp he i hi)
+
+/-- **A postcondition under the engine's own profile, per condition** (ruling
+384): `contract_sound_profile` where the options without a basis are reset
+(`X`), for the postconditions `mp` that read only columns the reset leaves
+clean, on a plan whose rows it leaves clean. -/
+theorem contract_sound_profile_reset {cat : Catalog} (hcat : cat.WF) {S : String → List AVal}
+    {pre : String → List Expr} {T : Rel} {es : List Expr} {mp : List Nat}
+    (hS : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (S t) row)
+    (hpre : ∀ t, ∀ row ∈ (cat t).rows, ∀ e ∈ pre t, (e.eval row).isTrue = true)
+    (hT : T.WF cat) {q : Obs} {ctx : ObsCtx} (hq : q.rows = .multiset)
+    (hsafe : T.FloatOpenSafe q ctx cat) {sh : Nat → Option Shift}
+    (hsh : ∀ i s, sh i = some s → s.Sound q ctx i)
+    (hrob : ∀ j ∈ mp, (postExpr (T.arity cat) es j).robustB q ctx sh = true)
+    (hQ : (Rel.emit (.project T (es.map (·.narrow sh))) mp).WF cat) {W : WindowKeys}
+    (hW : W.SoundAll cat)
+    (hproved : ((Rel.emit (.project T (es.map (·.narrow sh))) mp).aeval cat
+      (fun t => tableEnv (S t) (pre t)) (fun t => (pre t).flatMap Expr.factsOf) W).all
+        AVal.certainlyTrue = true)
+    {A : String → List AVal} {F : String → List Fact}
+    (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T' : WindowKeys} (hT' : T'.SoundAll cat)
+    {tk : String → List Kind} (hk : cat.HasKinds tk) (hsm : T.SmallAll cat) {u : ProfileTable}
+    {X : List String}
+    (hb : ∀ o ∈ T.untransferred u,
+      o ∈ X ∨ ((T.absorbers cat A F T' tk (T.untransferred u)).basis o).isSome = true)
+    (htot : T.resetTotal cat u X = true)
+    (hclean : ∀ j ∈ mp, (T.taint (.ofReset X) cat).cleanFor (postExpr (T.arity cat) es j).cols = true)
+    (hrows : (T.taint (.ofReset X) cat).rows = false)
+    {t : Relation} (ht : T.AllowedP u cat t) :
+    ∀ row ∈ (t.map fun row => row ++ es.map (·.eval row)).map (fun row => mp.map (row.getD · .null)),
+      ∀ v ∈ row, v = .bool true := by
+  obtain ⟨t', ht', o, hop, hf, -⟩ := Rel.allowed_of_reset hcat hA hF hT' hk hT hsm hb htot hrows ht
+  have hpost := contract_sound_allowed hcat hS hpre hT hq hsafe hsh hrob hQ hW hproved
+    (out := (t'.map fun row => row ++ es.map (·.eval row)).map (fun row => mp.map (row.getD · .null)))
+    ⟨_, ⟨t', ht', rfl⟩, rfl⟩
+  intro row hrow v hv
+  simp only [List.map_map, List.mem_map, Function.comp] at hrow
+  obtain ⟨x, hx, rfl⟩ := hrow
+  obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hv
+  obtain ⟨x', hx', hxx⟩ := Forall2.mem_left hf (hop.mem_iff.mpr hx)
+  obtain ⟨I, -, hI⟩ := ht
+  have hlen : x.length = T.arity cat := Rel.AllowedI.arity hcat hT hI x hx
+  have hc := hclean j hj
+  simp only [Taint.cleanFor, Bool.and_eq_true, Bool.not_eq_true'] at hc
+  rw [postExpr_eval hlen, hxx.eval_eq hc.2, ← postExpr_eval (hxx.1 ▸ hlen)]
+  exact hpost _ (by
+    simp only [List.map_map, List.mem_map, Function.comp]
+    exact ⟨x', hx', rfl⟩) _ (List.mem_map.mpr ⟨j, hj, rfl⟩)
+
+/-- **A key under the engine's own profile, per key** (ruling 384):
+`keys_sound_profile` where the options without a basis are reset (`X`), for a
+key whose columns the reset leaves clean, on a plan whose rows it leaves
+clean. -/
+theorem keys_sound_profile_reset {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+    {F : String → List Fact}
+    (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {K : TableCond} (hK : K.Hold cat)
+    {T' : WindowKeys} (hT' : T'.SoundAll cat) {tk : String → List Kind} (hk : cat.HasKinds tk)
+    {u : ProfileTable} {r : Rel} (hwf : r.WF cat) (hsm : r.SmallAll cat) (hc : r.closedB = true)
+    {X : List String}
+    (hb : ∀ o ∈ r.untransferred u,
+      o ∈ X ∨ ((r.absorbers cat A F T' tk (r.untransferred u)).basis o).isSome = true)
+    (htot : r.resetTotal cat u X = true)
+    {out : Relation} (h : r.AllowedP u cat out) :
+    ∀ k ∈ r.keys cat A F K, (r.taint (.ofReset X) cat).cleanFor k = true → KeyOn k out := by
+  intro k hkey hck
+  simp only [Taint.cleanFor, Bool.and_eq_true, Bool.not_eq_true'] at hck
+  obtain ⟨t', ht', o, hop, hf, -⟩ := Rel.allowed_of_reset hcat hA hF hT' hk hwf hsm hb htot hck.1 h
+  have hk' := Rel.keys_sound_all hcat hA hF hK hwf k hkey (Rel.allowed_orderAllowed hc ht')
+  have hkey : ∀ {x y : Row}, ColsAgree (r.taint (.ofReset X) cat).cols x y → keyOf k x = keyOf k y :=
+    fun hxy => by
+      simp only [keyOf]
+      exact List.map_congr_left fun c hc' => by
+        rw [hxy.2 c (by simpa [Taint.col] using List.any_eq_false.mp hck.2 c hc')]
+  have ho : KeyOn k o := Forall2.pairwise (P := fun a b => keyOf k a ≠ keyOf k b)
+    (Q := fun a b => keyOf k a ≠ keyOf k b) (fun _ _ _ _ haa hbb hne => by
+      rw [hkey haa, hkey hbb]; exact hne) (Forall2.flip hf) hk'
+  exact (List.Perm.pairwise_iff (fun h e => h e.symm) hop).mp ho
 
 /-- A read's basis for the report: none at an option `AllowedI` does not read the
 engine's table at (`ProfileTable.unmodelled`), whatever the absorbers give, so it

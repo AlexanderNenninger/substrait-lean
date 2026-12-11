@@ -375,8 +375,10 @@ open Lean (Json toJson) in
 `u` where every option the transformation reads that `u` moves off the
 reference has a basis (`Rel.allowed_of_basis`, `contract_sound_profile`). Each
 option says its basis: `unreached: issue` (the issue analysis reports none),
-`no double`, `non-empty`, `no list`, or `null` where none applies, which
-unproves them. An option `AllowedP` does not model is never absorbed
+`no double`, `non-empty`, `no list`, or `null` where none applies. An option
+without a basis unproves the conditions that read a column it can move
+(`Rel.taint`, ruling 384), which name it (`tainted_by`); the others keep their
+proof (`contract_sound_profile_reset`). An option `AllowedP` does not model is never absorbed
 (`ProfileTable.unmodelled`). A sort on a key that may hold a list
 leaves them unproved too, where the table leaves the reference's order of lists
 (`listSortOpen`). -/
@@ -412,19 +414,42 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
     ("reference", toJson (Profile.reference.table.allows g o ps)),
     ("basis", Json.null)]
   let rows := if listSort then rows ++ [sortRow] else rows
-  let mark (k : String) (also : Bool) : Json :=
+  -- Ruling 384: the options without a basis are reset to the reference's choices, and a
+  -- condition reading only the columns they leave clean keeps its proof
+  -- (`contract_sound_profile_reset`, `keys_sound_profile_reset`). An unmodelled read and
+  -- a sort on a list stay plan-wide (C1), as does a reset that is not total (C3).
+  let X₀ := (os.filter fun o => (a.basis o).isNone)
+  let X := T.resetOptions R.cat X₀
+  let reset := !ok && !listSort && !reads.any (fun (g, o, _) => u.unmodelled.contains (g, o)) &&
+    T.resetTotal R.cat u X
+  let taint := T.taint (.ofReset X) R.cat
+  -- The taint of `X` is the union of its options' taints: each condition names those
+  -- that reach it.
+  let taints := X.map fun o => (o, T.taint (.ofReset [o]) R.cat)
+  let taintedBy (cols : List Nat) : List String :=
+    (taints.filter fun (_, t) => !t.cleanFor cols).map (·.1)
+  let n := T.arity R.cat
+  let postCols := R.posts.flatMap fun q => q.mapping.map fun j => (postExpr n q.exprs j).cols
+  let mark (k : String) (closed : Bool) (cols : Nat → Json → List Nat) : Json :=
     match report.getObjValAs? (Array Json) k with
-    | .ok xs => Json.arr (xs.map fun x =>
+    | .ok xs => Json.arr (xs.zipIdx.map fun (x, i) =>
+        let proved := (x.getObjValAs? Bool "proved").toOption.getD false && closed
+        let c := cols i x
+        let here := reset && taint.cleanFor c
         -- `allowed` is `proved` (`check_proved_allowed`), under the profile too.
-        let v := toJson ((x.getObjValAs? Bool "proved").toOption.getD false && ok && also)
-        (x.setObjVal! "proved" v).setObjVal! "allowed" v)
+        let v := toJson (proved && (ok || here))
+        let x := (x.setObjVal! "proved" v).setObjVal! "allowed" v
+        if proved && !ok && !here && reset then x.setObjVal! "tainted_by" (toJson (taintedBy c))
+        else x)
     | .error _ => Json.arr #[]
   -- Postconditions: `contract_sound_profile`; keys: `keys_sound_profile`, which needs
   -- every allowed result to be one of an order (`Rel.closedB`). With the assumed
   -- absorber, their siblings, on data that passes the assumed checks.
   return Json.mkObj [("profile", toJson name), ("ok", toJson ok),
-    ("with_checks", toJson (ok && !ok0)), ("ensures", mark "ensures" true),
-    ("keys", mark "keys" T.closedB), ("options", Json.arr rows.toArray)]
+    ("with_checks", toJson (ok && !ok0)),
+    ("ensures", mark "ensures" true fun i _ => postCols.getD i []),
+    ("keys", mark "keys" T.closedB fun _ x => (x.getObjValAs? (List Nat) "cols").toOption.getD []),
+    ("options", Json.arr rows.toArray)]
 
 open Lean (Json toJson) in
 /-- A `--contract` report under the profile the request names (`"profile"`).

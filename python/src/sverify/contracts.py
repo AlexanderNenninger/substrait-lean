@@ -280,9 +280,11 @@ def _own_verdict(out: dict, semantics: str) -> dict:
     postcondition and key as `meaning` gives it, and `"profile"` its label.
     The reference's verdict stays beside it (`meaning`'s `"portable"`), for
     display only. A postcondition proved under the reference and not under
-    the profile names the options it reads with no basis (`"profile_open"`) and
-    says why in words (`"profile_why"`): an option the profile pins to a value
-    other than the reference's, or one it leaves open.
+    the profile names the options without a basis that reach it
+    (`"profile_open"`), the checker's `"tainted_by"` where it gives one (ruling
+    384) and else every such option of the plan, and says why in words
+    (`"profile_why"`): an option the profile pins to a value other than the
+    reference's, or one it leaves open.
 
     Raises:
         ValueError: The answer has no verdict labelled `semantics`."""
@@ -301,22 +303,29 @@ def _own_verdict(out: dict, semantics: str) -> dict:
     pinned = {
         o["option"] for o in unbased if len(o.get(semantics) or ()) == 1 and "open_scope" not in o
     }
-    lost = {
-        "profile_open": opened or ["an option"],
-        "profile_why": _user_text.profile_options(
-            _engines.title(semantics),
-            [o for o in opened if o not in pinned],
-            [o for o in opened if o in pinned],
-        ),
-    }
+
+    def lost(own: dict) -> dict:
+        reached = own.get("tainted_by") or opened
+        return {
+            "profile_open": reached or ["an option"],
+            "profile_why": _user_text.profile_options(
+                _engines.title(semantics),
+                [o for o in reached if o not in pinned],
+                [o for o in reached if o in pinned],
+            ),
+        }
+
     ensures = []
     for ref, own in zip(out["ensures"], meaning["ensures"], strict=True):
         row = {**ref, "proved": bool(own.get("proved"))}
         if ref.get("proved") and not row["proved"]:
-            row.update(lost)
+            row.update(lost(own))
         ensures.append(row)
     keys = [
-        {**own, **(lost if ref.get("proved") and not own.get("proved") else {})}
+        {
+            **{k: v for k, v in own.items() if k != "tainted_by"},
+            **(lost(own) if ref.get("proved") and not own.get("proved") else {}),
+        }
         for ref, own in zip(out["keys"], meaning["keys"], strict=True)
     ]
     portable = all(e.get("proved") for e in [*out["ensures"], *out["keys"]])
