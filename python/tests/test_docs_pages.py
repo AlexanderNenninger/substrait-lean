@@ -1,7 +1,6 @@
 """The docs site's generated pages (`scripts/ci/docs_pages.py`, run by `poe docs-build`):
 every ledger entry has its anchor, and every link between entries resolves."""
 
-import html
 import importlib.util
 import json
 import re
@@ -49,28 +48,25 @@ def _page(name: str) -> str:
 
 
 def test_landing_page_shows_the_example_and_the_ledgers_counts(pages):
-    """The landing page shows the example's transform and verdict, with the
-    counterexample, and counts the ledgers' entries at build time."""
+    """The landing page is `docs/landing.md` with the example's transform and
+    verdict, counterexample included, and the ledgers' counts filled in."""
     module = sys.modules["docs_pages"]
     index = pages["index.md"]
-    code, verdict = module.example()
-    assert html.escape(code) in index
-    assert "Counterexample" in index
+    code, _ = module.example()
+    assert f"```python\n{code}\n```" in index
     assert "orders(id, customer, amount) = [(0, &#x27;&#x27;, 11)]" in index
     bugs = len(list(ROOT.glob("docs/upstream/bugs/*.json")))
-    assert f"{bugs} upstream bugs and spec gaps, and {len(_facts().load())} engine facts" in index
+    facts = len(_facts().load())
+    assert f"{bugs} upstream bugs and spec gaps, and {facts}\nengine facts" in index
+    assert not module._FILL.search(index)
     assert "Substrait" not in index and "Lean" not in index
 
 
 def test_landing_page_links_resolve(pages):
-    """Each link of the landing page names a page the site has, or a file of the
-    repository on GitHub that is there."""
-    module = sys.modules["docs_pages"]
-    have = {f"{Path(k).parent}/{_page(Path(k).stem)}.html" for k in pages}
-    for target in re.findall(r'href="([^"#]+)', pages["index.md"]):
-        if target.startswith(module.BLOB):
-            assert (ROOT / target.removeprefix(module.BLOB + "/")).exists(), target
-        elif target.endswith(".html") and "/" in target:
+    """Each link of the landing page to another page names one the site has."""
+    have = {f"{Path(k).parent}/{_page(Path(k).stem)}.md" for k in pages} | {"ledgers/"}
+    for target in re.findall(r"\]\(([^)#\s]+)", pages["index.md"]):
+        if not re.match(r"^[a-z]+:", target):
             assert target in have, target
 
 
@@ -121,7 +117,10 @@ def test_no_relative_links_to_the_repository(pages):
         for target in re.findall(r"\]\(([^)\s]+)\)", text):
             if re.match(r"^[a-z]+:|^#|^<", target):
                 continue
-            assert re.match(r"^(\.\./[a-z-]+/)?[a-z-]+\.md(#|$)", target), (name, target)
+            assert re.match(r"^((\.\./)?[a-z-]+/)?[a-z-]+\.md(#|$)|^ledgers/$", target), (
+                name,
+                target,
+            )
 
 
 def test_the_docs_pages_are_on_the_site(pages):

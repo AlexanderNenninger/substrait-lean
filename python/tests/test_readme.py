@@ -64,6 +64,8 @@ EXEMPT = {
     "docs/CHANGELOG.md": "the release notes quote old versions of the API",
     "dbt/API-NOTES.md": "notes on the API for contributors: fragments with their own setup",
     "docs/upgrading.md": "migration notes quote old APIs; the test_breaking_* files run them",
+    "docs/landing.md": "the site's landing page: its snippets are excerpts, and its example "
+    "is docs_landing_example.py, which test_docs_pages runs",
 }
 
 

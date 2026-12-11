@@ -20,7 +20,8 @@ resolve and that no page names the old place of the engine facts.
 
 | Page | For | Site |
 |---|---|---|
-| [python/README.md](../python/README.md) | users: what sverify does, install, a first contract | landing page |
+| [landing.md](landing.md) | everyone: what sverify checks in one example, the three ways in, the engines, install | landing page |
+| [python/README.md](../python/README.md) | users: what sverify does, install, a first contract | PyPI page |
 | [README.md](../README.md) | contributors: the parts, the Lean project, development | |
 | [dbt/README.md](../dbt/README.md) | analytics engineers: sverify-dbt | |
 | [templates/pipelines/README.md](templates/pipelines/README.md) | platform teams: the pipelines template | |

@@ -32,7 +32,8 @@ orders = StaticSource(
 )
 def big_orders(orders):
     big = orders.filter(orders.amount > 10)
-    return big.select(big.id, doubled=big.amount * 2)
+    doubled = big.amount * 2
+    return big.select(big.id, doubled=doubled)
 
 
 #: `big_orders.report.details()` after `orders.pipe(big_orders)` raised.
