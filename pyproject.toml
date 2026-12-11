@@ -299,6 +299,11 @@ sequence = [
 ]
 cwd = "python"
 
+[tool.poe.groups.docs.tasks.docs-build-versions]
+help = "Build the site with a version per release and dev, each from its own tag, into python/great-docs/_site (what the Docs workflow deploys; slow)"
+cmd = "python scripts/ci/docs_versions.py --store great-docs/_versions --out great-docs/_site"
+cwd = "python"
+
 [tool.poe.groups.docs.tasks.docs-preview]
 help = "Build the API reference site and serve it locally"
 sequence = ["docs-pages", { cmd = "great-docs preview" }]
