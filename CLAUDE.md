@@ -51,24 +51,18 @@ count.
 
 ## Running QA
 
-`poe qa` (from anywhere in the repository) runs everything: Lean proofs, build, lint,
-typecheck, golden tests and every Python test (`poe test-all`). It is slow on
-this laptop.
-
-Lean build time and memory have a per-module target, and checker speed is
-compared against main. CI reports a module over its target, or a slower
-checker, as a warning and never fails on it: the PR body explains the cost
-and a follow-up removes it. `docs/build-performance.md` has the method.
+The poe tasks, what each costs and where it runs are in
+[docs/development.md, Tasks](docs/development.md#tasks). `poe qa` runs
+everything and is slow on this laptop. CI warns, and never fails, on a Lean
+module over its build target or a slower checker: the PR body explains the
+cost ([docs/build-performance.md](docs/build-performance.md)).
 
 Run expensive tasks through the drivers in `~/Projects/agentic-tools/drivers`
 (`capacity`, `local-run`, `lean-check`, `homelab-qa`, `homelab-run`, its
 README); they apply the capacity rules below.
 
-Locally, run `poe test`: the fast set on 2 workers, without the `slow` tests
-and with a tenth of the Hypothesis examples (the `dev` profile,
-`python/tests/conftest.py`). Leave the full suite to CI or to homelab
-(`homelab_qa.sh` runs `qa`). CI runs every test with the full counts, `core`
-in three shards.
+Locally, run `poe test`, the fast set on 2 workers; leave the full suite to
+CI.
 
 Before every push, run the cheap checks: `poe fmt` (ruff's fixes
 and formatting, also of the notebooks), then `poe lint` and `poe typecheck`
@@ -300,20 +294,8 @@ two profiles share a name.
 
 ### The rules
 
-The `prove-lean` skill has the workflow. The rules:
-
-- No `native_decide`, no `sorry`, and `decide` only on small terms.
-  `#print axioms` of the changed theorems stays as it was, or the PR says
-  why it changed.
-- Never weaken a theorem to make it pass. If a statement turns out false,
-  say so, and propose the corrected statement with a side condition named as
-  a predicate, as #899 did.
-- The reference semantics (`Rel.eval`, `Rel.Allowed`, `docs/core-semantics.md`)
-  changes only through a recorded decision (D-numbers in `docs/decisions.md`).
-- Where the reference leaves a choice open (tie order, float sums), prove
-  membership in `Allowed`, not equality.
-- CI builds the proofs with `--wfail`: a warning fails the build. A new
-  module gets its line in `docs/proofs.md` (`tests/test_proof_map.py`).
+[docs/development.md, Lean rules](docs/development.md#lean-rules) holds them,
+and the `prove-lean` skill has the workflow.
 
 ## Engines
 
@@ -358,57 +340,9 @@ against that version without pushing.
 
 ## Generated files
 
-Don't commit regenerated tables on a feature branch. They are rewritten on
-`main` after every merge by the `Generated files` workflow
-(`.github/workflows/generated.yml`), so committing them only causes merge
-conflicts with other PRs:
-
-- `docs/coverage.md`'s coverage table (`<!-- coverage:start -->` … `<!-- coverage:end -->`),
-  from `sverify_dev.coverage --write`;
-- `catalogue/INDEX.md` and `catalogue/FINDINGS.md`'s stats tables, from
-  `sverify_dev.catalogue --write-tables`;
-- `docs/realizability.md`, from `sverify_dev.realizability --write`;
-- `docs/upstream/REPORT.md`, the upstream bugs to report and the count of each
-  class, from `sverify_dev.bugs --write`;
-- `docs/ledger.md`, the decisions in force by scope, from
-  `sverify_dev.decisions --write`;
-- `engines/duckdb/facts/README.md`'s replay totals and table
-  (`<!-- slt:start -->` … `<!-- slt:end -->`), from the ledgers, by
-  `sverify_dev.slt --write-summary`;
-- `engines/polars/facts/README.md`'s replay totals and table
-  (`<!-- replay:start -->` … `<!-- replay:end -->`), from the ledgers, by
-  `sverify_dev.polars_tests --write-summary`.
-
-`poe regen-tables` runs all of them, for a local look.
-
-Generated Lean modules are different: the lowerings
-(`engines/<engine>/Sverify/<Engine>/LoweringOn` for DuckDB, Polars and Spark,
-each for its engine's default settings only) and the SQL lifts
-(`engines/duckdb/Sverify/DuckDB/Lift/Duckdb` and `Reference`, and
-`engines/spark/Sverify/Spark/Lift/*`), entries with their proofs, are
-committed, and a build only checks them. When a build fails there, or a golden test of theirs changes, regenerate
-them with `poe regen-lowering` or `poe regen-lift` and commit the result. Both
-cap Lean at 8 GB (`-M 8192`; the lowering's search peaks near 7.4 GB), so run
-them on a GitHub runner (`gh workflow run regen.yml -f branch=… -f task=regen-lift`)
-or on homelab (`homelab-run --detach`), whichever is free.
-
-Their proofs are checked only when the lakefile's `check_generated` option is
-on (`engines/Sverify/Engines/Generated.lean`). It is off by default, so a local
-`lake build` takes the entries as proved and stays quick; the tables and their
-staleness checks are the same. CI, the Wheels workflow, `poe check-proofs` (and so
-`poe qa`), `homelab_qa.sh` and the wheel's build hook turn it on with
-`lake -R -Kcheck_generated=true build`. Lake keeps the setting of the last `-R`,
-so after one of those, `lake -R build` goes back to quick builds. Turn it on
-locally when you change a generated module, `Profile.duckdb` or the
-generators' tactics.
-
-If you ran one of these commands locally, `git checkout` those files again
-before you commit. Edit the sources instead: the `CASES` of
-`python/tools/sverify_dev/coverage_cases/<area>.py`, the catalogue's TOML, and
-`catalogue/status.json`. `status.json` is not just output: it holds the results
-`tests/test_catalogue.py` expects. So a PR that adds a catalogue query or
-changes coverage commits it, after `sverify_dev.catalogue --write`.
-
+Never commit the tables `main` keeps, and commit the generated sources a
+change needs: [docs/development.md, Generated files](docs/development.md#generated-files)
+lists both, with their commands and where the Lean regenerations run.
 
 ## Voice
 
