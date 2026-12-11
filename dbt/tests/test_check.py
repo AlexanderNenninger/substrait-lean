@@ -527,13 +527,8 @@ def test_a_merge_keeps_only_the_key_and_row_level_tests_skippable(make_project) 
     }
 
 
-def test_not_a_duckdb_project(tmp_path: Path) -> None:
-    (tmp_path / "target").mkdir()
-    (tmp_path / "target" / "manifest.json").write_text(
-        json.dumps({"metadata": {"adapter_type": "snowflake"}, "nodes": {}, "sources": {}})
-    )
-    with pytest.raises(sverify_dbt.ProjectError, match="DuckDB projects only"):
-        sverify_dbt.check(tmp_path)
+def test_no_manifest(tmp_path: Path) -> None:
+    """An adapter no profile reads: `test_adapters.py`."""
     with pytest.raises(sverify_dbt.ProjectError, match="dbt compile"):
         sverify_dbt.check(tmp_path / "nowhere")
 
@@ -674,6 +669,7 @@ def test_an_unreadable_condition_is_dropped_and_the_rest_proved() -> None:
     from types import SimpleNamespace
     from typing import Any, cast
 
+    from sverify_dbt.adapters import engine
     from sverify_dbt.check import _Checker
     from sverify_dbt.result import ModelResult, TestResult
 
@@ -687,7 +683,12 @@ def test_an_unreadable_condition_is_dropped_and_the_rest_proved() -> None:
     report = _Checker._verify(
         cast(
             Any,
-            SimpleNamespace(counterexamples=0, _drop=_Checker._drop, _isolate=_Checker._isolate),
+            SimpleNamespace(
+                counterexamples=0,
+                engine=engine("duckdb"),
+                _drop=_Checker._drop,
+                _isolate=_Checker._isolate,
+            ),
         ),
         res,
         {"t": {"x": "BIGINT NOT NULL"}},
@@ -1079,7 +1080,7 @@ def test_a_model_that_reads_its_input_three_times_costs_nothing_per_level(make_p
     checker.run(None)
     kinds = {
         k
-        for (k,) in checker.con.execute(
+        for (k,) in checker.engine.con.execute(  # type: ignore[attr-defined]
             "select table_type from information_schema.tables"
         ).fetchall()
     }
