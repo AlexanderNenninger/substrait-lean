@@ -27,19 +27,22 @@
    "line": 44,
    "query": "71e630ff5763dc22",
    "cls": "refused",
-   "construct": "ORDERED"
+   "construct": "ORDERED",
+   "issue": 866
   },
   {
    "line": 60,
    "query": "27efa873b3996423",
    "cls": "refused",
-   "construct": "ORDERED"
+   "construct": "ORDERED",
+   "issue": 866
   },
   {
    "line": 76,
    "query": "7aab11f43126d681",
    "cls": "refused",
-   "construct": "function concat_ws"
+   "construct": "function concat_ws",
+   "issue": 866
   },
   {
    "line": 92,
@@ -55,13 +58,15 @@
    "line": 124,
    "query": "fa43969ef65b61aa",
    "cls": "refused",
-   "construct": "COLUMN"
+   "construct": "COLUMN",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 132,
    "query": "3b4e88eab3d94863",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 148,
@@ -73,43 +78,50 @@
    "line": 167,
    "query": "6204fb9d0186be8e",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 189,
    "query": "05bfca7fe62d698a",
    "cls": "refused",
-   "construct": "function exists"
+   "construct": "function exists",
+   "issue": 866
   },
   {
    "line": 211,
    "query": "77b282301783a108",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 234,
    "query": "82f33465e665440b",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 242,
    "query": "4c6a7cd177b97503",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 250,
    "query": "2c9a88ffe92123f5",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   },
   {
    "line": 258,
    "query": "3a14b96c28dfc40f",
    "cls": "refused",
-   "construct": "VALUES"
+   "construct": "VALUES",
+   "issue": 866
   }
  ]
 }

@@ -120,61 +120,71 @@
    "line": 548,
    "query": "74ec33960ddccf5d",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 564,
    "query": "74ec33960ddccf5d",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 580,
    "query": "74ec33960ddccf5d",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 596,
    "query": "74ec33960ddccf5d",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 612,
    "query": "74ec33960ddccf5d",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 628,
    "query": "74ec33960ddccf5d",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 659,
    "query": "74ec33960ddccf5d",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 690,
    "query": "74ec33960ddccf5d",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 721,
    "query": "74ec33960ddccf5d",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   },
   {
    "line": 752,
    "query": "74ec33960ddccf5d",
    "cls": "refused",
-   "construct": "NAME RESOLUTION"
+   "construct": "NAME RESOLUTION",
+   "design": "a name the declared schemas lack"
   }
  ]
 }

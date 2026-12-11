@@ -15,169 +15,197 @@
    "line": 2,
    "query": "66b7d88915e2a7ce",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 10,
    "query": "5467a1d4790b9f6c",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 18,
    "query": "4370b3921ab37290",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 26,
    "query": "aa97506acd20377e",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 34,
    "query": "b0bb68abfa903cfd",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 42,
    "query": "52415eb5ea5e68da",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 50,
    "query": "795a0af0a028a18d",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 58,
    "query": "047c8840c83ee592",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 66,
    "query": "4be57a151dc9f098",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 74,
    "query": "369267f4b668525a",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 82,
    "query": "f9f3ecde909ac16d",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 90,
    "query": "03d2f31a1a4af2ec",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 114,
    "query": "fb793b75a5179a44",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 138,
    "query": "91a5450601b7bfd8",
    "cls": "refused",
-   "construct": "function ceil"
+   "construct": "function ceil",
+   "issue": 866
   },
   {
    "line": 163,
    "query": "3949da984fe6352b",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   },
   {
    "line": 171,
    "query": "9391007172f6e378",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   },
   {
    "line": 179,
    "query": "ae4872965676f90c",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   },
   {
    "line": 187,
    "query": "c8bc5b3b8e0a9740",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   },
   {
    "line": 195,
    "query": "1d5762b775750b45",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   },
   {
    "line": 203,
    "query": "2901bcb223fe60e0",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   },
   {
    "line": 211,
    "query": "ec2e3e4218e25afe",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   },
   {
    "line": 219,
    "query": "260c237e057cb128",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   },
   {
    "line": 227,
    "query": "8f8a8c7cb0c56ce4",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   },
   {
    "line": 235,
    "query": "0c2db6f5140068d8",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   },
   {
    "line": 243,
    "query": "d67e7b93f2316524",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   },
   {
    "line": 251,
    "query": "a550be4e9aa83bdf",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   },
   {
    "line": 275,
    "query": "bb8e5f98a440cf67",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   },
   {
    "line": 299,
    "query": "81e45cb7b51e8076",
    "cls": "refused",
-   "construct": "function floor"
+   "construct": "function floor",
+   "issue": 866
   }
  ]
 }

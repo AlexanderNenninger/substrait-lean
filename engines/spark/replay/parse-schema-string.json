@@ -15,25 +15,29 @@
    "line": 2,
    "query": "7a8a411d8d3e34a9",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 10,
    "query": "4fa898f3cc259bec",
    "cls": "refused",
-   "construct": "function anonymous"
+   "construct": "function anonymous",
+   "issue": 866
   },
   {
    "line": 18,
    "query": "d5acb7921ece7620",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   },
   {
    "line": 26,
    "query": "f559bd41d745ecd5",
    "cls": "refused",
-   "construct": "function from_json"
+   "construct": "function from_json",
+   "issue": 866
   }
  ]
 }

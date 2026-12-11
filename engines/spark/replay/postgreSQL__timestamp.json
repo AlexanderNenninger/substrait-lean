@@ -81,7 +81,8 @@
    "line": 226,
    "query": "44fca0e85347accf",
    "cls": "refused",
-   "construct": "function timestamp_trunc"
+   "construct": "function timestamp_trunc",
+   "issue": 866
   },
   {
    "line": 234,
@@ -99,7 +100,8 @@
    "line": 265,
    "query": "7c9f57279ccc7312",
    "cls": "refused",
-   "construct": "function timestamp_from_parts"
+   "construct": "function timestamp_from_parts",
+   "issue": 866
   }
  ]
 }

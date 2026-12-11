@@ -25,43 +25,50 @@
    "line": 49,
    "query": "6bc9b1c72550a577",
    "cls": "refused",
-   "construct": "JOIN USING"
+   "construct": "JOIN USING",
+   "upstream": "SG-15"
   },
   {
    "line": 60,
    "query": "40c8cbe1b378d65a",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 71,
    "query": "5f1bcdd89c50ede7",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 82,
    "query": "c6d978c66ff9f315",
    "cls": "refused",
-   "construct": "ORDERED"
+   "construct": "ORDERED",
+   "issue": 866
   },
   {
    "line": 93,
    "query": "8d99a531b7fe4188",
    "cls": "refused",
-   "construct": "ORDERED"
+   "construct": "ORDERED",
+   "issue": 866
   },
   {
    "line": 104,
    "query": "154bd3e51727d56a",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 115,
    "query": "e3535d07af1df223",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 126,
@@ -77,7 +84,8 @@
    "line": 144,
    "query": "a8021633a157b425",
    "cls": "refused",
-   "construct": "JOIN USING"
+   "construct": "JOIN USING",
+   "upstream": "SG-15"
   },
   {
    "line": 153,
@@ -88,7 +96,8 @@
    "line": 162,
    "query": "39e35dcc4d9941b0",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 171,
@@ -104,37 +113,43 @@
    "line": 193,
    "query": "44bf6a6458c44a63",
    "cls": "refused",
-   "construct": "JOIN USING"
+   "construct": "JOIN USING",
+   "upstream": "SG-15"
   },
   {
    "line": 204,
    "query": "90193d337afea862",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 215,
    "query": "85578ee9157fe99f",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 226,
    "query": "6928cf294200128e",
    "cls": "refused",
-   "construct": "ORDERED"
+   "construct": "ORDERED",
+   "issue": 866
   },
   {
    "line": 237,
    "query": "de20f1653704bb89",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 248,
    "query": "f9b825c07b0fe7e3",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 259,
@@ -150,37 +165,43 @@
    "line": 283,
    "query": "7945fe524ae60ca0",
    "cls": "refused",
-   "construct": "JOIN USING"
+   "construct": "JOIN USING",
+   "upstream": "SG-15"
   },
   {
    "line": 295,
    "query": "da52962cf0659419",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 307,
    "query": "4df256d6cb4ba733",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 319,
    "query": "174b807060cfb459",
    "cls": "refused",
-   "construct": "ORDERED"
+   "construct": "ORDERED",
+   "issue": 866
   },
   {
    "line": 331,
    "query": "53f97aa4c1376dd5",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 343,
    "query": "48413aca6e6528d2",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 355,
@@ -196,49 +217,57 @@
    "line": 377,
    "query": "cf09c3003faaaf8d",
    "cls": "refused",
-   "construct": "JOIN USING"
+   "construct": "JOIN USING",
+   "upstream": "SG-15"
   },
   {
    "line": 387,
    "query": "cffba601ad9c9412",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 397,
    "query": "4c328989fc82070c",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   },
   {
    "line": 407,
    "query": "c2949ec854f78fd2",
    "cls": "refused",
-   "construct": "ORDERED"
+   "construct": "ORDERED",
+   "issue": 866
   },
   {
    "line": 417,
    "query": "cf8a2accbdf25477",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 427,
    "query": "aa1d094391553c4b",
    "cls": "refused",
-   "construct": "DUPLICATE OUTPUT COLUMN"
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 437,
    "query": "da6642db1bd73bd0",
    "cls": "refused",
-   "construct": "LIKE"
+   "construct": "LIKE",
+   "issue": 866
   },
   {
    "line": 450,
    "query": "edf3b35072bb2a24",
    "cls": "refused",
-   "construct": "SUBQUERY"
+   "construct": "SUBQUERY",
+   "issue": 866
   }
  ]
 }
