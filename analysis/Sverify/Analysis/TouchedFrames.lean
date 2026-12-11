@@ -48,7 +48,7 @@ theorem mem_rows_bounds {fr : Frame} {k : SortKey} {a b : Int} {pb pa : List Row
   obtain ⟨range, lo, hi⟩ := fr
   simp only at hr ha hb
   subst hr
-  simp only [Frame.rows, ↓reduceIte, List.mem_filter, Bool.and_eq_true] at h
+  simp only [Frame.rows, Frame.inRange, ↓reduceIte, List.mem_filter, Bool.and_eq_true] at h
   obtain ⟨-, hl, hh⟩ := h
   constructor
   · clear hh hb
