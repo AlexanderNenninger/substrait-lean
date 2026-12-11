@@ -2,15 +2,15 @@
 
 Great Docs renders the directories `python/examples/`, `python/engines/`,
 `python/semantics/`, `python/design/`, `python/dbt/` and `python/ledgers/` as sections of
-the site (`sections:` in `great-docs.yml`), and Quarto's search indexes them, entry by entry. They are
-written here, at build time, and ignored by git (CLAUDE.md, "Generated
+the site (`sections:` in `great-docs.yml`), and Quarto's search indexes them, entry by
+entry. They are written here, at build time, and ignored by git (CLAUDE.md, "Generated
 files"):
 
 - `examples/`: `docs/getting-started.md`, as `examples/examples.md`;
 - `engines/`, `semantics/`, `design/` and `dbt/`: the engine pages, and the reference and
   design pages of `docs/` (`DOC_SECTIONS`; `python/engines/` is a generated folder, apart
-  from the repository's top-level `engines/`), with GitHub's heading anchors. Links between pages the
-  site has stay on the site; links to other files of the repository point at
+  from the repository's top-level `engines/`), with GitHub's heading anchors. Links between
+  pages the site has stay on the site; links to other files of the repository point at
   GitHub.
 - `ledgers/`: the upstream ledger (`docs/upstream/bugs/*.json`, bugs and spec
   gaps), each engine's facts (`engines/<engine>/facts/`),
