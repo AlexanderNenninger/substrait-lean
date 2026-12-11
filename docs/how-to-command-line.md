@@ -136,6 +136,7 @@ A `.sql` file holds one query (a second statement is a usage error, exit 2).
 `{table: {column: type}}`, each type as the file's dialect names it
 (`BIGINT`, `VARCHAR NOT NULL`): in DuckDB's SQL `INT8` is BIGINT and `FLOAT`
 is REAL.
+A comment may follow the final semicolon. The query must read at least one input table.
 The verdict is the one `verify` gives with no contract: what the query
 computes and what it can raise, with the preconditions it needs. A table the
 file does not describe is a usage error, and a construct the lift does not read is

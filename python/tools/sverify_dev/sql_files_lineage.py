@@ -81,17 +81,6 @@ class SqlCase:
         return " ".join([self.file, *self.flags])
 
 
-_SEMICOLON = (
-    "wrong refusal: a comment after the last `;` counts as a second statement (SQLGlot "
-    "parses it as a `Semicolon` of its own), and the lift reads the text with it as a "
-    "Block (issue to file: a .sql file ending in `; -- comment` is refused)"
-)
-_NO_TABLE = (
-    "wrong exit: a query that reads no table is exit 8 (an error in the file), where "
-    "a target that is not one query over the schema is a usage error, exit 2 (issue "
-    "to file, with the trailing comment)"
-)
-
 SQL_CASES: tuple[SqlCase, ...] = (
     *(
         SqlCase(f"jaffle_shop/{m}.sql", "jaffle_shop/schemas.yaml")
@@ -107,11 +96,11 @@ SQL_CASES: tuple[SqlCase, ...] = (
     ),
     SqlCase("jaffle_shop/stg_payments_jinja.sql", "jaffle_shop/schemas.yaml"),
     SqlCase("cases/header_contract.sql", "cases/schemas.yaml", note="comments carry no contract"),
-    SqlCase("cases/trailing_semicolon.sql", "cases/schemas.yaml", bug=_SEMICOLON),
-    SqlCase("cases/no_table.sql", "cases/schemas.yaml", bug=_NO_TABLE),
     *(
         SqlCase(f"cases/{c}.sql", "cases/schemas.yaml")
         for c in (
+            "trailing_semicolon",
+            "no_table",
             "two_statements",
             "cte_window",
             "qualify",
@@ -148,6 +137,7 @@ SQL_CASES: tuple[SqlCase, ...] = (
 #: What each kind of refusal waits on: an issue, or why sverify refuses by design.
 WAITS_ON: tuple[tuple[str, dict[str, Any]], ...] = (
     ("one query per file", {"design": "a .sql target is one query (#1362)"}),
+    ("reads no table", {"design": "a .sql target is a query over the schema's tables (#3133)"}),
     ("cannot parse the SQL", {"design": "the file is not SQL of the dialect: compile it first"}),
     ("Spark SQL", {"issue": 866}),
     ("of float32", {"issue": 417}),
