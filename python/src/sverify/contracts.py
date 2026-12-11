@@ -399,10 +399,12 @@ def _refuse_round_digits(plan: Any) -> None:
 def _profile_requests() -> frozenset[str]:
     """The profiles the checker is asked for by name (`"profile"` in a
     `--contract` request): every installed engine's that has one
-    (`ProfilePlugin.profile`)."""
+    (`ProfilePlugin.profile`) but the ones read through a lift (`_LIFTED`)."""
     from sverify import profiles
 
-    return frozenset(e for e, p in profiles.plugins().items() if p.verifiable)
+    return frozenset(
+        e for e, p in profiles.plugins().items() if p.profile is not None and e not in _LIFTED
+    )
 
 
 def semantics_names() -> tuple[str, ...]:
@@ -2003,7 +2005,7 @@ def _prove_once(
         from sverify import profiles
 
         plugin = profiles.plugins().get(semantics)
-        if plugin is None or not plugin.floor_division:
+        if plugin is None or plugin.profile is None or not plugin.profile.floor_division:
             # An engine whose `//` and `%` floor computes them as the plan states.
             report._hints += division_hints(transform)
     report._hints += contradictions(requires, schemas)

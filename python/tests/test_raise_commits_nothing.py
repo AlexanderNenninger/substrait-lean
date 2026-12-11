@@ -87,12 +87,15 @@ def test_an_engine_error_commits_nothing(tmp_path, monkeypatch, kind):
     before = state()
 
     duckdb = profiles.find("duckdb")
-    assert duckdb is not None
+    assert duckdb is not None and duckdb.runtime is not None
 
     def fails(*args, **kwargs):
         raise RuntimeError("the engine died mid-run")
 
-    monkeypatch.setitem(profiles.plugins(), "duckdb", dataclasses.replace(duckdb, runner=fails))
+    class Failing(duckdb.runtime):  # type: ignore[name-defined, misc]
+        run = staticmethod(fails)
+
+    monkeypatch.setitem(profiles.plugins(), "duckdb", dataclasses.replace(duckdb, runtime=Failing))
     src.apply(Changes(inserts=_table([(2, 2.0)])))
     with pytest.raises(RuntimeError, match="died mid-run"):
         node.refresh()

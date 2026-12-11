@@ -591,7 +591,7 @@ def run_sharded(
     from sverify import profiles
 
     plugin = profiles.find(SHARD_ENGINE)
-    run_tables = plugin.run_tables if plugin is not None else None
+    run_tables = plugin.runtime.run_tables if plugin is not None and plugin.runtime else None
     if run_tables is None:
         raise ImportError(f"run_sharded runs on {SHARD_ENGINE}: install sverify[{SHARD_ENGINE}]")
     floats = "exact" if reproducible is None else reproducible.floats

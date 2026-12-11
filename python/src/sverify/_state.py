@@ -4,8 +4,8 @@ Internal: not part of sverify's public API.
 
 A view's state (`IncrementalView.state`) is a weighted table
 (`sverify._weighted`): its rows, each once, with its number of copies. The
-engine a pipeline runs on keeps it, in its own form: its plugin's `Store`
-(`ProfilePlugin.store`; `store_for`). sverify holds no state of its own and
+engine a pipeline runs on keeps it, in its own form: its plugin's `Runtime`
+(`ProfilePlugin.runtime`; `store_for`). sverify holds no state of its own and
 picks no store (#1189, #1288). DuckDB's (`sverify_duckdb.DuckDBStore`)
 is a table DuckDB holds between calls (`Resident`), so the state never passes
 through Python; Polars's and Spark's are parts of Parquet files the engine
@@ -28,10 +28,11 @@ from __future__ import annotations
 
 import pyarrow as pa
 
-from sverify._store import MERGE_A, MERGE_B, State, Store, arrow_of, by_keys, store_for
+from sverify._store import MERGE_A, MERGE_B, State, arrow_of, by_keys, store_for
 from sverify._weighted import WEIGHT, consolidated
+from sverify.profiles import Runtime
 
-__all__ = ["Merger", "State", "Store", "arrow_of", "by_keys", "store_for"]
+__all__ = ["Merger", "State", "arrow_of", "by_keys", "store_for"]
 
 
 class Merger:
@@ -44,7 +45,7 @@ class Merger:
             the tables are then added up in Arrow.
     """
 
-    def __init__(self, con, schema: pa.Schema, store: Store):
+    def __init__(self, con, schema: pa.Schema, store: Runtime):
         self.con, self.schema, self.store = con, schema, store
         self._plan: str | None = None
         self.refused: str | None = None
@@ -73,7 +74,7 @@ class Merger:
     def __call__(self, a: State, b: State | None = None, *, keep: bool = False) -> State:
         """`a` plus `b` (default: nothing), consolidated: as the store's own
         state with `keep`, else as an Arrow table. The store runs the plan on
-        its engine (`Store.merge`)."""
+        its engine (`Runtime.merge`)."""
         from sverify.sql.core import Unsupported
 
         b = self.schema.empty_table() if b is None else b

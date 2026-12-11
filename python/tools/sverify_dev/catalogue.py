@@ -81,7 +81,7 @@ ROOT = Path(__file__).resolve().parents[3] / "catalogue"
 RUNS = tuple(sorted(_engines.LOCAL, key=lambda e: profiles.plugins()[e].default))
 #: The engines it writes each verified plan's SQL for, without running it: the
 #: dialects of engines that run no plans here.
-WRITES = tuple(e for e in _engines.DIALECTS if profiles.plugins()[e].runner is None)
+WRITES = tuple(e for e in _engines.DIALECTS if profiles.plugins()[e].runtime is None)
 #: The engines of a query's status, in the tables' order.
 ENGINES = RUNS + WRITES
 #: INDEX.md's letter for each engine a query runs on: N for DuckDB running the

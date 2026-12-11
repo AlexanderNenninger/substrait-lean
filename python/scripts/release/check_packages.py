@@ -110,7 +110,7 @@ def base() -> None:
     )
     assert report.verdict == "proved", report
     assert "SELECT" in report.to_sql("duckdb").upper()
-    assert not [e for e, p in profiles.plugins().items() if p.local]
+    assert not [e for e, p in profiles.plugins().items() if p.runtime and p.runtime.local]
     try:
         sv.connect()
     except ValueError as e:
@@ -237,7 +237,9 @@ def extra(name: str) -> None:
 
     from sverify import profiles
 
-    assert not [e for e, p in profiles.plugins().items() if p.local], "an engine is installed"
+    assert not [e for e, p in profiles.plugins().items() if p.runtime and p.runtime.local], (
+        "an engine is installed"
+    )
     with tempfile.TemporaryDirectory() as tmp:
         EXTRAS[name](tmp)
     print(f"sverify[{name}]: works alone; pinned {pinned()}")

@@ -7,12 +7,13 @@ from typing import Any
 
 import pyarrow as pa
 
-from sverify._store import State, Store, arrow_of
+from sverify._store import State, arrow_of
 from sverify._weighted import consolidated
+from sverify.profiles import Runtime
 
 
-class ArrowStore(Store[Any]):
-    """A `Store` whose state is an Arrow table in the Python process."""
+class ArrowStore(Runtime[Any]):
+    """A `Runtime` whose state is an Arrow table in the Python process."""
 
     def merge(
         self, plan: str, schema: pa.Schema, a: State, b: State, *, keep: bool
