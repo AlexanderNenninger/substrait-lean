@@ -42,6 +42,14 @@
         "substrait-extensions": "v0.108.0"
       },
       "note": "specialized_record_expressions.md and algebra.proto Cast on main; the gap is there"
+    },
+    {
+      "checked_at": "2026-12-11",
+      "against": {
+        "substrait": "main@b1fb698a3e4e",
+        "substrait-extensions": "v0.110.0"
+      },
+      "note": "specialized_record_expressions.md Cast and algebra.proto Cast.FailureBehavior (now L1519-L1528); the gap is there; #1069 still open with no comments. Drafted as a new issue on the rounding and a comment on #1069 (substrait-proposals.md)"
     }
   ],
   "upstream": [

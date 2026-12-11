@@ -66,4 +66,6 @@ The SQL lift's arithmetic on decimals follows DuckDB (`sql_lift/core.py`,
 and `_digits` in `sql_lift/_base.py`): a product of two decimals of at most
 18 digits has at most 18, and its casts round as the engine profile says
 ([engine profiles](engine-profiles.md)). Those rules are DuckDB's
-semantics, and they stay in the lift.
+semantics, and they stay in the lift. Spark's lift types decimals as Spark
+does, in its own translations (`sverify_spark/sql.py`), and both read the
+types of `sum` and `avg` from `Surface.decimal_measure`.

@@ -499,7 +499,9 @@ What is proved
   on Spark raises as soon as a partial sum leaves 64 bits, which depends on
   the order of the rows ([sum-int](../engines/spark/facts/spark-sum-int.json));
   the writer sums exact `DECIMAL(38,0)` values, and no partial sum of fewer
-  than 10¹⁸ 64-bit values leaves 38 digits, in any order.
+  than 2⁶³ 64-bit values leaves 38 digits, in any order. The size
+  hypothesis gives that bound for every aggregate
+  (`Spark.partial_sums_fit_small`).
 - `Shim.avg_trunc`, `Shim.null_order`: the other shims give
   the reference's value, by the lemmas Polars's shims share
   ([Shims.lean](../engines/Sverify/Engines/Shims.lean)).

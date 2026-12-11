@@ -13,7 +13,7 @@ version again. So each version is built here from its own tree, once, and kept:
   `BUILT.json` records the tag and commit each was built from.
 - A build adds what the store lacks or holds from another commit. Each version is built in a
   `git worktree` of its tag, with its own lock file, the brand of this tree (`BRAND_KEYS`,
-  `python/assets/`) and the versions' list added to its `great-docs.yml`, and a stand-in for
+  `python/assets/`), its project URLs and the versions' list, and a stand-in for
   the checker, which no page runs, so no Lean build is needed. Outside a tag's run, `dev` is
   built from `HEAD`; a tag's run keeps the stored `dev`.
 - The site is the store's versions put together. Great Docs writes the versions' list into
@@ -29,18 +29,26 @@ version again. So each version is built here from its own tree, once, and kept:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
 import shutil
 import subprocess
 import tempfile
+import tomllib
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[3]
+#: sverify's JSON schemas, and those of formats released before the current one
+#: as each last shipped (#3330).
+SCHEMAS = REPO / "python" / "src" / "sverify" / "schemas"
+SCHEMAS_ARCHIVE = REPO / "docs" / "schemas-archive"
+#: The schemas the site serves: the formats sverify writes for others to read.
+PUBLISHED_SCHEMAS = ("openlineage-contract-facet", "refresh", "quarantine", "cli", "report")
 #: The oldest minor release with a page of its own.
 FIRST = (0, 9)
 #: The options of this tree's `great-docs.yml` that make up the brand, laid over every version.
@@ -48,6 +56,15 @@ BRAND_KEYS = ("logo", "favicon", "navbar_color", "accent_color", "site", "pre_re
 DEV = "dev"
 TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 VERSION_MAP = re.compile(r"""<meta name="gd-version-map" content=("[^"]*"|'[^']*')>""")
+#: The site's address before the repository's rename (#3321), which releases from before it
+#: still name in their pages; it no longer serves anything.
+OLD_SITE = re.compile(r"https://alexandernenninger\.github\.io/substrait-lean/", re.IGNORECASE)
+#: The built files that can name the site's address.
+TEXT_FILES = (".html", ".xml", ".txt", ".md", ".json")
+#: A page's links to its icons, whose address gets the icon's hash (`bust_icons`).
+ICON_LINK = re.compile(
+    r'(<link rel="(?:icon|shortcut icon|apple-touch-icon)"[^>]*? href=")([^"?]*)(")'
+)
 
 
 @dataclass(frozen=True)
@@ -142,6 +159,31 @@ def rewrite_version_map(text: str, manifest: dict) -> str:
     return VERSION_MAP.sub(lambda _: f"<meta name=\"gd-version-map\" content='{content}'>", text)
 
 
+def icon_hashes(site: Path) -> dict[str, str]:
+    """The icons at the site's root, each with a short hash of its content."""
+    return {
+        p.name: hashlib.sha256(p.read_bytes()).hexdigest()[:10]
+        for p in sorted(site.glob("*"))
+        if p.is_file() and p.name.startswith(("favicon", "apple-touch-icon"))
+    }
+
+
+def bust_icons(text: str, hashes: Mapping[str, str]) -> str:
+    """`text`, a page, with `?v=<hash>` on its links to the icons in `hashes`.
+
+    Browsers keep an icon long after the page's cache expires, so a changed icon needs a
+    new address for them to load it.
+    """
+
+    def tag(m: re.Match[str]) -> str:
+        name = m.group(2).rsplit("/", 1)[-1]
+        if name not in hashes:
+            return m.group(0)
+        return f"{m.group(1)}{m.group(2)}?v={hashes[name]}{m.group(3)}"
+
+    return ICON_LINK.sub(tag, text)
+
+
 def _redirect(target: str) -> str:
     return (
         f'<!DOCTYPE html>\n<meta charset="utf-8">\n<meta http-equiv="refresh" content="0; '
@@ -149,8 +191,19 @@ def _redirect(target: str) -> str:
     )
 
 
-def assemble(store: Path, out: Path, config: list[dict[str, Any]], rels: list[Release]) -> int:
-    """Put the stored versions together into `out`; the number of pages given the map."""
+def assemble(
+    store: Path,
+    out: Path,
+    config: list[dict[str, Any]],
+    rels: list[Release],
+    site: str | None = None,
+) -> int:
+    """Put the stored versions together into `out`; the number of pages changed.
+
+    Every page gets the full version map and its icons' hashes (`bust_icons`), and with
+    `site`, the site's address, every built file names `site` in place of `OLD_SITE`, except
+    the schemas: an archived schema is served byte for byte, its `$id` included.
+    """
     if out.exists():
         shutil.rmtree(out)
     pages_of: dict[str, list[str]] = {}
@@ -162,10 +215,17 @@ def assemble(store: Path, out: Path, config: list[dict[str, Any]], rels: list[Re
         shutil.copytree(src, dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns("v"))
         pages_of[v["tag"]] = pages(src)
     manifest = version_map(config, pages_of)
+    icons = icon_hashes(out)
     changed = 0
-    for page in out.rglob("*.html"):
+    for page in out.rglob("*"):
+        if page.suffix not in TEXT_FILES or "schemas" in page.relative_to(out).parts:
+            continue
+        if not page.is_file():
+            continue
         text = page.read_text(encoding="utf-8")
-        new = rewrite_version_map(text, manifest)
+        new = OLD_SITE.sub(site, text) if site else text
+        if page.suffix == ".html":
+            new = bust_icons(rewrite_version_map(new, manifest), icons)
         if new != text:
             page.write_text(new, encoding="utf-8")
             changed += 1
@@ -173,7 +233,44 @@ def assemble(store: Path, out: Path, config: list[dict[str, Any]], rels: list[Re
     for alias in ("latest", "stable"):
         (out / "v" / alias).mkdir(parents=True, exist_ok=True)
         (out / "v" / alias / "index.html").write_text(_redirect("../../"), encoding="utf-8")
+    publish_schemas(out)
     return changed
+
+
+# -- schemas -------------------------------------------------------------------
+
+
+def schema_versions(schema: dict[str, Any]) -> list[int]:
+    """The format versions `schema` validates: its `format` property's `const`
+    or `enum`, or the version its `$id` names."""
+    fmt = schema.get("properties", {}).get("format", {})
+    if "const" in fmt:
+        return [fmt["const"]]
+    if "enum" in fmt:
+        return sorted(fmt["enum"])
+    m = re.search(r"/(\d+)\.json$", schema["$id"])
+    if m is None:
+        raise ValueError(f"{schema['$id']}: no format version in the schema or its $id")
+    return [int(m[1])]
+
+
+def publish_schemas(out: Path) -> list[Path]:
+    """Serve each published schema at `out/schemas/<name>/<version>.json`, once
+    at the site's root, for every format version it validates, so a version
+    stays served after a newer one arrives. A version a release shipped with a
+    schema of its own is served from `docs/schemas-archive/`, byte for byte.
+    The files are copies: their `$id`s stay names (#3330)."""
+    written = []
+    for name in PUBLISHED_SCHEMAS:
+        archived = {int(p.stem): p for p in (SCHEMAS_ARCHIVE / name).glob("*.json")}
+        src = SCHEMAS / f"{name}.schema.json"
+        current = schema_versions(json.loads(src.read_text(encoding="utf-8")))
+        for v in sorted({*archived, *current}):
+            dest = out / "schemas" / name / f"{v}.json"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(archived.get(v, src), dest)
+            written.append(dest)
+    return written
 
 
 # -- building one version ------------------------------------------------------
@@ -190,11 +287,29 @@ def _git(*args: str) -> str:
     ).stdout.strip()
 
 
+def project_urls(pyproject: Path) -> dict[str, str]:
+    """A `pyproject.toml`'s `[project.urls]`: the site (`Documentation`), the repository."""
+    return tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["urls"]
+
+
 def prepare(tree: Path, config: list[dict[str, Any]]) -> None:
-    """Give `tree`'s docs this tree's brand and the versions' list."""
+    """Give `tree`'s docs this tree's brand, the project's URLs and the versions' list.
+
+    Great Docs takes the site's address from `site_url` in places and from `pyproject.toml`'s
+    `[project.urls]` in others (`Documentation` for the icon, the repository for the canonical
+    URLs and the sitemap), so both get this tree's: a release from before the repository's
+    rename would otherwise link them to the old address.
+    """
     import yaml  # Great Docs brings it; the tests of the rest run without it.
 
     py = tree / "python"
+    urls = project_urls(REPO / "python" / "pyproject.toml")
+    pyproject = py / "pyproject.toml"
+    text = pyproject.read_text(encoding="utf-8")
+    for key, old in project_urls(pyproject).items():
+        if key in urls:
+            text = text.replace(f'"{old}"', f'"{urls[key]}"')
+    pyproject.write_text(text, encoding="utf-8")
     ours = yaml.safe_load((REPO / "python" / "great-docs.yml").read_text(encoding="utf-8"))
     cfg = yaml.safe_load((py / "great-docs.yml").read_text(encoding="utf-8"))
     for key in ("navbar_style", "jupyter"):  # Dropped with the brand (#3320).
@@ -202,6 +317,7 @@ def prepare(tree: Path, config: list[dict[str, Any]]) -> None:
     for key in BRAND_KEYS:
         if key in ours:
             cfg[key] = ours[key]
+    cfg["site_url"] = urls["Documentation"]
     cfg["versions"] = config
     (py / "great-docs.yml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
     shutil.copytree(REPO / "python" / "assets", py / "assets", dirs_exist_ok=True)
@@ -300,7 +416,8 @@ def main() -> None:
         (args.store / "BUILT.json").unlink(missing_ok=True)
     done = update(args.store, rels, config, dev_ref=None if on_tag else "HEAD")
     print("built:", ", ".join(done) or "nothing, the store is up to date")
-    n = assemble(args.store, args.out, config, rels)
+    site = project_urls(REPO / "python" / "pyproject.toml")["Documentation"]
+    n = assemble(args.store, args.out, config, rels, site)
     print(f"versions: {', '.join(v['label'] for v in config)}; version map set on {n} pages")
 
 

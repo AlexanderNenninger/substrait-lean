@@ -1,4 +1,4 @@
-"""T-SQL through sverify's lift (#3016 slice 1, `sverify_fabric.sql`), ruling
+"""T-SQL through sverify's lift (#3016 slices 1 and 2, `sverify_fabric.sql`), ruling
 F370 and F371: each construct the lift reads rests on a Fabric fact that a
 Warehouse run confirmed (C1, C3), and the lift reads under the reference
 only (C4). Each translation is tested here by the reference's own values; the
@@ -8,6 +8,7 @@ repository (F371's amendment)."""
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import ibis
@@ -36,8 +37,27 @@ TABLES = {
             "p": pa.array([True, False, None, True, False], pa.bool_()),
         }
     ),
+    "v": pa.table(
+        {
+            "k": pa.array([1, 1, None, 3], pa.int64()),
+            "w": pa.array([10, 11, 12, None], pa.int32()),
+            "n": pa.array(["x", "x ", None, "y"], pa.string()),
+        }
+    ),  # The target an `IF object_id(…)` preamble guards (ruling 396).
+    "s.h": pa.table({"Epoch": pa.array([3, None], pa.int32())}),
 }
 SCHEMAS = {n: ibis.Schema.from_pyarrow(t.schema) for n, t in TABLES.items()}
+
+#: An item with the incremental preamble (ruling 396), over `t` and its
+#: target `s.h`.
+GUARDED = """
+declare @held {declare};
+if object_id(N'[s].[h]') is not null
+begin
+    set @held = (select {value} from [s].[h]);
+end;
+select a from t where a > @held;
+"""
 
 #: A query of each construct in `RULES` (its node class first in the key), with
 #: the rows the reference's evaluation of the lifted plan gives.
@@ -76,6 +96,45 @@ QUERIES: dict[str, tuple[str, list[tuple]]] = {
     "Neg": ("SELECT -b AS r FROM t WHERE b > 0", [(-3,), (-2,), (-5,)]),
     # fabric-int-modulus: the reference's truncating `modulus`.
     "Mod": ("SELECT a % 3 AS r, -7 % b AS s FROM t WHERE a > -100 AND b > 0", [(1, -1), (-1, -1)]),
+    # fabric-joins, in the reference: a NULL key joins nothing, LEFT JOIN pads
+    # with NULL, and an `int` key meets a `bigint` one by value.
+    "Join left": (
+        "SELECT t.a, v.w FROM t LEFT JOIN v ON v.k = t.a",
+        [(1, 10), (1, 11), (-7, None), (None, None), (MIN, None), (7, None)],
+    ),
+    "Join left outer and": (
+        "SELECT t.a, v.w FROM t LEFT OUTER JOIN v ON v.k = t.a AND v.w > 10",
+        [(1, 11), (-7, None), (None, None), (MIN, None), (7, None)],
+    ),
+    "Join inner": ("SELECT t.a, v.w FROM t JOIN v ON v.k = t.a", [(1, 10), (1, 11)]),
+    # fabric-string-pad: string keys by `rtrim` (F370 K1).
+    "Join strings": (
+        "SELECT t.a, v.w FROM t INNER JOIN v ON t.s = v.n",
+        [(1, 10), (1, 11), (-7, 10), (-7, 11)],
+    ),
+    # fabric-min-max: NULLs skipped; NULL over no rows.
+    "Max": ("SELECT MAX(a) AS m, MAX(w) AS n FROM t JOIN v ON v.k = t.a", [(1, 11)]),
+    "Min": ("SELECT MIN(b) AS m FROM t", [(-1,)]),
+    "Max empty": ("SELECT MAX(w) AS m FROM v WHERE w > 100", [(None,)]),
+    # fabric-coalesce-type: the first non-NULL argument, at the widest type.
+    "Coalesce": ("SELECT COALESCE(c, b, -1) AS r FROM t", [(-1,), (1,), (5,), (-1,), (2,)]),
+    "Coalesce of MAX": ("SELECT COALESCE(MAX(w), -1) AS m FROM v WHERE w > 100", [(-1,)]),
+    # fabric-scalar-subquery: its one value, NULL over no rows.
+    "Subquery": (
+        "SELECT a FROM t WHERE b > (SELECT COALESCE(MAX(w), -1) FROM v WHERE w > 100)",
+        [(1,), (-7,), (None,)],
+    ),
+    "Subquery select": (
+        "SELECT a, (SELECT MAX(k) FROM v) AS m FROM t WHERE a > 0",
+        [(1, 3), (7, 3)],
+    ),
+    "Subquery empty": ("SELECT a FROM t WHERE b > (SELECT MAX(w) FROM v WHERE w > 100)", []),
+    # fabric-object-id-guard: the preamble reads as its SET (ruling 396), so
+    # `@held` is the target's high-water mark, 3.
+    "IfBlock": (
+        GUARDED.format(declare="int = -1", value="COALESCE(MAX([Epoch]), -1)"),
+        [(7,)],
+    ),
 }
 
 #: Queries the reference's evaluation of the lifted plan raises on.
@@ -85,6 +144,9 @@ RAISES = {
     "zero modulus": "SELECT a % 0 AS r FROM t",
     # Where the reference's remainder is 0: the raise is the lift's (F371 M1).
     "MIN % -1": "SELECT a % c AS r FROM t",
+    # The reference evaluates every argument of COALESCE (D19), so a later
+    # argument that overflows raises, whatever the earlier ones give.
+    "COALESCE of a raising argument": "SELECT COALESCE(a, a + 2147483647) AS r FROM t",
 }
 
 
@@ -193,6 +255,144 @@ STRESS_SCHEMA = {
 }
 
 
+# The stress estate's slice-2a shape: 12 of its 157 Warehouse items, a LEFT
+# JOIN of a `bigint` key to an `int` column (`CoreBilling.Claim0122`, its
+# columns cut to four).
+STRESS_JOIN = """
+select p.[Id]
+     , p.[Epoch]
+     , p.[Category]
+     , d.[Code] as [CategoryCode]
+from [CoreBilling].[Supplier0092] as p
+left join [CorePayroll].[Invoice0113] as d on d.[Id] = p.[Category];
+"""
+STRESS_JOIN_SCHEMA = {
+    "CoreBilling.Supplier0092": ibis.schema({"Id": "int64", "Epoch": "int32", "Category": "int32"}),
+    "CorePayroll.Invoice0113": ibis.schema({"Id": "int64", "Code": "string"}),
+}
+
+
+def test_the_stress_join_lifts_and_pads() -> None:
+    """The LEFT JOIN items lift, and the reference pads an unmatched or NULL
+    category."""
+    lifted = lift_tsql(STRESS_JOIN, STRESS_JOIN_SCHEMA)
+    assert list(lifted.schema) == ["Id", "Epoch", "Category", "CategoryCode"]
+    rows = {
+        "CoreBilling.Supplier0092": [(1, 5, 7), (2, 6, None), (3, 7, 8)],
+        "CorePayroll.Invoice0113": [(7, "a"), (9, "b")],
+    }
+    got = lean_values(json.dumps(with_tables(lifted.plan, rows)))
+    assert sorted(got, key=repr) == [(1, 5, 7, "a"), (2, 6, None, None), (3, 7, 8, None)]
+
+
+# A preamble item itself (`CoreProduct.Payment0100`, its columns cut to three):
+# the target's high-water mark, then the source's rows past it.
+STRESS_PREAMBLE = """
+declare @held int = -1;
+if object_id(N'[CoreProduct].[Payment0100]') is not null
+begin
+    set @held = (select coalesce(max([Epoch]), -1) from [CoreProduct].[Payment0100]);
+end;
+
+select p.[Id]
+     , p.[Epoch]
+     , p.[IsDeleted]
+from [CurProduct].[Shipment0019] as p
+where p.[Epoch] > @held;
+"""
+STRESS_PREAMBLE_SCHEMA = {
+    n: ibis.schema({"Id": "int64", "Epoch": "int32", "IsDeleted": "boolean"})
+    for n in ("CurProduct.Shipment0019", "CoreProduct.Payment0100")
+}
+PREAMBLE_SOURCE = [(1, 3, False), (2, 5, True), (3, None, False), (4, -1, False)]
+
+
+def _preamble_rows(query: str, target: list[tuple]) -> list[tuple]:
+    plan = lift_tsql(query, STRESS_PREAMBLE_SCHEMA).plan
+    rows = {"CurProduct.Shipment0019": PREAMBLE_SOURCE, "CoreProduct.Payment0100": target}
+    return sorted(lean_values(json.dumps(with_tables(plan, rows))), key=repr)
+
+
+def test_the_preamble_item_lifts_with_held_as_the_set_s_subquery() -> None:
+    """Ruling 396 G6: the estate's preamble shape lifts, and `@held` reads the
+    SET's scalar subquery over the target."""
+    lifted = lift_tsql(STRESS_PREAMBLE, STRESS_PREAMBLE_SCHEMA)
+    assert list(lifted.schema) == ["Id", "Epoch", "IsDeleted"]
+    assert "CoreProduct.Payment0100" in json.dumps(lifted.plan)
+    assert _preamble_rows(STRESS_PREAMBLE, [(9, 4, False)]) == [(2, 5, True)]
+
+
+def test_at_an_empty_target_the_preamble_is_the_declared_value() -> None:
+    """Ruling 396 G6: with the target empty, the lifted item gives the rows of
+    the same item with the IF block deleted, `@held` at its declared -1."""
+    deleted = """
+select p.[Id], p.[Epoch], p.[IsDeleted]
+from [CurProduct].[Shipment0019] as p
+where p.[Epoch] > -1;
+"""
+    assert _preamble_rows(STRESS_PREAMBLE, []) == _preamble_rows(deleted, [])
+
+
+def test_a_declare_without_a_value_meets_max_over_no_rows() -> None:
+    """G2: `DECLARE @held int` (NULL) beside `MAX(…)` (NULL over no rows)."""
+    query = STRESS_PREAMBLE.replace("int = -1", "int").replace(
+        "coalesce(max([Epoch]), -1)", "max([Epoch])"
+    )
+    assert _preamble_rows(query, []) == []
+    assert _preamble_rows(query, [(9, 3, False)]) == [(2, 5, True)]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "names"),
+    [
+        # G1: the shape.
+        ("is not null", "is null", "IS NOT NULL"),
+        ("end;", "end else set @held = 5;", "one SELECT"),
+        ("end;", "set @held = 1;\nend;", "one SELECT"),
+        ("N'[CoreProduct].[Payment0100]'", "N'[Payment0100]'", "schema and name"),
+        (
+            "N'[CoreProduct].[Payment0100]')",
+            "N'[CoreProduct].[Payment0100]', N'U')",
+            "IS NOT NULL",
+        ),
+        (
+            "from [CoreProduct].[Payment0100])",
+            "from [CurProduct].[Shipment0019])",
+            "alone",
+        ),
+        ("int = -1", "varchar(5) = 'a'", "int or bigint"),
+        (
+            "from [CoreProduct].[Payment0100])",
+            "from [CoreProduct].[Payment0100] where [Epoch] > 0)",
+            "no WHERE",
+        ),
+        # G2: the value at an empty target.
+        ("int = -1", "int = 0", "@held is 0 where CoreProduct.Payment0100 is absent, and -1"),
+        ("coalesce(max([Epoch]), -1)", "max([Epoch]) + 1", "MAX([Epoch]) + 1"),
+        # A1a: one row, every column inside MAX or MIN.
+        ("coalesce(max([Epoch]), -1)", "coalesce(-1, [Epoch])", "A1a"),
+        ("coalesce(max([Epoch]), -1)", "-1", "A1a"),
+        # A1c: the SET's type is the variable's: a bigint into an int.
+        ("max([Epoch])", "max([Id])", "is bigint, and @held is int"),
+        # A column the target lacks.
+        ("max([Epoch])", "max([Y])", "[Y] is not a column of CoreProduct.Payment0100"),
+    ],
+)
+def test_a_preamble_outside_ruling_396_is_refused(old: str, new: str, names: str) -> None:
+    query = STRESS_PREAMBLE.replace(old, new)
+    assert query != STRESS_PREAMBLE
+    with pytest.raises(Unsupported, match=re.escape(names)):
+        lift_tsql(query, STRESS_PREAMBLE_SCHEMA)
+
+
+def test_a_preamble_target_missing_from_the_catalog_is_refused() -> None:
+    """G4: the target's schema types the SET; a missing one is never read as an
+    absent table."""
+    schemas = {"CurProduct.Shipment0019": STRESS_PREAMBLE_SCHEMA["CurProduct.Shipment0019"]}
+    with pytest.raises(Unsupported, match="CoreProduct.Payment0100, which the IF guards"):
+        lift_tsql(STRESS_PREAMBLE, schemas)
+
+
 @pytest.mark.parametrize(
     ("query", "schemas", "columns"),
     [
@@ -251,18 +451,31 @@ def test_the_example_assumption_finds_the_rows_without_a_name_or_key() -> None:
         # `+` of strings, and a literal past int, which T-SQL types as a decimal.
         "SELECT s + u AS r FROM t",
         "SELECT 3000000000 AS r FROM t",
-        # Slice 2 and later: joins, keys, aggregates, CASE, CAST, CTEs, TOP.
-        "SELECT t.a FROM t JOIN t AS v ON t.a = v.a",
+        # Joins other than [INNER] JOIN and LEFT [OUTER] JOIN with an ON
+        # (fabric-joins).
+        "SELECT t.a FROM t RIGHT JOIN v ON v.k = t.a",
+        "SELECT t.a FROM t FULL OUTER JOIN v ON v.k = t.a",
+        "SELECT t.a FROM t CROSS JOIN v",
+        "SELECT t.a FROM t, v",
+        "SELECT t.a FROM t CROSS APPLY (SELECT 1 AS x) z",
+        # Derived tables: fabric-scalar-subquery covers a subquery as a value.
+        "SELECT z.a FROM (SELECT a FROM t) AS z",
+        "SELECT t.a, z.w FROM t LEFT JOIN (SELECT k, w FROM v) z ON z.k = t.a",
+        # MIN and MAX of strings wait for string order; COALESCE of strings.
+        "SELECT MAX(s) AS m FROM t",
+        "SELECT COALESCE(s, 'x') AS r FROM t",
+        # Later slices: keys, aggregates, CASE, CAST, CTEs, TOP.
         "SELECT a, COUNT(*) AS n FROM t GROUP BY a",
+        "SELECT SUM(a) AS n FROM t",
         "SELECT DISTINCT a FROM t",
         "SELECT CASE WHEN a > 0 THEN 1 ELSE 0 END AS r FROM t",
         "SELECT CAST(a AS bigint) AS r FROM t",
         "WITH w AS (SELECT a FROM t) SELECT a FROM w",
         "SELECT TOP 1 a FROM t ORDER BY a",
         "SELECT ISNULL(a, 0) AS r FROM t",
-        "SELECT COALESCE(a, 0) AS r FROM t",
         "SELECT CONCAT(s, u) AS r FROM t",
         "SELECT a FROM t UNION ALL SELECT a FROM t",
+        # A variable outside the preamble ruling 396 reads.
         "DECLARE @x int = 1; SELECT a FROM t WHERE a > @x",
     ],
 )

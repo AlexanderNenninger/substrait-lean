@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 import uuid
 import warnings
+from collections.abc import Callable
 from pathlib import Path
 
 import pyarrow as pa
@@ -24,7 +25,7 @@ from _repo import ROOT, needs_repo
 from sverify import openlineage as ol
 from sverify.cli import main
 from sverify.conditions import MaxRows, Unique
-from sverify.errors import PreconditionError
+from sverify.errors import PreconditionError, UnsupportedError
 from sverify.io import Changes, DeltaSink, StaticSource
 
 # The wheel's tests install only what the Wheels workflow lists.
@@ -156,6 +157,15 @@ def test_refresh_emits_start_and_complete(tmp_path):
     }
     assert c["route"]["engine"] == "duckdb" and c["outcome"] == "ok" and c["quarantined"] == 0
     assert "substrait" in c
+    # The standard `test` run facet: one test per postcondition, all proved.
+    tests = {t["name"]: t for t in done["run"]["facets"]["test"]["tests"]}
+    assert {k: t["status"] for k, t in tests.items()} == dict.fromkeys(
+        ["(_.amount > 10)", "(_.amount < 1000)", "unique(id)", '"id" IS NOT NULL'], "pass"
+    )
+    assert tests["unique(id)"]["type"] == "unique"
+    assert tests["unique(id)"]["params"] == {"columns": ["id"]}
+    assert tests["(_.amount > 10)"]["contentType"] == "sql"
+    assert "test" not in start["run"]["facets"]
     # Column lineage: each column is its input's, the filter reads amount.
     cl = facets["columnLineage"]
     assert cl["fields"]["amount"]["inputFields"] == [
@@ -169,6 +179,26 @@ def test_refresh_emits_start_and_complete(tmp_path):
     assert [(d["field"], d["transformations"]) for d in cl["dataset"]] == [
         ("amount", [{"type": "INDIRECT", "subtype": "FILTER"}])
     ]
+
+
+def test_the_test_facet_reads_each_status():
+    """Proved passes, checked follows the run, neither is skipped; a row
+    bound is a `row_count` test."""
+    contract = {
+        "ensures": [
+            {"label": "a", "status": "proved", "max_rows": 1},
+            {"label": "b", "status": "checked", "sql": "x > 0"},
+            {"label": "c", "status": "not_proved"},
+        ]
+    }
+    for ok, checked in ((True, "pass"), (False, "fail")):
+        facet = ol._test_facet(contract, ok)
+        assert facet is not None
+        _check(facet, facet["_schemaURL"])
+        assert [t["status"] for t in facet["tests"]] == ["pass", checked, "skip"]
+    a = ol._test_facet(contract, True)["tests"][0]  # type: ignore[index]
+    assert (a["type"], a["expected"]) == ("row_count", "<= 1")
+    assert ol._test_facet({"ensures": []}, True) is None
 
 
 def test_column_lineage_of_a_join_and_an_aggregate(tmp_path):
@@ -611,6 +641,7 @@ class _Marquez:
         from threading import Thread
 
         self.got: list[tuple[str, str, str | None, dict | None]] = []
+        self.answer: Callable[[str], dict] | None = None
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -625,6 +656,8 @@ class _Marquez:
 
             def do_GET(self):
                 outer.got.append(("GET", self.path, self.headers.get("Authorization"), None))
+                if outer.answer is not None:
+                    return self._send(200, outer.answer(self.path))
                 if self.path.endswith("/versions?limit=1"):
                     if versions is None:
                         return self._send(500, {})
@@ -836,3 +869,183 @@ def test_snowflake_integers_are_38_digit_decimals():
         "decimal(10, 2)",
         "timestamp('UTC', 9)",
     ]
+
+
+# -- the SQL of other tools' jobs (#3330) --------------------------------------------
+
+DBT_DUCKDB = HERE / "openlineage_events" / "dbt_duckdb_project" / "events.jsonl"
+
+
+@needs_repo
+def test_a_dbt_duckdb_runs_models_and_tests_are_queries_and_prove():
+    """dbt-ol puts each statement's `sql` facet on a child job of the model's
+    job. The models' selects and the tests' selects are queries; `BEGIN`, the
+    `alter view` and the catalog lookups are not."""
+    queries = ol.read(DBT_DUCKDB).queries()
+    assert [q.job.removeprefix("dbt/model.shop.").removeprefix("dbt/test.shop.") for q in queries][
+        :2
+    ] == ["big_orders", "spend"]
+    assert len(queries) == 4
+    big, spend = queries[:2]
+    assert big.dialect == "duckdb"
+    assert [u.name for u in big.inputs] == ["shop.main.orders"]
+    assert big.output is not None and big.output.name == "shop.main.big_orders"
+    # The view's `create view ... as (select ...)` is read for the select.
+    assert big.select.startswith("SELECT id, customer, amount FROM")
+    assert sv.verify(big).verdict == "proved"
+    assert sv.verify(spend).verdict in ("proved", "proved_with_checks")
+
+
+@needs_repo
+def test_a_dialect_sverify_does_not_lift_is_refused_by_name():
+    (query,) = ol.read(HERE / "openlineage_events" / "dbt-run-snowflake.json").queries()
+    assert query.dialect == "snowflake"
+    with pytest.raises(UnsupportedError, match="'snowflake' SQL; sverify lifts"):
+        sv.verify(query)
+
+
+@needs_repo
+def test_an_input_without_a_schema_facet_is_refused_by_name():
+    events = ol.read(DBT_DUCKDB).events
+    for e in events:
+        for d in e.get("inputs", []) + e.get("outputs", []):
+            d["facets"].pop("schema", None)
+    big = ol.Events(events).queries()[0]
+    with pytest.raises(UnsupportedError, match="shop.main.orders, which the events give no schema"):
+        sv.verify(big)
+
+
+def _task(dialect: str | None, namespace: str = "duckdb://warehouse") -> dict:
+    """One COMPLETE event of an Airflow SQL task: the `sql` facet and the
+    datasets on the same job."""
+    sql = {"query": "INSERT INTO t SELECT id, amount * 2 AS d FROM public.orders WHERE id > 0"}
+    return {
+        "eventType": "COMPLETE",
+        "job": {
+            "namespace": "airflow",
+            "name": "dag.task",
+            "facets": {"sql": sql | {"dialect": dialect} if dialect else sql},
+        },
+        "run": {"runId": "r1"},
+        "inputs": [
+            {
+                "namespace": namespace,
+                "name": "public.orders",
+                "facets": {
+                    "schema": {
+                        "fields": [
+                            {"name": "id", "type": "BIGINT"},
+                            {"name": "amount", "type": "INTEGER"},
+                        ]
+                    }
+                },
+            }
+        ],
+        "outputs": [{"namespace": namespace, "name": "public.t"}],
+    }
+
+
+def test_a_task_that_carries_its_sql_and_datasets_is_a_query():
+    """Airflow's SQL operators: no child job, and the dialect from the
+    namespace's scheme where the facet names none. An INSERT holds no select
+    sverify reads."""
+    event = _task(None)
+    event["job"]["facets"]["sql"]["query"] = "SELECT id, amount * 2 AS d FROM public.orders"
+    (query,) = ol.Events([event]).queries()
+    assert query.dialect == "duckdb" and query.job == "airflow/dag.task"
+    assert [u.name for u in query.inputs] == ["public.orders"]
+    assert ol.Events([_task("duckdb")]).queries() == []
+
+
+def test_events_that_name_no_dialect_are_refused():
+    event = _task(None, namespace="")
+    event["job"]["facets"]["sql"]["query"] = "SELECT id FROM public.orders"
+    (query,) = ol.Events([event]).queries()
+    assert query.dialect is None
+    with pytest.raises(UnsupportedError, match="names no dialect"):
+        sv.verify(query)
+
+
+def test_read_takes_a_marquez_url_and_returns_its_events_as_a_file_has_them(marquez_server):
+    """`read` of a URL pages through `/api/v1/events/lineage`, newest first,
+    and returns the events oldest first."""
+    ev = lambda j, t: {"eventType": t, "job": {"namespace": "n", "name": j}}  # noqa: E731
+    newest_first = [ev("b", "COMPLETE"), ev("b", "START"), ev("a", "COMPLETE"), ev("a", "START")]
+    pages = {0: newest_first[:3], 3: newest_first[3:], 4: []}
+    server = marquez_server()
+    server.answer = lambda path: {"events": pages[int(path.rpartition("offset=")[2])]}
+    got = ol.read(server.url, api_key="sv-test-token")
+    assert got.events == newest_first[::-1]
+    assert [p for _, p, *_ in server.got] == [
+        f"/api/v1/events/lineage?sortDirection=desc&limit=100&offset={n}" for n in (0, 3, 4)
+    ]
+    assert server.got[0][2] == "Bearer sv-test-token"
+
+
+def test_read_of_a_marquez_url_warns_at_its_cap(marquez_server, monkeypatch):
+    monkeypatch.setattr(ol, "_MARQUEZ_CAP", 2)
+    page = [{"job": {"namespace": "n", "name": "x"}}, {"job": {"namespace": "n", "name": "y"}}]
+    server = marquez_server()
+    server.answer = lambda path: {"events": page}
+    with pytest.warns(ol.LineageWarning, match="newest 2 events"):
+        got = ol.read(server.url)
+    assert len(got) == 2
+
+
+def test_a_task_that_the_events_give_null_facets_is_read():
+    """Events may carry `null` for what they leave out: `run.facets` as well as
+    a dataset's or a job's."""
+    event = _task("duckdb")
+    event["job"]["facets"]["sql"]["query"] = "SELECT id FROM public.orders"
+    event["run"]["facets"] = None
+    event["inputs"][0]["facets"]["schema"]["fields"][0]["fields"] = None
+    (query,) = ol.Events(
+        [event, {**event, "job": {"name": "j", "facets": None}, "run": None}]
+    ).queries()
+    assert query.job == "airflow/dag.task"
+    assert sv.verify(query).verdict == "proved"
+
+
+def test_a_query_brings_its_own_tables():
+    event = _task("duckdb")
+    event["job"]["facets"]["sql"]["query"] = "SELECT id FROM public.orders"
+    (query,) = ol.Events([event]).queries()
+    with pytest.raises(TypeError, match="brings its own tables"):
+        sv.verify(query, tables={"public.orders": query.inputs[0].schema})
+
+
+def _model_run(run: str, query: str, state: str = "COMPLETE") -> list[dict]:
+    """A dbt model's run: its job's events with the datasets, and a child job
+    with the `sql` facet."""
+    schema = {"schema": {"fields": [{"name": "id", "type": "INTEGER"}]}}
+    datasets = {
+        "inputs": [{"namespace": "duckdb://w", "name": "main.orders", "facets": schema}],
+        "outputs": [{"namespace": "duckdb://w", "name": "main.big"}],
+    }
+    parent = {"job": {"namespace": "dbt", "name": "model.big"}, "run": {"runId": run}}
+    child = {
+        "eventType": "COMPLETE",
+        "job": {"namespace": "dbt", "name": "model.big.sql.1", "facets": {"sql": {"query": query}}},
+        "run": {"runId": run + "-sql", "facets": {"parent": parent}},
+    }
+    return [
+        {"eventType": "START", "job": parent["job"], "run": {"runId": run}, **datasets},
+        child,
+        {"eventType": state, "job": parent["job"], "run": {"runId": run}, **datasets},
+    ]
+
+
+def test_a_newer_run_that_started_or_failed_leaves_the_last_completed_runs_query():
+    done = _model_run("r1", "SELECT id FROM main.orders WHERE id > 1")
+    for state in ("START", "FAIL"):
+        newer = _model_run("r2", "SELECT id FROM main.orders WHERE id > 2", state)
+        (query,) = ol.Events(done + newer).queries()
+        assert query.run == "r1" and "id > 1" in query.sql
+
+
+def test_only_the_latest_completed_run_of_a_job_gives_queries():
+    old = _model_run("r1", "SELECT id FROM main.orders WHERE id > 1")
+    new = _model_run("r2", "SELECT id FROM main.orders WHERE id > 2")
+    (query,) = ol.Events(old + new).queries()
+    assert query.run == "r2" and "id > 2" in query.sql
+    assert sv.verify(query).verdict == "proved"
