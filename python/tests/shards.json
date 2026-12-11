@@ -620,7 +620,7 @@
 "tests/test_division_pair_693.py::test_the_hint_names_columns_and_skips_polars_semantics": 1,
 "tests/test_docs_pages.py::test_every_entry_has_an_anchor": 3,
 "tests/test_docs_pages.py::test_links_between_pages_resolve": 3,
-"tests/test_docs_pages.py::test_the_index_has_one_short_row_per_entry": 1,
+"tests/test_docs_pages.py::test_the_index_has_one_row_per_entry": 1,
 "tests/test_engine_settings.py::test_a_setting_the_plan_does_not_rely_on_warns[default_null_order-'nulls_first'-default_null_order is 'NULLS_FIRST']": 2,
 "tests/test_engine_settings.py::test_a_setting_the_plan_does_not_rely_on_warns[integer_division-true-integer_division is True]": 2,
 "tests/test_engine_settings.py::test_polars_engine_affinity": 2,

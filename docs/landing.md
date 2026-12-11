@@ -2,7 +2,7 @@
 the classes of python/assets/landing.css. python/scripts/ci/docs_pages.py fills
 the HTML comments named "sverify:" plus a name (the contract, what the checker
 derives, the verdict and the ledgers' counts) from
-python/scripts/ci/docs_landing_example.py and the ledgers. It points each link
+docs/landing_example.py and the ledgers. It points each link
 at the site's page where the site has one (upstream/bugs/ at its ledgers), else
 at GitHub. -->
 

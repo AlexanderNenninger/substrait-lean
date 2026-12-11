@@ -82,27 +82,31 @@ def rangeTo (k : SortKey) (d : Int) (x y : Row) : Bool :=
     | .null, .null => true
     | a, b => decide (k.nullRank b < k.nullRank a)
 
+/-- Is `y` in the `RANGE` frame of `x`: a condition on the two rows' sort keys
+only, not on where `y` stands among the partition's rows. -/
+def Frame.inRange (fr : Frame) (sort : List SortKey) (x y : Row) : Bool :=
+  let lo : Bool := match fr.lo with
+    | .unboundedPreceding => true
+    | .unboundedFollowing => false
+    | b => match b.offset, sort with
+      | some 0, _ => sortLe sort x y
+      | some d, k :: _ => rangeFrom k d x y
+      | _, _ => false
+  let hi : Bool := match fr.hi with
+    | .unboundedFollowing => true
+    | .unboundedPreceding => false
+    | b => match b.offset, sort with
+      | some 0, _ => sortLe sort y x
+      | some d, k :: _ => rangeTo k d x y
+      | _, _ => false
+  lo && hi
+
 /-- The rows of `x`'s partition in its frame, in sort order: `pb` are the
 partition's rows before `x`, `pa` those after. -/
 def Frame.rows (fr : Frame) (sort : List SortKey) (pb : List Row) (x : Row) (pa : List Row) :
     List Row :=
   let all := pb ++ x :: pa
-  if fr.range then
-    let lo (y : Row) : Bool := match fr.lo with
-      | .unboundedPreceding => true
-      | .unboundedFollowing => false
-      | b => match b.offset, sort with
-        | some 0, _ => sortLe sort x y
-        | some d, k :: _ => rangeFrom k d x y
-        | _, _ => false
-    let hi (y : Row) : Bool := match fr.hi with
-      | .unboundedFollowing => true
-      | .unboundedPreceding => false
-      | b => match b.offset, sort with
-        | some 0, _ => sortLe sort y x
-        | some d, k :: _ => rangeTo k d x y
-        | _, _ => false
-    all.filter fun y => lo y && hi y
+  if fr.range then all.filter (fr.inRange sort x)
   else
     let i : Int := pb.length
     let lo : Int := match fr.lo with

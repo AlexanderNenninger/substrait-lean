@@ -16,7 +16,6 @@ orders = StaticSource(
 )
 
 
-# fmt: off
 # The page shows this in a narrow panel, so its lines stay short.
 @sv.transform(
     requires={
@@ -40,7 +39,6 @@ def big_orders(orders):
     return big.select(
         big.id, doubled=doubled
     )
-# fmt: on
 
 
 #: `big_orders.report.details()` after `orders.pipe(big_orders)` raised.
