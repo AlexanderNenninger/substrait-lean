@@ -136,7 +136,7 @@ on 2026-11-07.
 | A CAST that rounds in DuckDB, `mode()` ties, `median` of DECIMAL | SQL in sverify | `semantics="portable"` or `round()`, an order, a cast to DOUBLE |
 | An aggregate of a DATE at midnight | SQL in sverify | CAST it to DATE first |
 | "interval of days or months is not modelled yet" | Timestamps | Write it in hours or seconds; lifted by [#342] |
-| `ibis.now()`, random, row ids, hashes, `approx_*` | Contracts | Pass the value in |
+| random, row ids, hashes, `approx_*`; `now()` with a precision, or in another dialect | Contracts | Pass the value in |
 | An unbound Ibis parameter | Contracts | `params={param: value}` ([#354]) |
 | Other Ibis operations: translate, array_value, lambdas, typeof | SQL in sverify | [#60] and [#327] as named; typeof of a column, or the type's name as a constant |
 | ASOF joins other than ASOF [LEFT] JOIN, or without ON | `asof_join` | Rewrite as named |

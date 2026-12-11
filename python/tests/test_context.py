@@ -1,0 +1,287 @@
+"""The context source (D80, ruling 386): `CURRENT_TIMESTAMP` and
+`CURRENT_DATE` read from the one-row input `sverify_context`, bound once
+per run; keys survive it, contracts cannot name it, and a view that reads
+it recomputes every refresh."""
+
+import datetime as dt
+import json
+from typing import Any
+
+import ibis
+import pyarrow as pa
+import pytest
+
+import sverify as sv
+from sverify import _context, report_json
+from sverify.incremental import IncrementalView, NotIncrementalError, Pipeline
+from sverify.io import Changes
+from sverify.plan_json import Unsupported
+from sverify_duckdb.sql import lift_duckdb, reads_context
+
+pytestmark = pytest.mark.backend("duckdb")
+
+ORDERS = {"orders": {"id": "BIGINT", "ts": "TIMESTAMP WITH TIME ZONE", "amount": "BIGINT"}}
+KEYED = {"orders": [sv.unique("id")]}
+
+
+def _verify(sql: str, ensures: list, **kw) -> sv.Report:
+    return sv.verify(
+        sql,
+        tables=ORDERS,
+        requires=KEYED,
+        ensures=ensures,
+        semantics="duckdb",
+        counterexamples=0,
+        **kw,
+    )
+
+
+@pytest.mark.parametrize(
+    ("sql", "column"),
+    [
+        ("select now() as x from orders", "now"),
+        ("select current_timestamp as x from orders", "now"),
+        ("select current_date as x from orders", "today"),
+        ("select today() as x from orders", "today"),
+    ],
+)
+def test_the_four_spellings_read_the_context(sql: str, column: str) -> None:
+    lifted = lift_duckdb(sql, {"orders": ibis.schema({"id": "int64"})})
+    assert lifted.context is not None and column in lifted.context
+    assert "sverify_context" in json.dumps(lifted.plan)
+    assert reads_context(sql) is not None
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "select current_timestamp(3) as x from orders",
+        "select get_current_timestamp() as x from orders",
+        "select random() as x from orders",
+        "select uuid() as x from orders",
+    ],
+)
+def test_other_environment_values_stay_refused(sql: str) -> None:
+    with pytest.raises(Unsupported, match="another value on every run"):
+        lift_duckdb(sql, {"orders": ibis.schema({"id": "int64"})})
+
+
+def test_a_query_without_them_reads_no_context() -> None:
+    plain = lift_duckdb("select id from orders", {"orders": ibis.schema({"id": "int64"})})
+    assert plain.context is None
+    assert reads_context("select id from orders") is None
+
+
+def test_a_key_survives_the_context() -> None:
+    """K3: the context has one row, so `unique(id)` keeps its proof."""
+    for sql in (
+        "select id, now() as loaded_at from orders",
+        "select id from orders where ts <= current_timestamp",
+    ):
+        report = _verify(sql, [sv.unique("id")])
+        assert report.ensures[0].proved, sql
+    count = _verify("select count(*) as n, current_date as d from orders", [sv.max_rows(1)])
+    assert count.ensures[0].proved
+
+
+def test_the_context_key_is_not_the_users_precondition() -> None:
+    report = _verify("select id, now() as loaded_at from orders", [sv.unique("id")])
+    assert report.requires == {"orders": ["unique(id)"]}
+    assert any(n.startswith("context: ") for n in report.notes)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"requires": {"sverify_context": [sv.unique()]}},
+        {"tables": {**ORDERS, "sverify_context": {"now": "DATE"}}},
+        {"ensures": [sv.references("id", to=("sverify_context", "now"))]},
+    ],
+)
+def test_a_contract_cannot_name_the_context(bad: dict[str, Any]) -> None:
+    """K7."""
+    args: dict[str, Any] = {"tables": ORDERS, **bad}
+    with pytest.raises(ValueError, match="sverify_context"):
+        sv.verify("select id, now() as loaded_at from orders", **args)
+
+
+def test_a_run_binds_the_context_once_and_shows_it() -> None:
+    """K5."""
+    con = sv.connect()
+    now = dt.datetime.now(dt.UTC)
+    con.put(
+        "orders",
+        pa.table(
+            {
+                "id": pa.array([1, 2], pa.int64()),
+                "ts": pa.array([now, now], pa.timestamp("us", tz="UTC")),
+                "amount": pa.array([5, 7], pa.int64()),
+            }
+        ),
+    )
+    report = _verify("select id, now() as loaded_at, current_date as d from orders", [])
+    out = report.run(con)
+    assert len(set(out["loaded_at"].to_pylist())) == 1
+    bound = report._context_bound
+    assert bound["now"] == str(out["loaded_at"][0].as_py())
+    assert bound["today"] == str(out["d"][0].as_py())
+    assert any(f"now = {bound['now']}" in n for n in report.notes)
+    assert not con.has("sverify_context")
+
+
+def test_to_sql_says_it_cannot_write_the_context_yet() -> None:
+    report = _verify("select id, now() as loaded_at from orders", [])
+    with pytest.raises(ValueError, match="to_sql does not write them yet"):
+        report.to_sql()
+
+
+def test_the_report_json_keeps_the_context() -> None:
+    report = _verify("select id, now() as loaded_at from orders", [])
+    back = report_json.from_json(report_json.to_json(report))
+    assert back._context == report._context
+
+
+def test_ibis_now_reads_the_context() -> None:
+    t = ibis.table({"id": "int64", "ts": "timestamp"}, name="orders")
+    expr = t.filter(t.ts <= ibis.now()).select("id", d=ibis.today())
+    report = sv.verify(expr, requires=KEYED, ensures=[sv.unique("id")], counterexamples=0)
+    assert report.ensures[0].proved
+    assert report._context is not None
+    assert report._context.field("now").type == pa.timestamp("us")
+
+
+def test_bind_types_each_column_as_the_plan_reads_it() -> None:
+    at = dt.datetime(2026, 12, 10, 23, 30, tzinfo=dt.UTC)
+    zoned = pa.schema([("now", pa.timestamp("us", tz="UTC")), ("today", pa.date32())])
+    plain = pa.schema([("now", pa.timestamp("us")), ("today", pa.date32())])
+    assert _context.bind(zoned, at).to_pylist() == [{"now": at, "today": at.date()}]
+    assert _context.bind(plain, at)["now"][0].as_py() == at.replace(tzinfo=None)
+
+
+def test_a_view_reading_the_context_recomputes_every_refresh() -> None:
+    """K6: no delta rules, recomputed on every run, and it says why (#742)."""
+    con = sv.connect()
+    con.put("orders", pa.table({"id": pa.array([1], pa.int64())}))
+    view = Pipeline(con).view("v", "select id, now() as at from orders")
+    assert view.strategy == "recompute and diff"
+    assert view.cause is not None and "CURRENT_TIMESTAMP" in view.cause
+    (first,) = {r[1] for r in view.rows()}
+    view.pipeline.apply({"orders": Changes(inserts=[(2,)])})
+    ats = {r[1] for r in view.rows()}
+    assert len(view.rows()) == 2 and len(ats) == 1  # one binding per run
+    assert min(ats) > first
+    assert "bound to now = " in (view.cause or "")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "select * from generate_series(date '2020-01-01', current_date, interval 1 day) t(d)",
+        "select * from range(0, epoch(current_date)::bigint) t(i)",
+    ],
+)
+def test_a_spine_ending_at_the_context_stays_refused(sql: str) -> None:
+    """K9: an end bound from the context is not a constant (#321)."""
+    with pytest.raises(Unsupported, match="constant bounds"):
+        lift_duckdb(sql, {})
+
+
+def test_a_refusal_quotes_the_function_as_written() -> None:
+    with pytest.raises(Unsupported, match=r"^TYPEOF\(CAST\(NOW\(\) AS timestamptz_ns\)\)"):
+        lift_duckdb("select typeof(cast(now() as timestamptz_ns)) as t", {})
+
+
+def test_a_standalone_view_reading_the_context_is_refused() -> None:
+    """A standalone view refuses a query without delta rules (K6)."""
+    con = sv.connect()
+    con.put("orders", pa.table({"id": pa.array([1], pa.int64())}))
+    with pytest.raises(NotIncrementalError, match="CURRENT_TIMESTAMP"):
+        IncrementalView(con, "select id, now() as at from orders", "v")
+
+
+def test_each_run_binds_the_context_afresh() -> None:
+    """K5: a second run on one connection binds a new row and shows it; a
+    binding the connection held is put back."""
+    con = sv.connect()
+    con.put("orders", pa.table({"id": pa.array([1], pa.int64())}))
+    report = sv.verify(
+        "select id, now() as at from orders",
+        tables={"orders": {"id": "BIGINT"}},
+        semantics="duckdb",
+        counterexamples=0,
+    )
+    first = report.run(con)["at"][0].as_py()
+    bound = report._context_bound["now"]
+    second = report.run(con)["at"][0].as_py()
+    assert second > first
+    assert report._context_bound["now"] == str(second) != bound
+    held = _context.bind(report._context, dt.datetime(2000, 1, 1, tzinfo=dt.UTC))
+    con.put("sverify_context", held)
+    third = report.run(con)["at"][0].as_py()
+    assert third > second
+    restored = con.get("sverify_context")
+    assert isinstance(restored, pa.Table) and restored.equals(held)
+
+
+@pytest.mark.parametrize("semantics", ["polars", "spark"])
+@pytest.mark.parametrize("call", [ibis.now, ibis.today])
+def test_ibis_outside_duckdb_semantics_stays_refused(semantics: str, call: Any) -> None:
+    """K4: no fact says Polars or Spark give one value per statement."""
+    t = ibis.table({"id": "int64"}, name="orders")
+    with pytest.raises(Unsupported, match=r"is not supported: the (time|date) differs"):
+        sv.verify(t.select("id", x=call()), semantics=semantics, counterexamples=0)
+
+
+@pytest.mark.parametrize("call", [ibis.now, ibis.today])
+def test_ibis_on_a_polars_backend_stays_refused(call: Any) -> None:
+    """K4: tables bound to Polars read no DuckDB context."""
+    pl = pytest.importorskip("polars")
+    con = ibis.polars.connect()
+    con.create_table("orders", pl.DataFrame({"id": [1]}))
+    t = con.table("orders")
+    with pytest.raises(Unsupported, match=r"is not supported: the (time|date) differs"):
+        sv.verify(t.select("id", x=call()), counterexamples=0)
+
+
+@pytest.mark.parametrize("semantics", ["polars", "spark"])
+def test_sql_under_another_engines_semantics_is_refused_first(semantics: str) -> None:
+    """K4: `verify` refuses SQL under Polars's or Spark's semantics before it
+    reads the context."""
+    with pytest.raises(ValueError, match="SQL is DuckDB's"):
+        sv.verify(
+            "select id, now() as x from orders",
+            tables={"orders": {"id": "BIGINT"}},
+            semantics=semantics,
+        )
+
+
+def test_a_table_named_like_the_context_is_refused() -> None:
+    schemas = {"sverify_context": ibis.schema({"now": "timestamp"})}
+    with pytest.raises(Unsupported, match="give the table another name|name of the input"):
+        lift_duckdb("select now from sverify_context", schemas)
+
+
+def test_a_sql_step_reads_the_context() -> None:
+    """`sverify.sql` as a step: `verify` supplies the context its lift reads,
+    and a run binds it."""
+    t = ibis.table({"id": "int64"}, name="orders")
+    step = sv.sql("select id, now() as at, today() as d from orders", semantics="duckdb", orders=t)
+    report = sv.verify(
+        step, semantics="duckdb", requires=KEYED, ensures=[sv.unique("id")], counterexamples=0
+    )
+    assert report.ensures[0].proved
+    assert report._context is not None
+    con = sv.connect()
+    con.put("orders", pa.table({"id": pa.array([1, 2], pa.int64())}))
+    out = report.run(con)
+    assert len(set(out["at"].to_pylist())) == 1
+    assert report._context_bound["today"] == str(out["d"][0].as_py())
+
+
+def test_two_types_of_the_context_are_refused() -> None:
+    """The context is one input: a SQL step's `now` (DuckDB's, with a zone)
+    beside Ibis's (without) is refused."""
+    t = ibis.table({"id": "int64"}, name="orders")
+    step = sv.sql("select id, now() as at from orders", semantics="duckdb", orders=t)
+    with pytest.raises(Unsupported, match="at two types"):
+        _context.of_ibis(step.mutate(x=ibis.now()), "duckdb")
