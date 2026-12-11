@@ -126,6 +126,21 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - name: Record the merge a dispatched run tests
+        if: inputs.pr
+        env:
+          PR: ${{ inputs.pr }}
+        run: |
+          main=$(git rev-parse origin/main)
+          {
+            echo "This run tests refs/pull/$PR/merge, $(git rev-parse HEAD):"
+            echo "- first parent (main): $(git rev-parse HEAD^1)"
+            echo "- second parent (the pull request): $(git rev-parse HEAD^2)"
+            echo "- main's tip at checkout: $main"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(git rev-parse HEAD^1)" != "$main" ]; then
+            echo "::warning::The merge's first parent is not main's tip: this run may test an older base."
+          fi
       - id: diff
         env:
           EVENT: ${{ github.event_name }}
@@ -1181,7 +1196,7 @@ jobs:
             exit 1
           fi
 
-  # sverify-dbt (dbt/): lint, typecheck and tests, then its check of the
+  # sverify-dbt (dbt/): typecheck and tests, then its check of the
   # sample project, `dbt build` without the tests it proved, and `dbt test`
   # of those on the data.
   dbt:
@@ -1205,13 +1220,8 @@ jobs:
       # sverify-dbt and its dev group from the workspace's one lock, which
       # holds this checkout's sverify too.
       - run: uv sync --locked
-      - run: |
-          uv run --no-sync ruff check .
-          # Text files name their encoding (PLW1514, a preview rule, alone), as
-          # sverify's `poe lint` checks: Windows reads cp1252 otherwise (#183).
-          uv run --no-sync ruff check --preview --select PLW1514 .
-          uv run --no-sync ruff format --check .
-          uv run --no-sync pyrefly check
+      # `static`'s `poe lint` lints dbt/ with the other members.
+      - run: uv run --no-sync pyrefly check
       # The sample project's packages once: the tests' copies of it take
       # them (tests/conftest.py), and the steps below too.
       - run: uv run --no-sync dbt --no-use-colors deps --project-dir examples/shop --profiles-dir examples/shop

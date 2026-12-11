@@ -793,9 +793,6 @@ class Upstream:
         producer: The job of the last run that wrote it (`namespace/name`),
             its run id and the `producer` URI.
         contract: Its `sverify_contract` facet, if a sverify job wrote it.
-        assertions: Checks other jobs ran on it (`dataQualityAssertions`), and
-            the claims of a `sverify_contract` facet that sverify did not
-            prove again: checked evidence, never proof.
     """
 
     namespace: str
@@ -804,7 +801,7 @@ class Upstream:
     version: str | None = None
     producer: dict[str, str] = field(default_factory=dict)
     contract: dict[str, Any] | None = None
-    assertions: list[Assertion] = field(default_factory=list)
+    _assertions: list[Assertion] = field(default_factory=list, repr=False)
     _requires: list[Condition] | None = field(default=None, repr=False)
     _report: Report | None = field(default=None, repr=False)
     _why: str | None = field(default=None, repr=False)
@@ -821,6 +818,15 @@ class Upstream:
         scheme = self.namespace.partition("://")[0].lower()
         mapper = _WAREHOUSES.get(scheme)
         return ibis.schema({f["name"]: _ibis_type(f.get("type"), mapper) for f in self.fields})
+
+    @property
+    def assertions(self) -> list[Assertion]:
+        """Checks other jobs ran on the dataset (`dataQualityAssertions`), and
+        the claims of a `sverify_contract` facet that sverify did not prove
+        again: checked evidence, never proof. Reading it proves the facet's
+        plan again, as `requires` does (#3134)."""
+        self._verify()
+        return list(self._assertions)
 
     @property
     def verified(self) -> bool:
@@ -906,7 +912,7 @@ class Upstream:
         job = self.producer.get("job", "")
         prod = self.producer.get("producer", "")
         for e in c.get("ensures", []):
-            self.assertions.append(
+            self._assertions.append(
                 Assertion(
                     f"sverify_contract: {e.get('label')} ({e.get('status')})",
                     e.get("status") in ("proved", "checked"),
@@ -916,7 +922,7 @@ class Upstream:
                 )
             )
         for col in c.get("not_null", []):
-            self.assertions.append(
+            self._assertions.append(
                 Assertion("sverify_contract: not_null (proved)", True, col, prod, job)
             )
 
@@ -959,9 +965,19 @@ def _warehouse_type(t: str, mapper: str) -> Any:
     import ibis.expr.datatypes as dt
 
     try:
-        return getattr(types, mapper).from_string(t)
+        got = getattr(types, mapper).from_string(t)
     except Exception:  # noqa: BLE001 - SQLGlot and Ibis raise several kinds
         return dt.unknown
+    if mapper == "SnowflakeType" and got.is_integer():
+        # Snowflake's integers are all NUMBER(38, 0), and NUMBER(p, 0) holds
+        # p digits; Ibis reads them as int64 or narrower, which is unsound for
+        # a bound (#3165).
+        import sqlglot
+
+        read = sqlglot.exp.DataType.build(t, dialect="snowflake")
+        digits = read.expressions[0].this.this if read.is_type("decimal") else None
+        return dt.Decimal(int(digits) if digits else 38, 0)
+    return got
 
 
 _NESTED = re.compile(r"(array|map|struct)\s*<(.*)>", re.IGNORECASE | re.DOTALL)
@@ -1071,7 +1087,7 @@ class Events:
                     for facet in (facets, d.get("inputFacets") or {}):
                         dq = facet.get("dataQualityAssertions") or {}
                         for a in dq.get("assertions") or []:
-                            up.assertions.append(
+                            up._assertions.append(
                                 Assertion(
                                     str(a.get("assertion")),
                                     bool(a.get("success")),
@@ -1184,7 +1200,7 @@ def marquez(
             "producer": str(facets.get(_FACET, {}).get("_producer", "")),
         }
     for a in (facets.get("dataQualityAssertions") or {}).get("assertions") or []:
-        up.assertions.append(
+        up._assertions.append(
             Assertion(
                 str(a.get("assertion")),
                 bool(a.get("success")),

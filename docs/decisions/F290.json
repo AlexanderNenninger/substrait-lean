@@ -1,0 +1,13 @@
+{
+  "id": "F290",
+  "date": "2026-11-28",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "True where reached: an engine's profile may keep the reference's value at inputs where the engine computes something else only when a Lean lemma shows the lowering never uses the native value there, the excepted inputs are written once as decidable data beside the profile with their fact, `docs/trusted-base.md` lists every case, a guard fails on a native rendering without the lemma, the set is the smallest, and the native call neither raises nor exhausts memory there; Spark's cast at 2^63 is guarded by a template, with no new core option.",
+  "issues": [
+    2630
+  ],
+  "source": "fable-ruling-290-2630-spark-ftoi-true-where-reached.md",
+  "note": "Amended twice in its own file on 2026-11-28: P6 for engines that evaluate every branch, and a difference an option covers may be deferred to this form for proof cost, marked so in the registry (DuckDB's dtrunc, ruling 284). F304 carries out P2 for Spark's lifted cast, and F259's Polars double fmod is one of its cases. No D-number."
+}

@@ -94,8 +94,6 @@ def _tested_causes(report: Any, route: Any, engine: str) -> list[str]:
     because = (routes.verdict(report, engine) or {}).get("tested_because") or []
     if "robust_by_facts" in because:
         causes.append("robust only by the engine's facts (#1045)")
-    if "allowed_orders_only" in because:
-        causes.append("proved on the reference's orders only (open measure, #1071)")
     if not causes:
         # No row to track it: the translation's own proof is #271's.
         causes.append(f"translation tested (no row for the options; {issues or '#271'})")

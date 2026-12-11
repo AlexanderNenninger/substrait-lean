@@ -13,12 +13,6 @@ sverify-duckdb = { workspace = true }
 sverify-polars = { workspace = true }
 sverify-spark = { workspace = true }
 
-[tool.uv]
-# fakesnow 0.13 needs `sqlglot~=30.35.0`, so development and the main CI
-# run 30.35; the wheel's tests resolve the `<30.18` users get (#442, #2955).
-# uv reads overrides from the workspace root only.
-override-dependencies = ["sqlglot~=30.35.0"]
-
 # The tasks: `poe` lists them, `poe <task>` runs one, from anywhere in the
 # repository. They run in .venv and never through `uv run`: after a pyproject
 # or lock change `uv run` rebuilds sverify, and its build hook's full `lake
@@ -33,7 +27,7 @@ executor = { type = "virtualenv", location = ".venv" }
 NOTEBOOKS = "docs/notebooks"
 CATALOGUE_NOTEBOOK = "catalogue/backend_semantics.py"
 # What lint and fmt check, relative to python/, where ruff runs.
-LINT_PATHS = ". ../${NOTEBOOKS} ../engines/polars ../engines/spark ../engines/duckdb"
+LINT_PATHS = ". ../${NOTEBOOKS} ../engines/polars ../engines/spark ../engines/duckdb ../dbt"
 
 [tool.poe.groups.setup]
 heading = "Setup and everything"

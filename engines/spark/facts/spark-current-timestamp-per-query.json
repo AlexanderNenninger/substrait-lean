@@ -1,0 +1,126 @@
+{
+  "id": "spark-current-timestamp-per-query",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`current_timestamp()` and `current_date()` give one value per query: the optimizer's start",
+  "verdict": "one value over 20 million rows in 64 partitions, through shuffles, joins and subqueries, in SQL, DataFrames and Ibis 12's PySpark backend; two statements or two actions differ",
+  "area": "temporal",
+  "constructs": [
+    "current_timestamp()",
+    "CURRENT_TIMESTAMP",
+    "now()",
+    "current_date()",
+    "CURRENT_DATE",
+    "curdate()",
+    "ibis.now()",
+    "ibis.today()"
+  ],
+  "settings": {
+    "spark.sql.session.timeZone": "the session's; current_date() is the date of the instant in that zone"
+  },
+  "description": [
+    "The optimizer rule `ComputeCurrentTime` (in the `Finish Analysis` batch) reads `Instant.now()` once and replaces every `current_timestamp()` and `now()` of the plan, its subqueries included, with one `TIMESTAMP` (with local time zone) literal, and every `current_date()` with that instant's date in the session's zone. Every row, partition and stage of a query reads that literal; another statement, or another action on the same DataFrame, is optimized again and reads another.",
+    "Their types are `timestamp` (`TIMESTAMP_LTZ`) and `date`, whatever `spark.sql.timestampType` says. `current_date()` depends on `spark.sql.session.timeZone`: 2026-12-11 under `Pacific/Kiritimati` when the UTC date was 2026-12-10. It always equals `to_date(current_timestamp())` in the same query. sverify's session pins the zone to UTC (`SPARK_CONF`).",
+    "Ibis 12's PySpark backend writes `ibis.now()` as `CURRENT_TIMESTAMP()` and `ibis.today()` as `CURRENT_DATE`, so its reads in one query are one value as well, unlike its Polars backend, which folds each call into a literal of its own (IB-16). Ibis 12's `pyspark` extra pins `pyspark<4.1`; the probe ran Ibis 12.0.0 beside pyspark 4.3.0, outside that pin.",
+    "`current_timestamp(p)` with a precision of 7 to 9 is a nanosecond `TIMESTAMP_LTZ(p)`, and `localtimestamp()` a `TIMESTAMP_NTZ`; the same rule gives them one value per query, but sverify reads neither."
+  ],
+  "reference": "The reference has no clock (D80): `CURRENT_TIMESTAMP` and `CURRENT_DATE` are the columns `now` and `today` of a one-row input `sverify_context`. This fact is what lets the Spark SQL lift read them so (ruling 386, K4): one value per query is one row of that input. The two columns are independent inputs, so a binding whose date is in another zone than the session's is still one the theorems cover.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-10",
+      "method": "docs",
+      "checked_by": "#1098 step 1 (ruling 386, K4)",
+      "evidence": [
+        {
+          "url": "https://github.com/apache/spark/blob/v4.3.0/sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/expressions/datetimeExpressions.scala#L135",
+          "note": "current_date: the current date at the start of query evaluation; all calls within the same query return the same value (likewise current_timestamp, now and curdate)"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-12-10",
+      "method": "source-reading",
+      "checked_by": "#1098 step 1 (ruling 386, K4)",
+      "evidence": [
+        {
+          "url": "https://github.com/apache/spark/blob/v4.3.0/sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/optimizer/finishAnalysis.scala#L113-L213",
+          "note": "ComputeCurrentTime: one Instant.now() per run of the rule; CurrentTimestamp() and Now() become one literal, CurrentDate one literal per zone, across the plan and its subqueries (transformDownWithSubqueriesAndPruning)"
+        },
+        {
+          "url": "https://github.com/apache/spark/blob/v4.3.0/sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/optimizer/Optimizer.scala#L342-L361",
+          "note": "the rule runs in FinishAnalysis, once per optimized query; adaptive execution re-optimizes stages of a plan already holding the literals"
+        },
+        {
+          "url": "https://github.com/apache/spark/blob/v4.3.0/sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/expressions/datetimeExpressions.scala#L152-L211",
+          "note": "CurrentDate is a TimeZoneAwareExpression of type DATE; CurrentTimestamp and Now are TimestampType"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-12-10",
+      "method": "probe",
+      "checked_by": "engines/spark/probes/current_time.py on homelab (homelab-run), pyspark 4.3.0, local[4], 16 shuffle partitions, sverify's ANSI, UTC and TIMESTAMP_NTZ settings",
+      "evidence": [
+        {
+          "file": "engines/spark/probes/current_time.py"
+        },
+        {
+          "sql": "SELECT typeof(current_timestamp()), typeof(current_timestamp), typeof(now()), typeof(current_date()), typeof(current_date), typeof(curdate()), typeof(localtimestamp())",
+          "observed": "timestamp, timestamp, timestamp, date, date, date, timestamp_ntz"
+        },
+        {
+          "sql": "SELECT count(DISTINCT current_timestamp()), count(DISTINCT now()), count(DISTINCT current_date()), max(w) - min(w) FROM (SELECT id, CAST(reflect('java.lang.System', 'currentTimeMillis') AS BIGINT) AS w FROM range(0, 20000000, 1, 64)) WHERE id * id >= 0",
+          "observed": "1, 1, 1, 2073: one value while the wall clock moved 2.07 s"
+        },
+        {
+          "sql": "the same through GROUP BY over 1000 keys, with adaptive execution on and off",
+          "observed": "1 distinct value of each, with either setting"
+        },
+        {
+          "sql": "a CTE read twice, joined, a scalar subquery of now() and a UNION ALL: count(DISTINCT ts), count(DISTINCT d), min(a.ts = b.ts AND a.ts = (SELECT max(now()) FROM range(10)))",
+          "observed": "1, 1, true"
+        },
+        {
+          "sql": "the DataFrame API: spark.range(0, 20000000, 1, 64) with F.current_timestamp(), F.now(), F.current_date(), F.curdate(), grouped by id % 1000",
+          "observed": "1 distinct value of each in one action; two actions on one DataFrame, 0.2 s apart, give two values"
+        },
+        {
+          "sql": "SELECT current_timestamp(); -- 0.2 s later\nSELECT current_timestamp()",
+          "observed": "two values"
+        },
+        {
+          "sql": "SET spark.sql.session.timeZone = 'Pacific/Kiritimati'; SELECT current_date(), unix_micros(current_timestamp()), current_date() = to_date(current_timestamp())",
+          "observed": "2026-12-11, an instant whose UTC date is 2026-12-10, true; under UTC and Pacific/Pago_Pago 2026-12-10; the DataFrame API alike"
+        }
+      ]
+    },
+    {
+      "checked_at": "2026-12-10",
+      "method": "probe",
+      "checked_by": "engines/spark/probes/current_time_ibis.py on homelab (homelab-run), ibis-framework 12.0.0 (without its pyspark extra, which pins pyspark<4.1) and pyspark 4.3.0, local[4], sverify's ANSI, UTC and TIMESTAMP_NTZ settings",
+      "evidence": [
+        {
+          "file": "engines/spark/probes/current_time_ibis.py"
+        },
+        {
+          "sql": "ibis.to_sql(t.mutate(a=ibis.now(), b=ibis.now(), d=ibis.today(), e=ibis.today()))",
+          "observed": "CURRENT_TIMESTAMP() AS a, CURRENT_TIMESTAMP() AS b, CURRENT_DATE AS d, CURRENT_DATE AS e"
+        },
+        {
+          "sql": "that expression over 20 million rows in 64 partitions: nunique(a), nunique(b), nunique(d), min(a == b), min(d == e), max(w) - min(w)",
+          "observed": "1, 1, 1, true, true, 2458: one value while the wall clock moved 2.5 s"
+        },
+        {
+          "sql": "grouped by id % 1000 and joined with another grouping that reads ibis.now() after its aggregate: nunique(a), nunique(c), min(a == b and a == c)",
+          "observed": "1, 1, true"
+        },
+        {
+          "sql": "t.limit(1).mutate(a=ibis.now()).execute(), twice, 0.2 s apart",
+          "observed": "two values"
+        }
+      ]
+    }
+  ]
+}

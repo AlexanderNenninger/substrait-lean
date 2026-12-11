@@ -21,6 +21,9 @@ pytestmark = pytest.mark.backend("duckdb")
 
 #: Queries of the subset, each through the eval and round-trip checks.
 QUERIES = [
+    # `||` casts an integer or boolean to VARCHAR first, as DuckDB does (dbt-real).
+    "SELECT id, customer || qty AS a, qty || id AS b, customer || (amount > 4) AS c,"
+    " 'n' || -5 AS d, 'n' || true AS e, 'n' || NULL::INTEGER AS f FROM orders",
     # Strings: DuckDB counts characters (code points) from 1; LIKE has no
     # escape character; `||` is NULL with a NULL, `concat` leaves NULLs out.
     "SELECT id, length(customer) AS l, substring(customer, 2, 2) AS a,"
@@ -109,7 +112,7 @@ def test_the_reference_lift_is_checked_too(query):
         ("SELECT id FROM orders WHERE customer LIKE 'a\\%'", "backslash"),
         ("SELECT id FROM orders WHERE customer LIKE customer", "not a constant"),
         ("SELECT substring(customer, 1, -1) FROM orders", "negative length"),
-        ("SELECT customer || 1 FROM orders", "|| of a int32"),
+        ("SELECT customer || price FROM orders", "|| of a float64"),
         ("SELECT sha2(customer, 512) FROM orders", "length other than 256"),
         ("SELECT regexp_matches(customer, 'a', 'i') FROM orders", "with options"),
         # DuckDB's `~` matches anywhere; SQLGlot reads it as a full match (SG-10).

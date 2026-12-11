@@ -80,6 +80,14 @@ class _Checker:
         self.created: dict[str, str | None] = {}
         """Per relation, None once it is a table or view of the scratch
         database, else why not."""
+        self.file_typed: set[str] = set()
+        """The sources whose column types were read from their files."""
+        self.by_name = {
+            _parts(sg.exp.to_table(r.relation_name, dialect="duckdb")): r
+            for r in project.relations.values()
+            if r.relation_name and r.resource_type == "source"
+        }
+        """Sources by the parts of their relation name."""
 
     def run(self, select: set[str] | None) -> CheckResult:
         models = self.p.models
@@ -138,10 +146,44 @@ class _Checker:
             add(d)
         return list(out.values())
 
+    def _read_by_name(self, sql: str, inputs: list[Relation]) -> list[Relation]:
+        """The sources `sql` reads by their relation name without `source()`,
+        as a package macro writes them (Fivetran's `union_data`, #3170). dbt
+        builds no source, so its tests hold of the table read, and it is an
+        input like the others. A model, seed or snapshot read so stays
+        refused: dbt builds those in order, and without `ref()` the model may
+        read one before its refresh while its tests check the new table. A
+        name no relation has (a view a macro points at) stays refused too."""
+        try:
+            tree = sg.parse_one(sql, read="duckdb")
+        except sg.errors.SqlglotError:
+            return []  # `_rewrite` refuses it
+        # A name an input already has is that input, whichever relation
+        # `by_name` holds for it.
+        have = {
+            _parts(sg.exp.to_table(r.relation_name, dialect="duckdb"))
+            for r in inputs
+            if r.relation_name
+        }
+        out: dict[str, Relation] = {}
+        for t in tree.find_all(sg.exp.Table):
+            if not isinstance(t.this, sg.exp.Identifier) or _parts(t) in have:
+                continue
+            r = self.by_name.get(_parts(t))
+            if r is not None:
+                out[r.unique_id] = r
+        return list(out.values())
+
     def _ensure_relation(self, r: Relation) -> str | None:
-        """Make `r` a table (sources, seeds) or view (models) of the scratch
-        DuckDB database, with the project's column types; None when done,
-        else why it cannot be."""
+        """Make `r` an empty table of the scratch DuckDB database, with the
+        project's column types (a model's, those DuckDB gave its SQL); None
+        when done, else why it cannot be.
+
+        A model is a table and no view: DuckDB inlines a view into every
+        query that reads it, so a project whose models read a model twice
+        grows the bound plan exponentially with its depth (tuva's 150-model
+        chunks went past 10 GB, #3169). Only the columns are read, never
+        the rows, so a table of the same types serves."""
         if r.unique_id in self.created:
             return self.created[r.unique_id]
         why: str | None = None
@@ -151,26 +193,58 @@ class _Checker:
             if res is None or res.sql is None:
                 why = f"{r.ref} could not be read" + (f" ({res.refused})" if res else "")
             else:
-                try:
-                    self.con.execute(f"CREATE VIEW {_q(name)} AS {res.sql}")
-                except duckdb.Error as e:
-                    why = f"DuckDB cannot plan {r.ref}: {_first_line(e)}"
+                why = self._create_table(name, res.duckdb_types, f"DuckDB cannot plan {r.ref}")
         else:
             types = r.declared_types()
+            if types is None and r.external:
+                types, why = self._file_types(r)
             if types is None:
-                why = (
+                why = why or (
                     f"{r.ref} has no column types: give each of its columns a data_type in "
                     "its YAML, or run `dbt seed` (for a seed) and then `dbt docs generate`, so "
                     "that target/catalog.json has the types of the loaded table"
                 )
             else:
-                cols = ", ".join(f"{_q(c)} {t}" for c, t in types.items())
-                try:
-                    self.con.execute(f"CREATE TABLE {_q(name)} ({cols})")
-                except duckdb.Error as e:
-                    why = f"DuckDB does not know the column types of {r.ref}: {_first_line(e)}"
+                why = self._create_table(
+                    name, types, f"DuckDB does not know the column types of {r.ref}"
+                )
         self.created[r.unique_id] = why
         return why
+
+    def _file_types(self, r: Relation) -> tuple[dict[str, str] | None, str | None]:
+        """The column types of a source dbt-duckdb reads from files, as
+        DuckDB reads them, paths taken from the project's directory as dbt
+        runs it (#3171); or why there are none. A URL is never opened."""
+        path = r.relation_name or ""
+        if "://" in path:
+            return None, (
+                f"{r.ref} is read from {path}, a URL sverify-dbt does not open: give each of "
+                "its columns a data_type in its YAML"
+            )
+        # No extension loads, so no URL scheme (httpfs, S3) can be read.
+        con = duckdb.connect(
+            config={"autoload_known_extensions": False, "autoinstall_known_extensions": False}
+        )
+        try:
+            con.execute("SET file_search_path = ?", [str(self.p.root)])
+            rows = con.execute(f"DESCRIBE SELECT * FROM {path}").fetchall()
+        except duckdb.Error as e:
+            return None, (
+                f"{r.ref} is read from {path}, whose columns DuckDB cannot read: "
+                f"{_first_line(e)}; give each of its columns a data_type in its YAML"
+            )
+        finally:
+            con.close()
+        self.file_typed.add(r.unique_id)
+        return {row[0]: row[1] for row in rows}, None
+
+    def _create_table(self, name: str, types: dict[str, str], failure: str) -> str | None:
+        cols = ", ".join(f"{_q(c)} {t}" for c, t in types.items())
+        try:
+            self.con.execute(f"CREATE TABLE {_q(name)} ({cols})")
+        except duckdb.Error as e:
+            return f"{failure}: {_first_line(e)}"
+        return None
 
     def _not_null(self, r: Relation) -> set[str]:
         """The columns of `r` its tests or contract keep from being NULL."""
@@ -268,10 +342,16 @@ class _Checker:
                 "`dbt parse`, `dbt ls` and a `dbt test` without the model leave it out"
             )
         inputs = self._inputs(m)
+        inputs += self._read_by_name(m.compiled_code, inputs)
         for r in inputs:
             why = self._ensure_relation(r)
             if why:
                 return res.refuse(why)
+            if r.unique_id in self.file_typed:
+                res.notes.append(
+                    f"{r.ref} has the column types DuckDB reads from {r.relation_name}, "
+                    "since its YAML gives none"
+                )
         try:
             res.sql = _rewrite(
                 m.compiled_code,
@@ -734,10 +814,28 @@ def _first_line(e: BaseException) -> str:
     return lines[0] if lines else type(e).__name__
 
 
+# A clock function's refusal (`CURRENT_TIME`, `NOW()`, `TRANSACTION_TIMESTAMP()`)
+# up to its hint, which `_refusal` replaces.
+_CLOCK_HINT = re.compile(
+    r"(\b\w*(?:time|date|now|today)\w*(?:\(\d*\))? gives another value on every run, "
+    r"so no proof covers its result; )pass the value in as a column or a constant",
+    re.IGNORECASE,
+)
+
+
 def _refusal(e: BaseException) -> str:
     """sverify's refusal of a model, in the user's terms: all of its message,
     so the exit sverify names at its end stays."""
     msg = " ".join(str(e).split()) or type(e).__name__
+    # The lift's hint for a clock function sverify refuses, in dbt's terms:
+    # dbt renders the run's start, or a var, as a constant the lift reads.
+    # `random()` and `uuid()` keep the lift's own hint.
+    msg = _CLOCK_HINT.sub(
+        r"\1write `'{{ run_started_at }}'::timestamptz` "
+        "(the run's start, in UTC), `'{{ run_started_at.date() }}'::date` (its date) "
+        "or a `{{ var() }}`, which dbt compiles to a constant",
+        msg,
+    )
     m = re.match(r"(.*?) is not supported(?: yet)?;?(.*)", msg)
     if m:
         what = m[1].strip()

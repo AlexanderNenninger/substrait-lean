@@ -103,9 +103,9 @@ first.to_sql("snowflake")
   (`run_sharded` runs a plan per shard and combines the results, with a
   proof that the result is the same); `sverify.errors` the exceptions.
 
-Refused for now: correlated scalar subqueries, unbound parameters
+Refused for now: correlated scalar subqueries in Ibis, unbound parameters
 (`sv.verify(expr, params={p: 10})` checks an `ibis.param` with its value),
-`sample`, `random()` and `now()`, among the operations
+`sample` and `random()`, among the operations
 [the Ibis coverage table](coverage.md)
 marks ✗. [How it works](how-it-works.md) says what is proved and what is
 trusted.

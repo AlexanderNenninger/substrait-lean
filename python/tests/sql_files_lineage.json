@@ -11,7 +11,7 @@
     "lineage requires unsupported": 0,
     "lineage types read": 110,
     "lineage types unread": 0,
-    "lineage types wrong": 3,
+    "lineage types wrong": 1,
     "lineage wrong": 3,
     "sql proved": 10,
     "sql proved_with_checks": 3,
@@ -994,16 +994,12 @@
       "datasets": {
         "snowflake://acme.eu-west-1.aws/snowflake-types": {
           "types": {
-            "c0": "NUMBER -> int64",
-            "c1": "NUMBER(38,0) -> int64",
+            "c0": "NUMBER -> decimal(38, 0)",
+            "c1": "NUMBER(38,0) -> decimal(38, 0)",
             "c2": "FLOAT -> float64",
             "c3": "VARCHAR -> string",
             "c4": "TIMESTAMP_NTZ -> timestamp(9)",
             "c5": "TIMESTAMP_LTZ -> timestamp('UTC', 9)"
-          },
-          "wrong": {
-            "c0": "NUMBER means decimal(38, 0) on snowflake, read as int64",
-            "c1": "NUMBER(38,0) means decimal(38, 0) on snowflake, read as int64"
           },
           "producer": "corpus/snowflake-types"
         }
@@ -1118,7 +1114,6 @@
           "assertions": [
             "sverify_contract: (_.amount > 10) (proved): passed"
           ],
-          "assertions before requires": 0,
           "ignored": [
             "columnLineage",
             "dataSource",
@@ -1165,7 +1160,6 @@
           "assertions": [
             "sverify_contract: unique(id) (proved): passed"
           ],
-          "assertions before requires": 0,
           "ignored": [
             "columnLineage",
             "dataSource",
@@ -1257,7 +1251,6 @@
           "assertions": [
             "sverify_contract: (_.amount > 500) (proved): passed"
           ],
-          "assertions before requires": 0,
           "ignored": [
             "columnLineage",
             "dataSource",
@@ -1305,7 +1298,6 @@
             "sverify_contract: not_null (proved) on id: passed",
             "sverify_contract: not_null (proved) on amount: passed"
           ],
-          "assertions before requires": 0,
           "ignored": [
             "columnLineage",
             "dataSource",

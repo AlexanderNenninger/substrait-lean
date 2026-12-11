@@ -5,9 +5,9 @@
   "data": "https://github.com/ibis-project/testing-data/tree/b26bd40cf29004372319df620c4bbe41420bb6f8",
   "module": "test_temporal",
   "summary": {
-    "agree": 120,
-    "disagree": 0,
-    "refused": 22,
+    "agree": 123,
+    "disagree": 1,
+    "refused": 18,
     "unproved": 12,
     "skipped": 11
   },
@@ -232,14 +232,13 @@
       "outcome": "agree"
     },
     "test_now[duckdb]": {
-      "outcome": "refused",
-      "construct": "ProducerUnsupported: ibis.now() is not supported: the time differs between runs; pass the time in as a column or constant; rewrite it with a supported operation",
-      "design": "the time differs between runs"
+      "outcome": "disagree",
+      "side": "rows",
+      "reason": "row ('2026-12-10 21:52:28.464668',) where Ibis has ('2026-12-10 21:52:28.471414',)",
+      "issue": 1098
     },
     "test_now_from_projection[duckdb]": {
-      "outcome": "refused",
-      "construct": "ProducerUnsupported: ibis.now() is not supported: the time differs between runs; pass the time in as a column or constant; rewrite it with a supported operation",
-      "design": "the time differs between runs"
+      "outcome": "agree"
     },
     "test_simple_unix_date_offset[duckdb]": {
       "outcome": "agree"
@@ -565,14 +564,10 @@
       "issue": 1725
     },
     "test_today[duckdb]": {
-      "outcome": "refused",
-      "construct": "ProducerUnsupported: ibis.today() is not supported: the date differs between runs; pass the date in as a column or constant; rewrite it with a supported operati",
-      "design": "the date differs between runs"
+      "outcome": "agree"
     },
     "test_today_from_projection[duckdb]": {
-      "outcome": "refused",
-      "construct": "ProducerUnsupported: ibis.today() is not supported: the date differs between runs; pass the date in as a column or constant; rewrite it with a supported operati",
-      "design": "the date differs between runs"
+      "outcome": "agree"
     }
   }
 }

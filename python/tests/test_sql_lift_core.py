@@ -995,3 +995,33 @@ def test_a_zeros_sign_is_duckdbs(query):
     con.executemany("INSERT INTO r VALUES (?, ?)", ZERO_SIGN_ROWS)
     native = sorted((k, _signed(float(v))) for k, v in con.execute(query).fetchall())
     assert model == native, query
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        # DuckDB names `i::BOOL` `CAST(i AS BOOLEAN)`: `ORDER BY i` is the column.
+        "SELECT i::BOOL FROM t ORDER BY i",
+        "SELECT i::VARCHAR FROM t ORDER BY i DESC NULLS FIRST",
+        "SELECT i::BOOL, j FROM t ORDER BY i + j",
+        # A written alias, and an ordinal, are the output column.
+        "SELECT i::BOOL AS i FROM t ORDER BY i, j",
+        "SELECT j AS i FROM t ORDER BY i",
+        "SELECT i::VARCHAR FROM t ORDER BY 1",
+    ],
+)
+def test_order_by_a_name_binds_as_duckdb_binds_it(query):
+    """`qualify` aliases an expression by its column's name; DuckDB doesn't,
+    so the rows come in DuckDB's order (duckdb-replay's `*_try_cast.test`)."""
+    from sverify.engine import writer_plan, written_plan
+    from sverify_duckdb import engine as duckdb_engine
+    from sverify_duckdb.sql import lift_duckdb
+
+    data = {"t": pa.table({"i": pa.array([-5, 9, 10, 0, None], pa.int32()), "j": [3, 2, 1, 0, 4]})}
+    schemas = {"t": ibis.Schema.from_pyarrow(data["t"].schema)}
+    plan = json.dumps(lift_duckdb(query, schemas, "duckdb").plan)
+    got = duckdb_engine.run(writer_plan(written_plan(plan), "duckdb", stated=True), data)
+    con = duckdb.connect()
+    con.register("t", data["t"])
+    want = con.execute(query).fetchall()
+    assert [tuple(r.values()) for r in got.to_pylist()] == want

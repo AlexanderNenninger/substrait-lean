@@ -11,6 +11,9 @@
   ],
   "source": "fable-ruling-312-d77-amending-d16.md",
   "note": "If any catalogue verdict changes, D77 goes to the maintainer first. The maintainer is told in one line: D77 restates engine soundness over the lowered plan; no verdict changes. D77 itself amends D16 when C3 files it. Related: F308 (its V1 keeps runs on the reference until an engine runs natively, which C3 moves toward); not an amendment of it.",
+  "amends": [
+    "F289"
+  ],
   "amended_by": [
     "F314",
     "F319",

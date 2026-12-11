@@ -980,11 +980,11 @@ class Postcondition:
     (`FloatBounds.StdModel.TreeSum.sign`). On the others it rests on the
     engine's facts, and a route there is tested."""
     allowed: bool = field(default=False, repr=False, compare=False)
-    """Proved on every result the reference allows, not only on the orders
-    `proved` covers (`contract_sound_allowed`, or `contract_sound_allowed_closed`
-    for a plan without open measures, `core/Sverify/Core/AllowedNear.lean`): the
-    plan has no open measure the condition reads (since D25 and D30 a double `SUM`,
-    `AVG` or statistical aggregate is not one; `QUANTILE_CONT` still is)."""
+    """Proved on every result the reference allows, whichever values the
+    plan's open measures take (`QUANTILE_CONT`, a black box). The checker's
+    proofs cover them all (`check_proved_allowed`, `check_keys_sound_allowed`),
+    so it equals `proved`; an answer that does not say so leaves it false, and
+    the condition then fails closed (`open_measure`)."""
     depends: tuple[str, ...] | None = field(default=None, repr=False, compare=False)
     """The components of an observation the condition's value depends on,
     as the checker computes them from the columns it reads (`Expr.depends`,

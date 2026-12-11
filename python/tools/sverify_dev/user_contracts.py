@@ -1171,7 +1171,7 @@ ODCS_UNREAD: dict[tuple[str, str, str | None], dict[str, str]] = {
         "note": "Soda: row_count > 10",
     },
     ("dbt_sync_orders.odcs.yaml", "orders", "order_total"): {
-        "feature": "a maximum, read as a count",
+        "feature": "a maximum",
         "note": "MAX(order_total) < 50000 holds when every row has order_total < 50000",
     },
     ("dbt_sync_orders.odcs.yaml", "orders", None): {

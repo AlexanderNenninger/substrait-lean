@@ -5,9 +5,9 @@
   "data": "https://github.com/ibis-project/testing-data/tree/b26bd40cf29004372319df620c4bbe41420bb6f8",
   "module": "test_generic",
   "summary": {
-    "agree": 183,
+    "agree": 184,
     "disagree": 1,
-    "refused": 31,
+    "refused": 30,
     "unproved": 1,
     "skipped": 17
   },
@@ -238,9 +238,7 @@
       "outcome": "agree"
     },
     "test_interactive[duckdb]": {
-      "outcome": "refused",
-      "construct": "ProducerUnsupported: ibis.now() is not supported: the time differs between runs; pass the time in as a column or constant; rewrite it with a supported operation",
-      "design": "the time differs between runs"
+      "outcome": "agree"
     },
     "test_isin[duckdb-int_col-elements0]": {
       "outcome": "agree"
