@@ -18,3 +18,29 @@ h1, h2, h3, h4, .navbar-title, .quarto-title .title {
   letter-spacing: -0.01em;
 }
 code, pre, kbd, .sourceCode { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+/* Links and the current page in the accent: Great Docs colours them with variables of its own,
+   which `accent_color` doesn't set, and in light mode with fixed colours (black links, an
+   orange current page). Amber stays for counterexamples. */
+:root {
+  --gd-link-color: #1D4ED8;
+  --gd-active-link: #1D4ED8;
+  --gd-citation-color: #1D4ED8;
+  --bs-link-color: #1D4ED8;
+  --bs-link-color-rgb: 29, 78, 216;
+}
+html.quarto-dark, body.quarto-dark {
+  --gd-link-color: #60A5FA;
+  --gd-active-link: #60A5FA;
+  --gd-citation-color: #60A5FA;
+  --bs-link-color: #60A5FA;
+  --bs-link-color-rgb: 96, 165, 250;
+}
+p a, li a { color: var(--gd-link-color); }
+#quarto-sidebar a.sidebar-item-text.sidebar-link.active { color: var(--gd-active-link); }
+/* Quarto writes the theme's link colour (Flatly's green) into the table of contents' current entry. */
+.sidebar nav[role="doc-toc"] ul > li > a.active,
+.sidebar nav[role="doc-toc"] ul > li > ul > li > a.active {
+  color: var(--gd-active-link) !important;
+  border-left-color: var(--gd-active-link) !important;
+}

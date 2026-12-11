@@ -34,7 +34,8 @@ site:
   css: assets/brand.css
 
 # Great Docs' theme (Bootswatch's Flatly) imports Lato from Google; this step
-# turns that import off before Quarto compiles the theme.
+# turns that import off before Quarto compiles the theme (and `poe docs-build`
+# drops the Font Awesome link from the built pages).
 pre_render: scripts/ci/docs_no_web_fonts.py
 
 # Quarto already titles pages "<page> – sverify"; the default template would

@@ -1,4 +1,4 @@
-"""`scripts/ci/docs_no_web_fonts.py` turns off the theme's web font, once."""
+"""`scripts/ci/docs_no_web_fonts.py` keeps the site from loading fonts from a CDN."""
 
 import importlib.util
 import sys
@@ -42,3 +42,19 @@ def test_a_theme_without_defaults_is_refused(script):
 def test_great_docs_runs_it_before_rendering():
     yml = (ROOT / "python" / "great-docs.yml").read_text(encoding="utf-8")
     assert "pre_render: scripts/ci/docs_no_web_fonts.py" in yml
+
+
+def test_the_font_awesome_link_leaves_every_page(script, tmp_path):
+    link = (
+        '<link rel="stylesheet" '
+        'href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">\n'
+    )
+    page = f'<head>\n{link}<link rel="stylesheet" href="brand.css">\n</head>'
+    (tmp_path / "sub").mkdir()
+    for path in (tmp_path / "index.html", tmp_path / "sub" / "page.html"):
+        path.write_text(page, encoding="utf-8")
+    assert script.drop_font_awesome(tmp_path) == 2
+    assert (tmp_path / "index.html").read_text(encoding="utf-8") == (
+        '<head>\n<link rel="stylesheet" href="brand.css">\n</head>'
+    )
+    assert script.drop_font_awesome(tmp_path) == 0
