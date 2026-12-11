@@ -403,6 +403,11 @@ def nativeTac (unfold : Array Name) : TermElabM Syntax := do
     | (simp only [$u,*]; done)
     | (simp only [$u,*]; (repeat' split) <;> simp_all [$u,*])))
 
+register_option substrait.templateVariant : Nat := {
+  defValue := 0
+  descr := "experiment (#2529): bit 1 drops simp's `decide`, bit 2 runs the final `simp_all` once"
+}
+
 /-- One argument's split for `templateCases` (`Value.double_cases`): a value
 that is not a double, kept whole (`d`: `x.isDouble = false`), `-0.0`, the
 negative NaN, or a canonical double (`h`, `f`: its canonical code's facts).
@@ -469,6 +474,11 @@ the profile make, and compute. -/
 def templateTac (unfold natives extra : Array Name) (unary : Bool) (pre2 fin2 : Array Name := #[])
     (staged : Bool := true) (plain : Bool := false) :
     TermElabM Syntax := do
+  let variant := substrait.templateVariant.get (← getOptions)
+  let dec : Bool := variant &&& 1 == 0
+  let cfgD ← if dec then `({ failIfUnchanged := false, decide := true })
+    else `({ failIfUnchanged := false, decide := false })
+  let cfg0 ← if dec then `({ decide := true }) else `({ decide := false })
   let preNames := pre2 ++ evalNames ++ #[``Lowering.ref_imod_int] ++ natives ++ extra
   let valNames := #[``Value.isNum, ``Value.numPair, ``and3, ``or3, ``BinFn.apply,
     ``Value.isTrue,
@@ -508,9 +518,9 @@ def templateTac (unfold natives extra : Array Name) (unary : Bool) (pre2 fin2 : 
   let stage2 ← simpArgs #[``BinFn.issue, ``UnFn.issue]
   let stage3 ← simpArgs #[``BinFn.apply, ``UnFn.apply]
   let stages ← if staged then
-      `(tactic| (simp (config := { failIfUnchanged := false, decide := true }) only [$stage1,*]
-                 simp (config := { failIfUnchanged := false, decide := true }) only [$stage2,*]
-                 simp (config := { failIfUnchanged := false, decide := true }) only [$stage3,*]))
+      `(tactic| (simp (config := $cfgD) only [$stage1,*]
+                 simp (config := $cfgD) only [$stage2,*]
+                 simp (config := $cfgD) only [$stage3,*]))
     else `(tactic| skip)
   -- `plain` (`guardsTac`'s goals, no `Outcome.Agree` to close a whole
   -- value's): every constructor at once.
@@ -522,14 +532,22 @@ def templateTac (unfold natives extra : Array Name) (unary : Bool) (pre2 fin2 : 
   -- the final `simp_all` needs after a split (`round` below zero on DuckDB):
   -- at `*` they rewrite themselves to `True`.
   let refStep ← if unary then
-      `(tactic| simp (config := { failIfUnchanged := false, decide := true }) only [$(ref ++ eqs),*])
+      `(tactic| simp (config := $cfgD) only [$(ref ++ eqs),*])
     else
-      `(tactic| simp (config := { failIfUnchanged := false, decide := true }) only [$(ref ++ eqs),*] at *)
+      `(tactic| simp (config := $cfgD) only [$(ref ++ eqs),*] at *)
   let codes := #[(``FloatCode.posInf, `cP, `hP), (``FloatCode.negInf, `cN, `hN),
     (``FloatCode.nan, `cQ, `hQ), (``FloatCode.one, `cO, `hO), (``FloatCode.negOne, `cM, `hM),
     (``FloatCode.negZero, `cZ, `hZ), (``FloatCode.negNan, `cY, `hY)]
   let gens ← codes.mapM fun (c, v, h) =>
     `(tactic| generalize $(mkIdent h):ident : $(mkIdent c):ident = $(mkIdent v):ident at *)
+  let final ← if variant &&& 2 == 0 then
+      `(tactic| all_goals first
+                | (simp_all [$fin,*]; done)
+                | (simp_all [$fin,*] <;> omega)
+                | omega)
+    else `(tactic| all_goals first
+                | (simp_all [$fin,*] <;> omega)
+                | omega)
   `(tactic| (
     -- The special codes (`±∞`, NaN, `±1`) as variables with their order, so
     -- that nothing evaluates their 600-digit values and `omega` can compare;
@@ -560,13 +578,13 @@ def templateTac (unfold natives extra : Array Name) (unary : Bool) (pre2 fin2 : 
     have $(mkIdent `g16) := FloatCode.ceil_negNan
     $[$gens]*
     intros
-    simp (config := { decide := true }) only [$pre,*]
-    $cases:tactic <;> simp (config := { failIfUnchanged := false, decide := true }) only [$preW,*]
-    all_goals simp (config := { failIfUnchanged := false, decide := true }) only [$vals,*]
+    simp (config := $cfg0) only [$pre,*]
+    $cases:tactic <;> simp (config := $cfgD) only [$preW,*]
+    all_goals simp (config := $cfgD) only [$vals,*]
     all_goals first
       | exact Outcome.agree_refl _
       | ($wholeSplit:tactic
-         all_goals simp (config := { failIfUnchanged := false, decide := true }) only [$vals,*]
+         all_goals simp (config := $cfgD) only [$vals,*]
          all_goals first
            | exact Outcome.agree_refl _
            | ($stages:tactic
@@ -574,12 +592,9 @@ def templateTac (unfold natives extra : Array Name) (unary : Bool) (pre2 fin2 : 
               iterate 10
                 all_goals try
                   lowering_split_decide <;>
-                    simp (config := { failIfUnchanged := false, decide := true }) only [$(mkIdent `hd):ident, decide_true, decide_false, ite_true, ite_false, Option.getD_some, Option.getD_none, Outcome.ok_bind]
+                    simp (config := $cfgD) only [$(mkIdent `hd):ident, decide_true, decide_false, ite_true, ite_false, Option.getD_some, Option.getD_none, Outcome.ok_bind]
               all_goals (repeat' split)
-              all_goals first
-                | (simp_all [$fin,*]; done)
-                | (simp_all [$fin,*] <;> omega)
-                | omega))))
+              $final:tactic))))
 
 /-! ## Generated source
 
