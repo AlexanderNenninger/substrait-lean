@@ -11,7 +11,7 @@
     "DuckDB 2.0 and Polars 2.1.0: `-inf` (duckdb-R15-math-domain, polars-math-domain)."
   ],
   "handling": [
-    "The reference raises (`on_log_zero: ERROR`); the Spark profile guards `x = 0` before the log, so a plan never sees Spark's NULL.",
+    "The reference raises (`on_log_zero: ERROR`); Spark's profile states Spark's NULL at `x ≤ 0`, `-0.0` included (`FMath.sparkNull`); a plan verified under the reference raises before it reaches one.",
     "Could be expressed as: add `NULL` to `on_log_zero`'s values, as `on_domain_error` has it."
   ],
   "found_by": "the Spark characterization (#738): sverify_dev.probe_spark, probe double-math-domain",

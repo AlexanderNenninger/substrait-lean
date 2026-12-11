@@ -244,8 +244,9 @@ Record: [ST-16](bugs/ST-16.json).
 | Spark 4.3.0 | NULL, in ANSI mode and out of it | [spark-math-domain](../../engines/spark/facts/spark-math-domain.json) |
 
 Sverify's reference raises on a logarithm of zero
-([D37](../decisions.md#d37-no-operation-creates-a-nan)); the Spark profile
-guards `x = 0` before the logarithm.
+([D37](../decisions.md#d37-no-operation-creates-a-nan)). Spark's profile
+states its NULL at `x ≤ 0`, `-0.0` included, and a plan verified under the
+reference raises before it reaches one.
 
 Status: not posted; the maintainer is discussing it with the Substrait
 community first.
