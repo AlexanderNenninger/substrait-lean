@@ -6,8 +6,8 @@
  "summary": {
   "agree": 12,
   "disagree": 0,
-  "refused": 47,
-  "skipped": 2
+  "refused": 46,
+  "skipped": 3
  },
  "agree_ambiguous": 0,
  "results": [
@@ -164,9 +164,8 @@
   {
    "line": 278,
    "query": "05bcf2ec9be8c7ce",
-   "cls": "refused",
-   "construct": "NEGATION",
-   "issue": 866
+   "cls": "skipped",
+   "reason": "error: INVALID_NUMERIC_LITERAL_RANGE"
   },
   {
    "line": 303,
@@ -292,8 +291,8 @@
    "line": 532,
    "query": "114cc090ea4e7309",
    "cls": "refused",
-   "construct": "NEGATION",
-   "issue": 866
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 540,

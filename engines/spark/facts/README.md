@@ -105,7 +105,7 @@ type. A query enters the gate only where sverify's own Spark session, under
 one per golden file:
 
 <!-- replay:start -->
-Totals over 16290 queries of Spark's `v4.3.0` golden files: 381 agree, 0 disagree, 9566 refused, 6343 skipped; skipped by reason: settings 4304, setup 1885, nondeterministic 118, error 18, ties 12, unparsed 6; refused by what each waits on: #866 8414, design 747, #1725 241, #27 83, #320 33, SG-12 31, SG-15 17. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`). Spark, running the lowered plan, gives the golden rows for 370 of the 380 agreements on rows ([engine.json](../replay/engine.json)); refused 10.
+Totals over 16290 queries of Spark's `v4.3.0` golden files: 392 agree, 0 disagree, 9557 refused, 6341 skipped; skipped by reason: settings 4304, setup 1885, nondeterministic 118, error 19, ties 15; refused by what each waits on: #866 8404, design 748, #1725 241, #27 83, #320 33, SG-12 31, SG-15 17. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`). Spark, running the lowered plan, gives the golden rows for 381 of the 391 agreements on rows ([engine.json](../replay/engine.json)); refused 10.
 
 | File | Agree | Disagree | Refused | Skipped | Refused by |
 |---|---:|---:|---:|---:|---|
@@ -113,6 +113,7 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 381 agree, 0 disagre
 | [column-resolution-sort](../replay/column-resolution-sort.json) | 1 | 0 | 2 | 0 | #866 2 |
 | [columnresolution-views](../replay/columnresolution-views.json) | 6 | 0 | 0 | 7 |  |
 | [comments](../replay/comments.json) | 9 | 0 | 0 | 0 |  |
+| [conditional-functions](../replay/conditional-functions.json) | 6 | 0 | 4 | 6 | #866 4 |
 | [cte](../replay/cte.json) | 4 | 0 | 24 | 19 | #866 17, design 7 |
 | [cte-command](../replay/cte-command.json) | 2 | 0 | 0 | 4 |  |
 | [cte-legacy](../replay/cte-legacy.json) | 2 | 0 | 11 | 11 | #866 11 |
@@ -130,19 +131,19 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 381 agree, 0 disagre
 | [having](../replay/having.json) | 2 | 0 | 47 | 0 | #866 47 |
 | [inner-join](../replay/inner-join.json) | 1 | 0 | 0 | 0 |  |
 | [intersect-all](../replay/intersect-all.json) | 5 | 0 | 5 | 7 | #866 4, design 1 |
-| [literals](../replay/literals.json) | 12 | 0 | 47 | 2 | #866 31, design 7, SG-12 7, #1725 2 |
+| [literals](../replay/literals.json) | 12 | 0 | 46 | 3 | #866 29, design 8, SG-12 7, #1725 2 |
 | [natural-join](../replay/natural-join.json) | 8 | 0 | 21 | 1 | #866 10, SG-15 8, design 3 |
-| [operators](../replay/operators.json) | 12 | 0 | 57 | 8 | #866 52, SG-12 4, design 1 |
+| [operators](../replay/operators.json) | 13 | 0 | 57 | 7 | #866 52, SG-12 4, design 1 |
 | [order-by](../replay/order-by.json) | 2 | 0 | 29 | 4 | #866 24, design 5 |
 | [order-by-alias](../replay/order-by-alias.json) | 3 | 0 | 11 | 3 | #866 10, design 1 |
 | [order-by-ordinal](../replay/order-by-ordinal.json) | 3 | 0 | 17 | 4 | design 15, #866 2 |
 | [parse-query-correctness](../replay/parse-query-correctness.json) | 21 | 0 | 10 | 0 | design 10 |
 | [pipe-operators](../replay/pipe-operators.json) | 1 | 0 | 248 | 35 | design 219, #866 29 |
 | [postgreSQL__boolean](../replay/postgreSQL__boolean.json) | 3 | 0 | 37 | 31 | #866 37 |
-| [postgreSQL__case](../replay/postgreSQL__case.json) | 6 | 0 | 2 | 13 | #866 2 |
+| [postgreSQL__case](../replay/postgreSQL__case.json) | 8 | 0 | 0 | 13 |  |
 | [postgreSQL__comments](../replay/postgreSQL__comments.json) | 5 | 0 | 0 | 1 |  |
 | [postgreSQL__create_view](../replay/postgreSQL__create_view.json) | 2 | 0 | 0 | 2 |  |
-| [postgreSQL__int4](../replay/postgreSQL__int4.json) | 5 | 0 | 10 | 31 | #866 10 |
+| [postgreSQL__int4](../replay/postgreSQL__int4.json) | 7 | 0 | 10 | 29 | #866 10 |
 | [postgreSQL__join](../replay/postgreSQL__join.json) | 7 | 0 | 31 | 84 | #866 25, design 6 |
 | [postgreSQL__numeric](../replay/postgreSQL__numeric.json) | 1 | 0 | 61 | 23 | #866 56, design 4, #27 1 |
 | [postgreSQL__select](../replay/postgreSQL__select.json) | 6 | 0 | 5 | 20 | #866 5 |
