@@ -796,8 +796,8 @@ PACKAGES: list[tuple[str, str, list[str], str]] = [
     (
         "sverify-polars",
         "engines/polars/src",
-        ["sverify_polars"],
-        "Polars as an engine: its plugin and settings",
+        ["sverify_polars", "sverify_polars.engine"],
+        "Polars as an engine: its plugin, settings and the error a fired check raises",
     ),
     (
         "sverify-spark",
