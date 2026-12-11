@@ -162,6 +162,7 @@
  },
  "results/order-by-alias.sql.out": {
   "108": "agree",
+  "124": "agree",
   "92": "agree"
  },
  "results/order-by-ordinal.sql.out": {

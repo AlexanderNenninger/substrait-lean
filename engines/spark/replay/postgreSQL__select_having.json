@@ -74,8 +74,8 @@
    "line": 195,
    "query": "b3b729cc1ffcf948",
    "cls": "refused",
-   "construct": "EQ",
-   "issue": 866
+   "construct": "HAVING",
+   "design": "a HAVING the user gives a GROUP BY"
   }
  ]
 }

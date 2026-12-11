@@ -11,6 +11,7 @@ from __future__ import annotations
 import itertools
 import json
 import math
+import struct
 import subprocess
 import sys
 from decimal import Decimal
@@ -34,6 +35,9 @@ from sverify_spark.sql import RULES, lift_spark, spark_profile, spark_sql
 
 pytestmark = pytest.mark.backend("spark")
 
+#: NaN with its sign bit set, which Spark groups, deduplicates and joins with NaN.
+_NEG_NAN = struct.unpack(">d", bytes.fromhex("fff8000000000000"))[0]
+
 TABLES = {
     "t": pa.table(
         {
@@ -47,9 +51,42 @@ TABLES = {
         }
     ),
     "u": pa.table({"k": pa.array([1, 2, 2, None], pa.int64()), "v": ["one", "two", "deux", "n"]}),
+    # Both zeros, NaN with either sign, an infinity and NULL, for comparisons and keys
+    # (spark-nan-equality, spark-nan-order, spark-zero-order).
+    "z": pa.table(
+        {
+            "k": pa.array([1, 2, 3, 4, 5, 6], pa.int64()),
+            "x": pa.array([0.0, -0.0, math.nan, _NEG_NAN, 1.0, None], pa.float64()),
+            "y": pa.array([-0.0, 0.0, math.nan, 2.0, math.inf, None], pa.float64()),
+        }
+    ),
 }
 SCHEMAS = {n: ibis.Schema.from_pyarrow(t.schema) for n, t in TABLES.items()}
 ROWS = {n: [tuple(r.values()) for r in t.to_pylist()] for n, t in TABLES.items()}
+
+#: A query of each construct that compares doubles (#3257), by its node class, over
+#: `z`'s zeros of either sign, NaN of either sign, an infinity and NULL. Each is the
+#: reference's comparison: NaN equals NaN and is the largest, `-0.0` equals `0.0`.
+DOUBLE_QUERIES = {
+    "EQ": "SELECT k, x = y AS r, x = x AS s FROM z",
+    "NEQ": "SELECT k, x <> y AS r FROM z",
+    "NullSafeEQ": "SELECT k, x <=> y AS r FROM z",
+    "NullSafeNEQ": "SELECT k, NOT (x <=> y) AS r FROM z",
+    "LT": "SELECT k, x < y AS r, y < x AS s FROM z",
+    "LTE": "SELECT k, x <= y AS r FROM z",
+    "GT": "SELECT k, x > y AS r FROM z",
+    "GTE": "SELECT k, x >= y AS r FROM z",
+    "Min": "SELECT min(x) AS r, min(y) AS s FROM z",
+    "Max": "SELECT max(x) AS r, max(y) AS s FROM z",
+    "Count": "SELECT count(DISTINCT x) AS n, count(DISTINCT y) AS m FROM z",
+    "Group": "SELECT x, count(*) AS n FROM z GROUP BY x",
+    "Distinct": "SELECT DISTINCT x FROM z",
+    "Union": "SELECT x FROM z UNION SELECT y FROM z",
+    "Intersect": "SELECT x FROM z INTERSECT SELECT y FROM z",
+    "Except": "SELECT y FROM z EXCEPT SELECT x FROM z",
+    "Join": "SELECT a.k, b.k AS j FROM z AS a JOIN z AS b ON a.x = b.y",
+    "Order": "SELECT d FROM t ORDER BY d",
+}
 
 #: A query of each construct in `RULES` (its node class in the key), as Spark
 #: runs it and as the lift reads it.
@@ -61,6 +98,8 @@ QUERIES = {
     "Join left": "SELECT t.a, u.v FROM t LEFT JOIN u ON t.a = u.k",
     "Order": "SELECT a, b FROM t ORDER BY a",
     "Ordered": "SELECT a, c FROM t ORDER BY c DESC, a",
+    # An integer literal's column is named by its digits (order-by-alias.sql.out).
+    "Order literal name": "SELECT 2, a FROM t ORDER BY `2`, a DESC",
     "Limit": "SELECT a FROM t ORDER BY a DESC LIMIT 2",
     "Distinct": "SELECT DISTINCT b FROM t",
     "Union": "SELECT a FROM t UNION ALL SELECT k FROM u",
@@ -95,6 +134,7 @@ QUERIES = {
     "Count": "SELECT count(*) AS n, count(b) AS m, count(DISTINCT c) AS d FROM t",
     "Min": "SELECT min(a) AS r FROM t",
     "Max": "SELECT max(c) AS r FROM t",
+    **{f"{k} double": q for k, q in DOUBLE_QUERIES.items()},
 }
 
 #: A query of each construct Spark reads through its generated lift (H5), by
@@ -225,6 +265,14 @@ def test_the_report_names_every_setting_the_reading_assumes() -> None:
         assert f"{s.name}=" in ASSUMES
 
 
+@pytest.mark.parametrize("query", list(DOUBLE_QUERIES.values()), ids=list(DOUBLE_QUERIES))
+@pytest.mark.parametrize("semantics", ["spark", "portable"])
+def test_doubles_are_read_in_comparisons_and_keys(query: str, semantics: str) -> None:
+    """#3257: the comparisons, `min`, `max`, `count(DISTINCT)` and the keys of doubles
+    lift under both semantics, where Spark computes the reference's value."""
+    assert lift_spark(query, SCHEMAS, semantics).plan
+
+
 @pytest.mark.parametrize("query", list(GENERATED.values()), ids=list(GENERATED))
 def test_portable_reads_the_generated_constructs(query: str) -> None:
     """#3120: the reference has a generated table of Spark's SQL too, so
@@ -267,20 +315,15 @@ def test_portable_has_a_guarded_power() -> None:
         # `(p = p) IN (…)` to Spark, `p = (p IN (…))` here.
         "SELECT p = p IN (true, false) AS r FROM t",
         "SELECT p = p NOT IN (true) AS r FROM t",
-        # Doubles outside arithmetic: where no Spark fact states NaN and -0.0
-        # yet (spark-nan-equality, spark-zero-order), and the constructs of
-        # #866's next slice.
-        "SELECT d = e AS r FROM t",
-        "SELECT d < e AS r FROM t",
+        # Two outputs named `1`: Spark raises on the name as ambiguous.
+        "SELECT 1, 1 FROM t ORDER BY `1`",
+        "SELECT 1, a AS `1` FROM t ORDER BY `1`",
+        # Doubles outside arithmetic, comparisons and keys: the constructs of
+        # #866's next slices.
         "SELECT d IN (1e0) AS r FROM t",
-        "SELECT d, count(*) AS n FROM t GROUP BY d",
-        "SELECT DISTINCT d FROM t",
-        "SELECT d FROM t UNION SELECT e FROM t",
-        "SELECT d FROM t ORDER BY d",
         "SELECT CASE WHEN p THEN d ELSE e END AS r FROM t",
         "SELECT -d AS r FROM t",
         "SELECT abs(d) AS r FROM t",
-        "SELECT min(d) AS r FROM t",
         "SELECT d IS NULL AS r FROM t",
         "SELECT if(p, d, e) AS r FROM t",
         "SELECT coalesce(d, e) AS r FROM t",
@@ -343,7 +386,8 @@ def _spark_rows(spark, query: str, tables: dict[str, pa.Table]) -> list[tuple]:
     try:
         return spark.query(query)
     finally:
-        spark.put_tables(TABLES)
+        # Put back only the tables `tables` replaced.
+        spark.put_tables({n: TABLES[n] for n in tables if n in TABLES})
 
 
 def _lean_rows(query: str, tables: dict[str, pa.Table]) -> list[tuple]:

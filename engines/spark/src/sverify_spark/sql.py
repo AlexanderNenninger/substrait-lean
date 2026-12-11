@@ -7,12 +7,14 @@ A query means what Spark 4.3 computes under every setting of the Spark
 profile (`SETTINGS`), ANSI mode among them (D73). The lift reads a construct
 only where a Spark fact states what Spark computes for it (`RULES`, ruling
 288 H1), over integers, booleans and strings (`values`); everything else is
-refused, naming #866. Doubles it reads in arithmetic, `CAST(DOUBLE AS BIGINT)`,
-`sum` and `avg` only, through Spark's generated Lean tables (`substrait-check
---lift-table`): under semantics `"spark"` each entry is proved to mean what
-`Profile.spark` computes (`SparkFn` in `engines/spark/Sverify/Spark/SQL.lean`); under
-`"portable"` what the reference computes, which is Spark's value wherever the reference
-gives one (`liftSparkReference_refines_spark`, D54).
+refused, naming #866. Doubles it reads in comparisons, `min`, `max` and keys,
+where Spark computes the reference's value (spark-nan-equality, spark-nan-order,
+spark-zero-order), and in arithmetic, `CAST(DOUBLE AS BIGINT)`, `sum` and `avg`,
+through Spark's generated Lean tables (`substrait-check --lift-table`): under
+semantics `"spark"` each entry is proved to mean what `Profile.spark` computes
+(`SparkFn` in `engines/spark/Sverify/Spark/SQL.lean`); under `"portable"` what
+the reference computes, which is Spark's value wherever the reference gives one
+(`liftSparkReference_refines_spark`, D54).
 Decimals it reads as columns, in `sum` and in a `CAST` to a decimal that keeps
 the scale or widens it, where Spark computes the reference's value
 (spark-sum-decimal, spark-cast-decimal).
@@ -22,6 +24,7 @@ their outside evidence is the replay of Spark's golden files (#2615).
 
 from __future__ import annotations
 
+import collections
 import functools
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -183,6 +186,31 @@ def _count_of_nothing(tree: Any) -> Any:
     return tree
 
 
+def _literal_sort_names(tree: Any) -> Any:
+    """Read ``ORDER BY `1` `` beside `SELECT 1` as Spark does: a sort key's name
+    binds to the output column of that name first, and Spark names an integer
+    literal's column by its digits (the golden file `order-by-alias.sql.out`).
+    The shared lift binds a name to a written alias or a column only, as DuckDB
+    does, which rejects `ORDER BY "1"`; here the key becomes its output's
+    ordinal. A name two outputs share stays as written: Spark raises on it as
+    ambiguous, and the lift refuses it."""
+    for select in tree.find_all(sge.Select):
+        if (order := select.args.get("order")) is None:
+            continue
+        named = collections.Counter(e.alias_or_name for e in select.expressions)
+        digits = {
+            e.this: i
+            for i, e in enumerate(select.expressions, 1)
+            if isinstance(e, sge.Literal) and not e.is_string and e.this.isdigit()
+        }
+        for o in order.expressions:
+            key = o.this
+            bare = isinstance(key, sge.Column) and not key.table
+            if bare and key.name in digits and named[key.name] == 1:
+                key.replace(sge.Literal.number(digits[key.name]))
+    return tree
+
+
 #: Spark's one level of comparisons, left to right (sql-ref-operators.md),
 #: that SQLGlot reads as two: equality below order (SG-18).
 _EQUALITY = (sge.EQ, sge.NEQ)
@@ -239,12 +267,19 @@ def _plain(t: Any) -> bool:
 #: The constructs that read or give a `DOUBLE`: the generated table's
 #: arithmetic, `sum` and `avg`, a double literal (`1e0`, spark-literal-types)
 #: and a column; `CAST` and the aggregates have their own signatures in
-#: `values`. The others wait: the comparisons and the keys of `GROUP BY`,
-#: `DISTINCT`, the set operations and joins for facts that state Spark's NaN
-#: and `-0.0` there (spark-nan-equality, spark-zero-order), the elementary
-#: functions, `power`, the other casts and the choices for #866's next slice.
+#: `values`. The comparisons, `min`, `max`, `count` and the keys of `GROUP BY`,
+#: `DISTINCT` and the set operations (a join's are its `=`) are the reference's:
+#: NaN equals NaN and is the largest double, and `-0.0` equals `0.0`, at a key
+#: too (spark-nan-equality, spark-nan-order, spark-zero-order). The others wait
+#: for #866's next slices: the elementary functions, `power`, the other casts,
+#: `IN` and the choices.
 DOUBLES = frozenset(
-    {"Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod", "Avg", "Sum"}
+    {
+        *("Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod"),
+        *("EQ", "NEQ", "NullSafeEQ", "NullSafeNEQ", "LT", "LTE", "GT", "GTE"),
+        *("Avg", "Sum", "Min", "Max", "Count"),
+        *("Group", "Distinct", "Union", "Intersect", "Except"),
+    }
 )
 
 #: The constructs that read or give a `DECIMAL`: a column, `sum`
@@ -305,9 +340,10 @@ def coerces(source: Any, target: Any) -> bool:
 
 def orders(t: Any) -> bool:
     """The types whose order a Spark fact states, for `<`, `min`, `max` and
-    sort keys: integers. Strings wait for spark-string-order (#2629), booleans
-    for a fact of their own."""
-    return t.is_integer()
+    sort keys: integers, and doubles, NaN the largest and the two zeros equal
+    (spark-nan-order, spark-zero-order). Strings wait for spark-string-order
+    (#2629), booleans for a fact of their own."""
+    return t.is_integer() or t.is_float64()
 
 
 @functools.cache
@@ -331,7 +367,7 @@ def spark_sql() -> Surface:
         case_sensitive=True,
         loose=LOOSE,
         decimal_sum=_decimals.sum_of,
-        rewrites=(_ansi_cast, _count_of_nothing, _comparison_chain),
+        rewrites=(_ansi_cast, _count_of_nothing, _comparison_chain, _literal_sort_names),
         checks=(_check_unary_plus,),
         # One value per query, fixed by the optimizer (spark-current-timestamp-per-query):
         # a `TIMESTAMP_LTZ` and a `DATE`.
