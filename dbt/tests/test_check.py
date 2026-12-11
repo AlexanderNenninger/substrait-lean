@@ -391,6 +391,33 @@ def test_a_test_with_a_threshold_is_proved_and_not_assumed(make_project) -> None
     assert any("not_null(cents)" in s and "not proved" in s for s in res["b"].not_assumed)
 
 
+def test_a_test_on_the_whole_model_carries_its_kind(make_project) -> None:
+    """A test sverify refuses as a check on the model as a whole is not
+    checked, and its reason is the kind's code (#3197)."""
+    root = make_project(
+        {
+            "models/_sources.yml": SOURCES,
+            "macros/at_least_one.sql": """\
+            {% test at_least_one(model, column_name) %}
+            select 1 from (select count({{ column_name }}) as n from {{ model }}) t where n = 0
+            {% endtest %}
+            """,
+            "models/a.sql": "select id from {{ source('raw', 'payments') }}\n",
+            "models/_models.yml": """\
+            version: 2
+            models:
+              - name: a
+                columns:
+                  - name: id
+                    data_tests: [at_least_one]
+        """,
+        }
+    )
+    [t] = sverify_dbt.check(root, counterexamples=0)["a"].tests
+    assert (t.status, t.reason) == ("not_checked", "row_count_lower_bound")
+    assert "sverify proves conditions on each row" in (t.why or "")
+
+
 def _incremental(make_project, config: str):
     return sverify_dbt.check(
         make_project(

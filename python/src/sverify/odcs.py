@@ -463,12 +463,16 @@ class Unread:
         column: The property it is on, or None for a rule on the object.
         rule: The rule (or the property's field) as the document has it.
         why: Why sverify cannot read it.
+        kind: The code of its kind in `sverify.DATASET_KINDS` when it is a
+            check on the object as a whole, which sverify refuses; None
+            otherwise.
     """
 
     table: str
     column: str | None
     rule: Any
     why: str
+    kind: str | None = None
 
     def __str__(self) -> str:
         where = self.table if self.column is None else f"{self.table}.{self.column}"
@@ -788,6 +792,13 @@ class _Reader:
     def skip(self, column: str | None, rule: Any, reason: str) -> None:
         self.unread.append(Unread(self.table, column, rule, reason))
 
+    def refuse(self, column: str | None, rule: Any, kind: str, what: str) -> None:
+        """Skip a check on the object as a whole, with its kind named."""
+        from sverify.conditions import DATASET_KINDS
+
+        why = f"{what}: {DATASET_KINDS[kind].refusal()}"
+        self.unread.append(Unread(self.table, column, rule, why, kind))
+
     def required(self, col: str | None) -> bool:
         return col is not None and bool(self.cols.get(col, {}).get("required"))
 
@@ -808,7 +819,10 @@ class _Reader:
         )
         parsed = _parse(query)
         if (agg := _aggregate(parsed)) is not None:
-            self.skip(column, rule, f"a rule on {agg}, not on a count: {_COUNT_SHAPE}")
+            if agg.upper().startswith(("MAX(", "MIN(")):
+                self.skip(column, rule, f"a rule on {agg}, not on a count: {_COUNT_SHAPE}")
+            else:
+                self.refuse(column, rule, "aggregate_statistic", f"a rule on {agg}")
             return
         if (rp := _rows_per(parsed, set(self.cols))) is not None:
             self.out.append(rp)
@@ -851,7 +865,7 @@ class _Reader:
             elif "mustBeBetween" in rule and min(rule["mustBeBetween"]) <= 0:
                 n = math.floor(max(rule["mustBeBetween"]))
             if n is None or n < 0:
-                self.skip(column, rule, "a lower bound on the row count: sverify reads caps")
+                self.refuse(column, rule, "row_count_lower_bound", "a rule on the row count")
             else:
                 self.out.append(max_rows(n))
             return
@@ -940,7 +954,7 @@ class _Reader:
         self.valued = valued
         if len(self.unread) > unread:
             self.unread[unread:] = [
-                Unread(self.table, column, rule, u.why) for u in self.unread[unread:]
+                Unread(self.table, column, rule, u.why, u.kind) for u in self.unread[unread:]
             ]
             return
         try:

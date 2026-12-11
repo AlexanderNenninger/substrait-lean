@@ -19,28 +19,44 @@ def _mapped(*args: Any, **kwargs: Any) -> Mapped:
     return Mapped(*args, **kwargs)
 
 
-_TWO = "it compares the row counts of two relations"
 _TYPES = "it reads the table's types, which sverify-dbt checks as a contract"
-_AGG = "it is an aggregate over the rows, and sverify proves no ratio of rows"
+_STAT = "aggregate_statistic"
+_OTHER = "other_dataset"
+_FRESH = "freshness"
 TABLE_LEVEL = {
-    # test: why sverify has no condition for it
-    "at_least_one": "it needs a lower bound on the rows, and sverify proves caps only",
-    "not_constant": "it needs two distinct values, and sverify proves no lower bound",
-    "not_null_proportion": _AGG,
-    "recency": "it reads the clock and the newest row",
-    "equal_rowcount": _TWO,
-    "fewer_rows_than": _TWO,
+    # test: the code of its kind in `sv.DATASET_KINDS`, or why sverify has
+    # no condition for it
+    "at_least_one": "row_count_lower_bound",
+    "not_constant": _STAT,
+    "not_null_proportion": "it is an aggregate over the rows, and sverify proves no ratio of rows",
+    "recency": _FRESH,
+    "equal_rowcount": _OTHER,
+    "fewer_rows_than": _OTHER,
     "equality": "it compares the rows of two relations",
     "cardinality_equality": "it compares the values of a column in two relations",
     "sequential_values": "it compares each row with its neighbour",
-    "expect_table_row_count_to_equal_other_table": _TWO,
-    "expect_table_row_count_to_equal_other_table_times_factor": _TWO,
-    "expect_table_aggregation_to_equal_other_table": "it compares aggregates of two relations",
+    "expect_table_row_count_to_equal_other_table": _OTHER,
+    "expect_table_row_count_to_equal_other_table_times_factor": _OTHER,
+    "expect_table_aggregation_to_equal_other_table": _OTHER,
+    "expect_column_distinct_count_to_equal_other_table": _OTHER,
     "expect_column_values_to_be_increasing": "it compares each row with its neighbour",
     "expect_column_values_to_be_decreasing": "it compares each row with its neighbour",
-    "expect_column_distinct_count_to_equal": _AGG,
-    "expect_column_distinct_count_to_be_greater_than": "it needs a lower bound on distinct values",
-    "expect_column_distinct_count_to_be_less_than": "sverify proves no bound on a distinct count",
+    "expect_column_distinct_count_to_equal": _STAT,
+    "expect_column_distinct_count_to_be_greater_than": _STAT,
+    "expect_column_distinct_count_to_be_less_than": _STAT,
+    "expect_column_unique_value_count_to_be_between": _STAT,
+    "expect_column_proportion_of_unique_values_to_be_between": _STAT,
+    "expect_column_mean_to_be_between": _STAT,
+    "expect_column_median_to_be_between": _STAT,
+    "expect_column_sum_to_be_between": _STAT,
+    "expect_column_stdev_to_be_between": _STAT,
+    "expect_column_quantile_values_to_be_between": _STAT,
+    "expect_column_most_common_value_to_be_in_set": _STAT,
+    "expect_column_distinct_values_to_contain_set": _STAT,
+    "expect_column_values_to_be_within_n_stdevs": _STAT,
+    "expect_column_values_to_be_within_n_moving_stdevs": _STAT,
+    "expect_row_values_to_have_recent_data": _FRESH,
+    "expect_grouped_row_values_to_have_recent_data": _FRESH,
     "expect_column_values_to_be_of_type": _TYPES,
     "expect_column_values_to_be_in_type_list": _TYPES,
     "expect_table_row_count_to_equal": "",
@@ -55,10 +71,18 @@ TABLE_LEVEL = {
 }
 
 
+def refused(test: Test, kind: str) -> Mapped:
+    """A test on the model as a whole, refused with its kind named."""
+    why = f"{test.kind}: {sv.DATASET_KINDS[kind].refusal()}; dbt still runs it"
+    return _mapped([], why, kind=kind)
+
+
 def table_level(test: Test, base: str, side: str, row_filter: str | None) -> Mapped:
     """A test on the table: a cap on its rows, a test of its column names, or
     why sverify has no condition for it."""
     why = TABLE_LEVEL[base]
+    if why in sv.DATASET_KINDS:
+        return refused(test, why)
     if why:
         return _mapped([], f"{test.kind}: {why}; dbt still runs it")
     kw = test.kwargs
@@ -126,9 +150,7 @@ def _row_count(test: Test, base: str, side: str, row_filter: str | None) -> Mapp
     if side == "requires":
         return _mapped([sv.max_rows(hi)] if hi is not None else [])
     if lo is not None and (lo > 0 or strict):
-        return _mapped(
-            [], f"a lower bound of {lo} rows: sverify proves caps on rows only; dbt still runs it"
-        )
+        return refused(test, "row_count_lower_bound")
     if hi is None:
         return _mapped([], "the test has no upper bound on the rows")
     return _mapped([sv.max_rows(hi)])

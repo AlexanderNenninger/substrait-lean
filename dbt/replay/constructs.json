@@ -6,10 +6,6 @@
       "design": "a test of two relations is not a condition on one model's output; sverify-dbt checks one model at a time, and dbt still runs it"
     },
     {
-      "match": "needs two distinct values",
-      "design": "a lower bound on distinct values is not a condition sverify proves; dbt still runs it"
-    },
-    {
       "match": "sverify-dbt has no mapping for",
       "design": "a project's own generic test: sverify-dbt maps the tests of dbt, dbt-utils and dbt-expectations; the project can state it as dbt_utils.expression_is_true"
     },
@@ -92,6 +88,14 @@
     {
       "match": "with JOIN … USING or NATURAL JOIN",
       "design": "SQLGlot's qualify drops a USING or NATURAL join's key columns from such a star, so the lift refuses it (docs/upstream/bugs/SG-15.json); the model can list its columns"
+    },
+    {
+      "match": "aggregate statistic (",
+      "issue": 3198
+    },
+    {
+      "match": "metric of another dataset (",
+      "issue": 3198
     }
   ]
 }

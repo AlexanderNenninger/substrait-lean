@@ -57,7 +57,8 @@ WAITS_ON: tuple[tuple[str, dict[str, Any]], ...] = (
         "a pattern: ODCS's regular expressions",
         {"design": "an ECMA-262 pattern, which the engines' regular expressions read otherwise"},
     ),
-    ("a lower bound on the row count", {"design": "a lower bound depends on the data"}),
+    # A check on the object as a whole (`sv.DATASET_KINDS`): its design, #3198.
+    ("sverify proves conditions on each row", {"issue": 3198}),
     ("with a time zone on a timestamp without one", {"design": "the offset has no meaning there"}),
     (
         "without a time zone on a timestamp with one",
