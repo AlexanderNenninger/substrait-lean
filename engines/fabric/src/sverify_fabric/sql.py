@@ -26,9 +26,10 @@ It reads under the reference only (`semantics="portable"`): the Warehouse has
 no Lean profile, so `semantics="fabric"` is refused (F370 C4). A string
 comparison reads the collation `Latin1_General_100_BIN2_UTF8`
 (fabric-collation-default), which `ASSUMES` names in every report; a
-`COLLATE` clause is refused. This is slices 1 and 2a of #3016: a `SELECT`
+`COLLATE` clause is refused. This is slices 1 and 2 of #3016: a `SELECT`
 over tables joined by `JOIN` or `LEFT JOIN`, with bracketed and two-part
-names, and no `GROUP BY`.
+names, and no `GROUP BY`, after an incremental item's `IF object_id(…)`
+preamble, which `preamble` reads as its `SET` (ruling 396).
 """
 
 from __future__ import annotations
@@ -52,10 +53,12 @@ from sverify.sql_lift import (
     _fn,
     lift,
     modulus,
+    read_once,
 )
 from sverify.sql_lift import (
     RULES as SHARED,
 )
+from sverify_fabric import preamble
 
 #: The issue every refusal names.
 ISSUE = 3016
@@ -96,6 +99,8 @@ RULES: Mapping[str, str] = {
     "Min": "fabric-min-max",
     "Coalesce": "fabric-coalesce-type",
     "Subquery": "fabric-scalar-subquery",
+    # The preamble, read as its SET (ruling 396, `preamble`)
+    "IfBlock": "fabric-object-id-guard",
 }
 
 #: The node classes with no meaning of their own: names, aliases, the clauses
@@ -107,20 +112,6 @@ SYNTAX = frozenset(
 
 def _refused(text: str, construct: str, hint: str | None = None) -> SqlUnsupported:
     return SqlUnsupported(text, hint=hint, issue=ISSUE, construct=construct)
-
-
-def _cached(sub: Any) -> Any:
-    """`sub`, reading each operand once: a translation that types its
-    operands before it hands the node to the shared rule doesn't read them
-    twice."""
-    seen: dict[int, E] = {}
-
-    def once(n: sge.Expression) -> E:
-        if id(n) not in seen:
-            seen[id(n)] = sub(n)
-        return seen[id(n)]
-
-    return once
 
 
 def _bit_constant(node: sge.Expression) -> int | None:
@@ -147,7 +138,7 @@ def _equality(lf: Any, node: sge.Expression, sub: Any, scope: Any) -> E:
       refused;
     * otherwise the shared comparison (fabric-kleene).
     """
-    sub = _cached(sub)
+    sub = read_once(sub)
     a, b = sub(node.this), sub(node.expression)
     ne = isinstance(node, sge.NEQ)
     if any(x.type.is_boolean() for x in (a, b)):
@@ -391,4 +382,6 @@ def lift_tsql(query: str, schemas: Mapping[str, Any], semantics: str = "portable
             naming it and #3016.
         ValueError: `semantics` is not `"portable"`.
     """
+    if (statements := preamble.script(query)) is not None:
+        query = preamble.read(statements, schemas)
     return lift(query, schemas, semantics, surface=tsql())

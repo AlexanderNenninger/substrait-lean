@@ -39,7 +39,7 @@
    "line": 34,
    "query": "4f38590c2d4d1824",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "function cast",
    "issue": 866
   },
   {
@@ -53,7 +53,7 @@
    "line": 50,
    "query": "49ff3e5822f5944a",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "function cast",
    "issue": 866
   },
   {

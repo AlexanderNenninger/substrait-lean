@@ -130,6 +130,53 @@ def test_ties_in_the_window_order_hold_for_every_order():
     assert "with no key among those columns" in report._tie_places[0].what
 
 
+#: A union has no key, so its rows may tie in any window order (#471).
+UNION = "(SELECT s, t, v FROM r UNION ALL SELECT s, t, v FROM r)"
+
+
+@pytest.mark.parametrize(
+    "window",
+    [
+        "RANK() OVER (PARTITION BY s ORDER BY t)",
+        "DENSE_RANK() OVER (ORDER BY t DESC)",
+        "MAX(v) OVER (PARTITION BY s)",
+        "AVG(v) OVER (PARTITION BY s)",
+        # The default frame with an ORDER BY is RANGE: peers share it.
+        "SUM(v) OVER (PARTITION BY s ORDER BY t)",
+        "MIN(v) OVER (ORDER BY t RANGE BETWEEN 1 PRECEDING AND 1 FOLLOWING)",
+    ],
+)
+def test_tie_free_windows_need_no_key(window):
+    """Ranks, and order-free aggregates over the whole partition or a RANGE
+    frame, give the same rows however ties are broken (`window_tieFree`), so
+    a window over a union is determined, and its bounds are proved."""
+    r = ibis.table(SCHEMA, name="r")
+    sql = f"SELECT s, t, {window} AS w FROM {UNION}"
+    report = sv.verify(sql, tables={"r": r}, on_inferred="off", counterexamples=0)
+    assert report.deterministic, str(report)
+    assert report._tie_places == []
+
+
+def test_a_rank_over_a_union_is_at_least_one():
+    """The issue's example: a rank over a union, which has no key, is at least one."""
+    r = ibis.table(SCHEMA, name="r")
+    sql = f"SELECT t, RANK() OVER (ORDER BY t) AS w FROM {UNION}"
+    report = sv.verify(sql, tables={"r": r}, ensures=[_.w >= 1], on_inferred="off")
+    assert report.ensures[0].proved, str(report)
+    assert report.deterministic
+
+
+def test_a_rows_frame_still_depends_on_ties():
+    r = ibis.table(SCHEMA, name="r")
+    sql = (
+        f"SELECT s, t, SUM(v) OVER (ORDER BY t ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) AS w"
+        f" FROM {UNION}"
+    )
+    report = sv.verify(sql, tables={"r": r}, on_inferred="off", counterexamples=0)
+    assert not report.deterministic
+    assert [p.op for p in report._tie_places] == ["window"]
+
+
 def test_a_key_on_the_order_column_alone_suffices():
     report = sv.verify(
         with_neighbours(readings), requires={"readings": [sv.unique("ts")]}, ensures=[_.rn >= 0]

@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/predicate-functions.sql.out",
  "summary": {
-  "agree": 22,
+  "agree": 26,
   "disagree": 0,
-  "refused": 67,
+  "refused": 63,
   "skipped": 4
  },
  "agree_ambiguous": 0,
@@ -154,15 +154,15 @@
    "line": 186,
    "query": "ba89858f35e8a751",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 194,
    "query": "a1f044f5dd7805a1",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 202,
@@ -196,7 +196,7 @@
    "line": 285,
    "query": "90df654c9bb0f95d",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "GT",
    "issue": 866
   },
   {
@@ -238,14 +238,14 @@
    "line": 367,
    "query": "38f321d6277ab619",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "GTE",
    "issue": 866
   },
   {
    "line": 375,
    "query": "dc2b615e9f8be5d0",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "GTE",
    "issue": 866
   },
   {
@@ -287,14 +287,14 @@
    "line": 457,
    "query": "8c90112282581ae0",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "LT",
    "issue": 866
   },
   {
    "line": 465,
    "query": "9cc11ca9490267a1",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "LT",
    "issue": 866
   },
   {
@@ -336,14 +336,14 @@
    "line": 547,
    "query": "a2558f617e31f0fd",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "LTE",
    "issue": 866
   },
   {
    "line": 555,
    "query": "d385108d20bfc8ab",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "LTE",
    "issue": 866
   },
   {
@@ -408,16 +408,12 @@
   {
    "line": 635,
    "query": "e9b03e8987322871",
-   "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 643,
    "query": "24e19d5e4847ffb5",
-   "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 651,
@@ -456,16 +452,12 @@
   {
    "line": 699,
    "query": "4bd53df98af29f3b",
-   "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 707,
    "query": "f6e5012c87e84cf3",
-   "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 715,

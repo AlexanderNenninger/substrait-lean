@@ -64,14 +64,14 @@
    "line": 58,
    "query": "243050cee6e6e58b",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "function cast",
    "issue": 866
   },
   {
    "line": 66,
    "query": "5465515d4dd069ed",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "function cast",
    "issue": 866
   },
   {
