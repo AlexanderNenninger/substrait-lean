@@ -7,7 +7,8 @@ Every test runs under one backend, which is also a marker: `poe test-polars`
 (`pytest -m polars`) runs the Polars tests, and CI runs one job per backend.
 A test's backend is its `engine` parameter (or `sv_engine`, from sverify's
 pytest plugin), else its `backend` mark (on the test or as the module's
-`pytestmark`), else `core`: Lean, the producers, and DuckDB as the oracle.
+`pytestmark`), else the engine whose folder it is in (`engines/<engine>/tests/`),
+else `core`: Lean, the producers, and DuckDB as the oracle.
 Tests comparing two engines with each other stay in `core`. The engine
 tests run on every engine with a profile, Spark's too (`_engines.py`).
 
@@ -171,7 +172,12 @@ def backend(item: pytest.Item) -> str:
             return callspec.params[param]
     if mark := item.get_closest_marker("backend"):
         return mark.args[0]
-    return "core"
+    return _FOLDERS.get(Path(item.path).resolve().parents[1], "core")
+
+
+#: Each engine package's test folder, `engines/<engine>/tests/`, and the backend
+#: its tests run under unless they say otherwise.
+_FOLDERS = {_PYTHON.parent / "engines" / name: name for name in BACKENDS if name != "core"}
 
 
 #: The shard tables, one per split: `core` three ways, `spark` two.
@@ -296,6 +302,15 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
     if path := os.environ.get("SVERIFY_TEST_TIMINGS"):
         with open(path, "a", encoding="utf-8") as f:
             f.write(json.dumps({"test": report.nodeid, "s": round(report.duration, 4)}) + "\n")
+
+
+@pytest.fixture(scope="session")
+def spark() -> Any:
+    """The Spark session of the tests (`spark_session.session`): one JVM for the
+    process; without pyspark or a JVM the test is skipped."""
+    from spark_session import session
+
+    return session()
 
 
 # A moto S3 server and a bucket on it, for the tests that read or write an object

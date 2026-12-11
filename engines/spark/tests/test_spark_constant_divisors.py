@@ -12,8 +12,6 @@ from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
 from sverify.sql import to_sql
 from sverify_spark.dialect import SPARK
 
-pytestmark = pytest.mark.backend("spark")
-
 T = ibis.table({"i": "!int64", "a": "int64", "b": "int64"}, name="t")
 MIN = -(2**63)
 ROWS = pa.table(
@@ -23,13 +21,6 @@ ROWS = pa.table(
 
 def _plan(con, expr) -> str:
     return written_plan(plan_json(con, expr))
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 @pytest.mark.parametrize(

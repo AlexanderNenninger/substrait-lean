@@ -1,15 +1,20 @@
 /* sverify brand: Ink & Cobalt. Fonts are self-hosted (OFL), so the site makes no request to Google.
    Great Docs copies this file to the site's root and `python/assets/` to `assets/`, so the font
-   URLs are relative to the root. */
+   URLs are relative to the root. The mono face has a family name of its own: Great Docs'
+   `termshow.css` declares a "JetBrains Mono" subset after this file, which would otherwise take
+   the code text and load beside this one. */
 @font-face { font-family: "Inter"; src: url("assets/fonts/Inter-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk-Variable.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/JetBrainsMono-Variable.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: "sverify Mono"; src: url("assets/fonts/JetBrainsMono-Variable.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
 
 :root {
   --sv-ink: #16181D;
   --sv-cobalt: #1D4ED8;
   --sv-amber: #F59E0B;
   --sv-ground: #F6F6F2;
+  --sv-ink-dark: #F1F1EC;
+  --sv-ground-dark: #16181D;
+  --bs-font-monospace: "sverify Mono", ui-monospace, monospace;
 }
 
 body { font-family: "Inter", system-ui, sans-serif; }
@@ -17,7 +22,52 @@ h1, h2, h3, h4, .navbar-title, .quarto-title .title {
   font-family: "Space Grotesk", "Inter", sans-serif;
   letter-spacing: -0.01em;
 }
-code, pre, kbd, .sourceCode { font-family: "JetBrains Mono", ui-monospace, monospace; }
+code, pre, kbd, .sourceCode { font-family: "sverify Mono", ui-monospace, monospace; }
+
+/* The page in Ground and Ink in both modes: Great Docs paints its own grounds (#FCFEFF, #1A1A1A)
+   and text (#212529, #E0E0E0), and the navbar's title and links in pure black or white. Inline
+   code is Ink on a ground a step from the page's, where Great Docs makes it pink in dark mode. */
+:root {
+  --gd-bg-primary: var(--sv-ground);
+  --gd-bg-secondary: var(--sv-ground);
+  --gd-sidebar-bg: var(--sv-ground);
+  --bs-body-bg: var(--sv-ground);
+  --quarto-body-bg: var(--sv-ground);
+  --gd-text-primary: var(--sv-ink);
+  --gd-navbar-text: var(--sv-ink);
+  --bs-body-color: var(--sv-ink);
+  --quarto-body-color: var(--sv-ink);
+  --gd-code-color: var(--sv-ink);
+  --gd-code-bg: #EAEAE3;
+}
+html.quarto-dark, body.quarto-dark {
+  --gd-bg-primary: var(--sv-ground-dark);
+  --gd-bg-secondary: var(--sv-ground-dark);
+  --gd-sidebar-bg: var(--sv-ground-dark);
+  --bs-body-bg: var(--sv-ground-dark);
+  --quarto-body-bg: var(--sv-ground-dark);
+  --gd-text-primary: var(--sv-ink-dark);
+  --gd-navbar-text: var(--sv-ink-dark);
+  --bs-body-color: var(--sv-ink-dark);
+  --quarto-body-color: var(--sv-ink-dark);
+  --gd-code-color: var(--sv-ink-dark);
+  --gd-code-bg: #252831;
+}
+body { background-color: var(--gd-bg-primary); color: var(--gd-text-primary); }
+body :not(pre) > code:not(.sourceCode) {
+  color: var(--gd-code-color);
+  background-color: var(--gd-code-bg);
+}
+body a > code:not(.sourceCode) { color: var(--gd-link-color); }
+/* Great Docs sets the navbar's colours in a `<style>` after this file, so these go a step deeper. */
+html.quarto-light body .navbar :is(.navbar-title, .nav-link, .nav-link:hover),
+:root[data-bs-theme="light"] body .navbar :is(.navbar-title, .nav-link, .nav-link:hover) {
+  color: var(--sv-ink) !important;
+}
+html.quarto-dark body .navbar :is(.navbar-title, .nav-link, .nav-link:hover),
+:root[data-bs-theme="dark"] body .navbar :is(.navbar-title, .nav-link, .nav-link:hover) {
+  color: var(--sv-ink-dark) !important;
+}
 
 /* Links and the current page in the accent: Great Docs colours them with variables of its own,
    which `accent_color` doesn't set, and in light mode with fixed colours (black links, an
@@ -54,4 +104,33 @@ p a, li a { color: var(--gd-link-color); }
   max-height: none;
   max-width: none;
   flex-shrink: 0;
+}
+
+/* The navbar between Bootstrap's `lg` breakpoint (992px), below which it collapses into the menu
+   button, and 1400px: the brand, the links and the tools don't fit in a row there, and the brand
+   collapsed to nothing under the links. The brand keeps its width, a link stays on one line
+   (Great Docs' sidebar script also puts `<wbr>` into "Getting started"), the GitHub widget drops
+   its counts (its menu still shows them) and the links sit closer; below 1200px the mark stands
+   without the wordmark, the links are a little smaller and the keyboard-shortcuts button goes
+   (its `?` key still works). If a section is added and they still don't fit, at any width from
+   992px, the tools wrap to a second row rather than spill off the page. */
+.navbar-brand-container { flex-shrink: 0; }
+.navbar wbr { display: none; }
+.navbar-nav .nav-link { white-space: nowrap; }
+@media (min-width: 992px) {
+  .navbar > .navbar-container { flex-wrap: wrap !important; }
+  .navbar .quarto-navbar-tools { margin-left: auto; }
+}
+@media (min-width: 992px) and (max-width: 1399.98px) {
+  #github-widget .gh-stats { display: none; }
+  .navbar-nav .nav-link { padding-left: 0.4rem !important; padding-right: 0.4rem !important; }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .navbar-brand-container .navbar-title { display: none; }
+  #gd-navbar-widgets > #gd-keyboard-btn-container { display: none; }
+  .navbar-nav .nav-link {
+    padding-left: 0.3rem !important;
+    padding-right: 0.3rem !important;
+    font-size: 0.9rem;
+  }
 }

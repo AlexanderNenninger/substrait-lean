@@ -10,8 +10,8 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
+from _engines import DUCKDB_POLARS
 
-ENGINES = ["duckdb", "polars"]
 NS = pa.timestamp("ns")
 # Two instants one nanosecond apart, one before 1970, and a NULL.
 A, B, C = 1_700_000_000_123_456_789, 1_700_000_000_123_456_790, -1_000_000_000_000_000_001
@@ -37,7 +37,7 @@ def ns(table: pa.Table, column: str) -> list:
     return table.column(column).cast(pa.int64()).to_pylist()
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_a_nanosecond_column_is_carried_with_every_digit(engine):
     report = sv.verify(t.select("k", "x"))
     assert report.verdict == sv.Verdict.PROVED
@@ -47,14 +47,14 @@ def test_a_nanosecond_column_is_carried_with_every_digit(engine):
     assert ns(out, "x") == [A, B, C, None]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_two_nanosecond_columns_compare_by_the_nanosecond(engine):
     report = sv.verify(t.filter(t.x < t.y).select("k", "x"), ensures=['"x" IS NOT NULL'])
     assert report.verdict == sv.Verdict.PROVED
     assert ns(report.run(con_with(ROWS), engine), "x") == [A]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_a_nanosecond_column_orders_groups_and_takes_min_and_max(engine):
     expr = (
         t.group_by("x")
@@ -92,7 +92,7 @@ def test_spark_refuses_a_nanosecond_column():
         report.run(con_with(ROWS), "spark")
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_duckdb_sql_over_a_nanosecond_table_lifts(engine):
     report = sv.verify("SELECT k, x FROM t WHERE x < y ORDER BY x", tables={"t": t.schema()})
     assert report.verdict == sv.Verdict.PROVED

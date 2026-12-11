@@ -351,7 +351,7 @@ def test_rewrite_reads_inputs_by_name() -> None:
         'select o.a, orders.b from x join "db"."main"."orders" as o on true '
         'join "db"."main"."orders" on true'
     )
-    out = _rewrite(sql, {'"db"."main"."orders"': "raw_orders"})
+    out = _rewrite(sql, {'"db"."main"."orders"': "raw_orders"}, dialect="duckdb")
     assert '"db"' not in out
     assert 'FROM "raw_orders" AS orders WHERE' in out
     assert 'JOIN "raw_orders" AS o' in out
@@ -361,12 +361,16 @@ def test_rewrite_reads_inputs_by_name() -> None:
 def test_rewrite_refuses_sql_that_does_not_tokenize() -> None:
     """An unterminated string is a TokenError, not a ParseError: still a refusal."""
     with pytest.raises(_Unreadable, match="does not parse"):
-        _rewrite("select 'unterminated from t", {})
+        _rewrite("select 'unterminated from t", {}, dialect="duckdb")
 
 
 def test_rewrite_refuses_unknown_tables() -> None:
     with pytest.raises(_Unreadable, match="no ref or source"):
-        _rewrite('select * from "db"."main"."other"', {'"db"."main"."orders"': "orders"})
+        _rewrite(
+            'select * from "db"."main"."other"',
+            {'"db"."main"."orders"': "orders"},
+            dialect="duckdb",
+        )
 
 
 @pytest.mark.parametrize(
@@ -377,11 +381,11 @@ def test_rewrite_refuses_a_table_function_before_duckdb_binds_it(source: str) ->
     """A table function opens a file or URL when DuckDB plans it (#891 2.3):
     the refusal names it, and no DuckDB call has happened by then."""
     with pytest.raises(_Unreadable, match="a table function"):
-        _rewrite(f"select * from {source}", {'"db"."main"."orders"': "orders"})
+        _rewrite(f"select * from {source}", {'"db"."main"."orders"': "orders"}, dialect="duckdb")
 
 
 def test_rewrite_reads_a_series_function() -> None:
-    assert "range" in _rewrite("select i from range(3) t(i)", {}).lower()
+    assert "range" in _rewrite("select i from range(3) t(i)", {}, dialect="duckdb").lower()
 
 
 def test_needs_as_dbt_tests() -> None:

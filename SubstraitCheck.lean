@@ -382,12 +382,12 @@ proof (`contract_sound_profile_reset`). An option `AllowedP` does not model is n
 (`ProfileTable.unmodelled`). A sort on a key that may hold a list
 leaves them unproved too, where the table leaves the reference's order of lists
 (`listSortOpen`). -/
-def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String)
-    (report : Json) : Json := Id.run do
+def profileMeaning (R : ContractCheck.Request) (K : KnowledgeEnv) (u : ProfileTable)
+    (name : String) (report : Json) : Json := Id.run do
   let some p := R.transform | return Json.null
   let T := p.root
   let os := T.untransferred u
-  let a := T.absorbers R.cat R.kenv.cols R.kenv.facts (R.kenv.windows R.cat) R.tableKinds os
+  let a := T.absorbers R.cat K.cols K.facts (K.windows R.cat) R.tableKinds os
   let reads := T.reads.eraseDups.filter fun q => !u.leAtB Profile.reference.table q
   -- An option `AllowedI` does not read the table at says nothing of the engine, so it
   -- is never absorbed (ruling 289 N2): it fails closed.
@@ -395,8 +395,8 @@ def profileMeaning (R : ContractCheck.Request) (u : ProfileTable) (name : String
   -- Ruling 341: where the reference's verdict rests on assumed issues alone, which
   -- the job checks on the data (PROVED_WITH_CHECKS), the assumed absorber may leave
   -- the issue options unreached (`contract_sound_profile_assumed`).
-  let assumed := !ok0 && R.assumedChecked R.kenv &&
-    T.assumedAbsorbs R.cat R.kenv.cols R.kenv.facts (R.kenv.windows R.cat) R.kenv.keys os
+  let assumed := !ok0 && R.assumedChecked K &&
+    T.assumedAbsorbs R.cat K.cols K.facts (K.windows R.cat) K.keys os
   let basis (g : String) (o : String) : Option String := a.readBasisAssumed u assumed g o
   let listSort := listSortOpen u p
   let ok := !listSort && reads.all fun (g, o, _) => (basis g o).isSome
@@ -568,6 +568,9 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
   | .error e => IO.eprintln s!"error: {e}"; return 1
   | .ok (j, R, report, runPlan) =>
     let P := Epsilon.Parsed.of R
+    -- The description of the inputs, each table's knowledge computed once: `R.kenv`
+    -- would compute every table's again at each read (#825, #2873).
+    let K := ContractCheck.Request.memoKnowledge R.knowsTable R.know
     -- The profile it was checked under (`underProfile`), and the options
     -- the transformation meets (#444).
     let depends := (Epsilon.depends P).toOption.getD Lean.Json.null
@@ -589,7 +592,7 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
     let engines := (Realize.enginesJson es P rowsExact report robust eps exceptionsOf).toOption.getD []
     -- The plan an engine runs, or the gate that keeps the plan as
     -- written (#1787, `SubstraitLean/RunPlan.lean`).
-    let runPlan := runPlan ++ [("assumed_check", R.assumedCheckJson R.kenv)]
+    let runPlan := runPlan ++ [("assumed_check", R.assumedCheckJson K)]
     let withRun := runPlan.foldl (fun b (k, v) => b.setObjVal! k v) report.json
     -- A decision on a marked value (D52, ruling 104): an error issue.
     let source := (EngineRobust.sourceIssues es P).toOption.getD []
@@ -603,8 +606,8 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
         |>.setObjVal! "asof_checks" asofs
         -- Whether each generated table lowers the plan exactly (ruling 282 Q2).
         |>.setObjVal! "exact_lowering"
-          ((R.transform.map fun T => T.root.exactLoweringJson R.cat R.kenv.cols R.kenv.facts
-            (R.kenv.windows R.cat)).getD Lean.Json.null)
+          ((R.transform.map fun T => T.root.exactLoweringJson R.cat K.cols K.facts
+            (K.windows R.cat)).getD Lean.Json.null)
         -- The black boxes the transformation calls, with their laws (#1484).
         |>.setObjVal! "black_boxes"
           ((R.transform.map fun T => blackBoxesOf T.root).getD (Lean.Json.arr #[]))
@@ -613,11 +616,11 @@ def contract (es : List EngineProfile) (input : String) : IO UInt32 := do
     -- runs the approximate analysis again per engine, which a check doesn't need.
     let base := if (j.getObjValAs? Bool "d77_branch").toOption.getD false then
         base.setObjVal! "d77_branch"
-          ((R.transform.map fun T => T.root.d77BranchJson R.cat R.kenv.cols R.kenv.facts
-            (R.kenv.windows R.cat) R.tableKinds).getD Lean.Json.null)
+          ((R.transform.map fun T => T.root.d77BranchJson R.cat K.cols K.facts
+            (K.windows R.cat) R.tableKinds).getD Lean.Json.null)
       else base
     match underProfile es j (engines.foldl (fun r (k, v) => r.setObjVal! k v) base)
-        (report.allProved && source.isEmpty) (fun e rep => profileMeaning R e.table e.name rep) with
+        (report.allProved && source.isEmpty) (fun e rep => profileMeaning R K e.table e.name rep) with
     | .error e => IO.eprintln s!"error: {e}"; return 1
     | .ok (out, proved) =>
       IO.println out.compress

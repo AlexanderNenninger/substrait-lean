@@ -12,8 +12,6 @@ import pytest
 from sverify._unsupported import Unsupported
 from sverify.engine import canonical, connect, plan_json, put_table, run_plan, written_plan
 
-pytestmark = pytest.mark.backend("polars")
-
 SPECIAL = [float("nan"), 0.0, -0.0, float("inf"), -float("inf"), 1.0, -1.0, 2.5, 1e308, -1e308]
 
 

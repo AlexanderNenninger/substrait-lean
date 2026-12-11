@@ -23,10 +23,10 @@ import pytest
 from ibis import _
 
 import sverify as sv
+from _engines import DUCKDB_POLARS
 from sverify import report_json, routes
 from sverify.errors import PreconditionError, RouteError
 
-ENGINES = ("duckdb", "polars")
 DIVIDENDS = [-7, 2, 4, 3, -1, 5, 6]
 DIVISORS = [2, -3, 3, -2, 2, 4, -4]
 
@@ -58,7 +58,7 @@ def con() -> sv.engine.Connection:
 def run_both(report: sv.Report, con, q: sv.observation.Lenses | None = None) -> dict:
     """The plan's result on each engine, by the route `auto` picks; the
     results agree up to `q` (the report's observation by default)."""
-    out = {e: report.run(con, e, route="auto") for e in ENGINES}
+    out = {e: report.run(con, e, route="auto") for e in DUCKDB_POLARS}
     q = q or report.lenses
     assert q.difference(out["duckdb"], out["polars"]) is None
     return out
@@ -106,7 +106,7 @@ def test_a2_sum_of_a_bounded_int32(con) -> None:
     )
     assert report.verdict == sv.Verdict.PROVED and not report.assumed and not report.issues
     run_both(report, con)
-    for e in ENGINES:
+    for e in DUCKDB_POLARS:
         assert route_of(report, e).taken == "translated"
         assert route_of(report, e).cls == "exact"
 
@@ -131,14 +131,14 @@ def test_a3_overflowing_batch_is_refused_before_the_run(con) -> None:
     present = sv.verify(t.group_by("k").aggregate(total=t.i.sum()), requires={"t": [_.i.notnull()]})
     assert present.verdict == sv.Verdict.PROVED_WITH_CHECKS, str(present)
     run_both(present, con)
-    for e in ENGINES:
+    for e in DUCKDB_POLARS:
         assert route_of(present, e).cls == "exact"
     # The plan reads every column of `t`: the bad batch has them all.
     bad = sv.connect()
     rows = con.get("t").slice(0, 2)
     i = rows.schema.get_field_index("i")
     bad.put("t", rows.set_column(i, "i", pa.array([2**62, 2**62], pa.int64())))
-    for e in ENGINES:
+    for e in DUCKDB_POLARS:
         with pytest.raises(
             PreconditionError, match=r"SUM of i fits 64 bits.*refused before the run"
         ):
@@ -175,7 +175,7 @@ def test_a4_double_product_that_may_reach_infinity(con) -> None:
     assert route_of(proved, "polars").cls == "exact"
     bad = sv.connect()
     bad.put("u", pa.table({"x": [1e200], "y": [1e200]}))
-    for e in ENGINES:
+    for e in DUCKDB_POLARS:
         with pytest.raises(PreconditionError, match="refused before the run"):
             report.run(bad, e, route="auto")
 
@@ -304,7 +304,7 @@ def test_c1_explicit_nulls_first(con) -> None:
     )
     out = run_both(report, con)
     assert out["polars"].column("k").to_pylist()[:2] == [None, None]
-    for e in ENGINES:
+    for e in DUCKDB_POLARS:
         assert route_of(report, e).cls == "exact"
 
 
@@ -351,7 +351,7 @@ def test_c4_join_on_keys_with_nulls(con) -> None:
     report = sv.verify(t.join(other, t.k == other.k2).select("k", "i", "m"))
     out = run_both(report, con)
     assert None not in out["polars"].column("k").to_pylist()
-    for e in ENGINES:
+    for e in DUCKDB_POLARS:
         assert route_of(report, e).cls == "exact"
 
 
@@ -375,7 +375,7 @@ def test_d1_open_picks_and_element_order(con) -> None:
     report = sv.verify(expr, requires=req, ensures=[q, _.f <= _.mx, _.l.length() >= 1])
     assert report.verdict == sv.Verdict.PROVED, str(report)
     run_both(report, con, sv.equivalent(elements="multiset"))
-    for e in ENGINES:
+    for e in DUCKDB_POLARS:
         assert route_of(report, e).taken == "translated"
         assert route_of(report, e).cls in ("exact", "observed")
     reads = sv.verify(expr, requires=req, ensures=[q, _.f == _.mx, _.l[0] <= _.mx])

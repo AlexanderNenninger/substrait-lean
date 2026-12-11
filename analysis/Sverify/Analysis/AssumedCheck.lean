@@ -23,7 +23,7 @@ without groups at the root, which every engine computes and returns.
 * `Rel.assumedSites p u r`: the sites where `Rel.HasIssue` looks for `p`, each a
   plan of rows and the flag over them: an operator's input (its loose input
   under a filter or join, `Rel.loose`), the groups of a `SUM` (summed in
-  38 digits, which hold any 64-bit sum of fewer than `10¹⁹` rows), and the
+  38 digits, `Measure.wide`, which says how many rows they hold), and the
   frames the plan's windows compute.
 * `assumedCheck`: the sites of a list of issues as one plan, and the issue
   each column checks.
@@ -115,24 +115,31 @@ def Measure.widens (m : Measure) : Bool :=
   | none => true
 
 /-- `m` summed in 38 digits where it widens (`Measure.widens`): its argument
-as a `DECIMAL(38, s + 1)` of the same value (one more digit of scale: until
-#1876 a reader took a wide decimal of scale 0 for the integer it held). No `SUM` of fewer than `10¹⁸` 64-bit values leaves
-it. -/
+as a `DECIMAL(38, s)` of the same value, at its own scale.
+
+No partial sum of fewer than `2⁶³` 64-bit values leaves 38 digits
+(`2⁶³ · 2⁶³ < 10³⁸`, the bound of `Spark.partial_sums_fit`), so for an
+integer `SUM` the size hypothesis covers the widened sum (`Rel.Small`). A
+`DECIMAL(p, s)` widens only for `p ≤ 27`, and its partial sums stay in 38
+digits for fewer than `10^(38 - p)` values, at least `10¹¹`, below `2⁶³`.
+Past that count each engine's decimal `SUM` raises past 38 digits
+(duckdb-decimal-arith, polars-decimal-arith, and spark-decimal-arith under
+ANSI, which Spark's runs require), so the check stops the run instead of
+passing it. The check has no theorem yet (#2018). -/
 def Measure.wide (m : Measure) : Measure :=
   if m.widens then
     let (sc, x) := m.unscaledArg
-    { m with arg := .un (.decimal 38 (sc + 1)) (.bin .dmul x (.lit (.int 10))) }
+    { m with arg := .un (.decimal 38 sc) x }
   else m
 
 /-- `TRUE` where `s`, `m.wide`'s `SUM`, leaves the type of `m`'s own `SUM`
 (`Measure.sumOk`): 64 bits for integers, the result's digits for decimals. -/
 def Measure.sumOutE (m : Measure) (s : Expr) : Expr :=
-  let up : Nat := if m.widens then 1 else 0
-  let sc := m.unscaledArg.1 + up
+  let sc := m.unscaledArg.1
   let (lo, hi) : Int × Int := match m.sumDigits with
     | some _ => (-m.sumMax, m.sumMax)
     | none => (FloatCode.minI64, FloatCode.maxI64)
-  .bin .or (.bin .lt s (.lit (.dec sc (10 ^ up * lo)))) (.bin .lt (.lit (.dec sc (10 ^ up * hi))) s)
+  .bin .or (.bin .lt s (.lit (.dec sc lo))) (.bin .lt (.lit (.dec sc hi)) s)
 
 /-- `1` where none of `m`'s inputs is anything but a finite double (or a pair
 of them), `0` where one is; NULL on a row the measure does not read. -/

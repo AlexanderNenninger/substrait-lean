@@ -688,10 +688,30 @@ open Tactic in
 
 /-! ## Emitting -/
 
-/-- Try to prove the construct `c` native under the profile `pE`; emit
-`tbl.c_native` and the entry `tbl.c` if it is. -/
-def lowerNative (tbl : Name) (pE : Lean.Expr) (tac : Syntax) (unary : Bool) (c : Name)
-    (sink : Option Sink := none) : TermElabM Bool := do
+/-- The premises of a profile's identity lemma (`Profile.duckdb_un_same`): that
+the profile has no row of its own for a function, by evaluation. The first that
+closes it is written out. -/
+def samePremises : List String :=
+  ["intros; rfl", "intro x; cases x <;> rfl", "intro x y; cases x <;> cases y <;> rfl"]
+
+/-- How a construct is native: by its profile's identity lemma, with the
+premise's tactic (`samePremises`), or by `nativeTac`. -/
+inductive NativeHow where
+  | same (lem prem : String)
+  | tac
+
+/-- The written proof that a construct is native by the identity lemma `lem`. -/
+def sameProof (unary : Bool) (lem prem : String) : String :=
+  s!"(intros; exact {lem} (by {prem}) {if unary then "_" else "_ _"})"
+
+/-- Try to prove the construct `c` native under the profile `pE`: first by the
+profile's identity lemma `same?` (#2529), else by the tactic. Emit `tbl.c_native`
+and the entry `tbl.c` in the environment. Written out, a native by the identity
+lemma needs no declaration: the table's arm states it (`sameArm`), and only a
+function templates are built from (`named`, `guardFns`) keeps `tbl.c_native`
+for their proofs. -/
+def lowerNative (tbl : Name) (pE : Lean.Expr) (tac : Syntax) (same? : Option Name) (named : Bool)
+    (unary : Bool) (c : Name) (sink : Option Sink := none) : TermElabM (Option NativeHow) := do
   let short := c.componentsRev.head!
   forallTelescope (← getConstInfoCtor c).type fun ps _ => do
     let selfE := mkAppN (Lean.mkConst c) ps
@@ -701,7 +721,16 @@ def lowerNative (tbl : Name) (pE : Lean.Expr) (tac : Syntax) (unary : Bool) (c :
       let lhs ← mkAppM fn (#[pE, selfE] ++ xs)
       let rhs ← mkAppM fn (#[(← mkAppOptM ``Profile.reference #[none]), selfE] ++ xs)
       mkForallFVars (ps ++ xs) (← mkEq lhs rhs)
-    let some pf ← prove ty tac | return false
+    let bySame : TermElabM (Option (Lean.Expr × NativeHow)) := do
+      let some lem := same? | return none
+      for prem in samePremises do
+        let .ok t := Lean.Parser.runParserCategory (← getEnv) `tactic (sameProof unary lem.toString prem)
+          | continue
+        if let some pf ← prove ty t then return some (pf, .same lem.toString prem)
+      return none
+    let some (pf, how) ← (do
+        if let some r ← bySame then return some r
+        return (← prove ty tac).map (·, NativeHow.tac)) | return none
     let nativeName := tbl ++ short.appendAfter "_native"
     addDecl <| .thmDecl { name := nativeName, levelParams := [], type := ty, value := pf }
     let h ← mkAppM (if unary then ``Lowering.un_agree_of_eq else ``Lowering.bin_agree_of_eq)
@@ -713,10 +742,23 @@ def lowerNative (tbl : Name) (pE : Lean.Expr) (tac : Syntax) (unary : Bool) (c :
       name := tbl ++ short, levelParams := [], safety := .safe, hints := .abbrev
       type := entryTy, value := entryVal }
     if let some out := sink then
-      out.modify (·.push ("Native",
-        s!"theorem {nativeName} : {← ppSource ty} := by\n  native_tac\n\n" ++
-        s!"abbrev {tbl ++ short} : {← ppSource entryTy} :=\n  {← ppSource entryVal}\n\n"))
-    return true
+      match how with
+      | .same lem prem =>
+        if named then
+          out.modify (·.push ("Native",
+            s!"theorem {nativeName} : {← ppSource ty} := by\n  {sameProof unary lem prem}\n\n"))
+      | .tac =>
+        out.modify (·.push ("Native",
+          s!"theorem {nativeName} : {← ppSource ty} := by\n  native_tac\n\n" ++
+          s!"abbrev {tbl ++ short} : {← ppSource entryTy} :=\n  {← ppSource entryVal}\n\n"))
+    return some how
+
+/-- The table's arm of a function native by its profile's identity lemma: the
+native entry, without a declaration of its own. -/
+def sameArm (unary : Bool) (lem prem : String) : String :=
+  let (entry, agree) := if unary then ("Substrait.UnEntry.native", "Substrait.Lowering.un_agree_of_eq")
+    else ("Substrait.BinEntry.native", "Substrait.Lowering.bin_agree_of_eq")
+  s!"some ({entry} _ ({agree} ({lem} (by {prem}))))"
 
 /-- A construct: a constructor, with its finite parameters (an option, a
 width) given as constructors of their types; `ps` are its other parameters,
@@ -908,7 +950,7 @@ def guardFns : List Name :=
 syntax (name := generateLowering) "generate_lowering " ident " : " term
   " unfolding " "[" ident,* "]" " using " "[" ident,* "]" " excluding " "[" ident,* "]"
   (" hand_written " ident)? (" cache " ident)? (" writing " str)? (" proving_guards")?
-  (" refusing " "[" ident,* "]")? : command
+  (" refusing " "[" ident,* "]")? (&" identity " ident ident)? : command
 
 unsafe def evalHintsImpl (n : Name) : TermElabM (List LoweringHint) := do
   Meta.evalExpr (List LoweringHint) (← mkAppM ``List #[Lean.mkConst ``LoweringHint]) (Lean.mkConst n)
@@ -923,7 +965,11 @@ engine does not have, which every template must avoid, `S` (optional, a
 `Schemas`) the engine's hand-written schemas, and `hints` (optional, a
 `List LoweringHint`) the templates to try first. `refusing [fns]` (optional)
 names the functions the engine has no exact template for: they get no entry,
-and the table is partial (Polars's `%` of doubles, which floors). -/
+and the table is partial (Polars's `%` of doubles, which floors). `identity U B`
+(optional) names the profile's identity lemmas (`Profile.duckdb_un_same`,
+`Profile.duckdb_bin_same`): a function the profile has no row of its own for
+is native by them, proved once, and its written entry is the table's arm
+(#2529). -/
 @[command_elab generateLowering]
 def elabGenerateLowering : CommandElab := fun stx => do
   Generated.requireChecked "generate_lowering"
@@ -944,12 +990,15 @@ def elabGenerateLowering : CommandElab := fun stx => do
   -- error for the missing entry (`Lowering.lowerRel?` names them).
   let refused ← if stx[20].isNone then pure #[] else
     (stx[20][2].getSepArgs).mapM fun i => liftCoreM (realizeGlobalConstNoOverloadWithInfo i)
+  let sameLems ← if stx[21].isNone then pure none else do
+    let n (i : Nat) := liftCoreM (realizeGlobalConstNoOverloadWithInfo stx[21][i])
+    pure (some (← n 1, ← n 2))
   let guardFailures : IO.Ref (Array String) ← IO.mkRef #[]
   let sink : Option Sink ← if writeDir.isSome then some <$> IO.mkRef #[] else pure none
   let ctors ← [(``UnFn, true), (``BinFn, false)].flatMapM fun (ind, unary) => do
     return (← getConstInfoInduct ind).ctors.map (·, unary)
   -- Each constructor: native, or its constructs, each with how it was lowered.
-  let (results, natives, pSrc, noHand) ← liftTermElabM do
+  let (results, natives, same, pSrc, noHand) ← liftTermElabM do
     let pE ← instantiateMVars (← elabTermEnsuringType pStx (Lean.mkConst ``Profile))
     let p ← evalProfile pE
     let boxes ← evalBoxes (← synthInstance (Lean.mkConst ``Boxes.Ambient))
@@ -963,14 +1012,18 @@ def elabGenerateLowering : CommandElab := fun stx => do
     let ntac ← nativeTac unfold
     let mut rest := #[]
     let mut natives := #[]
+    let mut same := #[]
     for (c, unary) in ctors do
       let t0 ← IO.monoMsNow
       if !excluded.contains c then
         -- Each constructor starts afresh: heartbeats count all of the
         -- command's work, and every new constructor adds to it.
-        if ← withCurrHeartbeats (lowerNative tbl pE ntac unary c sink) then
+        let lem := sameLems.map fun (u, b) => if unary then u else b
+        if let some how ← withCurrHeartbeats
+            (lowerNative tbl pE ntac lem (guardFns.contains c) unary c sink) then
           results := results.push (c, some #[(⟨c, unary, #[]⟩, .ok "native", (← IO.monoMsNow) - t0)])
           if guardFns.contains c then natives := natives.push (tbl ++ c.componentsRev.head!.appendAfter "_native")
+          if let .same l prem := how then same := same.push (c, sameArm unary l prem)
           continue
       rest := rest.push (c, unary)
     for (c, unary) in rest do
@@ -1018,7 +1071,7 @@ def elabGenerateLowering : CommandElab := fun stx => do
         let how ← withCurrHeartbeats (lowerSearch boxes tbl pE p schemas t (excluded.contains c) k (hintOf k) sink guards)
         done := done.push (k, how, (← IO.monoMsNow) - t0)
       results := results.push (c, some done)
-    return (results, natives, ← ppSource pE, schemas.entries.isEmpty && schemas.derived.isEmpty)
+    return (results, natives, same, ← ppSource pE, schemas.entries.isEmpty && schemas.derived.isEmpty)
   let entries (c : Name) : Array (Construct × Except String String × Nat) :=
     ((results.find? (·.1 == c)).bind (·.2)).getD #[]
   let missing := results.flatMap fun (c, r) => if refused.contains c then #[] else
@@ -1108,10 +1161,14 @@ def elabGenerateLowering : CommandElab := fun stx => do
     | .ok h => if h.startsWith "hand-written schema" then
         some (proofsNs ++ k.short.appendAfter "_agree") else none
     | .error _ => none
-  let deps := ((unfold ++ extra ++ handProofs).filterMap moduleOf).toList.eraseDups
+  let sameLemmas := match sameLems with | some (u, b) => #[u, b] | none => #[]
+  let deps := ((unfold ++ extra ++ handProofs ++ sameLemmas).filterMap moduleOf).toList.eraseDups
   let names (ns : Array Name) := ", ".intercalate (ns.toList.map toString)
+  -- `native_tac` only where a native is not the identity lemma's (`NativeHow.tac`).
+  let usesNativeTac := chunks.any fun (_, t) => (t.splitOn "  native_tac\n").length > 1
   let macros :=
-    s!"local macro \"native_tac\" : tactic => `(tactic| lowering_native [{names unfold}])\n" ++
+    (if usesNativeTac then
+      s!"local macro \"native_tac\" : tactic => `(tactic| lowering_native [{names unfold}])\n" else "") ++
     s!"local macro \"un_tac\" : tactic =>\n  `(tactic| lowering_template [{names unfold}] [{names natives}]\n" ++
     s!"    [{names extra}] unary)\n" ++
     s!"local macro \"bin_tac\" : tactic =>\n  `(tactic| lowering_template [{names unfold}] [{names natives}]\n" ++
@@ -1127,7 +1184,7 @@ def elabGenerateLowering : CommandElab := fun stx => do
   IO.FS.createDirAll dir
   let body (area : String) := String.join ((chunks.toList.filter (·.1 == area)).map (·.2))
   IO.FS.writeFile s!"{dir}/Native.lean"
-    (header base s!"{tbl}: the functions the engine computes as the reference does" ++ body "Native")
+    (header base s!"{tbl}: the functions the engine computes as the reference does, which templates are built from" ++ body "Native")
   for area in areas do
     IO.FS.writeFile s!"{dir}/{area}.lean"
       (header (base ++ [modOf "Native"]) s!"{tbl}: {area}" ++ body area)
@@ -1143,9 +1200,13 @@ def elabGenerateLowering : CommandElab := fun stx => do
             let rhs := match how with | .error _ => "none" | .ok _ => wrap (tbl ++ k.short) s!"{tbl ++ k.short}"
             s!"    | {c} {pats} => {rhs}")
       let refusedHere := es.any (·.2.1 matches .error _) || es.isEmpty
-      -- A refused constructor binds none of its arguments (`ftod _ => none`).
-      let xs := " ".intercalate ((List.range nargs).map (if refusedHere then fun _ => "_" else (s!"a{·}")))
+      let sameArm? := (same.find? (·.1 == c)).map (·.2)
+      -- A refused constructor, or one native by the identity lemma, binds none
+      -- of its arguments (`ftod _ => none`).
+      let xs := " ".intercalate ((List.range nargs).map
+        (if refusedHere || sameArm?.isSome then fun _ => "_" else (s!"a{·}")))
       let rhs := if refusedHere then "none"
+        else if let some arm := sameArm? then arm
         else wrap (tbl ++ c.componentsRev.head!) s!"({tbl ++ c.componentsRev.head!} {xs})"
       return s!"    | {c} {xs} => {rhs}"
     return "\n".intercalate lines
