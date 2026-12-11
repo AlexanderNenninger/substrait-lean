@@ -32,6 +32,7 @@ import Sverify.Analysis.Knowledge
 import Sverify.Analysis.Guards
 import Sverify.DuckDB.Lowering
 import Sverify.DuckDB.Lift
+import Sverify.DuckDB.LiftRefines
 import Sverify.Analysis.Semantic
 import SubstraitLean.Obligations
 import Sverify.Core.Robust
@@ -272,6 +273,7 @@ end Substrait.Examples
 #print axioms Substrait.Rel.minRows_sound_all
 #print axioms Substrait.Rel.minRows_sound_allI
 #print axioms Substrait.Rel.aeval_soundWith
+#print axioms Substrait.Rel.aeval_sound
 #print axioms Substrait.Rel.aeval_sound_allowedSzWith
 #print axioms Substrait.EnvMem.leftJoinRow
 #print axioms Substrait.Rel.aeval_csimp
@@ -407,6 +409,7 @@ end Substrait.Examples
 #print axioms Substrait.Lowering.duckdb_exact
 #print axioms Substrait.liftDuckDB.total
 #print axioms Substrait.liftReference.total
+#print axioms Substrait.liftReference_refines_duckdb
 #print axioms Substrait.Retention.final_unchanged
 #print axioms Substrait.Retention.retention_sound
 #print axioms Substrait.Retention.final_stable
@@ -491,6 +494,7 @@ end Substrait.Examples
 #print axioms Substrait.Engine.spark_contract_example
 #print axioms Substrait.Refresh.no_corruption
 #print axioms Substrait.Refresh.record_describes_table
+#print axioms Substrait.Refresh.quiet
 #print axioms Substrait.UnFn.apply_approx
 #print axioms Substrait.DuckAgg.avgBigint_nearRel
 #print axioms Substrait.Lift.duckdb_marked
