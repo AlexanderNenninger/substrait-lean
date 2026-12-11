@@ -1,0 +1,32 @@
+name: Audit finding
+description: A theorem, decision or engine fact whose statement or evidence does not support what it claims.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Audits check sverify's claims: the Lean statements, the reference semantics and the engine facts. [How to disagree](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/how-this-is-built.md#how-to-disagree) says what happens next.
+  - type: dropdown
+    id: area
+    attributes:
+      label: What you audited
+      options:
+        - A Lean theorem or its assumptions
+        - The reference semantics or a decision
+        - An engine fact or its evidence
+        - A docs page
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Where
+      description: The theorem's name, the decision's number, the fact's id or the page, with a link.
+    validations:
+      required: true
+  - type: textarea
+    id: finding
+    attributes:
+      label: Finding
+      description: What the claim says, what it should say, and your evidence (a counterexample, a probe's output, a source).
+    validations:
+      required: true
