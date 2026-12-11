@@ -275,13 +275,14 @@ theorem Rel.allowed_trueK {cat : Catalog} (hcat : cat.WF) {A : String → List A
     {F : String → List Fact}
     (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
     (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys}
-    (hT : T.SoundAllI Profile.reference.table cat) {Q : Rel} (hQ : Q.WF cat)
-    (hproved : (Q.aeval cat A F T).all AVal.certainlyTrue = true) :
+    (hT : T.SoundAllI Profile.reference.table cat) {L : String → Nat}
+    (hL : ∀ t, L t ≤ (cat t).rows.length) {Q : Rel} (hQ : Q.WF cat)
+    (hproved : (Q.aeval cat A F T false false L).all AVal.certainlyTrue = true) :
     ∀ {out : Relation}, Q.Allowed cat out → ∀ row ∈ out, ∀ v ∈ row, v = .bool true := by
   intro out hout row hrow v hv
-  have hm := Rel.aeval_sound_allowedSz hcat hA hF hT (sz := false) hQ nofun hout row hrow
+  have hm := Rel.aeval_sound_allowedSzWith hcat hA hF hT hL (sz := false) hQ nofun hout row hrow
   obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hv
-  have hlen : j < (Q.aeval cat A F T).length := by
+  have hlen : j < (Q.aeval cat A F T false false L).length := by
     rw [Rel.aeval_length hQ, ← Rel.AllowedI.arity hcat hQ hout.toI row hrow]; exact hj
   have hc := List.all_eq_true.mp hproved _ (List.getElem_mem hlen)
   have := hm j
@@ -296,10 +297,10 @@ theorem contract_sound_allowed_fk {cat : Catalog} (hcat : cat.WF) {A : String �
     (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
     (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {Q : Rel} (hQ : Q.WF cat)
     {T : WindowKeys} (hT : T.SoundAllI Profile.reference.table cat) {R : ForeignKeys}
-    (hR : R.Hold cat)
-    (hproved : ((Q.fkLeft cat A F T R).aeval cat A F T).all AVal.certainlyTrue = true) :
+    (hR : R.Hold cat) {L : String → Nat} (hL : ∀ t, L t ≤ (cat t).rows.length)
+    (hproved : ((Q.fkLeft cat A F T R).aeval cat A F T false false L).all AVal.certainlyTrue = true) :
     ∀ {out : Relation}, Q.Allowed cat out → ∀ row ∈ out, ∀ v ∈ row, v = .bool true :=
-  fun hout => Rel.allowed_trueK hcat hA hF hT (Rel.fkLeft_wf Q hQ) hproved
+  fun hout => Rel.allowed_trueK hcat hA hF hT hL (Rel.fkLeft_wf Q hQ) hproved
     (Rel.fkLeft_allowed hcat hA hF hT hR hQ hout)
 
 end Substrait

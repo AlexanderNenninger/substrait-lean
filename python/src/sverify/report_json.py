@@ -688,7 +688,6 @@ def _context_json(report: Report) -> dict[str, Any] | None:
 def _context_schema(d: Mapping[str, Any] | None) -> pa.Schema | None:
     if not d:
         return None
-    import ibis.expr.datatypes as dt
-    import pyarrow as pa
+    from sverify import _context
 
-    return pa.schema([(c, dt.dtype(t).to_pyarrow()) for c, t in d["columns"].items()])
+    return _context.schema(d["columns"]).to_pyarrow()

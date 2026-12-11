@@ -1684,6 +1684,9 @@ def _prove_once(
     caps = {t: min(ns) for t, ns in entries("max_rows").items() if ns}
     per_key = {t: ps for t, ps in entries("rows_per").items() if ps}
     ranges = {t: rs for t, rs in entries("ranges").items() if rs}
+    # The context has its one row (D80): verify adds it, and a run binds it
+    # (ruling 391, M5). No other input states a lower bound.
+    min_rows = {_context.CONTEXT: 1} if _context.CONTEXT in schemas else {}
     contract = {
         "requires": req_plans,
         "ensures": ens_plans,
@@ -1692,6 +1695,7 @@ def _prove_once(
         "ensures_keys": ensures_keys,
         "references": foreign_keys,
         "max_rows": caps,
+        "min_rows": min_rows,
         "rows_per": per_key,
         "ranges": ranges,
         "columns": {t: list(column_names(s)) for t, s in schemas.items()},

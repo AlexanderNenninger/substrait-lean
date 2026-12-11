@@ -10,6 +10,7 @@ from typing import Any
 import ibis
 import pyarrow as pa
 import pytest
+from ibis import _
 
 import sverify as sv
 from _repo import ROOT, needs_repo
@@ -128,6 +129,54 @@ def test_a_run_binds_the_context_once_and_shows_it() -> None:
     assert bound["today"] == str(out["d"][0].as_py())
     assert any(f"now = {bound['now']}" in n for n in report.notes)
     assert not con.has("sverify_context")
+
+
+NOT_NULL = {"orders": {"id": "BIGINT NOT NULL", "amount": "BIGINT NOT NULL"}}
+
+
+@pytest.mark.parametrize("semantics", [None, "duckdb"])
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "select id, now() as x from orders",
+        "select id, current_date as x from orders",
+        # snowflake-demo's audit columns (#3255, #1098's census).
+        "select id, current_timestamp as x from orders where amount > 0",
+        "select id, amount, current_timestamp as x from (select * from orders) o",
+    ],
+)
+def test_the_context_is_never_null(sql: str, semantics: str | None) -> None:
+    """Ruling 391: the context has one non-null row, so the scalar subquery
+    that reads it is never NULL (`Knowledge.minRows`, `leftJoinRight`)."""
+    report = sv.verify(
+        sql, tables=NOT_NULL, ensures=[_.x.notnull()], semantics=semantics, counterexamples=0
+    )
+    assert report.ensures[0].proved, sql
+
+
+def test_ibis_now_is_never_null() -> None:
+    t = ibis.table({"id": "!int64"}, name="orders")
+    report = sv.verify(t.select("id", x=ibis.now()), ensures=[_.x.notnull()], counterexamples=0)
+    assert report.ensures[0].proved
+    assert report._context is not None and not report._context.field("now").nullable
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        # A user table states no lower bound: it may be empty.
+        "select id, (select max(amount) from orders) as x from orders",
+        # A left join under a condition other than TRUE may miss its one row.
+        "select o.id, c.n as x from orders o left join (select count(*) as n from orders) c "
+        "on o.id = c.n",
+        "select o.id, c.now as x from orders o left join (select now() as now) c on o.id > 0",
+    ],
+)
+def test_other_scalar_subqueries_stay_nullable(sql: str) -> None:
+    """Ruling 391, M6: the lower bound is the context's alone, and only a
+    left join on TRUE keeps its right side's nullability."""
+    report = sv.verify(sql, tables=NOT_NULL, ensures=[_.x.notnull()], counterexamples=0)
+    assert not report.ensures[0].proved, sql
 
 
 def test_to_sql_says_it_cannot_write_the_context_yet() -> None:
