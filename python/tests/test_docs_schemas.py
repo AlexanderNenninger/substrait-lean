@@ -65,3 +65,14 @@ def test_the_contract_facet_url_is_served(script, tmp_path):
 
     served = {p.relative_to(tmp_path).as_posix() for p in script.publish(tmp_path)}
     assert openlineage.FACET_SCHEMA_URL.split("/substrait-lean/", 1)[1] in served
+
+
+def test_the_archived_refresh_schema_reads_a_format_1_file(script):
+    """v0.8.0's refresh schema, the last served at `refresh/1.json`, reads the
+    refresh report v0.8.0 wrote. v0.7.1's schema differs from it only by one
+    optional property (`credentials`) and a description, so it reads v0.7.1's
+    too."""
+    jsonschema = pytest.importorskip("jsonschema")
+    schema = json.loads((script.ARCHIVE / "refresh" / "1.json").read_text(encoding="utf-8"))
+    report = ROOT / "python" / "tests" / "formats" / "0.8.0" / "quarantine" / "refresh.json"
+    jsonschema.Draft202012Validator(schema).validate(json.loads(report.read_text(encoding="utf-8")))
