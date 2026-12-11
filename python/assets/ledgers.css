@@ -181,11 +181,11 @@ main table.lg-table, main .gd-table-scroll > table.lg-table {
 .lg-two > :last-child { font-size: 0.8rem; color: var(--lg-muted); }
 .lg-summary { display: flex; flex-direction: column; gap: 0.35rem; }
 .lg-opts { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-#ledger-entries col.c-id { width: 16%; }
-#ledger-entries col.c-kind { width: 10%; }
-#ledger-entries col.c-project { width: 10%; }
-#ledger-entries col.c-status { width: 12%; }
-#ledger-entries col.c-ev { width: 9%; }
+.lg #ledger-entries thead th:nth-child(1) { width: 16%; }
+.lg #ledger-entries thead th:nth-child(2) { width: 10%; }
+.lg #ledger-entries thead th:nth-child(3) { width: 10%; }
+.lg #ledger-entries thead th:nth-child(4) { width: 12%; }
+.lg #ledger-entries thead th:nth-child(5) { width: 9%; }
 
 .lg-pages { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin: 1rem 0 2rem; font-size: 0.9rem; color: var(--lg-muted); }
 .lg-pages[hidden] { display: none; }
@@ -203,12 +203,12 @@ main table.lg-table, main .gd-table-scroll > table.lg-table {
   .lg-table, .lg-table thead, .lg-table tbody, .lg-table tr { display: block; }
   .lg-table thead tr { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.75rem; }
   .lg-table thead th {
-    position: static; display: block; padding: 0; border: 1px solid var(--lg-line-strong);
+    position: static; display: block; width: auto !important; padding: 0;
+    border: 1px solid var(--lg-line-strong);
     border-radius: 999px !important; background: transparent;
   }
   .lg-table thead th > button { margin: 0; width: auto; min-height: 2.25rem; padding: 0 0.75rem; }
   .lg-table thead th:not(:has(button)) { display: none; }
-  .lg-table colgroup { display: none; }
   .lg-table tbody tr {
     display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; align-items: center;
     border: 1px solid var(--lg-line); border-radius: 10px; padding: 0.75rem; margin-bottom: 0.6rem;
@@ -229,9 +229,9 @@ main table.lg-table, main .gd-table-scroll > table.lg-table {
 .lg-area h2 { font-size: 1.35rem; margin: 1.5rem 0 0.75rem; border: 0; padding: 0; }
 .lg-area:first-child h2 { margin-top: 0; }
 .lg-area h2 .lg-sub { font-family: "Inter", system-ui, sans-serif; font-size: 0.95rem; font-weight: 500; }
-.lg-area table.lg-table col.c-id { width: 26%; }
-.lg-area table.lg-table col.c-status { width: 18%; }
-.lg-area table.lg-table col.c-ev { width: 14%; }
+.lg-area .lg-table thead th:nth-child(1) { width: 26%; }
+.lg-area .lg-table thead th:nth-child(3) { width: 18%; }
+.lg-area .lg-table thead th:nth-child(4) { width: 14%; }
 .lg-more { margin-top: 0.6rem; }
 .lg-more button {
   background: none; border: 0; padding: 0.4rem 0; min-height: 2.5rem;
@@ -288,8 +288,8 @@ main details.lg-prov > summary { cursor: pointer; color: var(--lg-muted); min-he
 .lg-areatabs[hidden] { display: none; }
 .lg-cov h2 { font-size: 1.35rem; margin: 1.75rem 0 0.75rem; }
 .lg-cov h2 .lg-sub { font-family: "Inter", system-ui, sans-serif; font-size: 0.95rem; font-weight: 500; }
-.lg-cov table.lg-table col.c-item { width: 15%; }
-.lg-cov table.lg-table col.c-q { width: 29%; }
+.lg-cov .lg-table thead th:nth-child(1) { width: 15%; }
+.lg-cov .lg-table thead th:nth-child(2) { width: 29%; }
 .lg-cov tbody th code { font-size: 0.8rem !important; color: var(--lg-text); background: none; padding: 0; overflow-wrap: anywhere; }
 .lg-cov details summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; min-height: 2rem; }
 .lg-cov details summary .lg-sub { font-size: 0.8rem; }

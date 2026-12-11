@@ -223,7 +223,7 @@ def front(title: str, description: str, gfm_ids: bool = False, full: bool = Fals
     from `docs/` keeps the anchors its links use. `full` gives a ledger page
     the window's width, with no table of contents."""
     reader = "from: markdown+gfm_auto_identifiers\n" if gfm_ids else ""
-    layout = "page-layout: full\ntoc: false\n" if full else ""
+    layout = "page-layout: full\ntoc: false\nsidebar: false\n" if full else ""
     return (
         f'---\ntitle: "{title}"\ndescription: "{description}"\n{reader}{layout}---\n\n' + PAGE_STYLE
     )
@@ -533,7 +533,7 @@ def facts_page(
         '<div class="lg" data-lg-facts>',
         f'<nav class="lg-chips" aria-label="Areas"><span class="lg-label">Area</span>{chips}</nav>',
         f'<div class="lg-split"><div>\n{tables}\n</div>',
-        '<aside class="lg-panel" hidden tabindex="-1"></aside></div></div>',
+        '<div class="lg-panel" role="complementary" hidden tabindex="-1"></div></div></div>',
         "```",
         "",
     ]
@@ -558,8 +558,7 @@ def _overview(name: str, anchor: str, facts: list[dict]) -> str:
     return (
         f'<section class="lg-area" data-first="{FIRST}" aria-labelledby="{anchor}">'
         f'<h2 id="{anchor}">{esc(name)} <span class="lg-sub">· {count}</span></h2>'
-        '<div class="lg-wrap"><table class="lg-table"><colgroup><col class="c-id"><col>'
-        '<col class="c-status"><col class="c-ev"></colgroup><thead><tr><th scope="col">Id</th>'
+        '<div class="lg-wrap"><table class="lg-table"><thead><tr><th scope="col">Id</th>'
         '<th scope="col">Fact</th><th scope="col">Status</th><th scope="col">Evidence</th>'
         f"</tr></thead><tbody>\n{rows}\n</tbody></table></div>"
         f'<p class="lg-more" hidden><button type="button" aria-expanded="false">'
@@ -648,8 +647,7 @@ def coverage_page(areas: list[dict], facts: list[dict]) -> str:
         sections.append(
             f'<section class="lg-cov-area" id="area-{a["id"]}">'
             f'<h2>{esc(a["id"])} <span class="lg-sub">· {count}</span></h2>'
-            '<div class="lg-wrap"><table class="lg-table"><colgroup><col class="c-item">'
-            '<col class="c-q">' + "<col>" * len(engines) + "</colgroup>"
+            '<div class="lg-wrap"><table class="lg-table">'
             f'<thead><tr><th scope="col">Item</th><th scope="col">Question</th>{heads}</tr>'
             f"</thead><tbody>\n{body}\n</tbody></table></div></section>"
         )
@@ -879,8 +877,6 @@ def entries_table(bugs: Mapping[str, dict], facts: Mapping[str, dict], counts: s
             f'<p class="lg-status-line"><output aria-live="polite">{len(rows)} entries</output>'
             "</p>",
             '<div class="lg-wrap"><table id="ledger-entries" class="lg-table">',
-            '<colgroup><col class="c-id"><col class="c-kind"><col class="c-project">'
-            '<col class="c-status"><col class="c-ev"><col></colgroup>',
             f"<thead><tr>{head}</tr></thead><tbody>",
             *trs,
             "</tbody></table></div>",
