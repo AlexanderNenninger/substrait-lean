@@ -1,0 +1,6 @@
+# The test macros of Snowflake-Labs/dbt_constraints 1.0.10 (Apache-2.0), the
+# version dbt-real's snowflake-demo pins, as the package's own files: the
+# tests sverify-dbt maps (#3194) run as the package writes them.
+name: dbt_constraints
+version: "1.0.10"
+config-version: 2
