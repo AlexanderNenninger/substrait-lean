@@ -234,7 +234,7 @@ ASSUMES = "Spark 4.3.0 SQL under " + ", ".join(_assumed(s) for s in SETTINGS)
 
 PLUGIN = ProfilePlugin(
     "spark",
-    context="spark-current-timestamp-per-query",
+    context_fact="spark-current-timestamp-per-query",
     sql=SQLFrontEnd("spark", _lift, assumes=ASSUMES, types=PySparkType),
     store=SparkStore,
     title="Spark",

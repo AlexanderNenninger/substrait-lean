@@ -29,8 +29,8 @@ DIALECTS: tuple[str, ...] = tuple(e for e, p in _FOUND.items() if p.dialect)
 NAMED: frozenset[str] = frozenset(_FOUND)
 #: The modules each engine needs.
 MODULES: Mapping[str, tuple[str, ...]] = {e: p.modules for e, p in _FOUND.items()}
-#: The engines whose plans read the context source (`ProfilePlugin.context`).
-CONTEXT: frozenset[str] = frozenset(e for e, p in _FOUND.items() if p.context)
+#: The engines whose plans read the context source (`ProfilePlugin.context_fact`).
+CONTEXT: frozenset[str] = frozenset(e for e, p in _FOUND.items() if p.context_fact)
 #: The Ibis backends of those engines, by the engine's name or a module it
 #: runs on (Spark's `pyspark`).
 CONTEXT_BACKENDS: frozenset[str] = frozenset(

@@ -310,16 +310,6 @@ def test_refused(query: str) -> None:
         lift_spark(query, {**SCHEMAS, **DECIMAL_SCHEMAS, "s": ibis.schema({"n": "int8"})})
 
 
-@needs_repo
-def test_the_context_rests_on_a_spark_fact() -> None:
-    """Ruling 386, K4: Spark gives `current_timestamp()` and `current_date()`
-    one value per query, so the lift reads them from the context (D80)."""
-    from sverify_spark import PLUGIN
-
-    assert spark_sql().context is not None
-    assert (FACTS / f"{PLUGIN.context}.json").is_file()
-
-
 @pytest.mark.parametrize(
     ("query", "shown"),
     [

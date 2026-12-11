@@ -12,6 +12,7 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
+from _repo import ROOT, needs_repo
 from sverify import _context, report_json
 from sverify.incremental import IncrementalView, NotIncrementalError, Pipeline
 from sverify.io import Changes
@@ -296,3 +297,36 @@ def test_two_types_of_the_context_are_refused() -> None:
     step = sv.sql("select id, now() as at from orders", semantics="duckdb", orders=t)
     with pytest.raises(Unsupported, match="at two types"):
         _context.of_ibis(step.mutate(x=ibis.now()), "duckdb")
+
+
+def _surfaces() -> dict[str, tuple[Any, Any]]:
+    """Each installed engine's SQL surface, with the module that defines it."""
+    from importlib import import_module
+    from importlib.util import find_spec
+
+    from sverify_duckdb import sql as duckdb_sql
+
+    found: dict[str, tuple[Any, Any]] = {"duckdb": (duckdb_sql.DUCKDB_SQL, duckdb_sql)}
+    if find_spec("sverify_spark") is not None:
+        spark_sql = import_module("sverify_spark.sql")
+        found["spark"] = (spark_sql.spark_sql(), spark_sql)
+    return found
+
+
+@needs_repo
+def test_each_context_fact_is_its_surface_s() -> None:
+    """K4: an engine reads the context with a fact, named once on its plugin
+    (`ProfilePlugin.context_fact`). Its SQL surface reads the context exactly
+    where the plugin names one, and cites that fact."""
+    import inspect
+
+    from sverify import _engines, profiles
+
+    surfaces = _surfaces()
+    assert set(surfaces) >= _engines.CONTEXT
+    for engine, (surface, module) in surfaces.items():
+        fact = profiles.plugins()[engine].context_fact
+        assert (surface.context is not None) == bool(fact), engine
+        if fact:
+            assert (ROOT / "engines" / engine / "facts" / f"{fact}.json").is_file(), fact
+            assert fact in inspect.getsource(module), (engine, fact)

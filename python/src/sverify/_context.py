@@ -42,7 +42,7 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
     the context's schema where it or a SQL step of it (`sverify.sql`) reads
     the context, else None. `ibis.now()` and `ibis.today()` stay as they are
     under a `semantics`, or with tables of a backend, whose engine has no
-    fact for them (`ProfilePlugin.context`): the producer then refuses them,
+    fact for them (`ProfilePlugin.context_fact`): the producer then refuses them,
     as before.
 
     Ibis writes `now()` as a `timestamp` without a zone (DuckDB's

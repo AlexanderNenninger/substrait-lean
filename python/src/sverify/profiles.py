@@ -240,7 +240,7 @@ class ProfilePlugin:
     table_op)`, raising `ValueError` with the exit. Called once for each base
     table of an expression that `to_substrait` compiles. None: Ibis's types
     are the engine's."""
-    context: str = ""
+    context_fact: str = ""
     """The engine fact that gives `CURRENT_TIMESTAMP` and `CURRENT_DATE` one
     value per statement (ruling 386, K4). Plans verified under its profile,
     and Ibis tables of its backend, read them from the context source (D80,
