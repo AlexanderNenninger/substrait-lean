@@ -2202,7 +2202,7 @@ theorem Expr.absDA_eq (fs : List Fact) :
       have he := Expr.absDA_eq fs e
       simp only [absDA, absD, Expr.absDA_eq fs c env ks, ht, he, negs]
   | .hof f l b, env, ks => by
-      have hb := Expr.absDA_eq fs b
+      have hb := Expr.absDA_eq [] b
       simp only [absDA, absD, Expr.absDA_eq fs l env ks, hb]
 
 /-- `Expr.absD` by `Expr.absDA`. -/
