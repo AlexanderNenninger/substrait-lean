@@ -180,6 +180,19 @@ def Profile.duckdb (s : DuckDBSettings) : Profile where
       else (duckBin s f x y).getD (Profile.reference.bin f v w)
     | _, _ => Profile.reference.bin f v w
 
+/-- A function without a row in `duckUn` is the reference's: the identity
+template, proved once for every such function, so the generated lowering
+needs no entry of its own for it (#2529). -/
+theorem Profile.duckdb_un_same {s : DuckDBSettings} {f : UnFn} (h : ∀ x, duckUn s f x = none)
+    (v : Value) : (Profile.duckdb s).un f v = Profile.reference.un f v := by
+  cases v <;> first | rfl | simp only [Profile.duckdb, h, Option.getD_none]
+
+/-- `Profile.duckdb_un_same` of a function without a row in `duckBin`. -/
+theorem Profile.duckdb_bin_same {s : DuckDBSettings} {f : BinFn}
+    (h : ∀ x y, duckBin s f x y = none) (v w : Value) :
+    (Profile.duckdb s).bin f v w = Profile.reference.bin f v w := by
+  cases v <;> cases w <;> first | rfl | simp only [Profile.duckdb, h, Option.getD_none, ite_self]
+
 /-- DuckDB's `%` by a positive divisor is the reference's (the wrap-around
 schema computes with it, `LoweringSearch.duckdbSchemas`). -/
 theorem Profile.duckdb_imod_pos (s : DuckDBSettings) (a m : Int) (hm : 0 < m) :

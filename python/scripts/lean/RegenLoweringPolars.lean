@@ -27,5 +27,6 @@ generate_lowering polarsOn : Profile.polars
   hand_written LoweringSearch.polarsSchemas
   writing "engines/polars/Sverify/Polars/LoweringOn"
   refusing [BinFn.fmod, UnFn.ftod]
+  identity Profile.polars_un_same Profile.polars_bin_same
 
 end Substrait
