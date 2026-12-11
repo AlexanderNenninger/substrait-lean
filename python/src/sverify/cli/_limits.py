@@ -173,7 +173,9 @@ def budget(
 
     The time budget is `timeout`, else `SVERIFY_TIMEOUT`, else
     `default_timeout`; 0 turns it off. The memory limit is DuckDB's
-    `memory_limit` (`"2GB"`): `memory_limit`, else `SVERIFY_MEMORY_LIMIT`. Past
+    `memory_limit` (`"2GB"`): `memory_limit`, else `SVERIFY_MEMORY_LIMIT`. The
+    memory limit is not scoped to the block: it sets `SVERIFY_MEMORY_LIMIT` for
+    the whole process, for DuckDB's next open, and leaves it set on exit. Past
     the time budget the block stops, and a process that does not stop in
     time is ended after `on_hard_stop` runs.
 
@@ -189,7 +191,9 @@ def budget(
         ValueError: `timeout` or `memory_limit` is not readable, or
             `SVERIFY_TIMEOUT` is not a number.
         TimeoutError: The time budget ran out in the block.
-        MemoryError: The memory budget ran out in the block.
+        MemoryError: The block's own budget ran out with the reason "memory"
+            (`BudgetExceeded`). DuckDB's out-of-memory error under the limit
+            is not converted here.
     """
     memory_limit_from(memory_limit)
     clock = Budget(timeout_from(timeout, default_timeout), on_hard_stop or (lambda: None))
