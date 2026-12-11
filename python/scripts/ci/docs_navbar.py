@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 #: The navbar's menus: a menu's title, then its entries, each a navbar link's text or
 #: (text, file name) for a page of the build, found by its name without the suffix.
@@ -72,10 +72,10 @@ def group(left: list[Any], root: Path) -> list[Any]:
 
 def main(root: Path = Path()) -> None:
     # Great Docs brings yaml12, and writes `_quarto.yml` with it.
-    from yaml12 import read_yaml, write_yaml
+    from yaml12 import read_yaml, write_yaml  # pyrefly: ignore[missing-import]
 
     quarto = root / "_quarto.yml"
-    config = read_yaml(str(quarto))
+    config = cast(dict[str, Any], read_yaml(str(quarto)))  # a Quarto project: a mapping
     navbar = config.get("website", {}).get("navbar", {})
     if "left" in navbar:
         navbar["left"] = group(navbar["left"], root)
