@@ -211,7 +211,7 @@ def _aggregate(lf: _Lift, node: sge.Expression, a: E) -> tuple[str, Any]:
 
 
 _KNOWN.update(black_box.NAMES, ALIASES, REFUSED, {"arbitrary"})
-PARSE_REWRITES.append(_rewrite)
+PARSE_REWRITES.append((_rewrite, None))
 _AGGREGATES[BlackBoxAgg] = "black_box"
 AGG_RULES[BlackBoxAgg] = _aggregate
 
