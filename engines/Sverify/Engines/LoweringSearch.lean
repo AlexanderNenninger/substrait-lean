@@ -701,7 +701,8 @@ inductive NativeHow where
   | tac
 
 /-- The written proof that a construct is native by the identity lemma `lem`. -/
-def sameProof (lem prem : String) : String := s!"(intros; exact {lem} (by {prem}) _)"
+def sameProof (unary : Bool) (lem prem : String) : String :=
+  s!"(intros; exact {lem} (by {prem}) {if unary then "_" else "_ _"})"
 
 /-- Try to prove the construct `c` native under the profile `pE`: first by the
 profile's identity lemma `same?` (#2529), else by the tactic. Emit `tbl.c_native`
@@ -723,7 +724,7 @@ def lowerNative (tbl : Name) (pE : Lean.Expr) (tac : Syntax) (same? : Option Nam
     let bySame : TermElabM (Option (Lean.Expr × NativeHow)) := do
       let some lem := same? | return none
       for prem in samePremises do
-        let .ok t := Lean.Parser.runParserCategory (← getEnv) `tactic (sameProof lem.toString prem)
+        let .ok t := Lean.Parser.runParserCategory (← getEnv) `tactic (sameProof unary lem.toString prem)
           | continue
         if let some pf ← prove ty t then return some (pf, .same lem.toString prem)
       return none
@@ -745,7 +746,7 @@ def lowerNative (tbl : Name) (pE : Lean.Expr) (tac : Syntax) (same? : Option Nam
       | .same lem prem =>
         if named then
           out.modify (·.push ("Native",
-            s!"theorem {nativeName} : {← ppSource ty} := by\n  {sameProof lem prem}\n\n"))
+            s!"theorem {nativeName} : {← ppSource ty} := by\n  {sameProof unary lem prem}\n\n"))
       | .tac =>
         out.modify (·.push ("Native",
           s!"theorem {nativeName} : {← ppSource ty} := by\n  native_tac\n\n" ++
