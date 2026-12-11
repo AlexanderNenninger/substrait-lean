@@ -1112,44 +1112,48 @@ theorem Expr.nonZero_eq_nonZeroA (env : List AVal) (fs : List Fact) (ks : Assump
     x.nonZero env fs ks k = x.nonZeroA env fs ks k (x.absD env fs ks) := by
   rw [Expr.nonZero.eq_def]; rfl
 
-/-- `Expr.mayIssues` with `Expr.absD` (`Expr.mayIssuesA_eq`). -/
+/-- `Expr.mayIssues` with `Expr.absDA` (`Expr.mayIssuesA_eq`). -/
 def Expr.mayIssuesA (env : List AVal) (fs : List Fact) (ks : Assumptions) (ors : Clauses) :
-    Expr → List (Issue × Expr) × AVal
-  | .lit v => ([], (Expr.lit v).absD env fs ks)
-  | .field i => ([], (Expr.field i).absD env fs ks)
+    Expr → List (Issue × Expr) × AVal × Negs
+  | .lit v => ([], (Expr.lit v).absD env fs ks, Expr.negs env (.lit v))
+  | .field i => ([], (Expr.field i).absD env fs ks, Expr.negs env (.field i))
   | .un f a =>
     let ra := a.mayIssuesA env fs ks ors
-    let ar := narrowAll ks (.un f a) (f.abs ra.2)
-    (ra.1 ++ (f.mayIssue ra.2 ar ++ f.mayInf ra.2).map (·, .un f a), ar)
+    let ar := narrowAll ks (.un f a) (f.abs ra.2.1)
+    (ra.1 ++ (f.mayIssue ra.2.1 ar ++ f.mayInf ra.2.1).map (·, .un f a), ar, Expr.negs env (.un f a))
   | .bin f a b =>
     let ra := a.mayIssuesA env fs ks ors
     let rb := b.mayIssuesA env fs ks ors
-    let ar := Expr.absBin env fs ks f a b ra.2 (fun _ => rb.2) (fun env' ks' => b.absD env' fs ks')
+    let ar := Expr.absBin env fs ks f a b ra.2.1 (fun _ => rb.2.1) (fun env' ks' => b.absD env' fs ks')
+      ra.2.2
     (ra.1 ++ rb.1 ++
-      (f.mayIssueX ra.2 rb.2 ar (b.nonZeroA env fs ks f.divKind rb.2) a.strBytes?
-        (Expr.nanExcluded env fs ks ors f a b) ++ Expr.mayInfBin f b ra.2 rb.2).map (·, .bin f a b), ar)
+      (f.mayIssueX ra.2.1 rb.2.1 ar (b.nonZeroA env fs ks f.divKind rb.2.1) a.strBytes?
+        (Expr.nanExcluded env fs ks ors f a b) ++ Expr.mayInfBin f b ra.2.1 rb.2.1).map (·, .bin f a b),
+      ar, Expr.negsBin env f a b ra.2.2)
   | .ifThen c t e =>
     let rc := c.mayIssuesA env fs ks ors
     let tk := withAlts (c.cstrAlts true) ks ors
     let ek := withAlts (c.cstrAlts false) ks ors
     (rc.1 ++
-      (if rc.2.tt then t.mayIssues (c.refine env) (fs ++ c.factsOf) tk.1 tk.2 else []) ++
-      (if rc.2.nonBool || rc.2.ff then e.mayIssues (c.refineNeg env) fs ek.1 ek.2 else []),
-      (Expr.ifThen c t e).absD env fs ks)
+      (if rc.2.1.tt then t.mayIssues (c.refine env) (fs ++ c.factsOf) tk.1 tk.2 else []) ++
+      (if rc.2.1.nonBool || rc.2.1.ff then e.mayIssues (rc.2.2.2 ()) fs ek.1 ek.2 else []),
+      (Expr.ifThen c t e).absD env fs ks, Expr.negs env (.ifThen c t e))
   | .hof f l b =>
     ((l.mayIssuesA env fs ks ors).1 ++ b.mayIssues (AVal.top :: env) [] [],
-      (Expr.hof f l b).absD env fs ks)
+      (Expr.hof f l b).absD env fs ks, Expr.negs env (.hof f l b))
 
 theorem Expr.mayIssuesA_eq (env : List AVal) (fs : List Fact) (ks : Assumptions) (ors : Clauses) :
-    ∀ e : Expr, e.mayIssuesA env fs ks ors = (e.mayIssues env fs ks ors, e.absD env fs ks)
+    ∀ e : Expr,
+      e.mayIssuesA env fs ks ors = (e.mayIssues env fs ks ors, e.absD env fs ks, Expr.negs env e)
   | .lit _ | .field _ => rfl
   | .un f a => by
     simp only [Expr.mayIssuesA, Expr.mayIssuesA_eq env fs ks ors a, Expr.mayIssues, Expr.absD]
   | .bin f a b => by
     simp only [Expr.mayIssuesA, Expr.mayIssuesA_eq env fs ks ors a,
-      Expr.mayIssuesA_eq env fs ks ors b, Expr.mayIssues, Expr.nonZero_eq_nonZeroA, Expr.absD]
+      Expr.mayIssuesA_eq env fs ks ors b, Expr.mayIssues, Expr.nonZero_eq_nonZeroA, Expr.absD,
+      Expr.negsBin_negs]
   | .ifThen c t e => by
-    simp only [Expr.mayIssuesA, Expr.mayIssuesA_eq env fs ks ors c, Expr.mayIssues]
+    simp only [Expr.mayIssuesA, Expr.mayIssuesA_eq env fs ks ors c, Expr.mayIssues, Expr.negs]
   | .hof f l b => by
     simp only [Expr.mayIssuesA, Expr.mayIssuesA_eq env fs ks ors l, Expr.mayIssues]
 

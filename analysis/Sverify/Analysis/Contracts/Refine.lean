@@ -1095,6 +1095,20 @@ def KsHold (ks : Assumptions) (row : Row) : Prop := ∀ p ∈ ks, p.2.Holds (p.1
 /-- `c`'s constraint when it is TRUE (`pos`) or not, as assumptions. -/
 def Expr.cstrs (pos : Bool) (c : Expr) : Assumptions := (c.normConst.cstr pos).toList
 
+/-- `Expr.cstrs` without folding an `OR`, which states no constraint
+(`Expr.cstrs_csimp`): `normConst` would rebuild the whole chain of an
+`x IN (...)` at each of its levels (#1902). -/
+def Expr.cstrsFast (pos : Bool) : Expr → Assumptions
+  | .bin .or _ _ => []
+  | c => c.cstrs pos
+
+omit [Boxes.Ambient] in
+@[csimp] theorem Expr.cstrs_csimp : @Expr.cstrs = @Expr.cstrsFast := by
+  funext pos c
+  cases c with
+  | bin f a b => cases f <;> rfl
+  | _ => rfl
+
 theorem KsHold.cons_cstrs {pos : Bool} {c : Expr} {ks : Assumptions} {row : Row}
     (ht : (c.eval row).isTrue = pos) (hks : KsHold ks row) : KsHold (c.cstrs pos ++ ks) row := by
   intro p hp
@@ -1284,6 +1298,21 @@ def Expr.refineNeg (env : List AVal) (e : Expr) : List AVal := e.normConst.refin
 theorem Expr.refineNeg_sound {row : Row} (env : List AVal) (e : Expr) (h : EnvMem env row)
     (ht : (e.eval row).isTrue = false) : EnvMem (e.refineNeg env) row :=
   Expr.refineNegL_sound env _ h (by rwa [Expr.eval_normConst])
+
+omit [Boxes.Ambient] in
+/-- Neither side of `p OR q` is TRUE: what `NOT p` gives, then `NOT q` (#1902). -/
+theorem Expr.refine_not_or (env : List AVal) (p q : Expr) :
+    (Expr.un .not (.bin .or p q)).refine env =
+      (Expr.un .not q).refine ((Expr.un .not p).refine env) := by
+  have hn : ∀ x : Expr, (Expr.un .not x).normConst = .un .not x.normConst := fun _ => rfl
+  have ho : (Expr.bin .or p q).normConst = .bin .or p.normConst q.normConst := rfl
+  simp only [Expr.refine, hn, ho, Expr.refineL]
+
+omit [Boxes.Ambient] in
+/-- `p OR q` is not TRUE: what `p` not TRUE gives, then `q` (#1902). -/
+theorem Expr.refineNeg_or (env : List AVal) (p q : Expr) :
+    (Expr.bin .or p q).refineNeg env = q.refineNeg (p.refineNeg env) := by
+  rfl
 
 /-! ## Whole conditions on a row (#597)
 
