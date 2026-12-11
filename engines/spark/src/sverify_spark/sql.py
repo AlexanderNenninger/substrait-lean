@@ -185,6 +185,28 @@ def _count_of_nothing(tree: Any) -> Any:
     return tree
 
 
+def _literal_sort_names(tree: Any) -> Any:
+    """Read ``ORDER BY `1` `` beside `SELECT 1` as Spark does: a sort key's name
+    binds to the output column of that name first, and Spark names an integer
+    literal's column by its digits (the golden file `order-by-alias.sql.out`).
+    The shared lift binds a name to a written alias or a column only, as DuckDB
+    does, which rejects `ORDER BY "1"`; here the key becomes its output's
+    ordinal."""
+    for select in tree.find_all(sge.Select):
+        if (order := select.args.get("order")) is None:
+            continue
+        digits = {
+            e.this: i
+            for i, e in enumerate(select.expressions, 1)
+            if isinstance(e, sge.Literal) and not e.is_string and e.this.isdigit()
+        }
+        for o in order.expressions:
+            key = o.this
+            if isinstance(key, sge.Column) and not key.table and key.name in digits:
+                key.replace(sge.Literal.number(digits[key.name]))
+    return tree
+
+
 #: Spark's one level of comparisons, left to right (sql-ref-operators.md),
 #: that SQLGlot reads as two: equality below order (SG-18).
 _EQUALITY = (sge.EQ, sge.NEQ)
@@ -341,7 +363,7 @@ def spark_sql() -> Surface:
         case_sensitive=True,
         loose=LOOSE,
         decimal_sum=_decimals.sum_of,
-        rewrites=(_ansi_cast, _count_of_nothing, _comparison_chain),
+        rewrites=(_ansi_cast, _count_of_nothing, _comparison_chain, _literal_sort_names),
         checks=(_check_unary_plus,),
         # One value per query, fixed by the optimizer (spark-current-timestamp-per-query):
         # a `TIMESTAMP_LTZ` and a `DATE`.

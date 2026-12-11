@@ -98,6 +98,8 @@ QUERIES = {
     "Join left": "SELECT t.a, u.v FROM t LEFT JOIN u ON t.a = u.k",
     "Order": "SELECT a, b FROM t ORDER BY a",
     "Ordered": "SELECT a, c FROM t ORDER BY c DESC, a",
+    # An integer literal's column is named by its digits (order-by-alias.sql.out).
+    "Order literal name": "SELECT 2, a FROM t ORDER BY `2`, a DESC",
     "Limit": "SELECT a FROM t ORDER BY a DESC LIMIT 2",
     "Distinct": "SELECT DISTINCT b FROM t",
     "Union": "SELECT a FROM t UNION ALL SELECT k FROM u",
