@@ -376,6 +376,16 @@ def _model_digits(e: E) -> Digits:
     return d
 
 
+def operand_checked(ds: Sequence[Digits]) -> bool:
+    """Whether the reference checks an operand of `+` or `-` of the decimal types
+    `ds` on its own (D56): `Parse.decimalCall` checks each operand whose value
+    at the larger scale `s` can have more than 38 digits, `38 < pᵢ + (s − sᵢ)`,
+    at `DECIMAL(38, s)`, and raises where Spark, which adds exactly, gives the
+    sum (ruling 397 A2). `ds` are the reference's types (`_model_digits`)."""
+    s = max(r for _, r in ds)
+    return any(q + s - r > _decimals.MAX_DIGITS for q, r in ds)
+
+
 def _common_fits(types: Sequence[Any]) -> bool:
     """Whether Spark compares decimals and integers of `types` exactly: their
     common type, the most integer digits and the largest scale, has at most 38
@@ -491,8 +501,9 @@ def _arithmetic(lf: Any, node: sge.Expression, sub: Any, scope: Any) -> E:
     reference's exact value at that type, raising past its precision, as Spark
     does under ANSI (spark-decimal-arith, spark-decimal-modulus). Refused where
     Spark rounds the result, and where an operand of `+` or `-` at the larger
-    scale has more than 38 digits, which the reference checks on its own (D56)
-    and Spark doesn't. Other operands go to the shared rule."""
+    scale can have more than 38 digits, which the reference checks on its own
+    (D56, `operand_checked`) and Spark doesn't. Other operands go to the shared
+    rule (ruling 397)."""
     sub = read_once(sub)
     a, b = sub(node.this), sub(node.expression)
     ts = (a.type, b.type)
@@ -504,7 +515,6 @@ def _arithmetic(lf: Any, node: sge.Expression, sub: Any, scope: Any) -> E:
     da, db = _digits(a), _digits(b)
     if da is None or db is None:
         return SHARED[type(node)](lf, node, sub, scope)
-    ds = (da, db)
     shown = node.sql("spark")
     out = _result_digits(name, da, db)
     if out is None:
@@ -521,7 +531,7 @@ def _arithmetic(lf: Any, node: sge.Expression, sub: Any, scope: Any) -> E:
     if name == "modulus" and _decimals.mod(*(_model_digits(x) for x in (a, b))) is None:
         # The reference counts an integer column as 19 digits, more than an `INT`'s 10.
         raise SqlUnsupported(DECIMAL_MOD_38, construct="MODULO")
-    if name in ("add", "subtract") and any(q + s - r > _decimals.MAX_DIGITS for q, r in ds):
+    if name in ("add", "subtract") and operand_checked([_model_digits(x) for x in (a, b)]):
         raise SqlUnsupported(
             f"{shown} brings an operand to scale {s} past 38 digits, where the reference "
             "raises on the operand and Spark doesn't (D56)",

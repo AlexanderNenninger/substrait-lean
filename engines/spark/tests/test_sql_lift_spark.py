@@ -31,7 +31,7 @@ from sverify.routes import _options_json
 from sverify.sql_lift import lift_table
 from sverify.testing import LeanRaised, canonical, lean_values
 from sverify_spark import ASSUMES, SETTINGS
-from sverify_spark.sql import RULES, lift_spark, spark_profile, spark_sql
+from sverify_spark.sql import RULES, lift_spark, operand_checked, spark_profile, spark_sql
 
 pytestmark = pytest.mark.backend("spark")
 
@@ -600,6 +600,11 @@ DECIMAL_ARITH_TABLES = {
             # `i` is an `INT` to the lift only: the test engine loads every integer as
             # a `BIGINT` (`spark_type`), so the queries Spark runs read `j`.
             "i": pa.array([7, -3, 2**31 - 1, None], pa.int32()),
+            "m": pa.array(
+                [Decimal(10**35), Decimal("-0.01"), Decimal(5), None], pa.decimal128(38, 2)
+            ),
+            "u": pa.array([Decimal(1)] * 3 + [None], pa.decimal128(38, 6)),
+            "q": pa.array([Decimal(1)] * 3 + [None], pa.decimal128(38, 7)),
             "j": pa.array([7, -3, 2**31 - 1, None], pa.int64()),
             "b": pa.array([2**62, -1, 0, None], pa.int64()),
         }
@@ -619,6 +624,7 @@ DECIMAL_ARITH_TABLES = {
             "e": pa.array([Decimal(10**38 - 1)], pa.decimal128(38, 0)),
             "h": pa.array([Decimal(0)], pa.decimal128(5, 1)),
             "d": pa.array([Decimal("1.00")], pa.decimal128(10, 2)),
+            "m": pa.array([Decimal("9" * 36 + ".99")], pa.decimal128(38, 2)),
         }
     ),
 }
@@ -632,7 +638,9 @@ DECIMAL_ARITH_SCHEMAS = {
 DECIMAL_ARITH_QUERIES = {
     "Add": "SELECT k, d + h AS r, d + 1 AS s, j + d AS t, b - d AS u, e + e AS v, "
     "z + 0.5 AS w, d - NULL AS x FROM n",
-    "Mul": "SELECT k, d * h AS r, d * 100 AS s, z * z AS t, b * d AS u, e * 2 AS v FROM n",
+    "Mul": "SELECT k, d * h AS r, d * 100 AS s, z * z AS t, b * d AS u, e * 2 AS v, "
+    "m * h AS w FROM n",
+    "Money": "SELECT k, m + m AS r, m - g AS s FROM n",
     "Mod": "SELECT k, d % h AS r, f % j AS s, d % 7 AS t, -d % h AS u FROM n",
     "Neg": "SELECT k, -d AS r, -z AS s, -1.5 AS t, 0.5 AS u, -g AS v FROM n",
     "Compare": "SELECT k, d > h AS r, d = 12.34 AS s, z < 0.5 AS t, j >= d AS u, "
@@ -652,6 +660,7 @@ DECIMAL_ARITH_RAISES = {
     "sum past 38 digits": "SELECT e + e AS r FROM o",
     "difference past 38 digits": "SELECT 0 - e - e AS r FROM o",
     "product past 38 digits": "SELECT e * d AS r FROM o",
+    "money sum past 38 digits": "SELECT m + m AS r FROM o",
     "remainder by zero": "SELECT d % h AS r FROM o",
 }
 
@@ -671,6 +680,9 @@ DECIMAL_ARITH_RAISES = {
         # Past 38 digits a scale of at most 6 stays (allowPrecisionLoss).
         ("SELECT e + e AS r FROM n", (38, 0)),
         ("SELECT e * g AS r FROM n", (38, 2)),
+        # Ruling 397 A4: the money shapes past 38 digits.
+        ("SELECT m + m AS r FROM n", (38, 2)),
+        ("SELECT m * d AS r FROM n", (38, 4)),
         # The reference's `%` (spark-decimal-modulus).
         ("SELECT d % h AS r FROM n", (6, 2)),
         ("SELECT f % i AS r FROM n", (20, 10)),
@@ -693,8 +705,13 @@ def test_decimal_arithmetic_has_spark_s_type(query: str, want: tuple[int, int]) 
         # Spark cuts a scale past 6 and rounds.
         "SELECT f + f AS r FROM n",
         "SELECT f * z AS r FROM n",
-        # An operand past 38 digits at the larger scale, which the reference checks (D56).
+        # Scale 7 past 38 digits (ruling 397 A4).
+        "SELECT q + q AS r FROM n",
+        # An operand past 38 digits at the larger scale, which the reference checks (D56):
+        # 10^32 + -(10^32 - 10^-6) fits, where the reference raises on 10^32.
         "SELECT e + 0.5 AS r FROM n",
+        "SELECT e + u AS r FROM n",
+        "SELECT b + q AS r FROM n",
         # Spark negates past 34 digits rounded (SP-1).
         "SELECT -e AS r FROM n",
         # Spark rounds the quotient (#27).
@@ -746,3 +763,22 @@ def test_the_decimal_arithmetic_lift_raises_where_spark_does(spark, query: str) 
         _spark_rows(spark, query, DECIMAL_ARITH_TABLES)
     with pytest.raises(LeanRaised):
         _lean_rows(query, DECIMAL_ARITH_TABLES)
+
+
+@pytest.mark.parametrize(
+    ("digits", "checked"),
+    [
+        # `Parse.decimalCall`'s D56 cases: an operand at the larger scale past 38 digits.
+        ([(38, 0), (38, 6)], True),
+        ([(32, 0), (38, 6)], False),
+        ([(38, 2), (38, 2)], False),
+        ([(38, 0), (10, 0)], False),
+        # An integer column is 19 digits to the reference, a literal its own.
+        ([(19, 0), (38, 20)], True),
+        ([(1, 0), (38, 20)], False),
+    ],
+)
+def test_the_operand_check_is_decimal_call_s(digits: list[tuple[int, int]], checked: bool) -> None:
+    """Ruling 397 A2: `+` and `-` are refused exactly where the reference checks an
+    operand on its own (D56), `38 < pᵢ + (s − sᵢ)` at `decType?`'s typing."""
+    assert operand_checked(digits) == checked
