@@ -1008,6 +1008,11 @@ DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
             " by bug class",
         ),
         ("docs/prior-work.md", "Prior work", "The work sverify builds on, and related tools"),
+        (
+            "docs/how-to-engine-from-outside.md",
+            "Add an engine from outside",
+            "Register a profile, runner or dialect from your own package",
+        ),
     ],
     "dbt": [
         (
