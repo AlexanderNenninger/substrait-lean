@@ -1,0 +1,25 @@
+{
+  "id": "F390",
+  "date": "2026-12-11",
+  "decided_by": "fable",
+  "scope": "release",
+  "status": "in-force",
+  "summary": "The remaining 1.0 slices of #1098, #866, #1787 and #867: #1098's steps 2-4 and #469 are After 1.0; SQL written for a plan that reads the context binds the run's literal on sverify's own runs and otherwise the engine's own function, only with a one-value-per-statement fact and one statement; #866's Spark slices go to M4 under D73 per construct, with #1207 closed into them; #2615's Spark half is #866's oracle and closes #867; #1787's gated items stay gated, item 7 is done (#2030), and its sharing and decision boxes move After 1.0 or are moot.",
+  "issues": [
+    1098,
+    469,
+    866,
+    1207,
+    2615,
+    867,
+    1787
+  ],
+  "prs": [
+    2030
+  ],
+  "amends": [
+    "F386"
+  ],
+  "source": "fable-ruling-390-epic-breakdown-1098-866-1787-867.md",
+  "note": "Asked by the issue-triage session after the maintainer's ruling of 2026-12-11, as relayed, that the 1.0 epics stay in 1.0 and Snowflake doesn't block 1.0; read as each epic and its 1.0 slice, the maintainer's own words deciding where they say more. The context-binding answer (Q3) extends F386's K5 to SQL written without a run. No D-number, no core change."
+}
