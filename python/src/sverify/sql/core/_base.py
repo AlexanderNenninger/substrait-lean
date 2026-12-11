@@ -946,11 +946,20 @@ class Dialect:
         operand (Spark, past 38 digits, #1484) refuses the pair here; an operand of
         unknown kind (a `NULL` literal) is not checked. Default: nothing."""
 
-    def decimal_compare(self, op: str, a: str, ka: Kind | None, b: str, kb: Kind | None) -> str:
+    def decimal_compare(
+        self,
+        op: str,
+        a: str,
+        ka: Kind | None,
+        b: str,
+        kb: Kind | None,
+        lits: tuple[tuple[int, int] | None, tuple[int, int] | None] = (None, None),
+    ) -> str:
         """`a = b` or `a < b` (`op` is `eq` or `lt`) of decimals or integers, exactly, at
         any scales (#27). The engine's own comparison casts both sides to one
         type, which raises where a value does not fit it (#1498); a dialect
-        that does so writes the comparison without the cast."""
+        that does so writes the comparison without the cast. `lits` says which
+        side is a constant, as its unscaled value and scale (`_literal`)."""
         self.decimal_pair("comparison", ka, kb)
         return self.eq(a, b) if op == "eq" else self.lt(a, b)
 
@@ -1440,6 +1449,16 @@ class DecOp:
 
 
 Expr = Lit | Field | Un | Bin | If | DecOp
+
+
+def _literal(e: Expr) -> tuple[int, int] | None:
+    """The unscaled value and scale of an integer or decimal constant."""
+    match e:
+        case Lit(value=int(v), kind="int"):
+            return v, 0
+        case DecOp(op="lit", value=m, s=sc):
+            return m, sc
+    return None
 
 
 @dataclass(frozen=True)
@@ -6226,7 +6245,7 @@ class _Writer:
             ) or isinstance(kind(b), Dec):
                 # Decimals compare exactly at any scales, and with integers (#27).
                 sa, sb = go(a, kind(a)), go(b, kind(b))
-                return d.decimal_compare(op, sa, kind(a), sb, kind(b))
+                return d.decimal_compare(op, sa, kind(a), sb, kind(b), (_literal(a), _literal(b)))
             case Bin(op="eq" | "lt" as op, left=a, right=b):
                 ka, kb = kind(a), kind(b)
                 k = ka or kb
