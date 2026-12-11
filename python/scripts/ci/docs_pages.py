@@ -812,7 +812,7 @@ def _comment_doc(obj: Any) -> str:
     """The `#:` comment lines above a module-level assignment of the name, as
     text (the first one, where a `try` assigns it again)."""
     try:
-        lines = Path(str(obj.filepath)).read_text().splitlines()
+        lines = Path(str(obj.filepath)).read_text(encoding="utf-8").splitlines()
     except (OSError, TypeError):
         return ""
     start = next((i for i, x in enumerate(lines) if re.match(rf"{obj.name}\b\s*[:=]", x)), None)
