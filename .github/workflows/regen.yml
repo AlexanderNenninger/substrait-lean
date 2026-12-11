@@ -7,12 +7,11 @@ name: Regenerate
 #
 # Homelab (`homelab-run --detach`) runs the same jobs; pick whichever is free.
 #
-# - regen-lowering, regen-lift: the poe tasks of the same name, read from the
-#   root pyproject.toml, so the command has one home. They cap each Lean
-#   search at 8 GB (-M 8192); a runner has 4 cores and 16 GB.
-# - check-proofs: `lake -R -Kcheck_generated=true build --wfail`, every proof
-#   with the generated entries' included, as CI's `lean` job builds it. It
-#   writes no tracked file, so it pushes nothing.
+# - regen-lowering, regen-lift, check-proofs: the poe tasks of the same name,
+#   read from the root pyproject.toml, so each command has one home. The
+#   regens cap each Lean search at 8 GB (-M 8192); a runner has 4 cores and
+#   16 GB. check-proofs builds every proof with the generated entries'
+#   included, as CI's `lean` job does, and writes no tracked file.
 # - spark-ledgers: Spark's golden files re-recorded, `poe replay-spark
 #   [files] --write`, then the lowered plans on Spark, `--engine --write`.
 # - polars-ledgers: Polars's unit tests re-recorded, `sverify_dev.polars_tests
@@ -136,10 +135,10 @@ jobs:
       - name: Run ${{ inputs.task }}
         run: |
           case "$TASK" in
-            check-proofs) cmd='lake -R -Kcheck_generated=true build --wfail' ;;
-            regen-*) cmd=$(python3 -c 'import sys, tomllib
+            check-proofs|regen-*) cmd=$(python3 -c 'import sys, tomllib
           tasks = tomllib.load(open("pyproject.toml", "rb"))["tool"]["poe"]["groups"]["lean"]["tasks"]
-          print(tasks[sys.argv[1]]["shell"])' "$TASK") ;;
+          task = tasks[sys.argv[1]]
+          print(task.get("shell") or task["cmd"])' "$TASK") ;;
             spark-ledgers) cmd="uv run --no-sync --project python poe replay-spark $ARGS --write && uv run --no-sync --project python poe replay-spark --engine --write" ;;
             polars-ledgers) cmd="cd python && uv run --no-sync python -m sverify_dev.polars_tests $ARGS --write" ;;
             duckdb-ledgers) cmd="cd python && uv run --no-sync python -m sverify_dev.slt $ARGS" ;;

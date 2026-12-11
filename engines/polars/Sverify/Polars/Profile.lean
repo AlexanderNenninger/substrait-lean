@@ -179,6 +179,18 @@ def Profile.polars : Profile where
     | some t => t.evalP Profile.reference [x, y]
     | none => Profile.reference.bin f x y
 
+/-- A function without a template in `polarsTmpl` is the reference's: the
+identity template, proved once for every such function, so the generated
+lowering needs no entry of its own for it (#2529). -/
+theorem Profile.polars_un_same {f : UnFn} (h : f.polarsTmpl = none) (v : Value) :
+    Profile.polars.un f v = Profile.reference.un f v := by
+  simp only [Profile.polars, h]
+
+/-- `Profile.polars_un_same` of a binary function. -/
+theorem Profile.polars_bin_same {f : BinFn} (h : f.polarsTmpl = none) (v w : Value) :
+    Profile.polars.bin f v w = Profile.reference.bin f v w := by
+  simp only [Profile.polars, h]
+
 namespace Polars
 
 /-! ## The templates are Polars's `//` and `%` on 64-bit integers -/

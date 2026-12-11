@@ -475,8 +475,8 @@ jobs:
           fi
       - uses: ./.github/actions/setup-uv
       # Check every proof, the generated entries' included
-      # (engines/Sverify/Engines/Generated.lean), warnings failing the build (what
-      # `poe check-proofs` runs, for every default target), before `uv run`'s
+      # (engines/Sverify/Engines/Generated.lean), warnings failing the build:
+      # `poe check-proofs`'s command (tests/test_tasks.py), before `uv run`'s
       # editable install builds substrait-check.
       - run: lake -R -Kcheck_generated=true build --wfail
         env: *lean-timings
