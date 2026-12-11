@@ -64,7 +64,7 @@ def test_row_counts_are_caps() -> None:
     low = mapping.test_conditions(
         t(be, None, min_value=1, max_value=5), side="ensures", table_of=lambda _: None
     )
-    assert low.conditions == [] and "lower bound" in (low.reason or "")
+    assert low.conditions == [] and low.kind == "row_count_lower_bound"
     # an input's test: the cap holds whatever the lower bound is.
     assert conds(t(be, None, min_value=1, max_value=5), "requires") == [sv.max_rows(5)]
     # `strictly` makes the bounds exclusive: the cap is one lower, and a lower bound
@@ -134,6 +134,26 @@ def test_column_set_tests(kind: str, kwargs: dict, cols: list[str], holds: bool)
 def test_table_tests_without_a_condition_name_the_test(kind: str) -> None:
     got = mapping.test_conditions(t(kind, None), side="ensures", table_of=lambda _: None)
     assert got.conditions == [] and kind in (got.reason or "")
+
+
+@pytest.mark.parametrize(
+    ("test", "kind"),
+    [
+        ("dbt_utils.at_least_one", "row_count_lower_bound"),
+        ("dbt_utils.recency", "freshness"),
+        ("dbt_utils.fewer_rows_than", "other_dataset"),
+        ("dbt_expectations.expect_column_mean_to_be_between", "aggregate_statistic"),
+        ("dbt_expectations.expect_row_values_to_have_recent_data", "freshness"),
+        ("dbt_utils.equality", None),
+    ],
+)
+def test_a_test_on_the_whole_model_is_refused_with_its_kind(test: str, kind: str | None) -> None:
+    """#3197: the reason names the kind from `sv.DATASET_KINDS`, and the
+    result carries its code, on which a tool leaves the test to dbt."""
+    got = mapping.test_conditions(t(test, "c"), side="ensures", table_of=lambda _: None)
+    assert got.conditions == [] and got.kind == kind
+    if kind:
+        assert sv.DATASET_KINDS[kind].refusal() in (got.reason or "")
 
 
 @pytest.mark.parametrize(

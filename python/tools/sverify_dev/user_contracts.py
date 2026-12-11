@@ -47,6 +47,7 @@ from typing import Any
 
 import ibis
 
+from sverify.conditions import DATASET_KINDS
 from sverify_dev.odcs_examples import _first_line
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -381,13 +382,14 @@ class Check:
     """The tool's measure when no row fails, the empty table included."""
 
 
-# The feature a check waits on, one name each across the corpus.
-ROW_COUNT_MIN = "row-count lower bound"
+# The feature a check waits on, one name each across the corpus; the checks
+# on a dataset as a whole take sverify's own names for them.
+ROW_COUNT_MIN = DATASET_KINDS["row_count_lower_bound"].name
 PERCENT = "percent threshold"
-STATISTIC = "aggregate statistic"
+STATISTIC = DATASET_KINDS["aggregate_statistic"].name
 DISTRIBUTION = "distribution test"
-FRESHNESS = "freshness against the clock"
-CROSS_METRIC = "metric of another dataset"
+FRESHNESS = DATASET_KINDS["freshness"].name
+CROSS_METRIC = DATASET_KINDS["other_dataset"].name
 NAMED_FORMAT = "named format"
 OTHER_TOOL = "another tool's rule language"
 FK_ENSURES = "foreign key in ensures"
@@ -1215,8 +1217,7 @@ def entry(check: Check) -> dict[str, Any]:
     fs = forms(check)
     if not fs:
         out["outcome"] = "cannot express"
-        out["gaps"] = list(check.gaps)
-        return out
+        return _with_gaps(out, check)
     runs = {}
     for name, c in fs.items():
         # A check that lets some rows fail: its strict condition in `requires`
@@ -1244,8 +1245,16 @@ def entry(check: Check) -> dict[str, Any]:
     if outcome == "proved" and check.gaps:
         outcome = "partial"
     out["outcome"] = outcome
-    if check.gaps:
-        out["gaps"] = list(check.gaps)
+    return _with_gaps(out, check) if check.gaps else out
+
+
+def _with_gaps(out: dict[str, Any], check: Check) -> dict[str, Any]:
+    """`out` with the features `check` waits on, and the kind of each that is
+    a check on the dataset as a whole, which sverify refuses."""
+    out["gaps"] = list(check.gaps)
+    kinds = [k.code for k in DATASET_KINDS.values() if k.name in check.gaps]
+    if kinds:
+        out["kinds"] = kinds
     return out
 
 
@@ -1352,6 +1361,7 @@ def odcs_entry(path: Path) -> dict[str, Any]:
             {
                 "column": u.column,
                 "reason": u.why,
+                **({"kind": u.kind} if u.kind else {}),
                 **ODCS_UNREAD.get((path.name, table, u.column), {}),
             }
             for u in contract.unread

@@ -19,7 +19,8 @@ and Snowflake.
   snippets, `unique` keys, `references` (foreign keys), `max_rows` caps, `rows_per`
   bounds and `non_overlapping` ranges; `approx` relaxes a condition by a tolerance
   for rounding; `threshold` states a check that lets some rows fail by its strict
-  condition; `equivalent` names what the result's consumer observes (rows as a multiset, doubles
+  condition, and `DATASET_KINDS` lists the checks on a dataset as a whole it
+  refuses; `equivalent` names what the result's consumer observes (rows as a multiset, doubles
   `within` a tolerance, …).
 * A source (`sverify.io`) or a node piped into a transform,
   `orders.pipe(paid)`, builds a `Node` (as does the call form `paid(orders)`).
@@ -53,6 +54,7 @@ from sverify import _meta, _renamed
 if _TYPE_CHECKING:
     from sverify.asof import asof_join
     from sverify.conditions import (
+        DATASET_KINDS,
         approx,
         arrives_within,
         key,
@@ -86,6 +88,7 @@ _LAZY = {
     "references": "sverify.conditions",
     "rows_per": "sverify.conditions",
     "threshold": "sverify.conditions",
+    "DATASET_KINDS": "sverify.conditions",
     "transform": "sverify.contracts",
     "unique": "sverify.conditions",
     "verify": "sverify.contracts",
@@ -145,6 +148,7 @@ __all__ = [
     "references",
     "rows_per",
     "threshold",
+    "DATASET_KINDS",
     "sql",
     "transform",
     "unique",

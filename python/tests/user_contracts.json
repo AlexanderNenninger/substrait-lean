@@ -72,6 +72,9 @@
       "outcome": "partial",
       "gaps": [
         "row-count lower bound"
+      ],
+      "kinds": [
+        "row_count_lower_bound"
       ]
     },
     "soda/missing_count_birth_date": {
@@ -144,6 +147,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "soda/schema": {
@@ -155,6 +161,9 @@
       "outcome": "cannot express",
       "gaps": [
         "freshness against the clock"
+      ],
+      "kinds": [
+        "freshness"
       ]
     },
     "soda/reference_department": {
@@ -232,6 +241,9 @@
       "outcome": "cannot express",
       "gaps": [
         "freshness against the clock"
+      ],
+      "kinds": [
+        "freshness"
       ]
     },
     "soda/customers_us_avg_distance": {
@@ -239,6 +251,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "soda/customers_rows_exist": {
@@ -246,6 +261,9 @@
       "outcome": "cannot express",
       "gaps": [
         "row-count lower bound"
+      ],
+      "kinds": [
+        "row_count_lower_bound"
       ]
     },
     "soda/duplicate_count_last_name": {
@@ -288,6 +306,9 @@
       "outcome": "cannot express",
       "gaps": [
         "freshness against the clock"
+      ],
+      "kinds": [
+        "freshness"
       ]
     },
     "soda/missing_count_middle_name": {
@@ -343,6 +364,9 @@
       "outcome": "cannot express",
       "gaps": [
         "row-count lower bound"
+      ],
+      "kinds": [
+        "row_count_lower_bound"
       ]
     },
     "soda/avg_yearly_income": {
@@ -350,6 +374,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "soda/sum_total_children": {
@@ -357,6 +384,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "soda/us_count_must_be_0": {
@@ -387,6 +417,9 @@
       "outcome": "cannot express",
       "gaps": [
         "row-count lower bound"
+      ],
+      "kinds": [
+        "row_count_lower_bound"
       ]
     },
     "soda/first_name_min_length": {
@@ -573,6 +606,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "ge/age_between": {
@@ -674,6 +710,9 @@
       "outcome": "cannot express",
       "gaps": [
         "metric of another dataset"
+      ],
+      "kinds": [
+        "other_dataset"
       ]
     },
     "ge/unique_value_count_parameter": {
@@ -682,6 +721,10 @@
       "gaps": [
         "metric of another dataset",
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic",
+        "other_dataset"
       ]
     },
     "ge/unique_value_count_expression": {
@@ -690,6 +733,10 @@
       "gaps": [
         "metric of another dataset",
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic",
+        "other_dataset"
       ]
     },
     "ge/row_count_at_least_0": {
@@ -787,6 +834,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "ge/proportion_unique": {
@@ -794,6 +844,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "ge/median_age": {
@@ -801,6 +854,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "ge/quantiles_age": {
@@ -808,6 +864,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "ge/kl_divergence_age": {
@@ -871,6 +930,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "pandera/less_than_100": {
@@ -950,6 +1012,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "pandera/vectorized_gt_0": {
@@ -981,6 +1046,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "pandera/groupby_sum": {
@@ -988,6 +1056,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "pandera/age_gt_0": {
@@ -1043,6 +1114,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "pandera/wide_column_means": {
@@ -1050,6 +1124,9 @@
       "outcome": "cannot express",
       "gaps": [
         "aggregate statistic"
+      ],
+      "kinds": [
+        "aggregate_statistic"
       ]
     },
     "pandera/normaltest": {
@@ -1144,6 +1221,9 @@
       "outcome": "cannot express",
       "gaps": [
         "row-count lower bound"
+      ],
+      "kinds": [
+        "row_count_lower_bound"
       ]
     },
     "pandera/strict": {
@@ -1473,7 +1553,8 @@
           "unread": [
             {
               "column": "order_total",
-              "reason": "a rule on QUANTILE_CONT(order_total, 0.95), not on a count: sverify reads SELECT COUNT(*) FROM {object} WHERE <rows that break it>",
+              "reason": "a rule on QUANTILE_CONT(order_total, 0.95): aggregate statistic (an average, sum, quantile or distinct count): sverify proves conditions on each row",
+              "kind": "aggregate_statistic",
               "feature": "aggregate statistic",
               "note": "a 95th percentile between bounds, not a count"
             },
