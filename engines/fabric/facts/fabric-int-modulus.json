@@ -1,0 +1,48 @@
+{
+  "id": "fabric-int-modulus",
+  "engine": "fabric",
+  "engine_version": "unknown",
+  "title": "Integer `%` is the remainder of a division",
+  "verdict": "confirmed on Fabric (recorded privately): `%` is the remainder of integers; negative operands, a zero divisor and MIN % -1 recorded privately. The T-SQL lift writes `%` as the reference's truncating modulus with a raise at MIN % -1 kept in the plan (F371 M1)",
+  "area": "integers",
+  "options": [
+    "division_type",
+    "on_division_by_zero",
+    "min_mod_neg_one"
+  ],
+  "constructs": [
+    "%"
+  ],
+  "settings": {},
+  "description": [
+    "`%` returns the remainder of one integer divided by another."
+  ],
+  "reference": [
+    "The reference's `modulus` truncates (`division_type` `TRUNCATE`) and raises on a zero divisor. It gives 0 for `MIN % -1` (`min_mod_neg_one` `ZERO`).",
+    "F371 M1 to M3: the T-SQL lift writes `%` with an in-plan raise (`MIN_MOD_GUARD`) where the divisor is -1 and the dividend is its type's minimum, left out for a positive integer literal divisor, as DuckDB 2.0.0's `%` does (`duckdb-R15-int-modulus`)."
+  ],
+  "status": "decided",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-10",
+      "method": "docs",
+      "checked_by": "#3016 docs pass (Microsoft Learn, read 2026-12-10)",
+      "evidence": [
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/modulo-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. The remainder of one number divided by another"
+        }
+      ],
+      "notes": "The page uses no negative operands and says nothing of zero or `MIN % -1`."
+    },
+    {
+      "checked_at": "2026-12-08",
+      "method": "probe",
+      "checked_by": "probe on Fabric, recorded privately"
+    }
+  ],
+  "issues": [
+    3016
+  ]
+}

@@ -2,12 +2,13 @@
 
     python scripts/release/set_version.py 0.9.0.dev0
 
-One release is nine strings: the `version` of `python/`, `dbt/` and each
-`engines/<engine>/pyproject.toml`, and the `==` pins that tie them together
-(`sverify==` in `dbt/` and the engines, `sverify-<engine>[run]==` in
-`python/`). The release bump and the step that reopens main (a `.dev0` of the
-next minor, so a build from main is never taken for a release) both run this;
-`uv.lock` and `python/README.md`'s links follow as the release skill says.
+One release is one version, in several strings: the `version` of `python/`,
+`dbt/` and each `engines/<engine>/pyproject.toml`, and the `==` pins that tie
+them together (`sverify==` in `dbt/` and the engines, `sverify-<engine>[run]==`
+in `python/` for the engines it has an extra of). The release bump and the step
+that reopens main (a `.dev0` of the next minor, so a build from main is never
+taken for a release) both run this; `uv.lock` and `python/README.md`'s links
+follow as the release skill says.
 """
 
 from __future__ import annotations
@@ -17,12 +18,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+#: The engine packages sverify has an extra of.
 ENGINES = ("duckdb", "polars", "spark")
-#: The files, and the pins each holds besides its own `version`.
+#: The files, and the pins each holds besides its own `version`. The Fabric
+#: Warehouse's package (#3016) has no extra of sverify's yet.
 PINS = {
     "python/pyproject.toml": [rf'"sverify-{e}(\[[a-z]+\])?==' for e in ENGINES],
     "dbt/pyproject.toml": ['"sverify=='],
-    **{f"engines/{e}/pyproject.toml": ['"sverify=='] for e in ENGINES},
+    **{f"engines/{e}/pyproject.toml": ['"sverify=='] for e in (*ENGINES, "fabric")},
 }
 _VERSION = re.compile(r"[0-9]+(\.[0-9]+)*((a|b|rc)[0-9]+)?(\.dev[0-9]+)?")
 

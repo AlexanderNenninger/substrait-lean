@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from importlib.metadata import entry_points
+from importlib.util import find_spec
 from pathlib import Path
 from typing import Any
 
@@ -78,14 +79,10 @@ def test_no_profile_from_outside_by_default() -> None:
 def test_a_profile_from_outside_is_loaded(installed: None) -> None:
     with pytest.warns(profiles.ProfilePluginWarning) as warned:
         found = profiles.plugins.__wrapped__()
-    assert set(found) == {
-        "dummy",
-        "duckdb",
-        "polars",
-        "spark",
-        "snowflake",
-        "substrait",
-    }
+    # `sverify-fabric` (#3016) is a plugin only where it is installed: the
+    # wheel tests don't install it yet.
+    fabric = {"fabric"} if find_spec("sverify_fabric") else set()
+    assert set(found) == {"dummy", "duckdb", "polars", "spark", "snowflake", "substrait"} | fabric
     assert {str(w.message).split("'")[1] for w in warned} == {"broken", "other"}
 
 
