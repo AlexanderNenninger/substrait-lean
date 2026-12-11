@@ -3884,7 +3884,7 @@ def _count(node: sge.Expression, what: str) -> int:
     )
 
 
-def _name_unnest_columns(tree: sge.Expression) -> None:
+def _name_unnest_columns(tree: sge.Expr) -> None:
     """`FROM t, UNNEST(l) AS u` as `AS u(u)`: DuckDB names the column after the
     bare alias, and binds `u` to it, where SQLGlot's `qualify` reads the
     alias as a table only."""
