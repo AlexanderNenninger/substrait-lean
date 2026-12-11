@@ -23,7 +23,7 @@ from typing import Literal
 from sverify._unsupported import OPEN_COVERAGE, not_yet
 
 #: Where #806 is: the black boxes of a string's casts.
-ISSUE_806 = "see #806, https://github.com/AlexanderNenninger/substrait-lean/issues/806"
+ISSUE_806 = "see #806, https://github.com/AlexanderNenninger/sverify/issues/806"
 
 #: The URN of sverify's black-box functions (`BlackBox.blackBoxUrn`).
 URN = "extension:io.sverify:black_box"

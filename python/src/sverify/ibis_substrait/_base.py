@@ -117,7 +117,7 @@ _OP_LABELS = {"TimestampNow": "ibis.now()", "DateNow": "ibis.today()"}
 
 #: Why some operations are refused (#58).
 #: Where the Ibis operations the producer does not map yet are tracked.
-_ISSUE_60 = "see #60, https://github.com/AlexanderNenninger/substrait-lean/issues/60"
+_ISSUE_60 = "see #60, https://github.com/AlexanderNenninger/sverify/issues/60"
 
 _REFUSED: dict[str, str] = {}
 

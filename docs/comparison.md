@@ -49,13 +49,13 @@ preconditions ([contracts theorems](proved-theorems.md#contracts)).
 - It does not watch the data's behaviour over time: freshness, volume, schema
   drift, upstream duplicates and distribution shifts are not contracts of a
   transformation
-  ([review finding 6](https://github.com/AlexanderNenninger/substrait-lean/issues/1485)).
+  ([review finding 6](https://github.com/AlexanderNenninger/sverify/issues/1485)).
   Great Expectations, Soda and Deequ stay the tools for them.
 - Its preconditions are not proved. They are checked on each batch before the
   run, as dbt's source tests are ([Tasks](tasks.md)).
 - It proves what the model states. Tests that hold by construction gain little
   from a proof
-  ([review finding 6](https://github.com/AlexanderNenninger/substrait-lean/issues/1485)).
+  ([review finding 6](https://github.com/AlexanderNenninger/sverify/issues/1485)).
 - Its proofs and code need a human audit before anyone relies on them
   ([README](../python/README.md)).
 - It reads a subset of SQL and a subset of Ibis; the rest is refused with the

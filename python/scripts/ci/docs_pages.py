@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[3]
-REPO = "https://github.com/AlexanderNenninger/substrait-lean"
+REPO = "https://github.com/AlexanderNenninger/sverify"
 BLOB = f"{REPO}/blob/main"
 ISSUE = f"{REPO}/issues"
 

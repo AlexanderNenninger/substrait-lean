@@ -631,7 +631,7 @@ def _where(group: str | None, option: str) -> str:
 
 #: Engines whose route is not there yet, with the issue that lifts the refusal.
 _PENDING = {"snowflake": 852}
-_ISSUES = "https://github.com/AlexanderNenninger/substrait-lean/issues"
+_ISSUES = "https://github.com/AlexanderNenninger/sverify/issues"
 
 _KINDS = ("abs", "rel", "ulps")
 

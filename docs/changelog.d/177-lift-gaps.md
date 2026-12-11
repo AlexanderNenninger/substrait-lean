@@ -6,7 +6,7 @@
 - `CAST(x AS BOOLEAN)` of an integer: `x <> 0`.
 - `string_agg(DISTINCT …)` and `LISTAGG(DISTINCT …)` without an ORDER BY.
   sverify proves plans with them; writing them back to SQL is not supported
-  yet ([#177](https://github.com/AlexanderNenninger/substrait-lean/issues/177)).
+  yet ([#177](https://github.com/AlexanderNenninger/sverify/issues/177)).
 
 ### Fixed
 

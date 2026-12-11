@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        A counterexample becomes a test case: the query and its rows are the input, the expected result is the grader. Search [docs/upstream/](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/upstream/REPORT.md) and the engine facts first ([CONTRIBUTING.md](https://github.com/AlexanderNenninger/substrait-lean/blob/main/CONTRIBUTING.md#how-to-report)).
+        A counterexample becomes a test case: the query and its rows are the input, the expected result is the grader. Search [docs/upstream/](https://github.com/AlexanderNenninger/sverify/blob/main/docs/upstream/REPORT.md) and the engine facts first ([CONTRIBUTING.md](https://github.com/AlexanderNenninger/sverify/blob/main/CONTRIBUTING.md#how-to-report)).
   - type: dropdown
     id: kind
     attributes:

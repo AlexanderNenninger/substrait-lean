@@ -8,4 +8,4 @@ was then refused when it was planned or first refreshed. An Ibis view that reads
 the context is recomputed on every refresh and says why, as a SQL view does. A
 run of a plan that reads the context with nothing bound now says so. Under
 Polars's semantics, or with tables bound to Polars, they stay refused
-([#3254](https://github.com/AlexanderNenninger/substrait-lean/issues/3254)).
+([#3254](https://github.com/AlexanderNenninger/sverify/issues/3254)).

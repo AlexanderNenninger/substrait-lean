@@ -10,7 +10,7 @@ from typing import Any
 from sverify.cli import _explain
 
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
-INFO_URI = "https://github.com/AlexanderNenninger/substrait-lean"
+INFO_URI = "https://github.com/AlexanderNenninger/sverify"
 _GITHUB_LEVEL = {"error": "error", "warning": "warning", "note": "notice"}
 
 

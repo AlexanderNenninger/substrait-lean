@@ -28,7 +28,7 @@ every possible input, or says why it can't
   applies, the plan is refused with the reason
   ([routes and classes](how-to-engines-and-sql.md#routes-classes-and-profiles)). DuckDB,
   Polars and Spark are characterized fact by fact, with the evidence for each
-  ([the ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/)).
+  ([the ledgers](https://alexandernenninger.github.io/sverify/ledgers/)).
 - Postconditions say what the result's consumer observes. By default,
   doubles within the plan's bound (`floats="plan"`, which the report
   prints; [Float error bounds](float-bounds.md) proves the bounds over the
@@ -68,4 +68,4 @@ says which are in the 1.x promise, with their profiles and translations.
 Polars refuses a few things DuckDB runs, among them `md5`, `sha256` and the
 black boxes; [`SUPPORT` and `WINDOW_SUPPORT`](../python/src/sverify/_support.py)
 list the functions. Each message names its reason or links the
-[open coverage issues](https://github.com/AlexanderNenninger/substrait-lean/issues?q=is%3Aopen+label%3Acoverage).
+[open coverage issues](https://github.com/AlexanderNenninger/sverify/issues?q=is%3Aopen+label%3Acoverage).

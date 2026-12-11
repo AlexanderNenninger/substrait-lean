@@ -161,7 +161,7 @@ The public API is the names in the `__all__` of nine modules, `sverify`,
 and the members without a leading underscore of the classes among them.
 Every type a public name returns, holds or takes is public too, so
 `sverify.types` names the types a report and a refresh hold. The
-[API reference](https://alexandernenninger.github.io/substrait-lean/)
+[API reference](https://alexandernenninger.github.io/sverify/)
 documents each public name, and `tests/test_public_api.py` holds the
 reference, the `__all__`s and that closure equal. `sv.connect()` returns a
 `sverify.engines.Connection`, public there. In the Python API "verify" proves
@@ -259,11 +259,11 @@ other engines refuse the functions that only DuckDB runs so far, as each
 engine's plugin lists them (`ProfilePlugin.functions` and
 `window_functions`, read by [`_support.py`](../python/src/sverify/_support.py)), with a
 message that names the reason or points to
-[the open coverage issues](https://github.com/AlexanderNenninger/substrait-lean/issues?q=is%3Aopen+label%3Acoverage).
+[the open coverage issues](https://github.com/AlexanderNenninger/sverify/issues?q=is%3Aopen+label%3Acoverage).
 DuckDB, Polars and Spark are the engines of 1.0. Snowflake runs the SQL
 sverify writes; its profile and its SQL as input come after 1.0, in a plugin
-out of tree ([#3262](https://github.com/AlexanderNenninger/substrait-lean/issues/3262)). The Fabric Warehouse
-(`engines/fabric/`, [#3016](https://github.com/AlexanderNenninger/substrait-lean/issues/3016)) is outside the 1.x promise: its
+out of tree ([#3262](https://github.com/AlexanderNenninger/sverify/issues/3262)). The Fabric Warehouse
+(`engines/fabric/`, [#3016](https://github.com/AlexanderNenninger/sverify/issues/3016)) is outside the 1.x promise: its
 T-SQL input is unreleased and it has no profile. The `all` extra installs
 every engine in the promise.
 Where tests compare against an engine, DuckDB is the default oracle; Lean's
@@ -274,13 +274,13 @@ model stays the reference.
 Sverify's inputs rest on the same evidence whichever engine runs the plan:
 
 - Ibis expressions: the producer that turns them into a plan is trusted and
-  tested; Ibis's own backend tests replay through it ([#860](https://github.com/AlexanderNenninger/substrait-lean/issues/860)).
+  tested; Ibis's own backend tests replay through it ([#860](https://github.com/AlexanderNenninger/sverify/issues/860)).
 - DuckDB's SQL: each function the lift reads is proved to mean what DuckDB
   computes (`liftReference_refines_duckdb`, [the proof map](proofs.md)).
   SQLGlot's parse and the lift's walk are tested by DuckDB's sqllogictests.
 - Spark's SQL: each function the lift reads is proved the same way
   (`liftSparkReference_refines_spark`), and Spark's golden files test the rest
-  ([#2615](https://github.com/AlexanderNenninger/substrait-lean/issues/2615)).
+  ([#2615](https://github.com/AlexanderNenninger/sverify/issues/2615)).
 - Snowflake's SQL and T-SQL as input are outside the 1.x promise.
 - Substrait: `Report.from_substrait` reads the plans `to_substrait` exports
   and proves them again with the checker. A plan from another producer is out
@@ -295,11 +295,11 @@ then rests on these parts:
 |---|---|---|---|
 | The lowered expressions | proved for plans proved never to raise ([conditions](trusted-base.md#kernel-checked)) | proved for plans without guards ([conditions](trusted-base.md#kernel-checked)) | proved for plans without guards ([conditions](trusted-base.md#kernel-checked)) |
 | The engine computes its model ([trusted](trusted-base.md#trusted)) | tested by DuckDB's facts and replays | tested by Polars's | tested by Spark's |
-| The tolerance for doubles (ε) | tested ([#929](https://github.com/AlexanderNenninger/substrait-lean/issues/929)) | tested (#929) | tested (#929) |
-| The writer (joins, windows, row numbers) | tested | tested, and Polars's unit tests replay | tested, and Spark runs the plans of its golden files ([#2615](https://github.com/AlexanderNenninger/substrait-lean/issues/2615)) |
-| The refresh protocol of the Delta and Iceberg sinks | the protocol's model proved safe for a durable source; the sinks' code that follows it tested; delta-rs, pyiceberg and DuckDB read the tables ([#861](https://github.com/AlexanderNenninger/substrait-lean/issues/861)) | the same as DuckDB | the same as DuckDB; Spark's readers are out of scope ([#2140](https://github.com/AlexanderNenninger/substrait-lean/issues/2140)) |
-| Incremental maintenance | proved for selection, projection, inner join and union, and for aggregates by touched-group recompute ([the theorems](trusted-base.md#kernel-checked)); Python builds its three plans, which tests check and no proof ties to the statement ([#2531](https://github.com/AlexanderNenninger/substrait-lean/issues/2531)) | the same | the same |
-| sverify-dbt | tested on dbt's test projects ([#859](https://github.com/AlexanderNenninger/substrait-lean/issues/859)) | out of scope | out of scope |
+| The tolerance for doubles (ε) | tested ([#929](https://github.com/AlexanderNenninger/sverify/issues/929)) | tested (#929) | tested (#929) |
+| The writer (joins, windows, row numbers) | tested | tested, and Polars's unit tests replay | tested, and Spark runs the plans of its golden files ([#2615](https://github.com/AlexanderNenninger/sverify/issues/2615)) |
+| The refresh protocol of the Delta and Iceberg sinks | the protocol's model proved safe for a durable source; the sinks' code that follows it tested; delta-rs, pyiceberg and DuckDB read the tables ([#861](https://github.com/AlexanderNenninger/sverify/issues/861)) | the same as DuckDB | the same as DuckDB; Spark's readers are out of scope ([#2140](https://github.com/AlexanderNenninger/sverify/issues/2140)) |
+| Incremental maintenance | proved for selection, projection, inner join and union, and for aggregates by touched-group recompute ([the theorems](trusted-base.md#kernel-checked)); Python builds its three plans, which tests check and no proof ties to the statement ([#2531](https://github.com/AlexanderNenninger/sverify/issues/2531)) | the same | the same |
+| sverify-dbt | tested on dbt's test projects ([#859](https://github.com/AlexanderNenninger/sverify/issues/859)) | out of scope | out of scope |
 
 [What a result rests on](trusted-base.md) lists each trusted part, and
 [the proof map](proofs.md) each theorem.
@@ -308,23 +308,23 @@ then rests on these parts:
 
 Each surface the 1.x promise covers has a check written by someone other than
 sverify, or says that its own schema is the only one. A proof that
-contradicts an outside source is a soundness bug ([#867](https://github.com/AlexanderNenninger/substrait-lean/issues/867)).
+contradicts an outside source is a soundness bug ([#867](https://github.com/AlexanderNenninger/sverify/issues/867)).
 
 | Surface | Outside oracle | Where it runs |
 |---|---|---|
-| The sink's contract record | The tables that carry it are read by delta-rs, pyiceberg and DuckDB's `delta` and `iceberg` extensions, after the sink's merges, compaction and vacuum, and the Delta source reads every version of the Delta Acceptance Testing suite ([#861](https://github.com/AlexanderNenninger/substrait-lean/issues/861)). The record's JSON has only `sink-contract.schema.json`: sverify's own schema is the oracle. Spark's readers are left out ([#2140](https://github.com/AlexanderNenninger/substrait-lean/issues/2140)). | `tests/test_io_sink_readers.py`, `tests/test_delta_dat.py`, `tests/test_formats.py` |
-| The Substrait contract metadata | Every plan `to_substrait` exports is validated by `substrait-validator`, pinned at a commit, and its outcomes are a ledger ([#862](https://github.com/AlexanderNenninger/substrait-lean/issues/862)). The manifest and the protobuf message have only sverify's schemas: sverify's own schema is the oracle. | the `evidence` job of CI, `python/tests/substrait_validator.json`, `tests/test_formats.py` |
+| The sink's contract record | The tables that carry it are read by delta-rs, pyiceberg and DuckDB's `delta` and `iceberg` extensions, after the sink's merges, compaction and vacuum, and the Delta source reads every version of the Delta Acceptance Testing suite ([#861](https://github.com/AlexanderNenninger/sverify/issues/861)). The record's JSON has only `sink-contract.schema.json`: sverify's own schema is the oracle. Spark's readers are left out ([#2140](https://github.com/AlexanderNenninger/sverify/issues/2140)). | `tests/test_io_sink_readers.py`, `tests/test_delta_dat.py`, `tests/test_formats.py` |
+| The Substrait contract metadata | Every plan `to_substrait` exports is validated by `substrait-validator`, pinned at a commit, and its outcomes are a ledger ([#862](https://github.com/AlexanderNenninger/sverify/issues/862)). The manifest and the protobuf message have only sverify's schemas: sverify's own schema is the oracle. | the `evidence` job of CI, `python/tests/substrait_validator.json`, `tests/test_formats.py` |
 | The report's JSON | A report's postconditions have the shape of a SARIF 2.1.0 result, which `sverify check --format sarif` wraps and the published schema validates (the row below). The rest of the document has only `report.schema.json`: sverify's own schema is the oracle. | `tests/test_cli.py` |
-| The command line's JSON | `--format sarif` is validated against the SARIF 2.1.0 schema, vendored at `tests/standards/` ([#863](https://github.com/AlexanderNenninger/substrait-lean/issues/863), [#793](https://github.com/AlexanderNenninger/substrait-lean/issues/793)). `--format json` and the exit codes have only `cli.schema.json`: sverify's own schema is the oracle. | `tests/test_cli.py`, `tests/test_cli_sql.py` |
-| The quarantine table | The table is read by delta-rs, pyiceberg and DuckDB's `delta_scan` and `iceberg_scan`, also after maintenance ([#2423](https://github.com/AlexanderNenninger/substrait-lean/issues/2423)). The record has only `quarantine.schema.json`: sverify's own schema is the oracle. | `tests/test_io_sink_readers.py`, `tests/test_formats.py` |
+| The command line's JSON | `--format sarif` is validated against the SARIF 2.1.0 schema, vendored at `tests/standards/` ([#863](https://github.com/AlexanderNenninger/sverify/issues/863), [#793](https://github.com/AlexanderNenninger/sverify/issues/793)). `--format json` and the exit codes have only `cli.schema.json`: sverify's own schema is the oracle. | `tests/test_cli.py`, `tests/test_cli_sql.py` |
+| The quarantine table | The table is read by delta-rs, pyiceberg and DuckDB's `delta_scan` and `iceberg_scan`, also after maintenance ([#2423](https://github.com/AlexanderNenninger/sverify/issues/2423)). The record has only `quarantine.schema.json`: sverify's own schema is the oracle. | `tests/test_io_sink_readers.py`, `tests/test_formats.py` |
 | The refresh report's JSON | `refresh.schema.json` only: sverify's own schema is the oracle. No outside standard describes a refresh. | `tests/test_formats.py` |
-| The OpenLineage facet | The events validate against the OpenLineage 1.55.0 schemas, and Marquez, a consumer written by others, reads a refresh's events ([#865](https://github.com/AlexanderNenninger/substrait-lean/issues/865)). | `tests/test_openlineage.py`, the `marquez` job of CI |
-| The ODCS contracts (`sverify.odcs`) | The ODCS v3.2.0 JSON Schema, and the standard's published examples read through `sverify.odcs` ([#864](https://github.com/AlexanderNenninger/substrait-lean/issues/864)). | `tests/test_odcs.py`, `sverify_dev.odcs_examples` |
-| The Python API | The API has no outside test of its names: `tests/test_public_api.py` holds them, and sverify's own tests are the oracle. The programs written against it do have one. Ibis's own backend tests replay through the Ibis frontend ([#860](https://github.com/AlexanderNenninger/substrait-lean/issues/860)), and dbt's test projects through sverify-dbt ([#859](https://github.com/AlexanderNenninger/substrait-lean/issues/859)). | the `evidence` and `dbt` jobs of CI |
+| The OpenLineage facet | The events validate against the OpenLineage 1.55.0 schemas, and Marquez, a consumer written by others, reads a refresh's events ([#865](https://github.com/AlexanderNenninger/sverify/issues/865)). | `tests/test_openlineage.py`, the `marquez` job of CI |
+| The ODCS contracts (`sverify.odcs`) | The ODCS v3.2.0 JSON Schema, and the standard's published examples read through `sverify.odcs` ([#864](https://github.com/AlexanderNenninger/sverify/issues/864)). | `tests/test_odcs.py`, `sverify_dev.odcs_examples` |
+| The Python API | The API has no outside test of its names: `tests/test_public_api.py` holds them, and sverify's own tests are the oracle. The programs written against it do have one. Ibis's own backend tests replay through the Ibis frontend ([#860](https://github.com/AlexanderNenninger/sverify/issues/860)), and dbt's test projects through sverify-dbt ([#859](https://github.com/AlexanderNenninger/sverify/issues/859)). | the `evidence` and `dbt` jobs of CI |
 | DuckDB's SQL through the lift | DuckDB's sqllogictests replay through the lift, and DuckDB runs each plan sverify writes for them ([the summary](../engines/duckdb/facts/README.md)). | the `duckdb-replay` jobs of CI |
 | Polars's translation | Polars's own unit tests replay through the translation, a ledger per module ([the summary](../engines/polars/facts/README.md#polarss-own-tests)). | the `polars-replay` job of CI |
-| Spark's SQL through the lift | Spark's own SQL tests replay through the lift: each query of their golden files at the pinned Spark release is lifted, its model result compared with the golden output, and, for each agreement, the plan sverify lowers is run on Spark ([#2615](https://github.com/AlexanderNenninger/substrait-lean/issues/2615)). A ledger per file records each outcome, and each refusal names the issue it waits on; the lift reads a small share of the queries so far ([the summary](../engines/spark/facts/README.md#sparks-tests)). | the `evidence` job and `test (spark 1/2)` of CI, [`engines/spark/replay/`](../engines/spark/replay/) |
-| Snowflake's SQL through the lift | None in 1.0: its replay comes after 1.0, out of tree ([#3262](https://github.com/AlexanderNenninger/substrait-lean/issues/3262)). | |
+| Spark's SQL through the lift | Spark's own SQL tests replay through the lift: each query of their golden files at the pinned Spark release is lifted, its model result compared with the golden output, and, for each agreement, the plan sverify lowers is run on Spark ([#2615](https://github.com/AlexanderNenninger/sverify/issues/2615)). A ledger per file records each outcome, and each refusal names the issue it waits on; the lift reads a small share of the queries so far ([the summary](../engines/spark/facts/README.md#sparks-tests)). | the `evidence` job and `test (spark 1/2)` of CI, [`engines/spark/replay/`](../engines/spark/replay/) |
+| Snowflake's SQL through the lift | None in 1.0: its replay comes after 1.0, out of tree ([#3262](https://github.com/AlexanderNenninger/sverify/issues/3262)). | |
 | The engines' behaviour | Each profile rests on engine facts with their evidence: DuckDB's, Polars's and Spark's own tests, fuzzing against the engines and the Snowflake recordings. | [`engines/<engine>/facts/`](../engines/) |
 
 ## Releases
@@ -344,6 +344,6 @@ runs the checked plan. Production shouldn't depend on it yet, as the API
 will change (sometimes drastically) between minor releases. A name that goes
 is gone in that release, with no alias, and [the changelog](CHANGELOG.md)
 lists each move and what replaces it
-([#1288](https://github.com/AlexanderNenninger/substrait-lean/issues/1288)).
+([#1288](https://github.com/AlexanderNenninger/sverify/issues/1288)).
 It describes each engine as observed at pinned versions, without certifying
 or ranking it, and isn't affiliated with any engine's project or vendor.

@@ -232,7 +232,7 @@ bound the checker proves on that column (`ε`, below). Three cases:
   compare exact columns: for a mean of integers, `x * COUNT(y) > SUM(y)`.
   The same holds for a projection that rounds, casts or compares such a double
   (`floor`, `round`, a cast to an integer, a decimal or text, `=`, ruling 275,
-  [#1849](https://github.com/AlexanderNenninger/substrait-lean/issues/1849)):
+  [#1849](https://github.com/AlexanderNenninger/sverify/issues/1849)):
   `floor(x / 49.0)` is `0` on Polars, whose quotient by a constant lands one ulp
   below `1`, and `CAST(SUM(x) AS BIGINT)` may round to another integer on an
   engine that sums in another order. An engine where the double is exact runs
@@ -415,7 +415,7 @@ glibc 2.39, the largest error its tests found) and the probes measured (0.502 ul
 `rule_exp` bounds `exp a`, `a ≤ ha`, by
 `εa · exp(ha + εa)(1 + 2u) + 4u (exp ha + tiny)`. The other elementary
 functions stay tested. The checker evaluates the formulas exactly, in
-rationals (`core/Sverify/Core/ExactBound.lean`, [#660](https://github.com/AlexanderNenninger/substrait-lean/issues/660)):
+rationals (`core/Sverify/Core/ExactBound.lean`, [#660](https://github.com/AlexanderNenninger/sverify/issues/660)):
 square roots are rounded outward (`sqrtUp_sq`, `sqrtDown_sq`), `exp` is
 bounded above by `(1 - x/2⁶⁰)^(-2⁶⁰)` for `x ≥ 0` and `1 / (1 + |x|/2⁶⁰)^(2⁶⁰)`
 below 0, and a bound is written as a decimal at least `ε · (1 + 2⁻⁵⁰) + 2⁻¹⁰⁷⁴`
@@ -581,7 +581,7 @@ variance's and the covariance's states over the same means (`PRRun.proj`).
 formula, and stays within `1 + 3E/L + 8u` at Chan's `corrErr`
 (`corr_pl_le`, `core_corr_polars`). The `agg.stat` row cites
 `core_cov_polars` and is proved
-([#1808](https://github.com/AlexanderNenninger/substrait-lean/issues/1808)).
+([#1808](https://github.com/AlexanderNenninger/sverify/issues/1808)).
 
 `Epsilon.statEps` reports these bounds per column: a `VAR_*`'s and a
 `COVAR_*`'s are `epsilon_var_cr` and `epsilon_cov_cr` for ranges `[-B, B]`

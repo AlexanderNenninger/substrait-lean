@@ -213,7 +213,7 @@ permissions:
   security-events: write
 steps:
   - uses: actions/checkout@v4
-  - uses: AlexanderNenninger/substrait-lean/distribution/github-action@main
+  - uses: AlexanderNenninger/sverify/distribution/github-action@main
     with:
       targets: pipelines/orders.py pipelines/revenue.py
       require-proved: "true"
@@ -234,7 +234,7 @@ file. `dbt compile` connects with the project's profile, so a warehouse
 adapter needs its credentials in the job.
 
 ```yaml
-  - uses: AlexanderNenninger/substrait-lean/distribution/github-action@main
+  - uses: AlexanderNenninger/sverify/distribution/github-action@main
     with:
       targets: .
       dbt-adapter: dbt-duckdb
@@ -276,7 +276,7 @@ own, DuckDB 80 % of the machine's memory
 ([DuckDB's configuration](https://duckdb.org/docs/stable/configuration/overview)) and
 Spark's driver 1 GB ([Spark's configuration](https://spark.apache.org/docs/latest/configuration.html)).
 The limit does not reach Polars, which has no memory cap to set
-([issue #783](https://github.com/AlexanderNenninger/substrait-lean/issues/783)); with
+([issue #783](https://github.com/AlexanderNenninger/sverify/issues/783)); with
 `--engine polars` the command says so. A proof has its own cap,
 `SVERIFY_CHECKER_MEMORY_MB` ([Environment variables](#environment-variables)), since its memory does not grow with
 the data. Past any of these budgets the call raises
@@ -296,7 +296,7 @@ later). Releases from 0.10.0 on carry the hook:
 
 ```yaml
 repos:
-  - repo: https://github.com/AlexanderNenninger/substrait-lean
+  - repo: https://github.com/AlexanderNenninger/sverify
     rev: v0.10.0
     hooks:
       - id: sverify-check

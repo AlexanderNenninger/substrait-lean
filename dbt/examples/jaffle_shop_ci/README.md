@@ -2,7 +2,7 @@
 
 Sverify-dbt checks [jaffle_shop](https://github.com/dbt-labs/jaffle_shop) in a
 GitHub Action on each pull request
-([#770](https://github.com/AlexanderNenninger/substrait-lean/issues/770)). The
+([#770](https://github.com/AlexanderNenninger/sverify/issues/770)). The
 [check action](../../../distribution/github-action/README.md) uploads its findings to code
 scanning as SARIF and lists the proved tests in the job summary. A later
 `dbt build --exclude selector:sverify_proved` leaves those tests out.
@@ -18,7 +18,7 @@ The directory holds what the demo's repository adds to jaffle_shop:
 
 - [`check.yml`](check.yml), its `.github/workflows/check.yml`, whose `uses:`
   line waits for the action's published location
-  ([#2776](https://github.com/AlexanderNenninger/substrait-lean/issues/2776));
+  ([#2776](https://github.com/AlexanderNenninger/sverify/issues/2776));
 - [`profiles.yml`](profiles.yml), a DuckDB profile at its root.
 
 jaffle_shop's seeds declare no column types, so the workflow loads them with
@@ -31,5 +31,5 @@ started by hand. It asserts the measured count, then runs dbt on the rest and
 on the proved tests.
 
 The findings name a model's file and no line until source spans
-([#2314](https://github.com/AlexanderNenninger/substrait-lean/issues/2314)).
+([#2314](https://github.com/AlexanderNenninger/sverify/issues/2314)).
 The job summary lists the proved tests.

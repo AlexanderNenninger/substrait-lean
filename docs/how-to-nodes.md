@@ -146,9 +146,9 @@ groups it deletes from are recomputed from the new input
 On Spark the exact state of doubles costs time: a refresh of a double `SUM`
 and `VAR` per group took 76–85 s at a million rows on one machine, where
 DuckDB took 0.7–3.1 s and Polars 1.4–2.1 s
-([#1329](https://github.com/AlexanderNenninger/substrait-lean/issues/1329#issuecomment-7451140150),
-[#2537](https://github.com/AlexanderNenninger/substrait-lean/issues/2537),
-[#2946](https://github.com/AlexanderNenninger/substrait-lean/issues/2946)).
+([#1329](https://github.com/AlexanderNenninger/sverify/issues/1329#issuecomment-7451140150),
+[#2537](https://github.com/AlexanderNenninger/sverify/issues/2537),
+[#2946](https://github.com/AlexanderNenninger/sverify/issues/2946)).
 A node that ends in a semi or anti join on equal keys keeps a count of
 matches per key and reads the left input only for the keys whose count
 leaves or returns to 0 (`SemiDelta.semi_maintained` in

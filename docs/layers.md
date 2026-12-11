@@ -1,7 +1,7 @@
 # The layers of the Python package
 
 Sverify's Python modules import each other in one order, from the base up
-([#730](https://github.com/AlexanderNenninger/substrait-lean/issues/730)). A
+([#730](https://github.com/AlexanderNenninger/sverify/issues/730)). A
 module imports from its own layer and the layers below it, and the imports
 inside a layer form no cycle. That holds for imports inside a function too:
 one there loads a module late, and never stands in for an import against
@@ -26,7 +26,7 @@ holds the order (`LAYERS`) and fails on an import against it.
 
 Code imports each name from the module that defines it: `sverify.contracts`
 re-exports nothing of `conditions` or `report`
-([#2081](https://github.com/AlexanderNenninger/substrait-lean/issues/2081)).
+([#2081](https://github.com/AlexanderNenninger/sverify/issues/2081)).
 
 ## Where a lower layer needs a higher one
 
@@ -51,14 +51,14 @@ so a hook loads its module by name the first time it is called.
 
 The Ibis producer, the SQL lift, the SQL writer and the Polars engine read
 some constructs the same way. Each such reading has one home
-([#731](https://github.com/AlexanderNenninger/substrait-lean/issues/731)).
+([#731](https://github.com/AlexanderNenninger/sverify/issues/731)).
 
 | Construct | Home | Read by |
 |---|---|---|
 | Decimal types of `+`, `-`, `×`, `SUM`, `AVG` (`Parse.decimalCall`) | `_decimals` | `ibis_substrait/_base.py`, `sql/core/_base.py`, `sverify_polars/engine.py`, `_linear.py`, `report.py` |
 | The common type of decimals (`CASE`, `COALESCE`, `IN`) | `_decimals.common` | `ibis_substrait/_base.py`, `sql_lift/_base.py` |
 | `BETWEEN`, as `x >= lo AND x <= hi` | `plan_json.between` | `ibis_substrait/core.py`, `ibis_substrait/temporal.py`, `sql_lift/core.py` |
-| `IN` lists, and an integer range as `BETWEEN` ([#691](https://github.com/AlexanderNenninger/substrait-lean/issues/691)) | `plan_json.in_values`, `plan_json.int_range` | `ibis_substrait/core.py`, `sql_lift/core.py` |
+| `IN` lists, and an integer range as `BETWEEN` ([#691](https://github.com/AlexanderNenninger/sverify/issues/691)) | `plan_json.in_values`, `plan_json.int_range` | `ibis_substrait/core.py`, `sql_lift/core.py` |
 | `CAST` and `TRY_CAST` | `plan_json.cast_json` | `ibis_substrait/casts.py`, `sql_lift/casts.py` |
 | Literals, types, decimal types of values | `plan_json.literal`, `type_json`, `decimal_dtype`, `decimal_type_of` | both frontends |
 

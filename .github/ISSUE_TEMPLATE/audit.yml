@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Audits check sverify's claims: the Lean statements, the reference semantics and the engine facts. [How to disagree](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/how-this-is-built.md#how-to-disagree) says what happens next.
+        Audits check sverify's claims: the Lean statements, the reference semantics and the engine facts. [How to disagree](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-this-is-built.md#how-to-disagree) says what happens next.
   - type: dropdown
     id: area
     attributes:

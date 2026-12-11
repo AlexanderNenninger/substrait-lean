@@ -97,7 +97,7 @@ _MALFORMED = (
 )
 _INTERNAL = (
     "this is an internal error in to_substrait's tables: report it at "
-    "https://github.com/AlexanderNenninger/substrait-lean/issues"
+    "https://github.com/AlexanderNenninger/sverify/issues"
 )
 _REBUILD = "rebuild substrait-check from the same commit as sverify"
 

@@ -4,7 +4,7 @@
   dataset as a whole, not of each row: aggregate statistics, row-count lower
   bounds, freshness against the clock and metrics of another dataset, each
   with a reason code
-  ([#3197](https://github.com/AlexanderNenninger/substrait-lean/issues/3197)).
+  ([#3197](https://github.com/AlexanderNenninger/sverify/issues/3197)).
 - `sverify.odcs.read` refuses such a rule with its kind named, and its
   `Unread` carries the code as `kind`.
 - sverify-dbt leaves such a test not checked with its kind named, and the

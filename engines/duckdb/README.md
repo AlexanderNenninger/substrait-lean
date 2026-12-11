@@ -4,7 +4,7 @@ Sverify-duckdb is a working prototype, and so is sverify, which it extends.
 Their proofs and code still need a human audit before anyone relies on their
 results.
 
-DuckDB as an engine of [sverify](https://github.com/AlexanderNenninger/substrait-lean),
+DuckDB as an engine of [sverify](https://github.com/AlexanderNenninger/sverify),
 its default one: a plan verified in Lean is written as DuckDB SQL through a
 lowering whose entries are proved against a model of DuckDB's functions
 (the writer is tested,

@@ -1,6 +1,6 @@
 # sverify-dbt on public dbt projects
 
-Sverify measured [sverify-dbt](../dbt/README.md) on two public dbt projects for the 1.0 evidence gate ([#1487](https://github.com/AlexanderNenninger/substrait-lean/issues/1487)). Each run reports three numbers: the models sverify-dbt reads, the declared tests it proves, and the test queries `sverify_proved` leaves out of a run.
+Sverify measured [sverify-dbt](../dbt/README.md) on two public dbt projects for the 1.0 evidence gate ([#1487](https://github.com/AlexanderNenninger/sverify/issues/1487)). Each run reports three numbers: the models sverify-dbt reads, the declared tests it proves, and the test queries `sverify_proved` leaves out of a run.
 
 The projects are fetched at a pinned commit into a temporary directory and never vendored. [`dbt/scripts/measure.py`](../dbt/scripts/measure.py) does the work, on homelab (`homelab-run --detach`), because Cal-ITP's project is large:
 
@@ -73,7 +73,7 @@ Two models do not compile under dbt-duckdb (dbt reports an error for each, and `
 | On a source or seed | 2 | 2 |
 | Test queries skipped | 0 | 0 |
 
-With the refusals that come only from reading a BigQuery project as DuckDB set apart (the dialect class and the two uncompiled models), the typed run reads 13 of the 28 models left, 46%. Refusals of the sverify class remain in that denominator: the 9 models that still need column types and the 6 others. Reading BigQuery SQL is the Snowflake and BigQuery lift's job ([#866](https://github.com/AlexanderNenninger/substrait-lean/issues/866), After 1.0). Cal-ITP therefore measures how much of a BigQuery project's SQL is also DuckDB SQL. It says little about sverify-dbt on a DuckDB project.
+With the refusals that come only from reading a BigQuery project as DuckDB set apart (the dialect class and the two uncompiled models), the typed run reads 13 of the 28 models left, 46%. Refusals of the sverify class remain in that denominator: the 9 models that still need column types and the 6 others. Reading BigQuery SQL is the Snowflake and BigQuery lift's job ([#866](https://github.com/AlexanderNenninger/sverify/issues/866), After 1.0). Cal-ITP therefore measures how much of a BigQuery project's SQL is also DuckDB SQL. It says little about sverify-dbt on a DuckDB project.
 
 The dialect refusals, by root cause (the typed run):
 
@@ -92,7 +92,7 @@ The tests of jaffle_shop sit on its staging models, and none sits on a seed, so 
 - `accepted_values` on `raw_orders.status` and `raw_payments.payment_method`, with the values of the project's own staging tests.
 - `relationships` from `raw_orders.user_id` to `raw_customers.id` and from `raw_payments.order_id` to `raw_orders.id`.
 - `not_null` on `stg_orders.customer_id`, the test sverify-dbt suggests for `orders`.
-- `relationships` from `stg_orders.order_id` to `stg_payments.order_id`: every order has a payment, so `orders`, which left-joins the per-order payment sums, has no NULL in them ([#2512](https://github.com/AlexanderNenninger/substrait-lean/issues/2512)).
+- `relationships` from `stg_orders.order_id` to `stg_payments.order_id`: every order has a payment, so `orders`, which left-joins the per-order payment sums, has no NULL in them ([#2512](https://github.com/AlexanderNenninger/sverify/issues/2512)).
 - `not_null` and `dbt_utils.accepted_range` (0 to 1,000,000) on `stg_payments.amount`, and the range (0 to 100,000,000) on `raw_payments.amount` that proves it. The ranges are a stopgap: DuckDB's sum of doubles is written as a guarded sum with the group's maximum, and the proof of a value in it needs the terms known to be finite, a gap a later change closes by assuming the data holds only doubles' codes. The overlay's `packages` adds `dbt_utils` 1.3.0.
 
 A model's preconditions are the tests its direct inputs declare, so a fact about a seed reaches `orders` through a test on `stg_orders`, and sverify-dbt's suggestions say which tests to declare.
@@ -141,7 +141,7 @@ The top refusal causes after transpiling:
 - 40 models: `TRY_CAST` of a non-string.
 - 39 models: `UNHEX(MD5(…))`, which sverify cannot read yet.
 - 17 models: `st_geogpoint` does not exist in DuckDB.
-- 12 models: a string cast to a decimal ([#27](https://github.com/AlexanderNenninger/substrait-lean/issues/27)).
+- 12 models: a string cast to a decimal ([#27](https://github.com/AlexanderNenninger/sverify/issues/27)).
 
 SQLGlot can change what a query means. A translation is correct when BigQuery and DuckDB agree on the function, the types, the NULL handling and the timestamp zones. Sverify checks the translated SQL as DuckDB SQL, and no oracle here compares it with BigQuery, so a number read from a transpiled model says what the DuckDB reading proves and nothing about BigQuery. The read rate therefore bounds how much of Cal-ITP the SQLGlot translation delivers.
 

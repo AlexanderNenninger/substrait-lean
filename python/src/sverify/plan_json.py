@@ -37,7 +37,7 @@ NULLABLE = {"nullability": "NULLABILITY_NULLABLE"}
 REQUIRED = {"nullability": "NULLABILITY_REQUIRED"}
 
 
-_ISSUES = "https://github.com/AlexanderNenninger/substrait-lean/issues"
+_ISSUES = "https://github.com/AlexanderNenninger/sverify/issues"
 
 
 class Unsupported(_Unsupported):

@@ -261,7 +261,7 @@ capped() {
   return $status
 }
 
-git clone -q --branch "$branch" https://github.com/AlexanderNenninger/substrait-lean.git "$dir" \
+git clone -q --branch "$branch" https://github.com/AlexanderNenninger/sverify.git "$dir" \
   || exit 1
 cd "$dir" || exit 1
 

@@ -12,4 +12,4 @@ Another dialect, a plan whose context type is not the function's (Ibis's
 `ibis.now()` is a `timestamp` without a zone) and a plan written as more than
 one statement are refused, naming the reason. `Report.run` still binds the
 context itself, once per run
-([#3256](https://github.com/AlexanderNenninger/substrait-lean/issues/3256)).
+([#3256](https://github.com/AlexanderNenninger/sverify/issues/3256)).

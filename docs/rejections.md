@@ -62,7 +62,7 @@ matching precondition still rules the raise out. DuckDB's profile records
 its probed double and integer behaviour, and Polars's floors integer `//`
 and `%`. An engine's rejection set differs from the reference's only where
 its facts record a difference
-([the ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/)).
+([the ledgers](https://alexandernenninger.github.io/sverify/ledgers/)).
 
 ## Reading a refusal
 

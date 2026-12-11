@@ -243,8 +243,8 @@ marimo.
 ## Open work
 
 Open work is in the
-[issue tracker](https://github.com/AlexanderNenninger/substrait-lean/issues);
-the [roadmap to 1.0](https://github.com/AlexanderNenninger/substrait-lean/issues/757)
+[issue tracker](https://github.com/AlexanderNenninger/sverify/issues);
+the [roadmap to 1.0](https://github.com/AlexanderNenninger/sverify/issues/757)
 lists what 1.0 needs.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) says what helps the project most:

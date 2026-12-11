@@ -162,7 +162,7 @@ class Lenses:
     zeros: Exactness = "exact"
     """`"canon"`: `-0.0` equals `0.0`, and every NaN equals every other.
     `"exact"`: the bits, which a plan meets only where it fixes the member of
-    each zero and NaN ([fixing a member](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/how-to-engines-and-sql.md#fixing-a-zeros-or-a-nans-member))."""
+    each zero and NaN ([fixing a member](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-to-engines-and-sql.md#fixing-a-zeros-or-a-nans-member))."""
     timestamps: Precision = "ns"
     """The finest precision observed: `"us"` ignores nanoseconds, `"ms"`
     microseconds, `"s"` milliseconds."""

@@ -7,7 +7,7 @@
 Sverify-dbt proves a dbt project's data tests and model contracts before
 the models run. It reads the project after `dbt compile`, checks each
 model's compiled SQL with
-[sverify](https://github.com/AlexanderNenninger/substrait-lean/blob/main/python/README.md)
+[sverify](https://github.com/AlexanderNenninger/sverify/blob/main/python/README.md)
 against the tests on the models and sources it reads, and reports per model
 which tests hold on every run, which may fail and why, and which source
 tests would let it prove more. A test it proves can be left out of
@@ -15,8 +15,8 @@ tests would let it prove more. A test it proves can be left out of
 `contract_sound_profile` and `keys_sound_profile` (with their `_assumed` and
 `_reset` variants), applied to the model's
 compiled SQL as sverify's lift reads it under DuckDB's profile
-([the proof map](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/proofs.md)). Tests cover the lift, and DuckDB's match to its
-profile ([what is trusted](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/trusted-base.md)).
+([the proof map](https://github.com/AlexanderNenninger/sverify/blob/main/docs/proofs.md)). Tests cover the lift, and DuckDB's match to its
+profile ([what is trusted](https://github.com/AlexanderNenninger/sverify/blob/main/docs/trusted-base.md)).
 
 It reads DuckDB projects (dbt-duckdb). The other adapters wait on sverify's
 other engines, which don't run every function DuckDB does yet.
@@ -24,7 +24,7 @@ other engines, which don't run every function DuckDB does yet.
 ## Installation
 
 Sverify-dbt is published with sverify, at the same version, from
-[substrait-lean](https://github.com/AlexanderNenninger/substrait-lean)'s
+[substrait-lean](https://github.com/AlexanderNenninger/sverify)'s
 releases on:
 
 ```bash
@@ -84,7 +84,7 @@ On this sample `check` exits 0: every contract constraint is proved. The
 `books` range is not, so `dbt build` still runs it. Its sums are of doubles,
 whose order DuckDB leaves open. Sverify proves the model under DuckDB's own
 profile, and DuckDB's facts and replays test that profile against DuckDB
-([DuckDB's facts](https://github.com/AlexanderNenninger/substrait-lean/blob/main/engines/duckdb/facts/README.md)). The key reads no sum, so it
+([DuckDB's facts](https://github.com/AlexanderNenninger/sverify/blob/main/engines/duckdb/facts/README.md)). The key reads no sum, so it
 keeps its proof.
 
 `--selectors` adds a selector, `sverify_proved`, to the project's
@@ -163,7 +163,7 @@ model from DuckDB's types for its SQL.
   once it is proved.
 - The model's own tests are its postconditions (`ensures`). A proved test
   holds on every run whose inputs pass their tests, where DuckDB computes as
-  its profile states ([what is trusted](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/trusted-base.md)).
+  its profile states ([what is trusted](https://github.com/AlexanderNenninger/sverify/blob/main/docs/trusted-base.md)).
 - An enforced contract (`contract: {enforced: true}`) is checked too: its
   columns and types against the model's result, and its constraints
   (`not_null`, `unique`, `primary_key`, `check`) as postconditions, before
@@ -257,7 +257,7 @@ These projects test macros more than they model data: most of their tests
 compare two relations or match patterns with flags, which sverify-dbt leaves
 to dbt by design, and most of dbt-expectations' models cast to float32,
 which the Lean model does not cover
-([#417](https://github.com/AlexanderNenninger/substrait-lean/issues/417)),
+([#417](https://github.com/AlexanderNenninger/sverify/issues/417)),
 or use `random()`. Every refusal and test not checked names its issue or the
 reason it is by design ([`replay/constructs.json`](replay/constructs.json)).
 dbt-core's refusals are mostly tables its suite creates outside dbt, which no

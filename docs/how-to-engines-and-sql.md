@@ -94,7 +94,7 @@ and `t.ms % 1000` gets the identity only for non-negative `ms`. State
 `_.ms >= 0` in `requires`, or write the plan in SQL, where both operators
 truncate. When one plan uses Ibis `//` and `%` on the same operands under the
 reference or DuckDB's semantics, its report carries a hint that names the pair.
-[`t7b_div_mod.py`](https://github.com/AlexanderNenninger/substrait-lean/blob/f89f83d2b3fc71848f9d5de8547475b99523b9b5/api-critique/tasks/t7b_div_mod.py)
+[`t7b_div_mod.py`](https://github.com/AlexanderNenninger/sverify/blob/f89f83d2b3fc71848f9d5de8547475b99523b9b5/api-critique/tasks/t7b_div_mod.py)
 reproduces the table.
 
 ## Routes, classes and profiles
@@ -145,7 +145,7 @@ the inferred bounds and the assumed `SUM`s are checked on the data, and a
 batch that breaks one raises `PreconditionError`.
 
 A refusal names its reason: the options where the engine's choices differ,
-with the facts that record them (the [ledgers](https://alexandernenninger.github.io/substrait-lean/ledgers/)
+with the facts that record them (the [ledgers](https://alexandernenninger.github.io/sverify/ledgers/)
 list every fact). What to do about one:
 
 - Verify under the reference (the default, `semantics="portable"`), whose translation shims most
@@ -280,7 +280,7 @@ such as one on integer or string keys, so the plan may join the tied-down
 column's relation. The check doesn't yet recognise a tie-down over a computed
 value, such as `round(m)`, or one below an aggregate, a window or an unnest: tie
 a `GROUP BY` key down above the aggregate
-([#2949](https://github.com/AlexanderNenninger/substrait-lean/issues/2949)).
+([#2949](https://github.com/AlexanderNenninger/sverify/issues/2949)).
 Where the member doesn't matter to the consumer, `zeros="canon"` reads the
 class and needs no projection.
 

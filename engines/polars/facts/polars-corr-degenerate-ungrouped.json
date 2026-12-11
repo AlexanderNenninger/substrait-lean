@@ -69,7 +69,7 @@
           "file": "engines/polars/probes/covar_degenerate_streaming.py"
         },
         {
-          "url": "https://github.com/AlexanderNenninger/substrait-lean/issues/2628#issuecomment-7243249757",
+          "url": "https://github.com/AlexanderNenninger/sverify/issues/2628#issuecomment-7243249757",
           "note": "the probe's results, every varying ungrouped cell by setting"
         }
       ],

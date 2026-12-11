@@ -42,7 +42,7 @@ theorem Refresh.monotone {s : World} (h : Reachable s) : AdjOK s.log
 - That a refresh whose source has not changed commits nothing
   (`Refresh.next_unchanged`), and that a restarted process resumes and does not
   rewrite in full (`Refresh.no_needless_rewrite`,
-  [#889](https://github.com/AlexanderNenninger/substrait-lean/issues/889)):
+  [#889](https://github.com/AlexanderNenninger/sverify/issues/889)):
   these are lemmas of their own about `next`.
 - Two plans alive at once (a rolling deploy) replace each other's state on
   every refresh until the old one stops; the states are right and the log grows

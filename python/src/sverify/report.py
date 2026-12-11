@@ -150,7 +150,7 @@ class Meaning:
     verdicts, and every run, rest on the portable route. Under
     `semantics="duckdb"` this is the report's verdict, the one its native run
     on DuckDB cites, and the portable route's is shown beside it
-    ([engine profiles](https://github.com/AlexanderNenninger/substrait-lean/blob/main/docs/engine-profiles.md))."""
+    ([engine profiles](https://github.com/AlexanderNenninger/sverify/blob/main/docs/engine-profiles.md))."""
 
     profile: str
     """The engine whose profile the plan's meaning is under."""

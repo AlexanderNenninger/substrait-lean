@@ -11,4 +11,4 @@ or a residue that depends on its threads
 ([polars-corr-degenerate-ungrouped](../engines/polars/facts/polars-corr-degenerate-ungrouped.json));
 a side with an infinity raises, as on DuckDB and Spark. Before, the route
 refused both on Polars as DuckDB and Spark only
-([#2540](https://github.com/AlexanderNenninger/substrait-lean/issues/2540)).
+([#2540](https://github.com/AlexanderNenninger/sverify/issues/2540)).

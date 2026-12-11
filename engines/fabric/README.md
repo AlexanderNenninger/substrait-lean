@@ -1,7 +1,7 @@
 # The Fabric Warehouse
 
 This folder is the start of the work on reading T-SQL as Microsoft Fabric's
-Warehouse computes it ([#3016](https://github.com/AlexanderNenninger/substrait-lean/issues/3016)).
+Warehouse computes it ([#3016](https://github.com/AlexanderNenninger/sverify/issues/3016)).
 Its design is ruling F370 ([`docs/decisions/F370.json`](../../docs/decisions/F370.json)):
 the T-SQL lift translates each construct into the core's operations at the
 reference's options, with a fact behind it, or refuses it. The Warehouse adds

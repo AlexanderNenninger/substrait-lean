@@ -177,7 +177,7 @@ same order, Spark by position
 change a struct's field types, cast its fields and read them with `s.a`, or
 build the struct in SQL, `{'a': CAST(s.a AS BIGINT), 'b': s.b}`. Pairing a
 cast by name is planned after 1.0
-([#2503](https://github.com/AlexanderNenninger/substrait-lean/issues/2503));
+([#2503](https://github.com/AlexanderNenninger/sverify/issues/2503));
 the design is ruling 269 (pair by name when the frontend reads the plan,
 then write positional Substrait).
 
@@ -224,7 +224,7 @@ ORDER BY …) FILTER (WHERE …)` with the plan's filter, which skips NULLs, the
 breaking ties as the model's list order does) and `UNNEST` (a lateral `UNNEST(l) WITH ORDINALITY`, so an
 order-dependent operation above sees each row's elements in order).
 Snowflake and Spark refuse them, and the message points to the
-[open coverage issues](https://github.com/AlexanderNenninger/substrait-lean/issues?q=is%3Aopen+label%3Acoverage).
+[open coverage issues](https://github.com/AlexanderNenninger/sverify/issues?q=is%3Aopen+label%3Acoverage).
 
 Polars also runs struct fields, list elements, `cardinality` and the
 higher-order functions (the body on `pl.element()` in `list.eval`; a body's
@@ -251,5 +251,5 @@ Struct field access, list elements and `cardinality`, and lambdas with
 `any_match`, `all_match`, `transform` and `filter` on Polars, reading the row
 and outer parameters in the model, are done. What is still open, DuckDB's
 lambdas and list functions among it, is tracked in
-[issue #1019](https://github.com/AlexanderNenninger/substrait-lean/issues/1019).
+[issue #1019](https://github.com/AlexanderNenninger/sverify/issues/1019).
 Maps and JSON are out of scope.

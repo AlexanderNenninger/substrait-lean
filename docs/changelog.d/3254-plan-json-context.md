@@ -5,4 +5,4 @@ gives the plan `verify` checks, a scalar subquery over the context source,
 instead of refusing it
 ([the context source](decisions.md#d80-environment-values-are-inputs-the-context-source)).
 Under Polars's semantics it stays refused
-([#3254](https://github.com/AlexanderNenninger/substrait-lean/issues/3254)).
+([#3254](https://github.com/AlexanderNenninger/sverify/issues/3254)).

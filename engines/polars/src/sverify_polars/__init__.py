@@ -157,7 +157,7 @@ def _restore(setting: Setting) -> str:
 
 #: Where the fact is that Polars has no digests.
 _NO_STRING_FN = (
-    "see https://github.com/AlexanderNenninger/substrait-lean/blob/main/"
+    "see https://github.com/AlexanderNenninger/sverify/blob/main/"
     "engines/polars/facts/polars-string-functions-missing.json"
 )
 

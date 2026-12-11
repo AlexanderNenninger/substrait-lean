@@ -4,4 +4,4 @@
 models it reads, which grew without bound with a project's depth. On tuva (571
 models) a check peaked above 10 GB per chunk of 150 models; it now peaks at
 0.3 GB
-([#3169](https://github.com/AlexanderNenninger/substrait-lean/issues/3169)).
+([#3169](https://github.com/AlexanderNenninger/sverify/issues/3169)).
