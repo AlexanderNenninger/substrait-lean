@@ -1,0 +1,46 @@
+/* sverify brand: Ink & Cobalt. Fonts are self-hosted (OFL), so the site makes no request to Google.
+   Great Docs copies this file to the site's root and `python/assets/` to `assets/`, so the font
+   URLs are relative to the root. */
+@font-face { font-family: "Inter"; src: url("assets/fonts/Inter-Variable.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk-Variable.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/JetBrainsMono-Variable.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+
+:root {
+  --sv-ink: #16181D;
+  --sv-cobalt: #1D4ED8;
+  --sv-amber: #F59E0B;
+  --sv-ground: #F6F6F2;
+}
+
+body { font-family: "Inter", system-ui, sans-serif; }
+h1, h2, h3, h4, .navbar-title, .quarto-title .title {
+  font-family: "Space Grotesk", "Inter", sans-serif;
+  letter-spacing: -0.01em;
+}
+code, pre, kbd, .sourceCode { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+/* Links and the current page in the accent: Great Docs colours them with variables of its own,
+   which `accent_color` doesn't set, and in light mode with fixed colours (black links, an
+   orange current page). Amber stays for counterexamples. */
+:root {
+  --gd-link-color: #1D4ED8;
+  --gd-active-link: #1D4ED8;
+  --gd-citation-color: #1D4ED8;
+  --bs-link-color: #1D4ED8;
+  --bs-link-color-rgb: 29, 78, 216;
+}
+html.quarto-dark, body.quarto-dark {
+  --gd-link-color: #60A5FA;
+  --gd-active-link: #60A5FA;
+  --gd-citation-color: #60A5FA;
+  --bs-link-color: #60A5FA;
+  --bs-link-color-rgb: 96, 165, 250;
+}
+p a, li a { color: var(--gd-link-color); }
+#quarto-sidebar a.sidebar-item-text.sidebar-link.active { color: var(--gd-active-link); }
+/* Quarto writes the theme's link colour (Flatly's green) into the table of contents' current entry. */
+.sidebar nav[role="doc-toc"] ul > li > a.active,
+.sidebar nav[role="doc-toc"] ul > li > ul > li > a.active {
+  color: var(--gd-active-link) !important;
+  border-left-color: var(--gd-active-link) !important;
+}
