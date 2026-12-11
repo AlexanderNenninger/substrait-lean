@@ -188,7 +188,8 @@ builds the published site, which has a version per minor release (its newest
 patch) and one for `main`, "dev", with the latest release at the root and a
 selector in the navbar. `python/scripts/ci/docs_versions.py` builds each
 version from its own tag, with the brand of the current tree, and puts the
-versions together. Great Docs would build every version from the current tree
+versions together (`poe docs-build-versions` runs it locally). Great Docs
+would build every version from the current tree
 ([GD-1](upstream/bugs/GD-1.json)).
 
 The built versions are kept on the `docs-versions` branch, so a run builds
