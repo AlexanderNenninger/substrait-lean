@@ -1,4 +1,4 @@
-"""T-SQL through sverify's lift (#3016 slices 1 and 2a, `sverify_fabric.sql`), ruling
+"""T-SQL through sverify's lift (#3016 slices 1 and 2, `sverify_fabric.sql`), ruling
 F370 and F371: each construct the lift reads rests on a Fabric fact that a
 Warehouse run confirmed (C1, C3), and the lift reads under the reference
 only (C4). Each translation is tested here by the reference's own values; the
@@ -8,6 +8,7 @@ repository (F371's amendment)."""
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import ibis
@@ -42,9 +43,21 @@ TABLES = {
             "w": pa.array([10, 11, 12, None], pa.int32()),
             "n": pa.array(["x", "x ", None, "y"], pa.string()),
         }
-    ),
+    ),  # The target an `IF object_id(…)` preamble guards (ruling 396).
+    "s.h": pa.table({"Epoch": pa.array([3, None], pa.int32())}),
 }
 SCHEMAS = {n: ibis.Schema.from_pyarrow(t.schema) for n, t in TABLES.items()}
+
+#: An item with the incremental preamble (ruling 396), over `t` and its
+#: target `s.h`.
+GUARDED = """
+declare @held {declare};
+if object_id(N'[s].[h]') is not null
+begin
+    set @held = (select {value} from [s].[h]);
+end;
+select a from t where a > @held;
+"""
 
 #: A query of each construct in `RULES` (its node class first in the key), with
 #: the rows the reference's evaluation of the lifted plan gives.
@@ -116,6 +129,12 @@ QUERIES: dict[str, tuple[str, list[tuple]]] = {
         [(1, 3), (7, 3)],
     ),
     "Subquery empty": ("SELECT a FROM t WHERE b > (SELECT MAX(w) FROM v WHERE w > 100)", []),
+    # fabric-object-id-guard: the preamble reads as its SET (ruling 396), so
+    # `@held` is the target's high-water mark, 3.
+    "IfBlock": (
+        GUARDED.format(declare="int = -1", value="COALESCE(MAX([Epoch]), -1)"),
+        [(7,)],
+    ),
 }
 
 #: Queries the reference's evaluation of the lifted plan raises on.
@@ -251,18 +270,6 @@ STRESS_JOIN_SCHEMA = {
     "CoreBilling.Supplier0092": ibis.schema({"Id": "int64", "Epoch": "int32", "Category": "int32"}),
     "CorePayroll.Invoice0113": ibis.schema({"Id": "int64", "Code": "string"}),
 }
-# The preamble items' (68 of 157) final SELECT, with the `@held` the preamble
-# sets written as its scalar subquery: slice 2b reads the preamble itself.
-STRESS_HELD = """
-select p.[Id]
-     , p.[Epoch]
-from [CurProduct].[Shipment0019] as p
-where p.[Epoch] > (select coalesce(max([Epoch]), -1) from [CoreProduct].[Payment0100]);
-"""
-STRESS_HELD_SCHEMA = {
-    "CurProduct.Shipment0019": ibis.schema({"Id": "int64", "Epoch": "int32"}),
-    "CoreProduct.Payment0100": ibis.schema({"Id": "int64", "Epoch": "int32"}),
-}
 
 
 def test_the_stress_join_lifts_and_pads() -> None:
@@ -278,14 +285,112 @@ def test_the_stress_join_lifts_and_pads() -> None:
     assert sorted(got, key=repr) == [(1, 5, 7, "a"), (2, 6, None, None), (3, 7, 8, None)]
 
 
-def test_the_stress_held_filter_reads_the_target_s_high_mark() -> None:
-    """The preamble items' SELECT keeps the rows past the target's highest
-    `Epoch`, all of them where the target is empty."""
-    plan = lift_tsql(STRESS_HELD, STRESS_HELD_SCHEMA).plan
-    source = [(1, 3), (2, 5), (3, None)]
-    for target, want in (([(9, 4)], [(2, 5)]), ([], [(1, 3), (2, 5)])):
-        rows = {"CurProduct.Shipment0019": source, "CoreProduct.Payment0100": target}
-        assert sorted(lean_values(json.dumps(with_tables(plan, rows)))) == want
+# A preamble item itself (`CoreProduct.Payment0100`, its columns cut to three):
+# the target's high-water mark, then the source's rows past it.
+STRESS_PREAMBLE = """
+declare @held int = -1;
+if object_id(N'[CoreProduct].[Payment0100]') is not null
+begin
+    set @held = (select coalesce(max([Epoch]), -1) from [CoreProduct].[Payment0100]);
+end;
+
+select p.[Id]
+     , p.[Epoch]
+     , p.[IsDeleted]
+from [CurProduct].[Shipment0019] as p
+where p.[Epoch] > @held;
+"""
+STRESS_PREAMBLE_SCHEMA = {
+    n: ibis.schema({"Id": "int64", "Epoch": "int32", "IsDeleted": "boolean"})
+    for n in ("CurProduct.Shipment0019", "CoreProduct.Payment0100")
+}
+PREAMBLE_SOURCE = [(1, 3, False), (2, 5, True), (3, None, False), (4, -1, False)]
+
+
+def _preamble_rows(query: str, target: list[tuple]) -> list[tuple]:
+    plan = lift_tsql(query, STRESS_PREAMBLE_SCHEMA).plan
+    rows = {"CurProduct.Shipment0019": PREAMBLE_SOURCE, "CoreProduct.Payment0100": target}
+    return sorted(lean_values(json.dumps(with_tables(plan, rows))), key=repr)
+
+
+def test_the_preamble_item_lifts_with_held_as_the_set_s_subquery() -> None:
+    """Ruling 396 G6: the estate's preamble shape lifts, and `@held` reads the
+    SET's scalar subquery over the target."""
+    lifted = lift_tsql(STRESS_PREAMBLE, STRESS_PREAMBLE_SCHEMA)
+    assert list(lifted.schema) == ["Id", "Epoch", "IsDeleted"]
+    assert "CoreProduct.Payment0100" in json.dumps(lifted.plan)
+    assert _preamble_rows(STRESS_PREAMBLE, [(9, 4, False)]) == [(2, 5, True)]
+
+
+def test_at_an_empty_target_the_preamble_is_the_declared_value() -> None:
+    """Ruling 396 G6: with the target empty, the lifted item gives the rows of
+    the same item with the IF block deleted, `@held` at its declared -1."""
+    deleted = """
+select p.[Id], p.[Epoch], p.[IsDeleted]
+from [CurProduct].[Shipment0019] as p
+where p.[Epoch] > -1;
+"""
+    assert _preamble_rows(STRESS_PREAMBLE, []) == _preamble_rows(deleted, [])
+
+
+def test_a_declare_without_a_value_meets_max_over_no_rows() -> None:
+    """G2: `DECLARE @held int` (NULL) beside `MAX(…)` (NULL over no rows)."""
+    query = STRESS_PREAMBLE.replace("int = -1", "int").replace(
+        "coalesce(max([Epoch]), -1)", "max([Epoch])"
+    )
+    assert _preamble_rows(query, []) == []
+    assert _preamble_rows(query, [(9, 3, False)]) == [(2, 5, True)]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "names"),
+    [
+        # G1: the shape.
+        ("is not null", "is null", "IS NOT NULL"),
+        ("end;", "end else set @held = 5;", "one SELECT"),
+        ("end;", "set @held = 1;\nend;", "one SELECT"),
+        ("N'[CoreProduct].[Payment0100]'", "N'[Payment0100]'", "schema and name"),
+        (
+            "N'[CoreProduct].[Payment0100]')",
+            "N'[CoreProduct].[Payment0100]', N'U')",
+            "IS NOT NULL",
+        ),
+        (
+            "from [CoreProduct].[Payment0100])",
+            "from [CurProduct].[Shipment0019])",
+            "alone",
+        ),
+        ("int = -1", "varchar(5) = 'a'", "int or bigint"),
+        (
+            "from [CoreProduct].[Payment0100])",
+            "from [CoreProduct].[Payment0100] where [Epoch] > 0)",
+            "no WHERE",
+        ),
+        # G2: the value at an empty target.
+        ("int = -1", "int = 0", "@held is 0 where CoreProduct.Payment0100 is absent, and -1"),
+        ("coalesce(max([Epoch]), -1)", "max([Epoch]) + 1", "MAX([Epoch]) + 1"),
+        # A1a: one row, every column inside MAX or MIN.
+        ("coalesce(max([Epoch]), -1)", "coalesce(-1, [Epoch])", "A1a"),
+        ("coalesce(max([Epoch]), -1)", "-1", "A1a"),
+        # A1c: the SET's type is the variable's: a bigint into an int.
+        ("max([Epoch])", "max([Id])", "is bigint, and @held is int"),
+        # A column the target lacks.
+        ("max([Epoch])", "max([Y])", "[Y] is not a column of CoreProduct.Payment0100"),
+    ],
+)
+def test_a_preamble_outside_ruling_396_is_refused(old: str, new: str, names: str) -> None:
+    query = STRESS_PREAMBLE.replace(old, new)
+    assert query != STRESS_PREAMBLE
+    with pytest.raises(Unsupported, match=re.escape(names)):
+        lift_tsql(query, STRESS_PREAMBLE_SCHEMA)
+
+
+def test_a_preamble_target_missing_from_the_catalog_is_refused() -> None:
+    """G4: the target's schema types the SET; a missing one is never read as an
+    absent table."""
+    schemas = {"CurProduct.Shipment0019": STRESS_PREAMBLE_SCHEMA["CurProduct.Shipment0019"]}
+    with pytest.raises(Unsupported, match="CoreProduct.Payment0100, which the IF guards"):
+        lift_tsql(STRESS_PREAMBLE, schemas)
 
 
 @pytest.mark.parametrize(
@@ -370,6 +475,7 @@ def test_the_example_assumption_finds_the_rows_without_a_name_or_key() -> None:
         "SELECT ISNULL(a, 0) AS r FROM t",
         "SELECT CONCAT(s, u) AS r FROM t",
         "SELECT a FROM t UNION ALL SELECT a FROM t",
+        # A variable outside the preamble ruling 396 reads.
         "DECLARE @x int = 1; SELECT a FROM t WHERE a > @x",
     ],
 )
