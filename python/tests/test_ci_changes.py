@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import re
 import sys
 
 import pytest
@@ -61,10 +62,7 @@ SINGLE = [
     ("docs/development.md", "code"),
     ("docs/notebooks/01_duplicate_payments.py", "code notebooks"),
     ("docs/notebooks/08_dbt.py", "code dbt notebooks"),
-    (
-        "docs/templates/engine/outside/lakefile.lean",
-        "code dbtreplay evidence notebooks polars proofs replay spark",
-    ),
+    ("docs/templates/engine/outside/lakefile.lean", "code notebooks polars replay spark"),
     ("docs/theorems/README.md", "code"),
     ("docs/upstream/README.md", "ledger"),
     ("engines/README.md", "dbt ledger"),
@@ -80,7 +78,10 @@ SINGLE = [
         "engines/polars/Sverify/Polars.lean",
         "code dbt dbtreplay evidence notebooks polars proofs replay",
     ),
-    ("engines/polars/lake-manifest.json", "code dbt notebooks polars replay"),
+    (
+        "engines/polars/lake-manifest.json",
+        "code dbt dbtreplay evidence notebooks polars proofs replay",
+    ),
     ("engines/polars/pyproject.toml", "code dbt notebooks polars python replay"),
     (
         "engines/polars/src/sverify_polars/__init__.py",
@@ -94,23 +95,20 @@ SINGLE = [
         "engines/spark/src/sverify_spark/__init__.py",
         "code dbt dbtreplay evidence notebooks python spark",
     ),
-    ("engines/substrait/lakefile.toml", "code dbt notebooks polars replay spark"),
     (
-        "float-bounds/FloatBounds.lean",
-        "code dbtreplay evidence floats notebooks polars proofs replay spark",
+        "engines/substrait/lakefile.toml",
+        "code dbt dbtreplay evidence notebooks polars proofs replay spark",
     ),
+    ("float-bounds/FloatBounds.lean", "code floats notebooks polars replay spark"),
     ("float-bounds/lakefile.toml", "code floats notebooks polars replay spark"),
     (
         "frontend/Sverify/Frontend.lean",
         "code dbtreplay evidence notebooks polars proofs replay spark",
     ),
-    ("frontend/lake-manifest.json", "code notebooks polars replay spark"),
-    ("frontend/lakefile.toml", "code notebooks polars replay spark"),
+    ("frontend/lake-manifest.json", "code dbtreplay evidence notebooks polars proofs replay spark"),
+    ("frontend/lakefile.toml", "code dbtreplay evidence notebooks polars proofs replay spark"),
     ("lean-toolchain", "code dbt dbtreplay evidence floats notebooks polars proofs replay spark"),
-    (
-        "python/scripts/lean/RegenLift.lean",
-        "code dbt dbtreplay evidence notebooks polars proofs replay spark",
-    ),
+    ("python/scripts/lean/RegenLift.lean", "code dbt notebooks polars replay spark"),
     ("python/scripts/lean/checker_speed.py", "code dbt notebooks polars proofs replay spark"),
     ("python/src/sverify/__init__.py", "code dbt dbtreplay evidence notebooks polars replay spark"),
     ("python/src/sverify/cli/__init__.py", "action code dbt notebooks polars replay spark"),
@@ -183,3 +181,49 @@ def test_cli_prints_outputs(changes, capsys):
     assert jobs(printed) == "code"
     assert changes.main(["--cache-inputs"], ["README.md\n"]) == 1
     assert changes.main(["--cache-inputs"], ["core/lakefile.toml\n"]) == 0
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        ["float-bounds/FloatBounds.lean", "float-bounds/lakefile.toml"],
+        ["python/scripts/lean/RegenLift.lean"],
+        ["docs/templates/engine/outside/lakefile.lean"],
+    ],
+)
+def test_lean_inputs_leave_out_float_bounds_python_and_docs(changes, files):
+    assert changes.outputs("pull_request", "main", "feature", files)["proofs"] == "false"
+
+
+def test_the_root_libraries_src_dirs_are_lean_inputs(changes):
+    """A library of the root package with a `srcDir` of its own (the engine
+    template's examples) is built by `lean`."""
+    lakefile = (ROOT / "lakefile.lean").read_text(encoding="utf-8")
+    libs = re.findall(r'lean_lib (\w+) where\s+srcDir := "([^"]+)"', lakefile)
+    assert libs
+    for name, src_dir in libs:
+        sources = sorted((ROOT / src_dir / name).rglob("*.lean"))
+        assert sources, name
+        for f in sources:
+            path = f.relative_to(ROOT).as_posix()
+            assert changes.outputs("pull_request", "main", "feature", [path])["proofs"] == "true"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "frontend/lakefile.toml",
+        "frontend/lake-manifest.json",
+        "engines/substrait/lakefile.toml",
+        "engines/duckdb/lake-manifest.json",
+        "engines/spark/lean-toolchain",
+    ],
+)
+def test_every_package_configuration_is_a_lean_input(changes, path):
+    assert changes.outputs("pull_request", "main", "feature", [path])["proofs"] == "true"
+
+
+def test_float_bounds_still_warms_main_caches(changes):
+    assert changes.cache_inputs(["float-bounds/FloatBounds.lean", "README.md"]) == [
+        "float-bounds/FloatBounds.lean"
+    ]

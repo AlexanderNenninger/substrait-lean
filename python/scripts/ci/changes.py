@@ -31,10 +31,14 @@ ROOT = Path(__file__).resolve().parents[3]
 _SRC = r"python/src/sverify"
 _TESTS = r"python/tests"
 
-#: The Lean inputs.
+#: The Lean inputs: every `.lean` file, lakefile, manifest and toolchain of
+#: the root package and the packages it requires, so not float-bounds' (the
+#: `floats` job's), the regen scripts' under `python/` or the outside engine
+#: template's (`outside-engine.yml`). The root's `SubstraitCheckExamples`
+#: library lives under `docs/templates/engine/` and is one.
 LEAN = (
-    r"\.lean$"
-    r"|^(core/|analysis/|engines/)?(lakefile\.(lean|toml)|lake-manifest\.json|lean-toolchain)$"
+    r"^(?!(float-bounds|python|docs/templates/engine/outside)/)"
+    r"(.*\.lean|(.*/)?(lakefile\.(lean|toml)|lake-manifest\.json|lean-toolchain))$"
 )
 
 #: Area name -> the paths in it.
@@ -269,8 +273,8 @@ def outputs(
 
 def cache_inputs(files: Iterable[str]) -> list[str]:
     """The changed files a push to main builds for main's Lean caches: the
-    Lean inputs."""
-    return [f for f in files if area_of(f, "lean")]
+    Lean inputs and float-bounds'."""
+    return [f for f in files if area_of(f, "lean") or area_of(f, "float-bounds")]
 
 
 def main(argv: list[str] | None = None, stdin: Iterable[str] = sys.stdin) -> int:
