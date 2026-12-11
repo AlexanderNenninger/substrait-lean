@@ -286,7 +286,7 @@ def _rewrite(tree: sge.Expr) -> sge.Expr:
 _KNOWN.update(
     {"list_extract", "list_element", "array_extract", "array_value", "list_first", "list_last"}
 )
-PARSE_REWRITES.append(_rewrite)
+PARSE_REWRITES.append((_rewrite, (sge.Anonymous,)))
 
 register(
     {

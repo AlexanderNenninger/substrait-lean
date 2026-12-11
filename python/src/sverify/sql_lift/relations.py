@@ -550,4 +550,13 @@ def _qualify(tree: sge.Expr) -> sge.Expr:
     return tree
 
 
-PARSE_REWRITES.extend([_series, _group_all, _qualify, _values_names, _unpivot, _unnest_columns])
+PARSE_REWRITES.extend(
+    [
+        (_series, (sge.GenerateSeries,)),
+        (_group_all, (sge.Group,)),
+        (_qualify, (sge.Qualify,)),
+        (_values_names, (sge.Values,)),
+        (_unpivot, (sge.Pivot,)),
+        (_unnest_columns, (sge.Explode,)),
+    ]
+)

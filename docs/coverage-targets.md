@@ -122,7 +122,8 @@ is what the probe gives.
 | range() and generate_series() with constant bounds | in | — | catalogue dbt-generate-date-spine; dbt_utils.date_spine; gap filling ([#749](https://github.com/AlexanderNenninger/substrait-lean/issues/749)); replay 965 | [#321](https://github.com/AlexanderNenninger/substrait-lean/issues/321) |
 | UNPIVOT | in | covered | catalogue dbt-unpivot-longer, unpivot 2; Eurostat's wide tables ([#771](https://github.com/AlexanderNenninger/substrait-lean/issues/771)); dbt_utils.unpivot | [#804](https://github.com/AlexanderNenninger/substrait-lean/issues/804) |
 | ASOF JOIN | in | covered | catalogue asof_join 2 (through sverify.asof_join); time-weighted pattern ([#765](https://github.com/AlexanderNenninger/substrait-lean/issues/765)); replay 105 | [#805](https://github.com/AlexanderNenninger/substrait-lean/issues/805) |
-| correlated scalar subqueries, ANY and ALL | skipped | — | replay 1,340 with EXISTS; Ibis correlated scalar subquery | [#813](https://github.com/AlexanderNenninger/substrait-lean/issues/813) |
+| correlated scalar subqueries of an aggregate per key | in | covered | TPC-H q2, q17 and q20 as written; `tests/test_sql_lift_relations.py` | [#3119](https://github.com/AlexanderNenninger/substrait-lean/issues/3119) |
+| other correlated scalar subqueries, ANY and ALL | skipped | — | replay 1,340 with EXISTS; Ibis correlated scalar subquery | [#813](https://github.com/AlexanderNenninger/substrait-lean/issues/813) |
 | WITH RECURSIVE | skipped | — | catalogue dbt-org-hierarchy; dbt shop org_depth; replay 243 | [#320](https://github.com/AlexanderNenninger/substrait-lean/issues/320) |
 | SAMPLE and POSITIONAL JOIN | skipped | — | replay 145; Ibis sample |  |
 | LIMIT by an expression or a subquery | after 1.0 | — | Ibis limit expression, limit count(); replay 39 | [#503](https://github.com/AlexanderNenninger/substrait-lean/issues/503) |
@@ -248,7 +249,7 @@ is what the probe gives.
 
 | Construct | Why | Issue |
 |---|---|---|
-| correlated scalar subqueries, ANY and ALL | decorrelating needs the count bug handled and at most one row proved per outer row ([#504](https://github.com/AlexanderNenninger/substrait-lean/issues/504)); a join with a grouped aggregate verifies today | [#813](https://github.com/AlexanderNenninger/substrait-lean/issues/813) |
+| other correlated scalar subqueries, ANY and ALL | decorrelating needs the count bug handled and at most one row proved per outer row ([#504](https://github.com/AlexanderNenninger/substrait-lean/issues/504)); a join with a grouped aggregate verifies today | [#813](https://github.com/AlexanderNenninger/substrait-lean/issues/813) |
 | WITH RECURSIVE | a fixpoint in the model, with termination; the shop's test on it is not provable without an acyclic hierarchy anyway | [#320](https://github.com/AlexanderNenninger/substrait-lean/issues/320) |
 | SAMPLE and POSITIONAL JOIN | random, or row order, which a table does not have |  |
 | fp32 (FLOAT) | the model computes in binary64; rounding to binary32 after each step needs a model of its own. Sverify reads FLOAT columns ([#1908](https://github.com/AlexanderNenninger/substrait-lean/issues/1908)); cast them to DOUBLE before arithmetic | [#417](https://github.com/AlexanderNenninger/substrait-lean/issues/417) |
