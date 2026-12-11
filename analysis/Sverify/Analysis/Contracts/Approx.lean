@@ -160,6 +160,52 @@ theorem Rel.maxRows_sound_allI {t : ProfileTable} {I : Impl} {cat : Catalog} :
       exact Nat.le_trans hks.length_le (by simpa using maxRows_sound_allI (r := r) h hi)
   | .unnest _ _, _, h, _, _ => by simp [maxRows] at h
 
+/-- **Row lower bounds hold on every result a table allows**, given the tables'
+(ruling 391). -/
+theorem Rel.minRows_sound_allI {t : ProfileTable} {I : Impl} {cat : Catalog} {L : String → Nat}
+    (hL : ∀ tb, L tb ≤ (cat tb).rows.length) :
+    ∀ {r : Rel} {out : Relation}, r.AllowedI t I cat out → r.minRows L ≤ out.length
+  | .read tb, _, ho => by simp only [minRows, ho.length_eq]; exact hL tb
+  | .values _ _, _, ho => by simp only [minRows, ho.length_eq, Nat.le_refl]
+  | .project r _, _, ⟨i, hi, rfl⟩ | .emit r _, _, ⟨i, hi, rfl⟩ => by
+    simp only [minRows, List.length_map]; exact minRows_sound_allI hL (r := r) hi
+  | .orderBy r _, _, ⟨i, hi, hp, _⟩ => by
+    simp only [minRows, hp.length_eq]; exact minRows_sound_allI hL (r := r) hi
+  | .window r _ _ _, _, ⟨i, hi, s, hs, _, o, hp, ho⟩ => by
+    simp only [minRows]
+    rw [hp.length_eq, windowRowsWith_length ho, hs.length_eq]
+    exact minRows_sound_allI hL (r := r) hi
+  | .distinct r, _, ⟨i, hi, _, hd, hp⟩ => by
+    simp only [minRows, hp.length_eq]; exact hd.min_one_le (minRows_sound_allI hL (r := r) hi)
+  | .aggregate r gs _, _, ⟨i, hi, o, hp, ho⟩ => by
+    simp only [minRows]
+    rw [hp.length_eq]
+    unfold aggAllowedP at ho
+    split
+    · rename_i hg
+      simp only [hg, ite_true] at ho
+      obtain ⟨_, rfl, _⟩ := ho; simp
+    · rename_i hg
+      simp only [hg, Bool.false_eq_true, ite_false] at ho
+      obtain ⟨ks, hks, ho⟩ := ho
+      rw [← ho.length_eq]
+      exact hks.min_one_le (by simpa using minRows_sound_allI hL (r := r) hi)
+  | .cross a b, _, ⟨x, y, hx, hy, hp⟩ => by
+    simp only [minRows]
+    rw [hp.length_eq, length_crossRows]
+    exact Nat.mul_le_mul (minRows_sound_allI hL hx) (minRows_sound_allI hL hy)
+  | .join a _ .left _, _, ⟨x, _, hx, _, hp⟩ => by
+    simp only [minRows]
+    rw [hp.length_eq]
+    exact Nat.le_trans (minRows_sound_allI hL hx)
+      (length_le_length_flatMap (fun _ => one_le_length_leftJoinRow _ _ _ _ _) x)
+  | .unionAll a b, _, ⟨x, y, hx, hy, hp⟩ => by
+    simp only [minRows]
+    rw [hp.length_eq, List.length_append]
+    exact Nat.add_le_add (minRows_sound_allI hL hx) (minRows_sound_allI hL hy)
+  | .filter _ _, _, _ | .fetch _ _ _, _, _ | .semi _ _ _ _, _, _ | .join _ _ .inner _, _, _
+  | .unnest _ _, _, _ => by simp [minRows]
+
 /-! ## Measures -/
 
 omit [Boxes.Ambient] in
@@ -205,17 +251,17 @@ measure as the reference's (`Measure.abs_sound`, over the order of the group the
 table took). -/
 theorem Measure.absA_sound_approx {t : ProfileTable} (ht : t.Approx) {env : List AVal}
     {fs : List Fact} {grp : Relation} (hall : ∀ y ∈ grp, EnvMem env y ∧ FactsHold fs y)
-    (m : Measure) (grouped : Bool) (hne : grouped = true → grp ≠ []) (rows : Option Nat)
+    (m : Measure) (nonEmpty : Bool) (hne : nonEmpty = true → grp ≠ []) (rows : Option Nat)
     (hrows : ∀ n, rows = some n → grp.length ≤ n) {v : Value}
-    (hv : m.AllowedP t Impl.lean grp v) : (m.absA env fs grouped rows true).Mem v := by
+    (hv : m.AllowedP t Impl.lean grp v) : (m.absA env fs nonEmpty rows true).Mem v := by
   obtain ⟨s, hp, hsort, hf⟩ := hv
   have hf := (hf.resolve_right (ht.noMeasureExtra _ _ _)).resolve_right (ht.noAggExtra _ _ _)
   have halls : ∀ y ∈ s, EnvMem env y ∧ FactsHold fs y := fun y hy => hall y (hp.mem_iff.mp hy)
-  have hnes : grouped = true → s ≠ [] := fun hg h0 =>
+  have hnes : nonEmpty = true → s ≠ [] := fun hg h0 =>
     hne hg (List.eq_nil_of_length_eq_zero (by rw [← hp.length_eq, h0]; rfl))
   have hrowss : ∀ n, rows = some n → s.length ≤ n := fun n hn => hp.length_eq ▸ hrows n hn
   -- Every measure the table does not interpret picks as the reference does, over `s`.
-  have hpicks : m.fn.Picks (m.inputs s) v → (m.abs env fs grouped rows).Mem v := by
+  have hpicks : m.fn.Picks (m.inputs s) v → (m.abs env fs nonEmpty rows).Mem v := by
     intro hpk
     have hev : m.eval s = m.fn.apply (m.inputs s) := by
       by_cases hso : m.fn.sorts = true
@@ -224,13 +270,13 @@ theorem Measure.absA_sound_approx {t : ProfileTable} (ht : t.Approx) {env : List
         unfold Measure.eval
         split <;> simp_all [AggFn.sorts]
       · exact Measure.eval_eq (by simpa using hso) s
-    have hm := Measure.abs_sound halls m grouped hnes rows hrowss
+    have hm := Measure.abs_sound halls m nonEmpty hnes rows hrowss
     rw [hev] at hm
     rcases hpk with h | ⟨_, hc, _⟩
     · rw [h]; exact hm
     · exact AVal.mem_of_canonV_eq hc hm
   -- A value exists where the group has one and nothing is filtered.
-  have hval : (grouped && m.filter.isNone && !(m.arg.absD env fs).null) = true → m.inputs s ≠ [] := by
+  have hval : (nonEmpty && m.filter.isNone && !(m.arg.absD env fs).null) = true → m.inputs s ≠ [] := by
     intro hv
     simp only [Bool.and_eq_true, Option.isNone_iff_eq_none, Bool.not_eq_true'] at hv
     exact Measure.inputs_ne_nil halls (hnes hv.1.1) hv.1.2 hv.2
@@ -241,7 +287,7 @@ theorem Measure.absA_sound_approx {t : ProfileTable} (ht : t.Approx) {env : List
     split at hf
     · next h0 =>
       subst hf
-      cases hb : (grouped && m.filter.isNone && !(m.arg.absD env fs).null)
+      cases hb : (nonEmpty && m.filter.isNone && !(m.arg.absD env fs).null)
       · simp [AVal.Mem]
       · exact absurd h0 (hval hb)
     · obtain ⟨_, _, c, _, rfl⟩ := hf
@@ -275,14 +321,14 @@ theorem mem_aggAllowedP {t : ProfileTable} {gs : List Expr} {ms : List Measure} 
     {row : Row} (h : aggAllowedP t Impl.lean gs ms rows out) (hr : row ∈ out) :
     ∃ k vs grp, row = k ++ vs ∧ Forall2 (fun m v => m.AllowedP t Impl.lean grp v) ms vs ∧
       (∀ y ∈ grp, y ∈ rows) ∧ ((gs = [] ∧ k = []) ∨ ∃ x ∈ rows, k.canon = (groupKey gs x).canon) ∧
-      (gs ≠ [] → grp ≠ []) ∧ grp.length ≤ rows.length := by
+      (gs ≠ [] ∨ rows ≠ [] → grp ≠ []) ∧ grp.length ≤ rows.length := by
   unfold aggAllowedP at h
   split at h
   · next hg =>
     obtain ⟨vs, rfl, hv⟩ := h
     rw [List.mem_singleton] at hr; subst hr
     exact ⟨[], row, rows, by simp, hv, fun _ hy => hy, .inl ⟨List.isEmpty_iff.mp hg, rfl⟩,
-      fun hne => absurd (List.isEmpty_iff.mp hg) hne, Nat.le_refl _⟩
+      fun hne => hne.elim (absurd (List.isEmpty_iff.mp hg)) id, Nat.le_refl _⟩
   · obtain ⟨ks, hks, h⟩ := h
     obtain ⟨k, hk, vs, rfl, hv⟩ := Forall2.mem_right h hr
     obtain ⟨_, hy, he⟩ := hks.class_mem hk
@@ -577,22 +623,22 @@ theorem winRatioFacts_soundP {g : Nat} {env : List AVal} {fs : List Fact} {fns :
 /-- The measures of a group under `t` are in `Measure.absA`'s descriptions. -/
 theorem EnvMem.measuresA {t : ProfileTable} (ht : t.Approx) {env : List AVal} {fs : List Fact}
     {grp : Relation} (hall : ∀ y ∈ grp, EnvMem env y ∧ FactsHold fs y) {ms : List Measure}
-    {vs : List Value} (hv : Forall2 (fun m v => m.AllowedP t Impl.lean grp v) ms vs) (grouped : Bool)
-    (hne : grouped = true → grp ≠ []) (rows : Option Nat)
+    {vs : List Value} (hv : Forall2 (fun m v => m.AllowedP t Impl.lean grp v) ms vs) (nonEmpty : Bool)
+    (hne : nonEmpty = true → grp ≠ []) (rows : Option Nat)
     (hrows : ∀ n, rows = some n → grp.length ≤ n) :
-    EnvMem (ms.map fun m => Measure.absA env fs m grouped rows true) vs := by
+    EnvMem (ms.map fun m => Measure.absA env fs m nonEmpty rows true) vs := by
   intro j
   simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
   rcases hv.getElem? j with ⟨m, v, hm, hb, hr⟩ | ⟨hm, hb⟩
   · simp only [hm, hb, Option.map_some, Option.getD_some]
-    exact Measure.absA_sound_approx ht hall m grouped hne rows hrows hr
+    exact Measure.absA_sound_approx ht hall m nonEmpty hne rows hrows hr
   · simp [hm, hb, AVal.mem_top]
 
 /-- Under `approx`, a measure the table leaves as the reference's is described as
 `Measure.abs` describes it, or more loosely. -/
-theorem Measure.absA_of_abs {env : List AVal} {fs : List Fact} {m : Measure} {grouped : Bool}
+theorem Measure.absA_of_abs {env : List AVal} {fs : List Fact} {m : Measure} {nonEmpty : Bool}
     {rows : Option Nat} {v : Value} (hs : ¬(m.fn = .fsum ∨ m.fn = .avg))
-    (h : (m.abs env fs grouped rows).Mem v) : (m.absA env fs grouped rows true).Mem v := by
+    (h : (m.abs env fs nonEmpty rows).Mem v) : (m.absA env fs nonEmpty rows true).Mem v := by
   cases hfn : m.fn with
   | fsum | avg => simp [hfn] at hs
   | var _ _ | cov _ | corr => simp only [Measure.absA, hfn]; exact AVal.mem_top v
@@ -661,91 +707,88 @@ theorem EnvMem.windowP {t : ProfileTable} (ht : t.Approx) {env : List AVal} {par
 mutual
 /-- **The analysis with `approx := true` describes every row of every result an
 approximate table allows.** -/
-theorem Rel.aeval_sound_approx {t : ProfileTable} (hap : t.Approx) {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+theorem Rel.aeval_sound_approxWith {t : ProfileTable} (hap : t.Approx) {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
     {F : String → List Fact}
     (hA : ∀ tb, ∀ row ∈ (cat tb).rows, EnvMem (A tb) row)
     (hF : ∀ tb, ∀ row ∈ (cat tb).rows, FactsHold (F tb) row) {T : WindowKeys} (hT : T.SoundAllI t cat)
+    {L : String → Nat} (hL : ∀ tb, L tb ≤ (cat tb).rows.length)
     {sz : Bool} :
     ∀ {r : Rel}, r.WF cat → (sz = true → r.SmallAllI t cat) → ∀ {out : Relation},
-      r.AllowedI t Impl.lean cat out → ∀ row ∈ out, EnvMem (r.aeval cat A F T sz true) row
+      r.AllowedI t Impl.lean cat out → ∀ row ∈ out, EnvMem (r.aeval cat A F T sz true L) row
   | .read tb, _, _, _, h, row, hr =>
       useFacts_sound (hF tb row (h.mem_iff.mp hr)) ((hA tb row (h.mem_iff.mp hr)).fit _)
   | .values _ _, _, _, _, _, row, _ => EnvMem.replicate _ row
   | .filter r c, hwf, hsz, _, ⟨i, hi, rfl⟩, row, hr => by
       rw [List.mem_filter] at hr
       exact useFacts_sound ((Rel.facts_sound_allI hap hcat hF hT hwf.1 hi row hr.1).append
-        (c.factsOf_sound hr.2)) (Expr.refine_sound _ c (aeval_sound_approx hap hcat hA hF hT hwf.1 hsz hi row hr.1) hr.2)
+        (c.factsOf_sound hr.2)) (Expr.refine_sound _ c (aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 hsz hi row hr.1) hr.2)
   | .project r es, hwf, hsz, _, ⟨i, hi, rfl⟩, row, hr => by
       obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
-      have hm := aeval_sound_approx hap hcat hA hF hT hwf.1 hsz hi x hx
-      have hrp := ratioPart_sound_approx hap hcat hA hF hT hwf.1 hsz hi x hx
+      have hm := aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 hsz hi x hx
+      have hrp := ratioPart_sound_approxWith hap hcat hA hF hT hL hwf.1 hsz hi x hx
       exact hm.append (hm.mapF ((Rel.facts_sound_allI hap hcat hF hT hwf.1 hi x hx).append hrp) es)
         (by rw [aeval_length hwf.1, Rel.AllowedI.arity hcat hwf.1 hi x hx])
   | .emit r m, hwf, hsz, _, ⟨i, hi, rfl⟩, row, hr => by
       obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
-      exact (aeval_sound_approx hap hcat hA hF hT hwf.1 hsz hi x hx).emit m
+      exact (aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 hsz hi x hx).emit m
   | .cross a b, hwf, hsz, _, ⟨x, y, hx, hy, h⟩, row, hr => by
       obtain ⟨u, hu, v, hv, rfl⟩ := mem_crossRows.mp (h.mem_iff.mp hr)
-      exact (aeval_sound_approx hap hcat hA hF hT hwf.1 (fun h => (hsz h).1) hx u hu).append
-        (aeval_sound_approx hap hcat hA hF hT hwf.2 (fun h => (hsz h).2) hy v hv)
+      exact (aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 (fun h => (hsz h).1) hx u hu).append
+        (aeval_sound_approxWith hap hcat hA hF hT hL hwf.2 (fun h => (hsz h).2) hy v hv)
         (by rw [aeval_length hwf.1, Rel.AllowedI.arity hcat hwf.1 hx u hu])
   | .join a b .inner on, hwf, hsz, _, ⟨x, y, hx, hy, h⟩, row, hr => by
       obtain ⟨hc, ht⟩ := List.mem_filter.mp (h.mem_iff.mp hr)
       obtain ⟨u, hu, v, hv, rfl⟩ := mem_crossRows.mp hc
-      exact Expr.refine_sound _ on ((aeval_sound_approx hap hcat hA hF hT hwf.1 (fun h => (hsz h).1) hx u hu).append
-        (aeval_sound_approx hap hcat hA hF hT hwf.2.1 (fun h => (hsz h).2) hy v hv)
+      exact Expr.refine_sound _ on ((aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 (fun h => (hsz h).1) hx u hu).append
+        (aeval_sound_approxWith hap hcat hA hF hT hL hwf.2.1 (fun h => (hsz h).2) hy v hv)
         (by rw [aeval_length hwf.1, Rel.AllowedI.arity hcat hwf.1 hx u hu])) ht
   | .join a b .left on, hwf, hsz, _, ⟨x, y, hx, hy, h⟩, row, hr => by
       obtain ⟨u, hu, h⟩ := List.mem_flatMap.mp (h.mem_iff.mp hr)
-      have hum := aeval_sound_approx hap hcat hA hF hT hwf.1 (fun h => (hsz h).1) hx u hu
-      have hl : (a.aeval cat A F T sz true).length = u.length := by
+      have hum := aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 (fun h => (hsz h).1) hx u hu
+      have hl : (a.aeval cat A F T sz true L).length = u.length := by
         rw [aeval_length hwf.1, Rel.AllowedI.arity hcat hwf.1 hx u hu]
-      unfold leftJoinRow at h
-      simp only [] at h
-      split at h
-      · simp only [List.mem_singleton] at h
-        subst h
-        exact hum.append (EnvMem.nulls _ _) hl
-      · simp only [List.mem_filter, List.mem_map] at h
-        obtain ⟨⟨v, hv, rfl⟩, _⟩ := h
-        exact hum.append (aeval_sound_approx hap hcat hA hF hT hwf.2.1 (fun h => (hsz h).2) hy v hv).nullable hl
+      obtain ⟨v, rfl, hv⟩ := EnvMem.leftJoinRow
+        (fun v hv => aeval_sound_approxWith hap hcat hA hF hT hL hwf.2.1 (fun h => (hsz h).2) hy v hv)
+        (Rel.minRows_sound_allI hL hy) h
+      exact hum.append hv hl
   | .fetch r _ cnt, hwf, hsz, _, ⟨i, hi, rfl⟩, row, hr => by
-      have := aeval_sound_approx hap hcat hA hF hT (r := r) hwf hsz hi
+      have := aeval_sound_approxWith hap hcat hA hF hT hL (r := r) hwf hsz hi
       cases cnt with
       | none => exact this row (List.mem_of_mem_drop hr)
       | some _ => exact this row (List.mem_of_mem_drop (List.mem_of_mem_take hr))
   | .semi a _ _ _, hwf, hsz, _, ⟨x, _, hx, _, h⟩, row, hr =>
-      aeval_sound_approx hap hcat hA hF hT hwf.1 (fun h => (hsz h).1) hx row (List.mem_filter.mp (h.mem_iff.mp hr)).1
+      aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 (fun h => (hsz h).1) hx row (List.mem_filter.mp (h.mem_iff.mp hr)).1
   | .orderBy r _, hwf, hsz, _, ⟨i, hi, h, _⟩, row, hr =>
-      aeval_sound_approx hap hcat hA hF hT (r := r) hwf.1 hsz hi row (h.mem_iff.mp hr)
+      aeval_sound_approxWith hap hcat hA hF hT hL (r := r) hwf.1 hsz hi row (h.mem_iff.mp hr)
   | .distinct r, hwf, hsz, _, ⟨i, hi, _, hd, h⟩, row, hr => by
       obtain ⟨y, hy, he⟩ := hd.class_mem (h.mem_iff.mp hr)
-      exact (aeval_sound_approx hap hcat hA hF hT (r := r) hwf hsz hi y hy).of_canon he
+      exact (aeval_sound_approxWith hap hcat hA hF hT hL (r := r) hwf hsz hi y hy).of_canon he
   | .unnest r c, hwf, hsz, _, ⟨i, hi, h⟩, row, hr => by
       obtain ⟨x, hx, h⟩ := List.mem_flatMap.mp (h.mem_iff.mp hr)
       obtain ⟨_, v, hc, hv, rfl⟩ := mem_unnestRow h
-      exact (aeval_sound_approx hap hcat hA hF hT hwf.1 hsz hi x hx).set_elem hc hv
+      exact (aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 hsz hi x hx).set_elem hc hv
   | .aggregate r gs ms, hwf, hsz, _, ⟨i, hi, o, h, ho⟩, row, hr => by
       obtain ⟨k, vs, grp, rfl, hv, hgrp, hk, hne, hglen⟩ := mem_aggAllowedP ho (h.mem_iff.mp hr)
-      have hall : ∀ y ∈ grp, EnvMem (r.aeval cat A F T sz true) y ∧ FactsHold (r.facts cat F T) y :=
-        fun y hy => ⟨aeval_sound_approx hap hcat hA hF hT hwf.1 (fun h => (hsz h).2) hi y (hgrp y hy),
+      have hall : ∀ y ∈ grp, EnvMem (r.aeval cat A F T sz true L) y ∧ FactsHold (r.facts cat F T) y :=
+        fun y hy => ⟨aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 (fun h => (hsz h).2) hi y (hgrp y hy),
           Rel.facts_sound_allI hap hcat hF hT hwf.1 hi y (hgrp y hy)⟩
-      have hm := EnvMem.measuresA hap hall hv (!gs.isEmpty) (fun hg => hne (by simpa using hg))
+      have hm := EnvMem.measuresA hap hall hv (aggNonEmpty gs (r.minRows L))
+        (fun hg => hne (aggNonEmpty_ne hg (Rel.minRows_sound_allI hL hi)))
         r.maxRows (fun n hn => Nat.le_trans hglen (Rel.maxRows_sound_allI hn hi))
       rcases hk with ⟨rfl, rfl⟩ | ⟨x, hx, he⟩
       · exact EnvMem.append (by intro j; simp [AVal.mem_top]) hm (by simp)
-      · exact ((EnvMem.mapD (aeval_sound_approx hap hcat hA hF hT hwf.1 (fun h => (hsz h).2) hi x hx)
+      · exact ((EnvMem.mapD (aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 (fun h => (hsz h).2) hi x hx)
           (Rel.facts_sound_allI hap hcat hF hT hwf.1 hi x hx) gs).of_canon he).append hm
           (by rw [Row.length_of_canon he]; simp [groupKey])
   | .unionAll a b, hwf, hsz, _, ⟨x, y, hx, hy, h⟩, row, hr => by
       rcases List.mem_append.mp (h.mem_iff.mp hr) with h | h
-      · exact (aeval_sound_approx hap hcat hA hF hT hwf.1 (fun h => (hsz h).1) hx row h).zip_left
-      · exact (aeval_sound_approx hap hcat hA hF hT hwf.2.1 (fun h => (hsz h).2) hy row h).zip_right
+      · exact (aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 (fun h => (hsz h).1) hx row h).zip_left
+      · exact (aeval_sound_approxWith hap hcat hA hF hT hL hwf.2.1 (fun h => (hsz h).2) hy row h).zip_right
   | .window r _ _ fns, hwf, hsz, _, ⟨i, hi, s, hp, hs, o, h, ho⟩, row, hr => by
       obtain ⟨b, x, a, vs, hsplit, rfl, hvs, _, _, hin⟩ :=
         mem_windowRowsP_sorted (hap.sorted hs) ho (h.mem_iff.mp hr)
-      have hall : ∀ y, (y = x ∨ y ∈ b ∨ y ∈ a) → EnvMem (r.aeval cat A F T sz true) y :=
-        fun y hy => aeval_sound_approx hap hcat hA hF hT hwf.1 (fun h => (hsz h).2) hi y
+      have hall : ∀ y, (y = x ∨ y ∈ b ∨ y ∈ a) → EnvMem (r.aeval cat A F T sz true L) y :=
+        fun y hy => aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 (fun h => (hsz h).2) hi y
           (hp.mem_iff.mp (hin y hy))
       have hn : sz = true → b.length + 1 + a.length < 2 ^ 62 := by
         intro hz
@@ -757,13 +800,14 @@ theorem Rel.aeval_sound_approx {t : ProfileTable} (hap : t.Approx) {cat : Catalo
       exact (hall x (.inl rfl)).append (EnvMem.windowP hap hall hn hvs)
         (by rw [aeval_length hwf.1, Rel.AllowedI.arity hcat hwf.1 hi x (hp.mem_iff.mp (hin x (.inl rfl)))])
 
-theorem Rel.ratioPart_sound_approx {t : ProfileTable} (hap : t.Approx) {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+theorem Rel.ratioPart_sound_approxWith {t : ProfileTable} (hap : t.Approx) {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
     {F : String → List Fact}
     (hA : ∀ tb, ∀ row ∈ (cat tb).rows, EnvMem (A tb) row)
     (hF : ∀ tb, ∀ row ∈ (cat tb).rows, FactsHold (F tb) row) {T : WindowKeys} (hT : T.SoundAllI t cat)
+    {L : String → Nat} (hL : ∀ tb, L tb ≤ (cat tb).rows.length)
     {sz : Bool} :
     ∀ {r : Rel}, r.WF cat → (sz = true → r.SmallAllI t cat) → ∀ {out : Relation},
-      r.AllowedI t Impl.lean cat out → ∀ row ∈ out, FactsHold (r.ratioPart cat A F T sz true) row
+      r.AllowedI t Impl.lean cat out → ∀ row ∈ out, FactsHold (r.ratioPart cat A F T sz true L) row
   | .aggregate r gs ms, hwf, hsz, _, ⟨i, hi, o, h, ho⟩, row, hr => by
       obtain ⟨k, vs, grp, rfl, hv, hgrp, hk, -⟩ := mem_aggAllowedP ho (h.mem_iff.mp hr)
       have hkl : k.length = gs.length := by
@@ -771,7 +815,7 @@ theorem Rel.ratioPart_sound_approx {t : ProfileTable} (hap : t.Approx) {cat : Ca
         · rfl
         · rw [Row.length_of_canon he]; simp [groupKey]
       exact ratioFacts_sound_ofP (hkl ▸ aggCol_eqP hap hv) fun y hy =>
-        ⟨aeval_sound_approx hap hcat hA hF hT hwf.1 (fun h => (hsz h).2) hi y (hgrp y hy),
+        ⟨aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 (fun h => (hsz h).2) hi y (hgrp y hy),
           Rel.facts_sound_allI hap hcat hF hT hwf.1 hi y (hgrp y hy)⟩
   | .window r part _ fns, hwf, hsz, _, ⟨i, hi, s, hp, hs, o, h, ho⟩, row, hr => by
       obtain ⟨b, x, a, vs, -, rfl, hvs, _, _, hin⟩ :=
@@ -784,7 +828,7 @@ theorem Rel.ratioPart_sound_approx {t : ProfileTable} (hap : t.Approx) {cat : Ca
           rw [hv, WinFn.allowedP_sumCount hap hfn hfv]
         · rw [hk] at hf; cases hf
       · have hy' := hp.mem_iff.mp (hin y (mem_frame_sides hy))
-        exact ⟨aeval_sound_approx hap hcat hA hF hT hwf.1 (fun h => (hsz h).2) hi y hy',
+        exact ⟨aeval_sound_approxWith hap hcat hA hF hT hL hwf.1 (fun h => (hsz h).2) hi y hy',
           Rel.facts_sound_allI hap hcat hF hT hwf.1 hi y hy'⟩
   | .read _, _, _, _, _, _, _ | .values _ _, _, _, _, _, _, _ | .filter _ _, _, _, _, _, _, _
   | .project _ _, _, _, _, _, _, _ | .emit _ _, _, _, _, _, _, _ | .cross _ _, _, _, _, _, _, _
@@ -793,6 +837,16 @@ theorem Rel.ratioPart_sound_approx {t : ProfileTable} (hap : t.Approx) {cat : Ca
   | .semi _ _ _ _, _, _, _, _, _, _ | .orderBy _ _, _, _, _, _, _, _ | .distinct _, _, _, _, _, _, _
   | .unnest _ _, _, _, _, _, _, _ => fun f hf => by simp [ratioPart] at hf
 end
+
+/-- `Rel.aeval_sound_approxWith` with no lower bound on the tables' rows. -/
+theorem Rel.aeval_sound_approx {t : ProfileTable} (hap : t.Approx) {cat : Catalog} (hcat : cat.WF)
+    {A : String → List AVal} {F : String → List Fact}
+    (hA : ∀ tb, ∀ row ∈ (cat tb).rows, EnvMem (A tb) row)
+    (hF : ∀ tb, ∀ row ∈ (cat tb).rows, FactsHold (F tb) row) {T : WindowKeys} (hT : T.SoundAllI t cat)
+    {sz : Bool} :
+    ∀ {r : Rel}, r.WF cat → (sz = true → r.SmallAllI t cat) → ∀ {out : Relation},
+      r.AllowedI t Impl.lean cat out → ∀ row ∈ out, EnvMem (r.aeval cat A F T sz true) row :=
+  Rel.aeval_sound_approxWith hap hcat hA hF hT (L := fun _ => 0) (fun _ => Nat.zero_le _)
 
 
 end Substrait

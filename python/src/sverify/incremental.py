@@ -1144,6 +1144,10 @@ class IncrementalView:
         """The context's schema where the view reads it (D80): the pipeline
         binds it, and the view is recomputed on every refresh."""
         if _context.CONTEXT in self.tables:
+            # The context is no input with a delta: the view recomputes on
+            # every refresh over its one bound row. A delta plan must never
+            # read a subset of it, which would break its lower bound of one
+            # row (`Knowledge.minRows`, ruling 391, M7).
             self.tables = [t for t in self.tables if t != _context.CONTEXT]
             # Only DuckDB SQL reads it here: `plan_json` refuses Ibis's `now()`.
             found = _context.of_sql(query) if isinstance(query, str) else None

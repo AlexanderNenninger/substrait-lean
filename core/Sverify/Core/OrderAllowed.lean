@@ -128,14 +128,14 @@ theorem mem_aggOrderAllowed {gs : List Expr} {ms : List Measure} {rows out : Rel
     {row : Row} (h : aggOrderAllowed gs ms rows out) (hr : row ∈ out) :
     ∃ k vs grp, row = k ++ vs ∧ Forall2 (fun m v => m.OrderAllowed grp v) ms vs ∧
       (∀ y ∈ grp, y ∈ rows) ∧ ((gs = [] ∧ k = []) ∨ ∃ x ∈ rows, k.canon = (groupKey gs x).canon) ∧
-      (gs ≠ [] → grp ≠ []) ∧ grp.length ≤ rows.length := by
+      (gs ≠ [] ∨ rows ≠ [] → grp ≠ []) ∧ grp.length ≤ rows.length := by
   unfold aggOrderAllowed at h
   split at h
   · next hg =>
     obtain ⟨vs, rfl, hv⟩ := h
     rw [List.mem_singleton] at hr; subst hr
     exact ⟨[], row, rows, by simp, hv, fun _ hy => hy, .inl ⟨List.isEmpty_iff.mp hg, rfl⟩,
-      fun hne => absurd (List.isEmpty_iff.mp hg) hne, Nat.le_refl _⟩
+      fun hne => hne.elim (absurd (List.isEmpty_iff.mp hg)) id, Nat.le_refl _⟩
   · obtain ⟨ks, hks, h⟩ := h
     obtain ⟨k, hk, vs, rfl, hv⟩ := Forall2.mem_right h hr
     obtain ⟨_, hy, he⟩ := hks.class_mem hk

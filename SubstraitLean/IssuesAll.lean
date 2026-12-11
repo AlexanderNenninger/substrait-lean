@@ -672,7 +672,7 @@ theorem check_issues_sound_all {input : Json} {R : Request} {rep : Report}
       p ∈ rep.issues ∨ (p.1 = .infinite ∧ R.underReference = false ∧ p.2 ∉ T.root.aggArgs) := by
   intro p hp
   have hok := Request.check_ok (check_parse hR hc)
-  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges
+  have hK : R.kenv.Sound data := R.kenv_eq ▸ KnowledgeEnv.ofSpec_sound hD.schemas hD.pre hD.keys hD.ranges hD.minRows
   have hwf := check_transform_wf hR hc hD hT
   have hin := Rel.issuesCapped_sound_all hD.wf hK.cols hK.facts (hK.windows hD.wf) hK.keys hD.caps
     hP hwf hsm p hp
