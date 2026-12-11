@@ -1164,8 +1164,11 @@ def elabGenerateLowering : CommandElab := fun stx => do
   let sameLemmas := match sameLems with | some (u, b) => #[u, b] | none => #[]
   let deps := ((unfold ++ extra ++ handProofs ++ sameLemmas).filterMap moduleOf).toList.eraseDups
   let names (ns : Array Name) := ", ".intercalate (ns.toList.map toString)
+  -- `native_tac` only where a native is not the identity lemma's (`NativeHow.tac`).
+  let usesNativeTac := chunks.any fun (_, t) => (t.splitOn "  native_tac\n").length > 1
   let macros :=
-    s!"local macro \"native_tac\" : tactic => `(tactic| lowering_native [{names unfold}])\n" ++
+    (if usesNativeTac then
+      s!"local macro \"native_tac\" : tactic => `(tactic| lowering_native [{names unfold}])\n" else "") ++
     s!"local macro \"un_tac\" : tactic =>\n  `(tactic| lowering_template [{names unfold}] [{names natives}]\n" ++
     s!"    [{names extra}] unary)\n" ++
     s!"local macro \"bin_tac\" : tactic =>\n  `(tactic| lowering_template [{names unfold}] [{names natives}]\n" ++
