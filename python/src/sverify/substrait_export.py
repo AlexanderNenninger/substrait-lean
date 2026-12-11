@@ -1908,7 +1908,7 @@ def _floats_component(components: Mapping[str, Any]) -> Any:
 
 def _recheck(data: str | bytes | Mapping[str, Any]) -> Report:
     """Prove a stored plan's contract again: `Report.from_substrait`."""
-    from sverify._verdict import split_assumed, verdict
+    from sverify._verdict import apply_open_measures, split_assumed, verdict
     from sverify.conditions import PlannedCondition, Postcondition
     from sverify.engine import run_checker
     from sverify.observation import Lenses
@@ -1930,17 +1930,27 @@ def _recheck(data: str | bytes | Mapping[str, Any]) -> Report:
     out = json.loads(stdout)
     rows = iter(out["ensures"])
     keys = iter(out["keys"])
+    key_allowed = [False]
 
     def next_key() -> tuple[bool, None]:
-        return next(keys)["proved"], None
+        row = next(keys)
+        key_allowed[0] = bool(row.get("allowed"))
+        return row["proved"], None
 
     checked = []
     for e in imp.ensures:
         if e.get("kind") == "row":
             r = next(rows)
-            checked.append(Postcondition(e["text"], r["proved"], r["value"]))
+            checked.append(
+                Postcondition(e["text"], r["proved"], r["value"], allowed=bool(r.get("allowed")))
+            )
         else:
+            # A key proved on every allowed result proves its condition there
+            # too, as in `verify` (D1).
+            key_allowed[0] = False
             checked.append(_table_condition(e["entry"]).ensured(out, next_key))
+            if key_allowed[0] and checked[-1].proved:
+                checked[-1] = dataclasses.replace(checked[-1], allowed=True)
     requires: dict[str, list[str]] = {}
     conditions: dict[str, list[Any]] = {}
     for r in imp.requires:
@@ -1961,6 +1971,8 @@ def _recheck(data: str | bytes | Mapping[str, Any]) -> Report:
     observation = dataclasses.replace(
         Lenses(floats=_floats_component(m.get("lenses_components") or {})), **components
     )
+    # An open measure: the proofs cover one of its results (rulings 377, 383).
+    no_facts = apply_open_measures(out, imp.plan, checked)
     report = verdict(
         out,
         request=request,
@@ -1971,9 +1983,12 @@ def _recheck(data: str | bytes | Mapping[str, Any]) -> Report:
         semantics=m.get("semantics", "portable"),
         requires=requires,
         ensures=checked,
-        facts={
+        facts={}
+        if no_facts
+        else {
             f["name"]: column_facts(f.get("abstract") or {}, None, f["value"]) for f in out["facts"]
         },
+        _no_facts=no_facts,
         internal_plan=json.dumps(imp.plan),
         lenses=observation,
         _params=list(m.get("params") or []),
