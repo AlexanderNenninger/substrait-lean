@@ -1,0 +1,17 @@
+{
+  "id": "F393",
+  "date": "2026-12-11",
+  "decided_by": "fable",
+  "scope": "release",
+  "status": "in-force",
+  "summary": "Bounds after `UnFn.decimal` (#3264) move After 1.0, and tpcds-q89 leaves the 1.0 list with its ±inf assumed check: a value that passes `DECIMAL(p, s)` fits in p digits only on a run where the cast doesn't raise, while the analysis's bounds hold on every row, raising rows included, so the narrowing would add a hypothesis to `Rel.aeval_sound` for one cheap, sound run-time check.",
+  "issues": [
+    3264,
+    1787
+  ],
+  "amends": [
+    "F390"
+  ],
+  "source": "fable-ruling-393-3264-decimal-bounds-after-1-0.md",
+  "note": "The finding is the keyed-join session's, relayed by the coordinator. Main is sound today: the decimal cast keeps its argument's bound. No smaller sound shape exists, since the narrowing tells something only where a raising row breaks it. The shape for after 1.0 keeps `Rel.aeval_sound` unchanged: a flag `clean := false` on `Rel.aeval` with a premise vacuous at false and a new `aeval_sound_clean`, and a consumer drops a check only where the overflow ends the run on the lowered plan's engine. It amends F390's Q9, which put these bounds in M5. No D-number, no core change."
+}
