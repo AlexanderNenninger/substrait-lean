@@ -26,9 +26,9 @@ def dv():
 
 
 def _map(text: str) -> dict:
-    m = re.search(r'<meta name="gd-version-map" content="([^"]*)">', text)
+    m = re.search(r"""<meta name="gd-version-map" content=(?:"([^"]*)"|'([^']*)')>""", text)
     assert m
-    return json.loads(html.unescape(m.group(1)))
+    return json.loads(html.unescape(m.group(1) or m.group(2)))
 
 
 def test_releases_newest_patch_per_minor(dv):
@@ -92,6 +92,16 @@ def test_assemble_rewrites_every_page(dv, tmp_path):
     )
     assert "url=../../" in (out / "v" / "latest" / "index.html").read_text(encoding="utf-8")
     assert not (out / "v" / "0.9" / "v").exists()
+
+
+def test_rewrite_quotes_the_map_once(dv):
+    manifest = {"versions": [{"tag": "dev", "label": "it's <dev> & co"}], "pages": {}}
+    page = dv.rewrite_version_map(_page("dev"), manifest)
+    assert _map(page) == manifest
+    assert _map(dv.rewrite_version_map(page, {"versions": [], "pages": {}})) == {
+        "versions": [],
+        "pages": {},
+    }
 
 
 def test_rewrite_leaves_pages_without_a_map(dv):

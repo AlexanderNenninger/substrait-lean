@@ -29,7 +29,6 @@ version again. So each version is built here from its own tree, once, and kept:
 from __future__ import annotations
 
 import argparse
-import html
 import json
 import os
 import re
@@ -48,7 +47,7 @@ FIRST = (0, 9)
 BRAND_KEYS = ("logo", "favicon", "navbar_color", "accent_color", "site", "pre_render")
 DEV = "dev"
 TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
-VERSION_MAP = re.compile(r'<meta name="gd-version-map" content="[^"]*">')
+VERSION_MAP = re.compile(r"""<meta name="gd-version-map" content=("[^"]*"|'[^']*')>""")
 
 
 @dataclass(frozen=True)
@@ -133,9 +132,14 @@ def version_map(config: list[dict[str, Any]], pages_of: Mapping[str, list[str]])
 
 
 def rewrite_version_map(text: str, manifest: dict) -> str:
-    """`text`, a page, with its `gd-version-map` replaced by `manifest`."""
-    content = html.escape(json.dumps(manifest, separators=(",", ":")))
-    return VERSION_MAP.sub(lambda _: f'<meta name="gd-version-map" content="{content}">', text)
+    """`text`, a page, with its `gd-version-map` replaced by `manifest`.
+
+    The attribute is single-quoted: JSON's double quotes then need no escape, which
+    keeps the map, repeated on every page, about a third smaller.
+    """
+    content = json.dumps(manifest, separators=(",", ":"))
+    content = content.replace("&", "&amp;").replace("'", "&#39;").replace("<", "&lt;")
+    return VERSION_MAP.sub(lambda _: f"<meta name=\"gd-version-map\" content='{content}'>", text)
 
 
 def _redirect(target: str) -> str:
