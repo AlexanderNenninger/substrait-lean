@@ -4,6 +4,7 @@ import importlib.util
 import sys
 
 import pytest
+import yaml
 
 from _repo import ROOT, needs_repo
 
@@ -40,8 +41,8 @@ def test_a_theme_without_defaults_is_refused(script):
 
 
 def test_great_docs_runs_it_before_rendering():
-    yml = (ROOT / "python" / "great-docs.yml").read_text(encoding="utf-8")
-    assert "pre_render: scripts/ci/docs_no_web_fonts.py" in yml
+    yml = yaml.safe_load((ROOT / "python" / "great-docs.yml").read_text(encoding="utf-8"))
+    assert "scripts/ci/docs_no_web_fonts.py" in yml["pre_render"]
 
 
 def test_the_font_awesome_link_leaves_every_page(script, tmp_path):
