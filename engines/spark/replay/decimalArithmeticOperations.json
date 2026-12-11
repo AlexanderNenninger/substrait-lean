@@ -15,7 +15,8 @@
    "line": 10,
    "query": "c45c2eabef50d1b3",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 32,
@@ -61,13 +62,15 @@
    "line": 139,
    "query": "e918fb42cabacfa0",
    "cls": "refused",
-   "construct": "MULTIPLY"
+   "construct": "MULTIPLY",
+   "issue": 27
   },
   {
    "line": 147,
    "query": "97a47fe0c5b59bbe",
    "cls": "refused",
-   "construct": "MULTIPLY"
+   "construct": "MULTIPLY",
+   "issue": 27
   },
   {
    "line": 155,
@@ -114,19 +117,22 @@
    "line": 288,
    "query": "91b9fe40ca1ac750",
    "cls": "refused",
-   "construct": "ADD"
+   "construct": "ADD",
+   "issue": 27
   },
   {
    "line": 296,
    "query": "12e5b3805179a8da",
    "cls": "refused",
-   "construct": "MULTIPLY"
+   "construct": "MULTIPLY",
+   "issue": 27
   },
   {
    "line": 304,
    "query": "98848df4ab64c4b8",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 312,
@@ -147,7 +153,8 @@
    "line": 345,
    "query": "a136df80c4196ced",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 356,
@@ -199,13 +206,15 @@
    "line": 457,
    "query": "e918fb42cabacfa0",
    "cls": "refused",
-   "construct": "MULTIPLY"
+   "construct": "MULTIPLY",
+   "issue": 27
   },
   {
    "line": 465,
    "query": "97a47fe0c5b59bbe",
    "cls": "refused",
-   "construct": "MULTIPLY"
+   "construct": "MULTIPLY",
+   "issue": 27
   },
   {
    "line": 490,
@@ -252,19 +261,22 @@
    "line": 623,
    "query": "91b9fe40ca1ac750",
    "cls": "refused",
-   "construct": "ADD"
+   "construct": "ADD",
+   "issue": 27
   },
   {
    "line": 648,
    "query": "12e5b3805179a8da",
    "cls": "refused",
-   "construct": "MULTIPLY"
+   "construct": "MULTIPLY",
+   "issue": 27
   },
   {
    "line": 673,
    "query": "98848df4ab64c4b8",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 698,

@@ -1983,25 +1983,29 @@
    "line": 3706,
    "query": "39344bbe785d3bc7",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 3714,
    "query": "eab87d2b6409ac7d",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 3722,
    "query": "283202515c471da0",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 3730,
    "query": "436d87f7c1d8f9dc",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 3738,
@@ -2091,289 +2095,337 @@
    "line": 4026,
    "query": "56a9ddbbc7271964",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4034,
    "query": "209aae99b9ac81c5",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4042,
    "query": "298846e213627fed",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4050,
    "query": "d83cc3832a1219fc",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4058,
    "query": "e98437121d334869",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4066,
    "query": "7a71fe19e0a922e1",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4074,
    "query": "cfa74f0a75c36233",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4082,
    "query": "3033a9a2e75d43fe",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4090,
    "query": "2f20bc1b91108029",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4098,
    "query": "ae6137a48ee8f2d8",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4106,
    "query": "8dda8696ca7f99fe",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4114,
    "query": "65cb0a56d822636f",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4122,
    "query": "5b2b05c7ff519b83",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4130,
    "query": "e3333dc0fcbaebde",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4138,
    "query": "59c4ca7acaef95ae",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4146,
    "query": "93dd4339ff6aa9f5",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4154,
    "query": "df1f3bd15a109318",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4162,
    "query": "eb75972905cfbd90",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4170,
    "query": "ece070f04052a728",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4178,
    "query": "b72b6ab1ddb0ccce",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4186,
    "query": "96a4a0ca80d4817e",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4194,
    "query": "4130b13f46a78a59",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4202,
    "query": "261194ec1311b0ca",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4210,
    "query": "bb24d8d356e13799",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4218,
    "query": "09764d88df709d15",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4226,
    "query": "188ed112b796354e",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4234,
    "query": "283202515c471da0",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4242,
    "query": "3f4a2a6efbdf9c78",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4250,
    "query": "aa3b42da6457ce94",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4258,
    "query": "ea3e149e0adbae22",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4266,
    "query": "76170ab29a49e5b8",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4274,
    "query": "25c7a1e0ec702396",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4282,
    "query": "3a48c08a650d2872",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4306,
    "query": "70fae8622d08bfb1",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4330,
    "query": "e6e9c8b7fcb8812f",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4354,
    "query": "80027c067d0e33c6",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4378,
    "query": "9d0df2c798431379",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4402,
    "query": "c8a5a31c5c253f95",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4426,
    "query": "60bbad8635e0b328",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4450,
    "query": "4a5fda686b3da470",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4474,
    "query": "568416720cd0021a",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4498,
    "query": "90ff47af02976cd8",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4522,
    "query": "ff117c9cdcdcf091",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4546,
    "query": "722c4c5f11fe715e",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4570,
    "query": "f7e2625668f2e0a1",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4594,
    "query": "c874b0249f37e7b5",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4618,
    "query": "c29ebbc588aa1050",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4642,
    "query": "7672fd79767c7c62",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4666,

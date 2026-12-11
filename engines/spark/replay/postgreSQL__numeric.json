@@ -389,7 +389,8 @@
    "line": 4935,
    "query": "48007ecbe9bf8fd9",
    "cls": "refused",
-   "construct": "DIVISION"
+   "construct": "DIVISION",
+   "issue": 27
   },
   {
    "line": 4943,
