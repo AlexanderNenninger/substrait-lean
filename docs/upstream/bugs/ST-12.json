@@ -42,6 +42,14 @@
         "substrait-extensions": "v0.108.0"
       },
       "note": "specialized_record_expressions.md (IfThen, Switch), functions_comparison.yaml (coalesce), functions_boolean.yaml, relations/logical_relations.md (Filter, Join) on main; IfThen/Switch/coalesce are specified lazy, and/or and relation evaluation order are open"
+    },
+    {
+      "checked_at": "2026-12-11",
+      "against": {
+        "substrait": "main@b1fb698a3e4e",
+        "substrait-extensions": "v0.110.0"
+      },
+      "note": "specialized_record_expressions.md IfThen and Switch, functions_comparison.yaml coalesce, functions_boolean.yaml and/or, logical_relations.md; the gap is there, as recorded. Drafted as a new issue (substrait-proposals.md)"
     }
   ]
 }
