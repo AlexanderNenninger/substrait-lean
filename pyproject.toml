@@ -330,17 +330,7 @@ cwd = "python"
 
 [tool.poe.groups.docs.tasks.regen-tables]
 help = "Rewrite the generated tables the Generated files workflow keeps on main (never commit them on a branch)"
-sequence = [
-    "python -m sverify_dev.catalogue --write-tables",
-    "python -m sverify_dev.coverage --write",
-    "python -m sverify_dev.realizability --write",
-    "python -m sverify_dev.bugs --write",
-    "python -m sverify_dev.decisions --write",
-    "python -m sverify_dev.slt --write-summary",
-    "python -m sverify_dev.polars_tests --write-summary",
-    "python -m sverify_dev.spark_replay --write-summary",
-]
-default_item_type = "cmd"
+cmd = "python -m sverify_dev.generated --write tables"
 cwd = "python"
 
 [tool.poe.groups.release]

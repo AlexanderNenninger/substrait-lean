@@ -56,7 +56,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-from sverify_dev import replay_ledger, spark_tests
+from sverify_dev import generated, replay_ledger, spark_tests
 
 ROOT = Path(__file__).resolve().parents[3]
 LEDGERS = ROOT / "engines" / "spark" / "replay"
@@ -975,8 +975,13 @@ def _by_text(by: collections.Counter[str]) -> str:
 
 
 def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) -> None:
+    """`summary_lines` between `readme`'s `replay` markers."""
+    generated.write_block(readme, "replay", summary_lines(ledgers, readme))
+
+
+def summary_lines(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) -> list[str]:
     """The totals against every query of the golden files (H4) and a row per
-    file with a decided query, between `readme`'s `replay` markers."""
+    file with a decided query, linked from `readme`."""
     total: collections.Counter[str] = collections.Counter()
     reasons: collections.Counter[str] = collections.Counter()
     waits: collections.Counter[str] = collections.Counter()
@@ -1008,7 +1013,7 @@ def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) 
             by = _by_text(refused_by(led["results"]))
             row = " | ".join(str(s[k]) for k in OUTCOMES)
             lines.append(f"| [{area}]({link}) | {row} | {by} |")
-    replay_ledger.write_block(readme, "replay", lines)
+    return lines
 
 
 def _engine_text() -> str:

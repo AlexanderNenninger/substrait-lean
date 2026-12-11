@@ -66,7 +66,7 @@ from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
-from sverify_dev import _git, replay_ledger
+from sverify_dev import _git, generated, replay_ledger
 from sverify_dev.replay_ledger import normalize
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -1147,6 +1147,11 @@ def stored_ledgers() -> dict[str, dict[str, Any]]:
 
 def write_summary(ledger_set: dict[str, dict[str, Any]], readme: Path = README) -> None:
     """The totals and a row per module between `readme`'s `replay` markers."""
+    generated.write_block(readme, "replay", summary_lines(ledger_set, readme))
+
+
+def summary_lines(ledger_set: dict[str, dict[str, Any]], readme: Path = README) -> list[str]:
+    """The totals and a row per module, linked from `readme`."""
     total = replay_ledger.summary(ledger_set, OUTCOMES)
     lines = [
         f"Totals over {sum(total.values())} tests of Polars's `{TAG}` suite: "
@@ -1159,7 +1164,7 @@ def write_summary(ledger_set: dict[str, dict[str, Any]], readme: Path = README) 
         link = os.path.relpath(LEDGERS / f"{module}.json", readme.parent)
         counts = " | ".join(str(led["summary"][k]) for k in OUTCOMES)
         lines.append(f"| [{module.replace('__', '/')}]({link}) | {counts} |")
-    replay_ledger.write_block(readme, "replay", lines)
+    return lines
 
 
 def changes(fresh: dict[str, dict[str, Any]]) -> tuple[list[str], list[str]]:

@@ -1,5 +1,5 @@
 """The ledger core the engine replays share (#3382): the outcomes' order, the
-gate's rule, the comparison with stored ledgers and the README block."""
+gate's rule, the comparison with stored ledgers and the summary table."""
 
 from __future__ import annotations
 
@@ -65,17 +65,6 @@ def test_a_test_takes_its_worst_case() -> None:
     skipped = [{"outcome": "skipped", "reason": "b"}, {"outcome": "skipped", "reason": "a"}]
     assert rl.worst(skipped, "none") == {"outcome": "skipped", "reason": "a"}
     assert rl.worst([], "none") == {"outcome": "skipped", "reason": "none"}
-
-
-def test_the_block_replaces_what_its_markers_hold(tmp_path: Path) -> None:
-    readme = tmp_path / "README.md"
-    readme.write_text("head\n<!-- x:start -->\nold\n<!-- x:end -->\ntail\n")
-    rl.write_block(readme, "x", ["new", "rows"])
-    assert readme.read_text() == "head\n<!-- x:start -->\nnew\nrows\n<!-- x:end -->\ntail\n"
-    with pytest.raises(SystemExit):
-        rl.write_block(readme, "y", ["z"])
-    rl.write_block(readme, "y", ["z"], create=True)
-    assert readme.read_text().endswith("tail\n\n<!-- y:start -->\nz\n<!-- y:end -->\n")
 
 
 def test_the_summary_table_has_a_column_per_outcome() -> None:
