@@ -10,8 +10,6 @@ import pytest
 
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
 
-pytestmark = pytest.mark.backend("spark")
-
 T = ibis.table({"k": "string", "x": "float64", "y": "int64"}, name="t")
 BIG = 1e12
 ROWS = pa.table(
@@ -22,13 +20,6 @@ ROWS = pa.table(
         "y": [1, 3, None, 10, 5, 1, 2, 4, 4, 8, 14, 26, 1, 2],
     }
 )  # fmt: skip
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def both(spark, table: pa.Table, expr) -> tuple[list[tuple], list[tuple]]:

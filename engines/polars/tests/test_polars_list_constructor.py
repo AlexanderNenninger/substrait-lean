@@ -12,8 +12,6 @@ import pytest
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
 from sverify.errors import UnsupportedError as Unsupported
 
-pytestmark = pytest.mark.backend("polars")
-
 T = ibis.table({"k": "string", "x": "float64", "i": "int64"}, name="t")
 ROWS = pa.table(
     {

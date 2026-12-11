@@ -17,8 +17,6 @@ from sverify.sql.core._base import to_sql
 from sverify_spark.dialect import SPARK
 from sverify_spark.engine import session
 
-pytestmark = pytest.mark.backend("spark")
-
 L = ibis.table({"k": "int64", "xs": "array<int64>"}, name="l")
 T = ibis.table({"id": "int64", "name": "string", "qty": "int64"}, name="t")
 L_ROWS = [(1, [1, 2, 3]), (2, []), (3, None), (4, [5, None]), (5, [7])]

@@ -23,8 +23,6 @@ from sverify_spark.dialect import SPARK
 from sverify_spark.engine import session
 from test_negzero_writer import T, X
 
-pytestmark = pytest.mark.backend("spark")
-
 #: S + R per function in ulps (`EngineProfile.elemUlps`, spark-ulp-libm), and the bound on
 #: the result's magnitude `Epsilon.resultMag` uses (`None`: the largest result in the rows).
 #: The plan's bound is `2 · (S + R) · 2⁻⁵³ · mag` in absolute terms.

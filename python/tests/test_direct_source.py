@@ -10,15 +10,10 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
+from _engines import PROFILED
 from _pipelines import rows
 from sverify._state import arrow_of
 from sverify.incremental import IncrementalView, Snapshot, SourceBatch
-
-ENGINES = [
-    "duckdb",
-    pytest.param("polars", marks=pytest.mark.backend("polars")),
-    pytest.param("spark", marks=pytest.mark.backend("spark")),
-]
 
 
 class Direct:
@@ -71,7 +66,7 @@ def test_the_source_holds_no_table_between_calls():
     assert not [v for v in vars(src).values() if isinstance(v, pa.Table)]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_a_pipeline_over_it_keeps_the_rows_in_the_store(engine):
     src = Direct()
     node = total(src)
@@ -95,7 +90,7 @@ def test_the_audit_compares_the_store_with_the_source():
     assert rows(node) == [(4, 100)]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_a_snapshot_diff_counts_the_change_on_the_store(engine):
     class Snapshots(Direct):
         def changes(self, since, until=None):
@@ -117,7 +112,7 @@ def input_ids(node) -> list[int]:
     return sorted(arrow_of(node._stage.pipe.con.get("t")).column("id").to_pylist())
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_a_delete_of_a_missing_row_is_refused_and_changes_nothing(engine):
     src = Direct()
     node = total(src)
@@ -134,7 +129,7 @@ def test_a_delete_of_a_missing_row_is_refused_and_changes_nothing(engine):
     assert input_ids(node) == [1, 2, 3, 4]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_a_refresh_that_fails_after_the_input_changed_leaves_it_as_it_was(engine, monkeypatch):
     src = Direct()
     node = total(src)

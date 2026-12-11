@@ -28,8 +28,6 @@ from sverify.sql.core._base import to_sql
 from sverify_spark import engine as spark_engine
 from sverify_spark.dialect import SPARK, SPARK_CONF
 
-pytestmark = pytest.mark.backend("spark")
-
 ZONE = "spark.sql.session.timeZone"
 EPOCH = dt.datetime(1970, 1, 1)
 

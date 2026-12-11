@@ -9,11 +9,8 @@ import sys
 
 import ibis
 import polars as pl
-import pytest
 
 from sverify.engine import connect, run_plan, substrait_json, written_plan
-
-pytestmark = pytest.mark.backend("polars")
 
 #: The nightly fuzz's case (seed 4802): `NULLIF(NULL, i)` is NULL on every row, and
 #: so is its comparison with NULL; `t` is empty and `u` all NULL.

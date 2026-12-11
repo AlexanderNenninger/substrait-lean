@@ -14,8 +14,6 @@ from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
 from sverify.errors import UnsupportedError
 from sverify_spark.engine import TIME_TYPE
 
-pytestmark = pytest.mark.backend("spark")
-
 T = ibis.table({"i": "!int64", "ts": "timestamp"}, name="t")
 TS = [
     dt.datetime(2024, 1, 2, 3, 4, 5, 123456),
@@ -27,13 +25,6 @@ TS = [
 ]
 ROWS = pa.table({"i": list(range(len(TS))), "ts": pa.array(TS, pa.timestamp("us"))})
 TOD = T.ts.time()
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def plan_of(expr) -> tuple:

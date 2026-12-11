@@ -9,8 +9,7 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
-
-ENGINES = ["duckdb", "polars", "spark"]
+from _engines import PROFILED
 
 T = ibis.table({"x": "float64"}, name="t")
 
@@ -37,7 +36,7 @@ def run(report, engine):
     return report.run(con, engine).column("e").to_pylist()
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 @pytest.mark.parametrize("ty", ["int16", "int32", "int64"])
 def test_a_literal_column_keeps_its_declared_width(engine, ty):
     report = sv.verify(accumulated(ty, 100))
@@ -45,7 +44,7 @@ def test_a_literal_column_keeps_its_declared_width(engine, ty):
     assert run(report, engine) == [300, 0]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_a_case_of_literals_keeps_their_declared_width(engine):
     """A `CASE` of int64 literals is an int64 column: `e * e` cannot overflow (#1968)."""
     q = T.mutate(e=ibis.cases((T.x > 0, lit(100, "int64")), else_=lit(0, "int64")))
@@ -86,7 +85,7 @@ def test_a_narrow_literal_column_keeps_its_narrow_width(ty, big, small):
     assert sv.verify(sql(small), tables=tables).issues == []
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_an_int64_literal_column_passes_32_bits(engine):
     """`2**31 - 1` as an int64 column, then `+ 1`: a 32-bit reading would
     report an overflow, and a 32-bit run would raise."""

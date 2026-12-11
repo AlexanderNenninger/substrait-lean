@@ -6,11 +6,8 @@ to the writer reads that plan (`writer_plan`, #2971), so the writer has no guard
 
 import ibis
 import pyarrow as pa
-import pytest
 
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
-
-pytestmark = pytest.mark.backend("spark")
 
 T = ibis.table({"k": "int64", "x": "int64"}, name="t")
 ROWS = pa.table(
