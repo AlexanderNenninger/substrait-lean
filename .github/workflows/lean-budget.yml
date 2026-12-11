@@ -50,7 +50,7 @@ jobs:
       # As CI's `lean` job builds: each package, then the root with the
       # generated proofs checked.
       - run: |
-          for d in core analysis frontend engines engines/polars engines/spark engines/duckdb engines/substrait; do
+          for d in $(python3 python/scripts/lean/packages.py); do
             (cd "$d" && lake build)
           done
           lake -R -Kcheck_generated=true build
