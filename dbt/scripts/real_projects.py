@@ -743,6 +743,15 @@ def check(project: Path, started: list[float]) -> dict[str, Any]:
             if n["resource_type"] == "model"
         )
     ]
+    # A killed model's tests, from the manifest: they count as not checked.
+    tests: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
+    for n in manifest["nodes"].values():
+        if n["resource_type"] != "test":
+            continue
+        depends = (n.get("depends_on") or {}).get("nodes") or []
+        on = n.get("attached_node") or (depends[0] if len(depends) == 1 else None)
+        if on in manifest["nodes"]:
+            tests[manifest["nodes"][on]["name"]].append({"name": n["name"], "label": n["name"]})
     merged: dict[str, Any] = {"items": []}
     seen: set[str] = set()
     errors: list[str] = []
@@ -754,7 +763,14 @@ def check(project: Path, started: list[float]) -> dict[str, Any]:
         if result is None:
             errors.append(f"models {k + 1}-{k + len(part)}: {why}")
             for m in part:
-                merged["items"].append({"name": m, "status": "killed", "refused": why})
+                merged["items"].append(
+                    {
+                        "name": m,
+                        "status": "killed",
+                        "refused": why,
+                        "tests": [t | {"status": "not_checked", "why": why} for t in tests[m]],
+                    }
+                )
             continue
         for key, value in result.items():
             if key != "items":
@@ -908,7 +924,9 @@ def rank(paths: list[Path]) -> str:
 
 def rates(paths: list[Path]) -> str:
     """One row per result: its models, tests and contracts by outcome, and
-    the check's time and peak memory."""
+    the check's time and peak memory. The compiled SQL beside each result
+    (`<name>.sql.json`) is left out."""
+    paths = [p for p in paths if not p.name.endswith(".sql.json")]
     lines = [
         "| Project | Dialect | Models | Read | Tests | Proved | Not proved | Left to dbt "
         "| On refused models | Contracts (match) | Check s | Peak MiB |",
