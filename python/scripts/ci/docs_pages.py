@@ -1,17 +1,17 @@
 """Write the docs site's generated pages before `great-docs build` (`poe docs-build`).
 
-Great Docs renders the directories `python/examples/`, `python/engines/`,
+Great Docs renders the directories `python/examples/`, `python/ci/`, `python/engines/`,
 `python/semantics/`, `python/design/`, `python/dbt/` and `python/ledgers/` as sections of
 the site (`sections:` in `great-docs.yml`), and Quarto's search indexes them, entry by
 entry. They are written here, at build time, and ignored by git (CLAUDE.md, "Generated
 files"):
 
 - `examples/`: `docs/getting-started.md`, as `examples/examples.md`;
-- `engines/`, `semantics/`, `design/` and `dbt/`: the engine pages, and the reference and
-  design pages of `docs/` (`DOC_SECTIONS`; `python/engines/` is a generated folder, apart
-  from the repository's top-level `engines/`), with GitHub's heading anchors. Links between
-  pages the site has stay on the site; links to other files of the repository point at
-  GitHub.
+- `ci/`, `engines/`, `semantics/`, `design/` and `dbt/`: the action and image pages, the
+  engine pages, and the reference and design pages of `docs/` (`DOC_SECTIONS`;
+  `python/engines/` is a generated folder, apart from the repository's top-level
+  `engines/`), with GitHub's heading anchors. Links between pages the site has stay on
+  the site; links to other files of the repository point at GitHub.
 - `ledgers/`: the upstream ledger (`docs/upstream/bugs/*.json`, bugs and spec
   gaps), each engine's facts (`engines/<engine>/facts/`),
   the checklist's coverage per engine (`engines/areas.json`) and the
@@ -38,6 +38,8 @@ import shutil
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 REPO = "https://github.com/AlexanderNenninger/sverify"
@@ -69,6 +71,40 @@ def _paragraphs(value: str | list[str] | None) -> list[str]:
     if value is None:
         return []
     return [value] if isinstance(value, str) else list(value)
+
+
+_ACTION_TABLE = re.compile(r"<!-- action-(inputs|outputs): (\S+) -->")
+
+
+def _code(value: object) -> str:
+    return f"`{value}`" if value != "" else "empty"
+
+
+def action_table(kind: str, action: Mapping[str, Any]) -> str:
+    """The inputs or the outputs of a parsed `action.yml`, as a pipe table."""
+    entries = action.get(kind) or {}
+    if not entries:
+        return f"The action has no {kind}."
+    if kind == "outputs":
+        rows = [f"| `{n}` | {cell(e['description'])} |" for n, e in entries.items()]
+        return "\n".join(["| Output | Description |", "|---|---|", *rows])
+    rows = [
+        f"| `{n}` | {'yes' if e.get('required') else ''} "
+        f"| {_code(e['default']) if 'default' in e else ''} | {cell(e['description'])} |"
+        for n, e in entries.items()
+    ]
+    return "\n".join(["| Input | Required | Default | Description |", "|---|---|---|---|", *rows])
+
+
+def expand_action_tables(text: str, root: Path) -> str:
+    """`<!-- action-inputs: path -->` and `<!-- action-outputs: path -->`, as the
+    tables of that `action.yml`: the file stays the one source of the inputs."""
+
+    def table(m: re.Match[str]) -> str:
+        action = yaml.safe_load((root / m[2]).read_text(encoding="utf-8"))
+        return action_table(m[1], action)
+
+    return _ACTION_TABLE.sub(table, text)
 
 
 def md(text: str | list[str]) -> str:
@@ -598,6 +634,19 @@ def _short(text: str, n: int = 200) -> str:
 #: layers) stay off the site; links to them go to GitHub. `docs/README.md` maps
 #: every page to its kind.
 DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
+    "ci": [
+        ("docs/action-check.md", "Check action", "sverify check on a pull request, as SARIF"),
+        (
+            "docs/image.md",
+            "Container image",
+            "sverify, DuckDB, Delta Lake and Iceberg in one image",
+        ),
+        (
+            "docs/action-pipelines.md",
+            "Template actions",
+            "setup and store, from the pipelines template",
+        ),
+    ],
     "engines": [
         ("docs/engine-duckdb.md", "DuckDB", "sverify-duckdb: the default engine and table store"),
         ("docs/engine-polars.md", "Polars", "sverify-polars: plans as lazy frames, streaming"),
@@ -761,7 +810,8 @@ def write(out: Path, root: Path = ROOT) -> None:
         here = relative(local, section)
         for n, (path, title, description) in enumerate(pages, start=1):
             source = root / path
-            text = rewrite_links(strip_title(source.read_text()), source, here)
+            text = expand_action_tables(strip_title(source.read_text()), root)
+            text = rewrite_links(text, source, here)
             name = Path(path).stem
             (out / section / f"{n:02d}-{name}.md").write_text(
                 front(title, description, True) + text

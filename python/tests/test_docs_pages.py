@@ -152,3 +152,25 @@ def test_pipe_tables_are_well_formed(pages):
             width = width or len(cells)
             assert len(cells) == width, (name, line[:120])
             assert all(c.count("`") % 2 == 0 for c in cells), (name, line[:120])
+
+
+#: The actions the site documents: each one's inputs and outputs come from its `action.yml`.
+ACTIONS = [
+    "distribution/github-action/action.yml",
+    "docs/templates/pipelines/.github/actions/setup/action.yml",
+    "docs/templates/pipelines/.github/actions/store/action.yml",
+]
+
+
+@pytest.mark.parametrize("path", ACTIONS)
+def test_every_action_input_and_output_is_on_the_site(pages, path):
+    import yaml
+
+    action = yaml.safe_load((ROOT / path).read_text(encoding="utf-8"))
+    for kind in ("inputs", "outputs"):
+        if not action.get(kind):
+            continue
+        marker = f"<!-- action-{kind}: {path} -->"
+        assert any(marker in p.read_text(encoding="utf-8") for p in ROOT.glob("docs/*.md")), marker
+        for name in action[kind]:
+            assert any(f"| `{name}` |" in text for text in pages.values()), (kind, name)

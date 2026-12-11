@@ -342,6 +342,8 @@ sections:
     dir: examples
   - title: Engines
     dir: engines
+  - title: CI and containers
+    dir: ci
   - title: Semantics
     dir: semantics
   - title: Design
