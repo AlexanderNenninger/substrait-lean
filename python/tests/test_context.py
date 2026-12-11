@@ -435,6 +435,27 @@ def test_a_run_without_the_context_bound_is_refused() -> None:
         run(con, report.internal_plan or "")
 
 
+@pytest.mark.parametrize(("call", "column"), CALLS)
+def test_plan_json_of_ibis_reads_the_context(call: Any, column: str) -> None:
+    """#3254: `plan_json` gives the plan `verify` checks, with the context
+    among its inputs."""
+    from sverify.engine import plan_json_over, read_tables
+
+    t = ibis.table({"id": "int64"}, name="orders")
+    plan = json.loads(plan_json_over({}, t.select("id", x=call())))
+    assert set(read_tables(plan)) == {"orders", "sverify_context"}
+    assert f'"{column}"' in json.dumps(plan)
+
+
+def test_plan_json_under_polars_stays_refused() -> None:
+    """#3254: an engine without a one-value fact refuses it in `plan_json` too."""
+    from sverify.engine import plan_json_over
+
+    t = ibis.table({"id": "int64"}, name="orders")
+    with pytest.raises(Unsupported, match="polars-current-timestamp-per-query"):
+        plan_json_over({}, t.select("id", x=ibis.now()), "polars")
+
+
 def test_the_producer_alone_still_refuses_it() -> None:
     """#3254: the producer below the context (`to_substrait`) refuses
     `now()`; the paths that read the context rewrite it first."""

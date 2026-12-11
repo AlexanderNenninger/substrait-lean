@@ -28,7 +28,7 @@ import ibis.expr.types as ir
 import pyarrow as pa
 import pyarrow.compute as pc
 
-from sverify import _engines, _stages
+from sverify import _context, _engines, _stages
 from sverify._checker import (  # noqa: F401  (re-exported: `sverify.engine.checker_path` and others)
     _CHECKER,
     _REBUILD,
@@ -382,6 +382,8 @@ def plan_and_differences(
         if isinstance(query, str):
             lifted = lift_sql_plan(schemas, query, semantics)
             return json.dumps(lifted.plan), lifted.differences
+        # `ibis.now()` and `ibis.today()` read the context, as `verify` reads them (D80).
+        query, _ = _context.of_ibis(query, semantics)
         return to_substrait_json(query, semantics), ()
 
 
