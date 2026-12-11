@@ -219,19 +219,11 @@ steps:
       require-proved: "true"
 ```
 
-The inputs are `targets`, `version` (default the latest release; the action
-needs sverify 0.10.0 or later), `extras` (`delta,iceberg`), `source`,
-`timeout`, `require-proved`, `python-version`, `upload` and `sarif-file`; the
-outputs are `exit-code` and `sarif-file`.
-
-A target that is a dbt project's directory is compiled and checked by
-[sverify-dbt](../dbt/README.md), with `dbt-adapter` (default `dbt-duckdb`),
-`dbt-profiles-dir` and `selectors` (default `"true"`). Its findings join the
-SARIF, and the job summary lists the proved tests that
-`dbt build --exclude selector:sverify_proved` skips; the outputs
-`proved-tests` and `selectors-file` give their number and the selector's
-file. `dbt compile` connects with the project's profile, so a warehouse
-adapter needs its credentials in the job.
+[The check action](action-check.md) lists the inputs and outputs, the
+versions to pin and the permissions. A target that is a dbt project's
+directory is compiled and checked by [sverify-dbt](../dbt/README.md), and the
+job summary lists the proved tests that
+`dbt build --exclude selector:sverify_proved` skips.
 
 ```yaml
   - uses: AlexanderNenninger/sverify/distribution/github-action@main
