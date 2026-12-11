@@ -2076,6 +2076,12 @@ def _always_evaluated(e: Expr) -> bool:
             return _always_evaluated(a)
         case Bin(op="date_add" | "date_diff", left=a, right=b):
             return _always_evaluated(a) and _always_evaluated(b)
+        # Integer arithmetic reads both operands, and a narrowing reads its
+        # operand in its range test, on every row (#3298).
+        case Bin(op="add" | "sub" | "mul", left=a, right=b):
+            return _always_evaluated(a) and _always_evaluated(b)
+        case Un(op="narrow", arg=a):
+            return _always_evaluated(a)
     return False
 
 
@@ -6066,17 +6072,9 @@ class _Writer:
             ) is not None:
                 # The range check is narrow's own, on the 128-bit value, and the cast to
                 # BIGINT after it cannot fail (ruling 284's X2).
-                lo, hi = d.int_lit(-(2 ** (bits - 1))), d.int_lit(2 ** (bits - 1) - 1)
-                fail = d.raise_(f"CAST to a {bits}-bit integer out of range", w, "int", "badCast")
-                return d.cast(
-                    f"(CASE WHEN {w} NOT BETWEEN {lo} AND {hi} THEN {fail} ELSE {w} END)", "int"
-                )
+                return d.cast(self.narrowed(w, bits), "int")
             case Un(op="narrow", arg=a, digits=bits):
-                x = self.int_operand(a, ref, cols, "CAST to INT")
-                lo, hi = d.int_lit(-(2 ** (bits - 1))), d.int_lit(2 ** (bits - 1) - 1)
-                fail = d.raise_(f"CAST to a {bits}-bit integer out of range", x, "int", "badCast")
-                # `NOT BETWEEN` is NULL on a NULL `x`, which then stays NULL.
-                return f"(CASE WHEN {x} NOT BETWEEN {lo} AND {hi} THEN {fail} ELSE {x} END)"
+                return self.narrowed(self.int_operand(a, ref, cols, "CAST to INT"), bits)
             case Un(op="itos", arg=a):
                 return d.int_to_str(self.int_operand(a, ref, cols, "CAST to VARCHAR"))
             case Un(op="fit", arg=Un(op="neg", arg=a), digits=bits, param=mode):
@@ -6440,6 +6438,17 @@ class _Writer:
         # Every scalar of the sets is outside ASCII, so the engine's own ASCII test comes
         # first: ASCII text, most of it, never reaches the regular expression.
         return d.case_when(f"(NOT {d.is_ascii(x)} AND {d.case_differs(x, which)})", fail, value)
+
+    def narrowed(self, x: str, bits: int) -> str:
+        """The integer `x` if it fits in `bits` bits, else the error. The range
+        test, the error and the value each read `x`, so it is computed once
+        (`bind`): a chain of narrowed sums grew as 4^n (#3298). `NOT BETWEEN`
+        is NULL on a NULL `x`, which then stays NULL."""
+        d = self.d
+        x = self.bind(x)
+        lo, hi = d.int_lit(-(2 ** (bits - 1))), d.int_lit(2 ** (bits - 1) - 1)
+        fail = d.raise_(f"CAST to a {bits}-bit integer out of range", x, "int", "badCast")
+        return f"(CASE WHEN {x} NOT BETWEEN {lo} AND {hi} THEN {fail} ELSE {x} END)"
 
     def int_operand(
         self, e: Expr, ref: Callable[[int], str], cols: list[Kind | None], what: str
