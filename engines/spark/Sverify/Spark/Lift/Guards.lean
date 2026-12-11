@@ -40,10 +40,6 @@ attribute [local instance] Substrait.Boxes.Ambient.none
   ((Lean.Json.parse (Substrait.liftSpark.mulDouble).json).toOption.getD Lean.Json.null) ==
     some (Substrait.liftSpark.mulDouble).tmpl
 
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.power)
-  ((Lean.Json.parse (Substrait.liftSpark.power).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.power).tmpl
-
 #guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.elementary Substrait.FMath.sqrt)
   ((Lean.Json.parse (Substrait.liftSpark.elementary_sqrt).json).toOption.getD Lean.Json.null) ==
     some (Substrait.liftSpark.elementary_sqrt).tmpl

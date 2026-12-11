@@ -1,6 +1,6 @@
 # Checking a dbt project's tests and contracts
 
-Sverify-dbt proves a dbt project's data tests and model contracts before the models run, and lists the tests `dbt build` may skip. This page is for an analytics engineer with a DuckDB project (dbt-duckdb) who wants to see which of its tests hold on every run. It takes a compiled project, a Python 3.12 environment and a few minutes. The other adapters wait on sverify's other engines ([README](../dbt/README.md)).
+Sverify-dbt proves a dbt project's data tests and model contracts before the models run, and lists the tests `dbt build` may skip. This page is for an analytics engineer with a DuckDB project (dbt-duckdb) or a Spark project (dbt-spark) who wants to see which of its tests hold on every run. It takes a compiled project, a Python 3.12 environment and a few minutes. The walkthrough uses DuckDB; a Spark project is checked the same way ([README, Adapters](../dbt/README.md#adapters)).
 
 Sverify-dbt is a prototype, as sverify is: the proofs and the code still need a human audit before anyone relies on their results.
 
@@ -110,7 +110,7 @@ The exit code of `check` follows `sverify check` ([`sverify.cli.ExitCode`](../py
 |---|---|
 | 0 | Nothing failed the `--fail-on` level |
 | 1 | Something is not proved at that level |
-| 2 | Usage: no manifest, an unknown model, another adapter |
+| 2 | Usage: no manifest, an unknown model, an adapter no installed profile reads |
 | 3 | A model is refused under `--fail-on refused`, or the check is unsupported |
 | 5 | Past `--timeout` or `--memory-limit` |
 | 8 | An error, such as a missing checker or an I/O failure, with its message on stderr |
@@ -168,7 +168,7 @@ The public names are in `sverify_dbt.__all__` ([`__init__.py`](../dbt/src/sverif
 - A table or view is checked. An incremental model is checked as its full refresh, and its tests are skippable only under `merge` or `delete+insert` on a `unique_key` that a proved `unique` test names. An ephemeral model is inlined, and a snapshot is an input only ([README, Limits](../dbt/README.md#limits)).
 - Only tests carry from one model to the next. A key sverify proves of a model's result, and no test states, is unknown downstream.
 - A model whose proof needs a precondition no test states, such as a bound that rules out an overflow, stays unproved and the report names the test to add.
-- DuckDB only, at the version its facts probe ([DuckDB's facts](https://github.com/AlexanderNenninger/sverify/blob/main/engines/duckdb/facts/README.md)).
+- The `duckdb` and `spark` adapters, each at the version its facts probe ([DuckDB's facts](https://github.com/AlexanderNenninger/sverify/blob/main/engines/duckdb/facts/README.md), [Spark's facts](https://github.com/AlexanderNenninger/sverify/blob/main/engines/spark/facts/README.md)). Spark's lift reads fewer functions than DuckDB's ([#866](https://github.com/AlexanderNenninger/sverify/issues/866)), and on Spark a test's own SQL is checked within a small subset ([README, Adapters](../dbt/README.md#adapters)). A profile plugin adds other adapters ([#2450](https://github.com/AlexanderNenninger/sverify/issues/2450)).
 
 The replay of dbt-utils, dbt-expectations, dbt-tests-adapter and dbt-core's functional tests records every outcome beside dbt's own result, and no test sverify-dbt proves fails in dbt's run ([README, Evidence](../dbt/README.md#evidence)).
 

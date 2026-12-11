@@ -1,5 +1,6 @@
 """`scripts/ci/docs_versions.py` puts each version's docs together under one selector (#2605)."""
 
+import hashlib
 import html
 import importlib.util
 import json
@@ -71,7 +72,15 @@ def test_assemble_rewrites_every_page(dv, tmp_path):
     (store / "latest" / "v" / "latest" / "index.html").write_text("absolute", encoding="utf-8")
 
     out = tmp_path / "site"
-    assert dv.assemble(store, out, config, rels) == 9
+    old = '<a href="https://AlexanderNenninger.github.io/substrait-lean/ledgers/">ledgers</a>'
+    (store / "v/0.9/ledgers.html").write_text(_page("v/0.9") + old, encoding="utf-8")
+    (store / "v/0.9/sitemap.xml").write_text(
+        "<loc>https://alexandernenninger.github.io/substrait-lean/</loc>", encoding="utf-8"
+    )
+    site = "https://alexandernenninger.github.io/sverify/"
+    assert dv.assemble(store, out, config, rels, site) == 11
+    assert f'href="{site}ledgers/"' in (out / "v/0.9/ledgers.html").read_text(encoding="utf-8")
+    assert (out / "v/0.9/sitemap.xml").read_text(encoding="utf-8") == f"<loc>{site}</loc>"
     # The schemas are served once, at the site's root (#3330).
     assert (out / "schemas" / "refresh" / "2.json").is_file()
     assert not list((out / "v").rglob("schemas"))
@@ -118,11 +127,64 @@ def test_prepare_lays_the_brand_over_an_old_tree(dv, tmp_path):
     py.mkdir()
     old = {"module": "sverify", "navbar_style": "sky", "jupyter": "python3", "parser": "numpy"}
     (py / "great-docs.yml").write_text(yaml.safe_dump(old), encoding="utf-8")
+    old_repo = "https://github.com/AlexanderNenninger/substrait-lean"
+    (py / "pyproject.toml").write_text(
+        '[project]\nname = "sverify"\n\n[project.urls]\n'
+        'Documentation = "https://alexandernenninger.github.io/substrait-lean/"\n'
+        f'Source = "{old_repo}"\nChat = "https://chat.test/"\n',
+        encoding="utf-8",
+    )
     config = dv.versions_config(dv.releases(["v0.10.1"]))
     dv.prepare(tmp_path, config)
     cfg = yaml.safe_load((py / "great-docs.yml").read_text(encoding="utf-8"))
+    ours = dv.project_urls(ROOT / "python" / "pyproject.toml")
+    theirs = dv.project_urls(py / "pyproject.toml")
+    assert ours["Source"] != old_repo
+    assert theirs == {
+        "Documentation": ours["Documentation"],
+        "Source": ours["Source"],
+        "Chat": "https://chat.test/",
+    }
+    assert cfg["site_url"] == ours["Documentation"]
     assert "navbar_style" not in cfg and "jupyter" not in cfg
     assert cfg["parser"] == "numpy" and cfg["versions"] == config
     assert cfg["favicon"] == "assets/favicon.svg"
     assert (py / "assets" / "logo.svg").is_file()
     assert (py / "scripts" / "ci" / "docs_no_web_fonts.py").is_file()
+
+
+def test_icons_get_their_hash(dv, tmp_path):
+    (tmp_path / "favicon.svg").write_text("<svg/>", encoding="utf-8")
+    (tmp_path / "logo.svg").write_text("<svg/>", encoding="utf-8")
+    hashes = dv.icon_hashes(tmp_path)
+    assert list(hashes) == ["favicon.svg"]
+    page = (
+        '<link rel="icon" type="image/svg+xml" href="https://x.test/sverify/favicon.svg">'
+        '<link rel="icon" href="other.png"><link rel="stylesheet" href="favicon.svg">'
+    )
+    busted = dv.bust_icons(page, hashes)
+    assert f'href="https://x.test/sverify/favicon.svg?v={hashes["favicon.svg"]}"' in busted
+    assert '<link rel="icon" href="other.png">' in busted
+    assert '<link rel="stylesheet" href="favicon.svg">' in busted
+    assert dv.bust_icons(busted, hashes) == busted
+
+
+def test_assemble_serves_archived_schemas_byte_for_byte(dv, tmp_path):
+    """An archived schema keeps its `$id`, the address before the rename, and every byte."""
+    store = tmp_path / "store"
+    (store / "latest" / "schemas" / "extra").mkdir(parents=True)
+    old = '{"$id": "https://alexandernenninger.github.io/substrait-lean/schemas/extra/1.json"}\n'
+    (store / "latest" / "schemas" / "extra" / "1.json").write_text(old, encoding="utf-8")
+    rels = dv.releases(["v0.10.1"])
+    out = tmp_path / "site"
+    dv.assemble(
+        store, out, dv.versions_config(rels), rels, "https://alexandernenninger.github.io/sverify/"
+    )
+    assert (out / "schemas" / "extra" / "1.json").read_text(encoding="utf-8") == old
+    archived = sorted(dv.SCHEMAS_ARCHIVE.glob("*/*.json"))
+    assert archived
+    for src in archived:
+        served = out / "schemas" / src.parent.name / src.name
+        assert "substrait-lean" in src.read_text(encoding="utf-8")
+        digest = hashlib.sha256(src.read_bytes()).hexdigest()
+        assert hashlib.sha256(served.read_bytes()).hexdigest() == digest
