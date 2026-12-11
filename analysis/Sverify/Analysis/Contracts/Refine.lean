@@ -1455,4 +1455,60 @@ theorem Expr.refineOr_sound {row : Row} (env : List AVal) (h : EnvMem env row) :
         · exact h
   | .lit _, ht | .field _, ht | .un _ _, ht | .hof _ _ _, ht => Expr.refine_sound env _ h ht
 
+/-! ### `refineOr` in linear time (#1902)
+
+`Expr.refineOr` asks each `OR` for its operands' abstract values, and
+`Expr.abs` evaluates the whole operand each time. `x IN (...)` is a chain of
+`OR`s nested on the left, so every level evaluated the chain below it again:
+quadratic in the list's length. `Expr.refineOrA` returns each subterm's value
+with its refinement, so a parent takes its operands' values from the
+recursion. The refinement is a function, forced only where `refineOr` uses
+it. The `@[csimp]` lemma makes compiled code run it; the proofs keep
+`Expr.refineOr`. -/
+
+/-- `Expr.abs` and `Expr.refineOr` of an expression together
+(`Expr.refineOrA_eq`). -/
+def Expr.refineOrA (env : List AVal) : Expr → AVal × (Unit → List AVal)
+  | .bin f p q =>
+      if f = .or then
+        let rp := p.refineOrA env
+        let rq := q.refineOrA env
+        (f.abs rp.1 rq.1, fun _ =>
+          if rp.1.tt = false then rq.2 ()
+          else if rq.1.tt = false then rp.2 ()
+          else List.zipWith AVal.join (rp.2 ()) (rq.2 ()))
+      else ((Expr.bin f p q).abs env, fun _ => (Expr.bin f p q).refine env)
+  | .ifThen c t e =>
+      let ac := c.abs env
+      let rt := t.refineOrA env
+      let re := e.refineOrA env
+      ((if ac.tt then rt.1 else AVal.bot).join (if ac.nonBool || ac.ff then re.1 else AVal.bot),
+        fun _ =>
+          if ac.tt = false then re.2 ()
+          else if ac.certainlyTrue then rt.2 ()
+          else env)
+  | e => (e.abs env, fun _ => e.refine env)
+
+theorem Expr.refineOrA_eq (env : List AVal) :
+    ∀ e : Expr, (e.refineOrA env).1 = e.abs env ∧ ∀ u, (e.refineOrA env).2 u = e.refineOr env
+  | .bin f p q => by
+      have hp := Expr.refineOrA_eq env p
+      have hq := Expr.refineOrA_eq env q
+      by_cases hf : f = .or
+      · subst hf
+        simp [refineOrA, refineOr, Expr.abs, hp.1, hq.1, hp.2, hq.2]
+      · simp [refineOrA, refineOr, hf]
+  | .ifThen c t e => by
+      have ht := Expr.refineOrA_eq env t
+      have he := Expr.refineOrA_eq env e
+      simp [refineOrA, refineOr, Expr.abs, ht.1, ht.2, he.1, he.2]
+  | .lit _ | .field _ | .un _ _ | .hof _ _ _ => by simp [refineOrA, refineOr]
+
+/-- `Expr.refineOr` by `Expr.refineOrA`. -/
+def Expr.refineOrFast (env : List AVal) (e : Expr) : List AVal := (e.refineOrA env).2 ()
+
+omit [Boxes.Ambient] in
+@[csimp] theorem Expr.refineOr_csimp : @Expr.refineOr = @Expr.refineOrFast := by
+  funext _ env e; exact ((Expr.refineOrA_eq env e).2 ()).symm
+
 end Substrait
