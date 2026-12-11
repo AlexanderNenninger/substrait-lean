@@ -1309,7 +1309,9 @@ def read(
         timeout: With a URL, seconds per request. Default 10.
 
     Returns:
-        The `Events`; for a URL, the first 10000 events, oldest first.
+        The `Events`; for a URL, the latest event of each job among the
+        server's latest 10000, oldest first (a `LineageWarning` where more
+        exist).
     """
     if isinstance(source, str) and source.startswith(("http://", "https://")):
         return _marquez_events(source, _api_key(api_key), timeout)
@@ -1409,13 +1411,29 @@ def marquez(
     return up
 
 
-def _marquez_events(url: str, key: str | None, timeout: float, limit: int = 10_000) -> Events:
-    """The events Marquez's `/api/v1/events/lineage` lists, oldest first."""
-    events: list[Mapping[str, Any]] = []
-    while len(events) < limit:
-        path = f"/api/v1/events/lineage?sortDirection=asc&limit=100&offset={len(events)}"
+#: The most events `read` takes from a Marquez server.
+_MARQUEZ_CAP = 10_000
+
+
+def _marquez_events(url: str, key: str | None, timeout: float) -> Events:
+    """The latest event of each job Marquez's `/api/v1/events/lineage` lists,
+    oldest first. It reads newest first, so a busy server's current runs come
+    before its old ones; at the cap it warns."""
+    latest: dict[tuple[Any, Any], Mapping[str, Any]] = {}
+    read = 0
+    while read < _MARQUEZ_CAP:
+        path = f"/api/v1/events/lineage?sortDirection=desc&limit=100&offset={read}"
         page = _marquez_get(url, path, key, timeout).get("events")
         if not page:
             break
-        events += page
-    return Events(events[:limit])
+        read += len(page)
+        for e in page:
+            job = e.get("job") or {}
+            latest.setdefault((job.get("namespace"), job.get("name")), e)
+    else:
+        warnings.warn(
+            f"{url}: read its latest {_MARQUEZ_CAP} events and stopped; older jobs are missing",
+            LineageWarning,
+            stacklevel=3,
+        )
+    return Events(list(latest.values())[::-1])

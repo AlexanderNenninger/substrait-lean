@@ -937,18 +937,33 @@ def test_events_that_name_no_dialect_are_refused():
         sv.verify(query)
 
 
-def test_read_takes_a_marquez_url_and_pages_through_its_events(marquez_server):
-    """`read` of a URL pages through `/api/v1/events/lineage`."""
-    events = [{"eventType": "START", "job": {"namespace": "n", "name": f"j{i}"}} for i in range(5)]
-    pages = {0: events[:3], 3: events[3:], 5: []}
+def test_read_takes_a_marquez_url_and_keeps_the_latest_event_of_each_job(marquez_server):
+    """`read` of a URL pages through `/api/v1/events/lineage`, newest first,
+    and keeps the latest event of each job, oldest first."""
+    ev = lambda j, t: {"eventType": t, "job": {"namespace": "n", "name": j}}  # noqa: E731
+    newest_first = [ev("b", "COMPLETE"), ev("b", "START"), ev("a", "COMPLETE"), ev("a", "START")]
+    pages = {0: newest_first[:3], 3: newest_first[3:], 4: []}
     server = marquez_server()
     server.answer = lambda path: {"events": pages[int(path.rpartition("offset=")[2])]}
     got = ol.read(server.url, api_key="sv-test-token")
-    assert [e["job"]["name"] for e in got.events] == [f"j{i}" for i in range(5)]
+    assert [(e["job"]["name"], e["eventType"]) for e in got.events] == [
+        ("a", "COMPLETE"),
+        ("b", "COMPLETE"),
+    ]
     assert [p for _, p, *_ in server.got] == [
-        f"/api/v1/events/lineage?sortDirection=asc&limit=100&offset={n}" for n in (0, 3, 5)
+        f"/api/v1/events/lineage?sortDirection=desc&limit=100&offset={n}" for n in (0, 3, 4)
     ]
     assert server.got[0][2] == "Bearer sv-test-token"
+
+
+def test_read_of_a_marquez_url_warns_at_its_cap(marquez_server, monkeypatch):
+    monkeypatch.setattr(ol, "_MARQUEZ_CAP", 2)
+    page = [{"job": {"namespace": "n", "name": "x"}}, {"job": {"namespace": "n", "name": "y"}}]
+    server = marquez_server()
+    server.answer = lambda path: {"events": page}
+    with pytest.warns(ol.LineageWarning, match="latest 2 events"):
+        got = ol.read(server.url)
+    assert len(got) == 2
 
 
 def test_a_task_that_the_events_give_null_facets_is_read():

@@ -72,6 +72,7 @@ import json
 import math
 import os
 import re
+import sys
 import warnings
 import weakref
 from collections.abc import Callable, Collection, Container, Iterator, Mapping, Sequence
@@ -867,11 +868,13 @@ def verify(
         str(report.facts["total"])  # 'an integer ≥ 1'
         ```
     """
-    if (for_verify := getattr(query, "_for_verify", None)) is not None:
-        # An OpenLineage `Query`: its inputs' schema facets are the tables.
+    # A `Query` exists only once `sverify.openlineage` is imported.
+    lineage = sys.modules.get("sverify.openlineage")
+    if lineage is not None and isinstance(query, lineage.Query):
+        # Its inputs' schema facets are the tables.
         if tables is not None:
             raise TypeError("a Query brings its own tables from the events; give no tables=")
-        query, tables = for_verify(semantics)
+        query, tables = query._for_verify(semantics)
     transform = query
     on_inferred = _checked_on_inferred(on_inferred)
     bound: list[str] = []
