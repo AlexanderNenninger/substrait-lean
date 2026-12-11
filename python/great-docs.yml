@@ -21,6 +21,10 @@ logo:
 
 favicon: assets/favicon.svg
 
+# The landing page (`index.md`, from `scripts/ci/docs_pages.py`) has its own hero
+# and layout, and styles them with `assets/landing.css`.
+hero: false
+
 # A plain navbar: Great Docs ignores `navbar_color` while `navbar_style` is set.
 navbar_color:
   light: "#F6F6F2"
