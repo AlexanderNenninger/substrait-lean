@@ -30,6 +30,8 @@ ones it reads. Sverify ships two:
 | `duckdb` (dbt-duckdb) | DuckDB's SQL | DuckDB's profile (`semantics="duckdb"`) | DuckDB's, from a scratch database |
 | `spark` (dbt-spark) | Spark's SQL, through the Spark lift | Spark's profile (`semantics="spark"`) | the lift's, as Spark names them |
 
+A dbt-spark project needs Spark's front-end beside sverify-dbt
+(`pip install sverify-dbt sverify-spark`); its lift runs without a JVM.
 The Spark lift reads the SQL as Spark 4.3 does under the settings of
 [Spark's profile](https://github.com/AlexanderNenninger/sverify/blob/main/engines/spark/facts/README.md),
 and refuses a function no Spark fact covers yet ([#866](https://github.com/AlexanderNenninger/sverify/issues/866)).

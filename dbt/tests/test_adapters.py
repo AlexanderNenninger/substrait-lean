@@ -13,6 +13,9 @@ import sverify_dbt
 from sverify_dbt import mapping
 from sverify_dbt.manifest import Test
 
+# The Spark front-end comes with `sverify-spark` (the dev group installs it).
+pytest.importorskip("sverify_spark")
+
 V12 = "https://schemas.getdbt.com/dbt/manifest/v12.json"
 
 
