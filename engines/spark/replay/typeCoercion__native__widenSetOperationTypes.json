@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/typeCoercion/native/widenSetOperationTypes.sql.out",
  "summary": {
-  "agree": 0,
+  "agree": 1,
   "disagree": 0,
-  "refused": 144,
+  "refused": 143,
   "skipped": 0
  },
  "agree_ambiguous": 0,
@@ -560,9 +560,7 @@
   {
    "line": 1144,
    "query": "e98455755cb35d7c",
-   "cls": "refused",
-   "construct": "UNION",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 1153,
