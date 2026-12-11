@@ -103,9 +103,6 @@ feature branch never commits them (`poe regen-tables` writes them locally):
 the coverage table in [coverage.md](coverage.md), the catalogue's stats
 tables, [realizability.md](realizability.md), `docs/upstream/REPORT.md`,
 [ledger.md](ledger.md) and the replay summaries of DuckDB and Polars.
-Spark's replay summary, in `engines/spark/facts/README.md`, is written with
-its ledgers when they are re-recorded (`python -m sverify_dev.spark_replay
---write`) and committed with them.
 
 The generated Lean modules (the DuckDB, Polars and Spark lowerings, and the
 lifts from DuckDB and Spark SQL) are committed, and a build only checks them.

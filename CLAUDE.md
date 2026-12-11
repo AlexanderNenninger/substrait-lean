@@ -379,10 +379,6 @@ conflicts with other PRs:
   (`<!-- replay:start -->` … `<!-- replay:end -->`), from the ledgers, by
   `sverify_dev.polars_tests --write-summary`.
 
-Spark's replay summary (`engines/spark/facts/README.md`) is written with its
-ledgers when they are re-recorded (`sverify_dev.spark_replay --write`) and
-committed with them.
-
 `poe regen-tables` runs all of them, for a local look.
 
 Generated Lean modules are different: the lowerings
