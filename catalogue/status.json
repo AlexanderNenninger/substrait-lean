@@ -17,21 +17,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -87,21 +87,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -155,21 +155,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -223,21 +223,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -294,7 +294,21 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "a filter"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
+    "unproved": [
+     "(_.c >= 2)",
+     "unique(k)"
+    ],
     "open": [
      "float_overflow",
      "nan_creation",
@@ -303,26 +317,12 @@
      "on_domain_error"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "an ensures not proved",
       "source_threshold"
-     ],
-     "outcome": "refused"
-    },
-    "unproved": [
-     "(_.c >= 2)",
-     "unique(k)"
-    ],
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "a filter"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "proved"
+     ]
+    }
    }
   },
   "routes": {
@@ -385,21 +385,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -453,21 +453,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -514,21 +514,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -581,21 +581,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -646,21 +646,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -707,21 +707,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -768,21 +768,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -834,21 +834,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -895,21 +895,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -958,13 +958,13 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "error": "Unsupported: lte of int64, interval('us') is not supported; write this step in Ibis",
-    "stage": "lift"
-   },
    "portable": {
-    "error": "Unsupported: lte of int64, interval('us') is not supported; write this step in Ibis",
-    "stage": "lift"
+    "stage": "lift",
+    "error": "Unsupported: lte of int64, interval('us') is not supported; write this step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: lte of int64, interval('us') is not supported; write this step in Ibis"
    }
   },
   "routes": {
@@ -1015,21 +1015,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -1081,21 +1081,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -1149,26 +1149,26 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "observed"
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "float_overflow",
      "nan_creation",
      "sum_order"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "class": "observed",
-     "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -1220,25 +1220,25 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "shim"
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "agg_nulls",
      "tie_pick"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "class": "shim",
-     "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -1295,7 +1295,17 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "float_overflow",
      "nan_creation",
@@ -1305,22 +1315,12 @@
      "window_sum_algo"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "domain error",
       "own_raise"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
    }
   },
   "routes": {
@@ -1376,28 +1376,28 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero",
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "float_overflow",
      "nan_creation"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "division by zero"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "division by zero",
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
    }
   },
   "routes": {
@@ -1456,29 +1456,29 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero",
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "on_domain_error",
      "on_log_zero"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "division by zero",
       "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "division by zero",
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
    }
   },
   "routes": {
@@ -1537,29 +1537,29 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error",
+      "overflow"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "float_overflow",
      "nan_creation",
      "sum_order"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "overflow"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error",
-      "overflow"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
    }
   },
   "routes": {
@@ -1618,7 +1618,18 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero",
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "float_overflow",
      "nan_creation",
@@ -1628,24 +1639,13 @@
      "stat_degenerate"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "division by zero",
       "domain error",
       "own_raise"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "division by zero",
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
    }
   },
   "routes": {
@@ -1704,13 +1704,13 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "error": "Unsupported: frame offset -1 is not supported; use an integer constant",
-    "stage": "lift"
-   },
    "portable": {
-    "error": "Unsupported: frame offset -1 is not supported; use an integer constant",
-    "stage": "lift"
+    "stage": "lift",
+    "error": "Unsupported: frame offset -1 is not supported; use an integer constant"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: frame offset -1 is not supported; use an integer constant"
    }
   },
   "routes": {
@@ -1773,21 +1773,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -1843,26 +1843,26 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "observed"
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "float_overflow",
      "nan_creation",
      "sum_order"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "class": "observed",
-     "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -1918,7 +1918,21 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "shim"
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
+    "unproved": [
+     "(_.median_v3.isnull() | _.median_v3.between(0, 100))",
+     "(_.sd_v3.isnull() | (_.sd_v3 >= 0))",
+     "unique(id4, id5)"
+    ],
     "open": [
      "float_overflow",
      "nan_creation",
@@ -1927,26 +1941,12 @@
      "stat_degenerate"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "an ensures not proved",
       "own_raise"
-     ],
-     "outcome": "refused"
-    },
-    "unproved": [
-     "(_.median_v3.isnull() | _.median_v3.between(0, 100))",
-     "(_.sd_v3.isnull() | (_.sd_v3 >= 0))",
-     "unique(id4, id5)"
-    ],
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "class": "shim",
-     "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     ]
+    }
    }
   },
   "routes": {
@@ -2006,21 +2006,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -2077,21 +2077,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -2145,7 +2145,16 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "observed"
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "float_overflow",
      "nan_creation",
@@ -2154,20 +2163,11 @@
      "stat_degenerate"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "own_raise"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "class": "observed",
-     "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     ]
+    }
    }
   },
   "routes": {
@@ -2224,26 +2224,26 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "observed"
+    }
+   },
    "duckdb": {
+    "verdict": "proved",
     "open": [
      "float_overflow",
      "nan_creation",
      "sum_order"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
-   "portable": {
-    "route": {
-     "class": "observed",
-     "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -2297,21 +2297,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -2365,21 +2365,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -2433,21 +2433,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -2494,7 +2494,18 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero",
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "float_overflow",
      "nan_creation",
@@ -2503,22 +2514,11 @@
      "sum_order"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "division by zero"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "division by zero",
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
    }
   },
   "routes": {
@@ -2577,13 +2577,13 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "error": "Unsupported: MAKE_TIMESTAMP(2024, 3, 2, 12, 30, 0.0) is not supported yet; write this step in Ibis",
-    "stage": "lift"
-   },
    "portable": {
-    "error": "Unsupported: MAKE_TIMESTAMP(2024, 3, 2, 12, 30, 0.0) is not supported yet; write this step in Ibis",
-    "stage": "lift"
+    "stage": "lift",
+    "error": "Unsupported: MAKE_TIMESTAMP(2024, 3, 2, 12, 30, 0.0) is not supported yet; write this step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: MAKE_TIMESTAMP(2024, 3, 2, 12, 30, 0.0) is not supported yet; write this step in Ibis"
    }
   },
   "routes": {
@@ -2632,21 +2632,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -2698,7 +2698,17 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "a filter"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "proved",
     "open": [
      "float_overflow",
      "nan_creation",
@@ -2707,20 +2717,10 @@
      "sum_order"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "a filter"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -2772,23 +2772,23 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "kinds": [
-      "overflow"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
    "portable": {
+    "verdict": "unproved",
     "route": {
+     "outcome": "refused",
      "kinds": [
       "overflow"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "overflow"
+     ]
+    }
    }
   },
   "routes": {
@@ -2844,27 +2844,27 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "float_overflow",
      "nan_creation",
      "sum_order"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -2920,7 +2920,17 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "agg_nulls",
      "float_overflow",
@@ -2929,20 +2939,10 @@
      "tie_pick"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -2998,21 +2998,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3059,21 +3059,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3120,21 +3120,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3181,26 +3181,26 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "proved",
     "open": [
      "float_overflow",
      "nan_creation"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3256,21 +3256,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3324,21 +3324,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3394,21 +3394,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3464,21 +3464,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3527,27 +3527,27 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "float_overflow",
      "nan_creation",
      "sum_order"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3603,21 +3603,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3664,13 +3664,13 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "error": "Unsupported: {'quarter': 'q1', 'sales': \"t0\".\"q1\"} is not supported yet; write this step in Ibis",
-    "stage": "lift"
-   },
    "portable": {
-    "error": "Unsupported: {'quarter': 'q1', 'sales': \"t0\".\"q1\"} is not supported yet; write this step in Ibis",
-    "stage": "lift"
+    "stage": "lift",
+    "error": "Unsupported: {'quarter': 'q1', 'sales': \"t0\".\"q1\"} is not supported yet; write this step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: {'quarter': 'q1', 'sales': \"t0\".\"q1\"} is not supported yet; write this step in Ibis"
    }
   },
   "routes": {
@@ -3717,21 +3717,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3778,21 +3778,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3839,21 +3839,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3900,21 +3900,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -3964,21 +3964,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -4025,21 +4025,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -4086,13 +4086,13 @@
   "native": "runs",
   "sql": {
    "source": "own",
-   "duckdb": {
-    "error": "Unsupported: WITH RECURSIVE is not supported yet (#320)",
-    "stage": "lift"
-   },
    "portable": {
-    "error": "Unsupported: WITH RECURSIVE is not supported yet (#320)",
-    "stage": "lift"
+    "stage": "lift",
+    "error": "Unsupported: WITH RECURSIVE is not supported yet (#320)"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: WITH RECURSIVE is not supported yet (#320)"
    }
   },
   "routes": {
@@ -4110,21 +4110,21 @@
   },
   "sql": {
    "source": "own",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -4171,21 +4171,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -4232,21 +4232,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -4293,21 +4293,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -4354,21 +4354,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -4417,21 +4417,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -4485,21 +4485,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -4546,21 +4546,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -4607,23 +4607,23 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "kinds": [
-      "division by zero"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
    "portable": {
+    "verdict": "unproved",
     "route": {
+     "outcome": "refused",
      "kinds": [
       "division by zero"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero"
+     ]
+    }
    }
   },
   "routes": {
@@ -4679,21 +4679,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -4740,21 +4740,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -4801,27 +4801,27 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "nan_creation",
      "quantile_interp"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
    }
   },
   "routes": {
@@ -4877,7 +4877,17 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "float_overflow",
      "nan_creation",
@@ -4887,22 +4897,12 @@
      "window_sum_algo"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "domain error",
       "own_raise"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
    }
   },
   "routes": {
@@ -4958,29 +4958,29 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "cast out of range",
+      "overflow"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "float_to_int",
      "round_zero_sign"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "cast out of range",
       "overflow"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "cast out of range",
-      "overflow"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
    }
   },
   "routes": {
@@ -5039,21 +5039,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -5100,27 +5100,27 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "float_overflow",
      "nan_creation",
      "sum_order"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -5176,21 +5176,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -5248,21 +5248,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -5320,21 +5320,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -5390,21 +5390,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -5460,21 +5460,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -5523,21 +5523,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -5584,26 +5584,26 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "proved",
     "open": [
      "float_overflow",
      "nan_creation"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -5659,13 +5659,13 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "error": "Unsupported: cannot read 'epoch' as a timestamp(6)",
-    "stage": "lift"
-   },
    "portable": {
-    "error": "Unsupported: cannot read 'epoch' as a timestamp(6)",
-    "stage": "lift"
+    "stage": "lift",
+    "error": "Unsupported: cannot read 'epoch' as a timestamp(6)"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: cannot read 'epoch' as a timestamp(6)"
    }
   },
   "routes": {
@@ -5721,27 +5721,27 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "float_overflow",
      "nan_creation",
      "sum_order"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -5797,13 +5797,13 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "error": "Unsupported: unknown function TO_HOURS(): DuckDB SQL here has no such function; check the name against DuckDB's functions, or write the step in Ibis",
-    "stage": "lift"
-   },
    "portable": {
-    "error": "Unsupported: unknown function TO_HOURS(): DuckDB SQL here has no such function; check the name against DuckDB's functions, or write the step in Ibis",
-    "stage": "lift"
+    "stage": "lift",
+    "error": "Unsupported: unknown function TO_HOURS(): DuckDB SQL here has no such function; check the name against DuckDB's functions, or write the step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: unknown function TO_HOURS(): DuckDB SQL here has no such function; check the name against DuckDB's functions, or write the step in Ibis"
    }
   },
   "routes": {
@@ -5859,7 +5859,18 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error",
+      "needs a precondition"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "date_range",
      "float_overflow",
@@ -5867,22 +5878,11 @@
      "sum_order"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "needs a precondition"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error",
-      "needs a precondition"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
    }
   },
   "routes": {
@@ -5941,21 +5941,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -6002,23 +6002,23 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "kinds": [
-      "needs a precondition"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
    "portable": {
+    "verdict": "unproved",
     "route": {
+     "outcome": "refused",
      "kinds": [
       "needs a precondition"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "needs a precondition"
+     ]
+    }
    }
   },
   "routes": {
@@ -6074,21 +6074,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -6135,29 +6135,29 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero",
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "float_overflow",
      "nan_creation",
      "sum_order"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "division by zero"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "division by zero",
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
    }
   },
   "routes": {
@@ -6216,21 +6216,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -6281,21 +6281,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -6338,13 +6338,13 @@
   "native": "runs",
   "sql": {
    "source": "own",
-   "duckdb": {
-    "error": "Unsupported: AT TIME ZONE 'Europe/Berlin': only 'UTC' is read, in the same way as a timestamp with a time zone (#1725): a timestamp with a time zone can be read, compared with other such columns, used as a key and written back, and converted to a timestamp at UTC (a cast to a timestamp, `x AT TIME ZONE 'UTC'` in",
-    "stage": "lift"
-   },
    "portable": {
-    "error": "Unsupported: AT TIME ZONE 'Europe/Berlin': only 'UTC' is read, in the same way as a timestamp with a time zone (#1725): a timestamp with a time zone can be read, compared with other such columns, used as a key and written back, and converted to a timestamp at UTC (a cast to a timestamp, `x AT TIME ZONE 'UTC'` in",
-    "stage": "lift"
+    "stage": "lift",
+    "error": "Unsupported: AT TIME ZONE 'Europe/Berlin': only 'UTC' is read, in the same way as a timestamp with a time zone (#1725): a timestamp with a time zone can be read, compared with other such columns, used as a key and written back, and converted to a timestamp at UTC (a cast to a timestamp, `x AT TIME ZONE 'UTC'` in"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: AT TIME ZONE 'Europe/Berlin': only 'UTC' is read, in the same way as a timestamp with a time zone (#1725): a timestamp with a time zone can be read, compared with other such columns, used as a key and written back, and converted to a timestamp at UTC (a cast to a timestamp, `x AT TIME ZONE 'UTC'` in"
    }
   },
   "routes": {
@@ -6362,21 +6362,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -6423,21 +6423,21 @@
   },
   "sql": {
    "source": "own",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -6496,21 +6496,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -6566,25 +6566,25 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "observed"
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "on_division_by_zero"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "source_threshold"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "class": "observed",
-     "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     ]
+    }
    }
   },
   "routes": {
@@ -6643,7 +6643,19 @@
   },
   "sql": {
    "source": "own",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "observed"
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
+    "unproved": [
+     "agg1 IS NULL OR agg1 >= 0"
+    ],
     "open": [
      "float_overflow",
      "nan_creation",
@@ -6651,24 +6663,12 @@
      "on_domain_error"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "an ensures not proved",
       "source_threshold"
-     ],
-     "outcome": "refused"
-    },
-    "unproved": [
-     "agg1 IS NULL OR agg1 >= 0"
-    ],
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "class": "observed",
-     "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     ]
+    }
    }
   },
   "routes": {
@@ -6727,21 +6727,21 @@
   },
   "sql": {
    "source": "own",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -6800,21 +6800,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -6871,21 +6871,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -6948,7 +6948,25 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "unproved": [
+     "(_.avg_monthly_sales.isnull() | (_.avg_monthly_sales >= 0))"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "an ensures not proved",
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
+    "unproved": [
+     "(_.sum_sales >= 0)",
+     "(_.avg_monthly_sales.isnull() | (_.avg_monthly_sales >= 0))"
+    ],
     "open": [
      "float_overflow",
      "nan_creation",
@@ -6956,29 +6974,11 @@
      "on_domain_error"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "an ensures not proved"
-     ],
-     "outcome": "refused"
-    },
-    "unproved": [
-     "(_.sum_sales >= 0)",
-     "(_.avg_monthly_sales.isnull() | (_.avg_monthly_sales >= 0))"
-    ],
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "an ensures not proved",
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "unproved": [
-     "(_.avg_monthly_sales.isnull() | (_.avg_monthly_sales >= 0))"
-    ],
-    "verdict": "unproved"
+     ]
+    }
    }
   },
   "routes": {
@@ -7044,21 +7044,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
    "portable": {
+    "verdict": "proved_with_checks",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -7118,24 +7118,24 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "on_division_by_zero"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "class": "exact",
-     "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -7194,21 +7194,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -7264,21 +7264,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -7337,21 +7337,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -7405,21 +7405,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -7478,21 +7478,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -7552,21 +7552,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -7625,21 +7625,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -7698,21 +7698,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -7772,21 +7772,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -7845,21 +7845,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -7919,21 +7919,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -7989,21 +7989,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -8057,21 +8057,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -8131,21 +8131,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -8205,21 +8205,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -8273,24 +8273,24 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "on_division_by_zero"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "class": "exact",
-     "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved_with_checks"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -8350,21 +8350,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -8423,21 +8423,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -8497,21 +8497,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -8570,21 +8570,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -8638,29 +8638,29 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "open": [
-     "on_division_by_zero"
-    ],
+   "portable": {
+    "verdict": "proved",
     "route": {
-     "kinds": [
-      "an ensures not proved"
-     ],
-     "outcome": "refused"
-    },
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
     "unproved": [
      "(_.numcust >= 1)",
      "unique(cntrycode)"
     ],
-    "verdict": "unproved"
-   },
-   "portable": {
+    "open": [
+     "on_division_by_zero"
+    ],
     "route": {
-     "class": "exact",
-     "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "outcome": "refused",
+     "kinds": [
+      "an ensures not proved"
+     ]
+    }
    }
   },
   "routes": {
@@ -8714,21 +8714,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -8775,25 +8775,25 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "shim"
+    }
+   },
    "duckdb": {
+    "verdict": "proved",
     "open": [
      "agg_nulls",
      "tie_pick"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
-   "portable": {
-    "route": {
-     "class": "shim",
-     "evidence": "tested",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -8847,27 +8847,27 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "float_overflow",
      "nan_creation",
      "sum_order"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -8923,21 +8923,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -8984,7 +8984,17 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "float_overflow",
      "nan_creation",
@@ -8992,20 +9002,10 @@
      "window_sum_algo"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -9061,7 +9061,17 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "float_overflow",
      "nan_creation",
@@ -9069,20 +9079,10 @@
      "window_sum_algo"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -9138,7 +9138,17 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "float_overflow",
      "nan_creation",
@@ -9146,22 +9156,12 @@
      "on_domain_error"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "division by zero",
       "source_threshold"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "division by zero"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     ]
+    }
    }
   },
   "routes": {
@@ -9217,26 +9217,26 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "a filter"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "unproved",
     "open": [
      "on_division_by_zero"
     ],
     "route": {
+     "outcome": "refused",
      "kinds": [
       "source_threshold"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "a filter"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "proved"
+     ]
+    }
    }
   },
   "routes": {
@@ -9292,27 +9292,27 @@
   },
   "sql": {
    "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
    "duckdb": {
+    "verdict": "proved_with_checks",
     "open": [
      "float_overflow",
      "nan_creation",
      "sum_order"
     ],
     "route": {
-     "class": "exact",
+     "outcome": "native",
      "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved_with_checks"
-   },
-   "portable": {
-    "route": {
-     "kinds": [
-      "domain error"
-     ],
-     "outcome": "refused"
-    },
-    "verdict": "unproved"
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -9368,13 +9368,13 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "error": "Unsupported: TO_DAYS(\"t2\".\"rn\") is not supported yet; write this step in Ibis",
-    "stage": "lift"
-   },
    "portable": {
-    "error": "Unsupported: TO_DAYS(\"t2\".\"rn\") is not supported yet; write this step in Ibis",
-    "stage": "lift"
+    "stage": "lift",
+    "error": "Unsupported: TO_DAYS(\"t2\".\"rn\") is not supported yet; write this step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: TO_DAYS(\"t2\".\"rn\") is not supported yet; write this step in Ibis"
    }
   },
   "routes": {
@@ -9430,21 +9430,21 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "route": {
-     "class": "exact",
-     "evidence": null,
-     "outcome": "native"
-    },
-    "verdict": "proved"
-   },
    "portable": {
+    "verdict": "proved",
     "route": {
-     "class": "exact",
+     "outcome": "translated",
      "evidence": "proved",
-     "outcome": "translated"
-    },
-    "verdict": "proved"
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
    }
   },
   "routes": {
@@ -9491,13 +9491,13 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "error": "Unsupported: the INTERVAL output column since_prev is not supported yet; tracked in #342 (https://github.com/AlexanderNenninger/sverify/issues/342); until then, write this step in Ibis",
-    "stage": "lift"
-   },
    "portable": {
-    "error": "Unsupported: the INTERVAL output column since_prev is not supported yet; tracked in #342 (https://github.com/AlexanderNenninger/sverify/issues/342); until then, write this step in Ibis",
-    "stage": "lift"
+    "stage": "lift",
+    "error": "Unsupported: the INTERVAL output column since_prev is not supported yet; tracked in #342 (https://github.com/AlexanderNenninger/sverify/issues/342); until then, write this step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: the INTERVAL output column since_prev is not supported yet; tracked in #342 (https://github.com/AlexanderNenninger/sverify/issues/342); until then, write this step in Ibis"
    }
   },
   "routes": {
@@ -9553,13 +9553,13 @@
   },
   "sql": {
    "source": "ibis",
-   "duckdb": {
-    "error": "Unsupported: MAKE_TIMESTAMP(2024, 1, 15, 0, 0, 0.0) is not supported yet; write this step in Ibis",
-    "stage": "lift"
-   },
    "portable": {
-    "error": "Unsupported: MAKE_TIMESTAMP(2024, 1, 15, 0, 0, 0.0) is not supported yet; write this step in Ibis",
-    "stage": "lift"
+    "stage": "lift",
+    "error": "Unsupported: MAKE_TIMESTAMP(2024, 1, 15, 0, 0, 0.0) is not supported yet; write this step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: MAKE_TIMESTAMP(2024, 1, 15, 0, 0, 0.0) is not supported yet; write this step in Ibis"
    }
   },
   "routes": {
