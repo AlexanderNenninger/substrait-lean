@@ -97,5 +97,6 @@ for _area in AREAS:
     importlib.import_module(f"{__name__}.{_area}")
 
 # Re-exported for a dialect's translations (`Surface.translations`): `%` with
-# or without the raise at `MIN % -1`.
-from sverify.sql_lift.core import modulus  # noqa: E402, F401
+# or without the raise at `MIN % -1`, and an elementary function as the generated
+# table lifts it.
+from sverify.sql_lift.core import generated_elementary, modulus  # noqa: E402, F401

@@ -151,7 +151,32 @@ GENERATED = {
     "Sum": "SELECT 0 AS a, sum(d) AS r, sum(e) AS s, sum(f) AS u FROM t",
     "Avg": "SELECT 0 AS a, avg(d) AS r, avg(f) AS s, avg(a) AS u, avg(c) AS w FROM t",
     "Sum grouped": "SELECT b AS a, sum(e) AS r, avg(e) AS s, avg(c) AS u FROM t GROUP BY b",
+    "Cast bigint": "SELECT a, CAST(a AS DOUBLE) AS r FROM t",
+    # The elementary functions (#3259, spark-math-domain): `d` and `f` hold NaN, both
+    # infinities, `-0.0`, NULL and values outside the domains (1.5, -1.9 and 1.9).
+    **{
+        name: f"SELECT a, {sql.format('d')} AS r, {sql.format('f')} AS s FROM t"
+        for name, sql in {
+            "Sqrt": "sqrt({})",
+            "Exp": "exp({})",
+            "Ln": "ln({})",
+            "Ln log": "log({})",
+            "Log": "log10({})",
+            "Log two": "log2({})",
+            "Sin": "sin({})",
+            "Cos": "cos({})",
+            "Tan": "tan({})",
+            "Asin": "asin({})",
+            "Acos": "acos({})",
+            "Atan": "atan({})",
+        }.items()
+    },
 }
+
+#: `power` lifts under `"portable"` only (ruling 389): its domain behaviour under
+#: Spark's own semantics has no fact yet.
+PORTABLE_ONLY = {"Pow": "SELECT a, power(d, e) AS r, pow(f, d) AS s FROM t"}
+_PORTABLE = {**GENERATED, **PORTABLE_ONLY}
 
 #: Queries Spark raises on, with ANSI mode: the reference raises too.
 RAISES = {
@@ -234,7 +259,7 @@ def test_every_construct_rests_on_a_spark_fact() -> None:
 
 def test_every_construct_has_its_query() -> None:
     """H2 checks each construct the lift reads."""
-    assert set(RULES) <= {k.split()[0] for k in {**QUERIES, **GENERATED}}
+    assert set(RULES) <= {k.split()[0] for k in {**QUERIES, **GENERATED, **PORTABLE_ONLY}}
 
 
 def test_the_profile_is_lean_profile_spark() -> None:
@@ -254,8 +279,9 @@ def test_the_profile_is_lean_profile_spark() -> None:
     assert spark.on_division_by_zero == one(None, "on_division_by_zero") == "ERROR"
     assert spark.min_mod_neg_one == one(None, "min_mod_neg_one") == "ZERO"
     assert spark.float_division_by_zero == one("fp.div", "on_division_by_zero") == "ERROR"
-    # `domain_error`, `log_zero` and `corr_degenerate` are open in `Profile.spark`.
-    assert not set(RULES) & {"Sqrt", "Ln", "Log", "Exp", "Pow", "Sin", "Cos", "Corr"}
+    # `domain_error`, `log_zero` and `corr_degenerate` are open in `Profile.spark`: the
+    # elementary functions are read through the generated table, never through them.
+    assert "Corr" not in RULES
     assert ASSUMES.startswith(f"Spark {data['versions']['spark']} SQL")
 
 
@@ -273,7 +299,7 @@ def test_doubles_are_read_in_comparisons_and_keys(query: str, semantics: str) ->
     assert lift_spark(query, SCHEMAS, semantics).plan
 
 
-@pytest.mark.parametrize("query", list(GENERATED.values()), ids=list(GENERATED))
+@pytest.mark.parametrize("query", list(_PORTABLE.values()), ids=list(_PORTABLE))
 def test_portable_reads_the_generated_constructs(query: str) -> None:
     """#3120: the reference has a generated table of Spark's SQL too, so
     `"portable"` reads what `"spark"` reads through Spark's."""
@@ -283,11 +309,14 @@ def test_portable_reads_the_generated_constructs(query: str) -> None:
 
 def test_portable_has_a_guarded_power() -> None:
     """Ruling 389: the reference's table lifts `power` guarded on `pow_one_inf`'s class
-    (`SparkFn.meaningIn`), not refused. The lift reads `power` under neither semantics
-    yet (`RULES`), so its values are checked in Lean (`Spark/LiftRefines.lean`)."""
-    for semantics in ("spark", "spark-reference"):
-        entry = lift_table().scalars[semantics]["power(DOUBLE, DOUBLE)"]
-        assert "template" in entry, entry
+    (`SparkFn.meaningIn`), not refused. Under Spark's own semantics it is refused: no
+    fact pins its domain behaviour yet (the amendment to ruling 389)."""
+    assert "template" in lift_table().scalars["spark-reference"]["power(DOUBLE, DOUBLE)"]
+    entry = lift_table().scalars["spark"].get("power(DOUBLE, DOUBLE)")
+    assert entry is None or "refused" in entry
+    with pytest.raises(Unsupported, match="power"):
+        lift_spark(PORTABLE_ONLY["Pow"], SCHEMAS)
+    assert lift_spark(PORTABLE_ONLY["Pow"], SCHEMAS, "portable").plan
 
 
 @pytest.mark.parametrize(
@@ -327,10 +356,12 @@ def test_portable_has_a_guarded_power() -> None:
         "SELECT d IS NULL AS r FROM t",
         "SELECT if(p, d, e) AS r FROM t",
         "SELECT coalesce(d, e) AS r FROM t",
-        "SELECT sqrt(d) AS r FROM t",
+        # `power` under Spark's own semantics and a two-argument `log` (the base first,
+        # where `log10(x)` is its own function) stay refused.
         "SELECT power(d, e) AS r FROM t",
         "SELECT log(10, d) AS r FROM t",
-        "SELECT CAST(a AS DOUBLE) AS r FROM t",
+        "SELECT log(d, e) AS r FROM t",
+        "SELECT CAST(c AS DOUBLE) AS r FROM t",
         "SELECT CAST(f AS INT) AS r FROM t",
         "SELECT TRY_CAST(f AS BIGINT) AS r FROM t",
         "SELECT CAST(round(f) AS BIGINT) AS r FROM t",
@@ -531,7 +562,7 @@ def test_the_generated_lift_gives_what_spark_computes(spark, query: str) -> None
     assert all(_close(g, w) for g, w in pairs), (got, want)
 
 
-@pytest.mark.parametrize("query", list(GENERATED.values()), ids=list(GENERATED))
+@pytest.mark.parametrize("query", list(_PORTABLE.values()), ids=list(_PORTABLE))
 def test_the_portable_lift_gives_spark_s_value_where_it_gives_one(spark, query: str) -> None:
     """D54 under `"portable"` (#3120): where the reference's plan gives values they
     are Spark's, row by row; where it raises, Spark gives NaN or an infinity, which
