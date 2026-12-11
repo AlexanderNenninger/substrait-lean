@@ -75,6 +75,10 @@ theorem SparkSQL.or3_bool (x y : Bool) : or3 (.bool x) (.bool y) = .bool (x || y
 theorem SparkSQL.and3_bool (x y : Bool) : and3 (.bool x) (.bool y) = .bool (x && y) := by
   cases x <;> cases y <;> rfl
 
+theorem SparkSQL.isTrue_bool (x : Bool) : (Value.bool x).isTrue = x := by cases x <;> rfl
+
+theorem SparkSQL.isTrue_null : Value.null.isTrue = false := rfl
+
 /-- The special codes, for `omega`. -/
 theorem SparkSQL.codes : FloatCode.posInf = 2 * (FloatCode.maxMag : Int) + 3 ∧
     FloatCode.negInf = -(2 * (FloatCode.maxMag : Int) + 3) ∧
@@ -231,9 +235,9 @@ theorem SparkFn.reference_refines_spark {f : SparkFn} (_ : f.refused .reference 
     all_goals
       simp only [SparkFn.powOneInfE, Expr.evalP, List.getD_cons_zero, List.getD_cons_succ,
         Outcome.ok_bind, Lowering.ref_eq, Lowering.ref_or, Lowering.ref_and, isTrue_or3,
-        isTrue_and3, BinFn.apply, Value.isTrue, Bool.false_and, Bool.and_false, Bool.false_or,
-        Bool.or_false, Bool.false_eq_true, ↓reduceIte, LiftLemmas.ref_fpow_null_l,
-        LiftLemmas.ref_fpow_null_r] at h ⊢
+        isTrue_and3, BinFn.apply, SparkSQL.isTrue_bool, SparkSQL.isTrue_null, Bool.false_and,
+        Bool.and_false, Bool.false_or, Bool.or_false, Bool.false_eq_true, ↓reduceIte,
+        LiftLemmas.ref_fpow_null_l, LiftLemmas.ref_fpow_null_r] at h ⊢
       rw [SparkSQL.spark_bin]
       simpa [sparkBin, LiftLemmas.ref_fpow_null_l, LiftLemmas.ref_fpow_null_r] using h
 
