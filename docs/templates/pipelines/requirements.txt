@@ -1,2 +1,3 @@
-# The pipelines' dependencies. check.yml's sverify action needs sverify 0.10.0.
-sverify[delta]>=0.10.0
+# The pipelines' dependencies: DuckDB runs the refresh. check.yml's sverify
+# action needs sverify 0.10.0.
+sverify[delta,duckdb]>=0.10.0

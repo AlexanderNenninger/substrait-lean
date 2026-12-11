@@ -1,4 +1,5 @@
 import Sverify.Analysis.FunctionalDeps
+import Sverify.Core.Decomposable
 
 /-!
 # Keys: "at most one row per …"
@@ -1845,42 +1846,18 @@ theorem window_tiebreak {part : List Nat} {sort : List SortKey} {fns : List WinF
 
 /-! ## Windows that do not depend on ties
 
-A `COUNT` or a `SUM` of integers (or decimals) over the whole partition sees
-the partition's rows as a bag: however ties are broken, every row gets the
-same value (`window_orderFree`). Such a window needs no key. -/
+An order-free aggregate (`Measure.orderFree`: `COUNT`, `SUM`, `MIN`, `MAX`,
+`AVG`, the variances…) over the whole partition, or over a `RANGE` frame,
+sees its frame's rows as a bag: the whole partition is the same bag in any
+order, and a `RANGE` frame picks rows by their sort keys' values
+(`Frame.inRange`), not by their place. However ties are broken, every row
+gets the same value (`window_orderFree`). Such a window needs no key. -/
 
 /-- A window function whose value does not depend on how ties are broken. -/
 def WinFn.orderFree : WinFn → Bool
-  | .agg m _ fr => decide ((m.fn = .count ∨ m.fn = .sum) ∧ m.distinct = false ∧
-      fr.lo = .unboundedPreceding ∧ fr.hi = .unboundedFollowing)
+  | .agg m _ fr => decide (m.orderFree = true ∧
+      (fr.range = true ∨ (fr.lo = .unboundedPreceding ∧ fr.hi = .unboundedFollowing)))
   | _ => false
-
-private theorem Measure.inputs_perm_bag {m : Measure} (hd : m.distinct = false) {rows rows' : Relation}
-    (h : rows.Perm rows') : (m.inputs rows).Perm (m.inputs rows') := by
-  have hk : (m.kept rows).Perm (m.kept rows') := by
-    unfold Measure.kept; split
-    · exact h
-    · exact h.filter _
-  simp only [Measure.inputs, hd, Bool.false_eq_true, ↓reduceIte]
-  exact (hk.map _).filter _
-
-/-- A `COUNT` or a `SUM` without `DISTINCT` sees its rows as a bag. -/
-private theorem Measure.eval_perm_bag {m : Measure} (hf : m.fn = .count ∨ m.fn = .sum)
-    (hd : m.distinct = false) {rows rows' : Relation} (h : rows.Perm rows') :
-    m.eval rows = m.eval rows' := by
-  have hc : m.fn.sorts = false := by rcases hf with hf | hf <;> rw [hf] <;> rfl
-  rw [Measure.eval_eq hc, Measure.eval_eq hc]
-  have hp := Measure.inputs_perm_bag hd h
-  rcases hf with hf | hf
-  · rw [hf]; simp [AggFn.apply, hp.length_eq]
-  · rw [hf]
-    cases hi : m.inputs rows with
-    | nil => rw [hi] at hp; rw [List.nil_perm.mp hp]
-    | cons v vs =>
-      rw [hi] at hp
-      cases hi' : m.inputs rows' with
-      | nil => rw [hi'] at hp; exact absurd hp.length_eq (by simp)
-      | cons w ws => rw [hi'] at hp; simp only [AggFn.apply, sumOf_perm hp]
 
 omit [Boxes.Ambient] in
 /-- The frame of the whole partition. -/
@@ -1890,7 +1867,7 @@ theorem Frame.rows_all {fr : Frame} (hlo : fr.lo = .unboundedPreceding)
   unfold Frame.rows
   simp only [hlo, hhi]
   split
-  · exact List.filter_eq_self.mpr fun _ _ => rfl
+  · exact List.filter_eq_self.mpr fun _ _ => by simp [Frame.inRange, hlo, hhi]
   · rw [List.filter_eq_self.mpr fun ⟨_, j⟩ hj => by
         have := List.snd_lt_of_mem_zipIdx hj
         simp only [Nat.add_zero] at this
@@ -1898,9 +1875,26 @@ theorem Frame.rows_all {fr : Frame} (hlo : fr.lo = .unboundedPreceding)
         omega]
     exact List.zipIdx_map_fst 0 _
 
+/-- Is `y` in `x`'s frame, for a `RANGE` frame or the whole partition. -/
+def Frame.keep (fr : Frame) (sort : List SortKey) (x y : Row) : Bool :=
+  !fr.range || fr.inRange sort x y
+
+omit [Boxes.Ambient] in
+/-- A `RANGE` frame, or the whole partition, picks its rows by `Frame.keep`. -/
+theorem Frame.rows_keep {fr : Frame}
+    (h : fr.range = true ∨ (fr.lo = .unboundedPreceding ∧ fr.hi = .unboundedFollowing))
+    (sort : List SortKey) (pb : List Row) (x : Row) (pa : List Row) :
+    fr.rows sort pb x pa = (pb ++ x :: pa).filter (fr.keep sort x) := by
+  by_cases hr : fr.range = true
+  · have hk : fr.keep sort x = fr.inRange sort x := funext fun _ => by simp [Frame.keep, hr]
+    simp [Frame.rows, hr, hk]
+  · obtain ⟨hlo, hhi⟩ := h.resolve_left hr
+    rw [Frame.rows_all hlo hhi]
+    exact (List.filter_eq_self.mpr fun _ _ => by simp [Frame.keep, hr]).symm
+
 /-- An order-free function's value at `x`: from the rows of `x`'s partition. -/
 def WinFn.wholeValue (part : List Nat) (all : List Row) (x : Row) : WinFn → Value
-  | .agg m _ _ => m.eval (all.filter (samePart part x))
+  | .agg m s fr => m.eval ((all.filter (samePart part x)).filter (fr.keep s x))
   | _ => .null
 
 theorem WinFn.value_orderFree {f : WinFn} (hf : f.orderFree = true) (part : List Nat)
@@ -1908,9 +1902,10 @@ theorem WinFn.value_orderFree {f : WinFn} (hf : f.orderFree = true) (part : List
   match f, hf with
   | .agg m sort fr, hf =>
     simp only [WinFn.orderFree, decide_eq_true_eq] at hf
-    simp only [WinFn.value, WinFn.valueIn, WinFn.wholeValue,
-      Frame.rows_all hf.2.2.1 hf.2.2.2, List.filter_append, List.filter_cons, samePart_refl,
-      ↓reduceIte]
+    have hx : (b ++ x :: a).filter (samePart part x) =
+        b.filter (samePart part x) ++ x :: a.filter (samePart part x) := by
+      simp [List.filter_append, samePart_refl]
+    simp only [WinFn.value, WinFn.valueIn, WinFn.wholeValue, Frame.rows_keep hf.2, hx]
 
 theorem WinFn.wholeValue_perm {f : WinFn} (hf : f.orderFree = true) (part : List Nat)
     {all all' : List Row} (h : all.Perm all') (x : Row) :
@@ -1918,7 +1913,7 @@ theorem WinFn.wholeValue_perm {f : WinFn} (hf : f.orderFree = true) (part : List
   match f, hf with
   | .agg m _ _, hf =>
     simp only [WinFn.orderFree, decide_eq_true_eq] at hf
-    exact Measure.eval_perm_bag hf.1 hf.2.1 (h.filter _)
+    exact Measure.eval_perm hf.1 ((h.filter _).filter _)
 
 theorem windowRows_orderFree {part : List Nat} {fns : List WinFn}
     (hf : fns.all WinFn.orderFree = true) :

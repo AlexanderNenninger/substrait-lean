@@ -1,7 +1,7 @@
 [project]
 name = "sverify-duckdb"
 version = "0.11.0.dev0"
-description = "DuckDB as an engine of sverify: plans verified in Lean, written as DuckDB SQL"
+description = "DuckDB as an engine of sverify: proved plans, written as DuckDB SQL"
 readme = "README.md"
 license = "MPL-2.0"
 license-files = ["LICENSE"]

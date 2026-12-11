@@ -1,4 +1,4 @@
-# sverify-dbt
+# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo-dark.svg"><img src="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo.svg" alt="" width="40" height="40"></picture> sverify-dbt
 
 > Sverify-dbt is a working prototype, and so is sverify, which it builds on.
 > Their proofs and code still need a human audit before anyone relies on their
@@ -24,7 +24,7 @@ other engines, which don't run every function DuckDB does yet.
 ## Installation
 
 Sverify-dbt is published with sverify, at the same version, from
-[substrait-lean](https://github.com/AlexanderNenninger/sverify)'s
+[sverify](https://github.com/AlexanderNenninger/sverify)'s
 releases on:
 
 ```bash
@@ -49,7 +49,8 @@ in the YAML. A seed has types in the catalog once `dbt seed` has loaded it and
 renders each incremental model's `is_incremental()` branch, which reads
 `{{ this }}`; sverify-dbt refuses it and asks for `dbt compile --full-refresh`.
 
-On the sample project in [`examples/shop`](examples/shop):
+On the sample project in [`examples/shop`](examples/shop), five of its ten
+models:
 
 ```
 stg_orders (models/staging/stg_orders.sql)

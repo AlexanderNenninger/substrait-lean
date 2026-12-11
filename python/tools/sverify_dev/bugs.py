@@ -126,6 +126,7 @@ PROJECTS = {
     "ibis": Project("IB", "Ibis"),
     "deltalake": Project("DL", "delta-rs"),
     "pyiceberg": Project("PI", "pyiceberg"),
+    "great-docs": Project("GD", "Great Docs"),
     "datafusion": Project("DF", "DataFusion"),
     "substrait": Project("ST", "Substrait"),
 }

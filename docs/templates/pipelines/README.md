@@ -1,7 +1,5 @@
 # Pipelines
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/AlexanderNenninger/sverify-pipelines)
-
 Data pipelines you can build from your phone and trust to run. You ask for
 a table, Claude writes the pipeline and opens a pull request, and
 [sverify](https://github.com/AlexanderNenninger/sverify) proves its
@@ -16,16 +14,38 @@ refresh.
 
 ## First run
 
-1. Use this template (the green button) to create your repository.
-2. Settings, Pages, Source: GitHub Actions.
-3. Actions, refresh, Run workflow. It writes the tables to the `data`
+The template is the `docs/templates/pipelines/` folder of the sverify
+repository. Copy it into a repository of your own, with `git` and
+[`gh`](https://cli.github.com/) signed in:
+
+```bash
+# skip: creates a GitHub repository
+git clone --depth 1 https://github.com/AlexanderNenninger/sverify.git
+cp -R sverify/docs/templates/pipelines my-pipelines
+cd my-pipelines
+git init -b main
+git add -A
+git commit -m "Pipelines from the sverify template"
+gh repo create my-pipelines --public --source . --push
+```
+
+`gh` prints the new repository's URL. For a private repository, use
+`--private`; [Where the data lives](#where-the-data-lives) lists what
+changes. The copy includes
+[`.devcontainer/`](.devcontainer/devcontainer.json), so Codespaces opens
+it with sverify installed.
+
+In the new repository on GitHub:
+
+1. Settings, Pages, Source: GitHub Actions.
+2. Actions, refresh, Run workflow. It writes the tables to the `data`
    branch, then the `pages` workflow publishes the catalog at
    `https://<you>.github.io/<repository>/`, one page per table with what
    sverify proved, its lineage, its freshness, a chart and a query box.
    Each pipeline also gets a status page for a phone, `status-<file>.html`:
    the last run, the rows each node wrote and stores, the contract and the
    next scheduled run.
-4. Protect `main`: Settings, Rules, a ruleset for the default branch that
+3. Protect `main`: Settings, Rules, a ruleset for the default branch that
    requires a pull request and the `check` status check. Merging is then
    the approval of a proved contract.
 
@@ -47,6 +67,9 @@ pull request. On the pull request:
   as annotations in a private one. A private repository with GitHub Code
   Security sets `UPLOAD: "true"` in
   [`check.yml`](.github/workflows/check.yml) to use code scanning too;
+- `check` also writes each node as a Substrait plan, proved again from the
+  plan as written, for a consumer that runs it itself: the run's
+  `substrait-plans` artifact (`scripts/lake.py check --plans`);
 - `preview` runs the pipeline on the real source into `staging/pr-<n>/` and
   links a preview catalog. Its data goes when the pull request closes.
 

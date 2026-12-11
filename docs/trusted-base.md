@@ -316,6 +316,18 @@ Sverify's words claim no more than these theorems give
   arithmetic, and nothing in Lean ties the split an engine computes to
   `exactOf` (`limbSplit_sound`). A run-time check tests each limb's normal form.
 - `Rel.evalChoices` has no theorem for ordering measures.
+- The check of the assumed issues (`assumedCheck`) has no theorem that it
+  passes only where no assumed issue occurs
+  ([#2018](https://github.com/AlexanderNenninger/sverify/issues/2018)). Its
+  `SUM` sites sum in 38 digits at the argument's scale (`Measure.wide`). For
+  integers that holds every partial sum within the size hypothesis's 2⁶³
+  rows. For a `DECIMAL(p, s)`, which widens only for p ≤ 27, it holds those
+  of fewer than 10^(38 − p) values, at least 10¹¹. Past that count each
+  engine's decimal `SUM` raises
+  ([DuckDB](../engines/duckdb/facts/duckdb-decimal-arith.json),
+  [Polars](../engines/polars/facts/polars-decimal-arith.json),
+  [Spark](../engines/spark/facts/spark-decimal-arith.json) under ANSI), so
+  the check stops the run instead of passing it.
 - `UnFn.dkind` is a decimal kind without the overflow check. A parsed plan
   builds it only where its precision holds the value (`Parse.Rel.settleDivs`)
   or where nothing reads the precision (a comparison's side,

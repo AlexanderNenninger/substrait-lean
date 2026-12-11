@@ -987,11 +987,6 @@ structure Request where
   /-- Each precondition plan's table and conditions, last first. -/
   pre : List (String × List Expr)
 
-/-- The tables' arities, without rows: the analyses read only the arities. -/
-def tablesCatalog (tables : Tables) : Catalog := fun t => match tables.lookup t with
-  | some (n, _) => ⟨n, []⟩
-  | none => ⟨0, []⟩
-
 /-- Read a request: its plans, their tables (one schema per table), and the
 preconditions, each plan a selection of conditions from one table. -/
 def parse (input : Json) : Except String Request := do
@@ -1007,9 +1002,13 @@ def parse (input : Json) : Except String Request := do
     | some T, _ => (ensures.zip (List.range ensures.length)).mapM fun (q, k) => postOf T (k + 1) q
     | none, _ => throw "postconditions need the transformation (\"transform\")"
   let plans := ensures ++ requires ++ transform.toList
-  let tables : Tables := plans.flatMap (·.tables)
+  -- A plan lists a table at each of its reads; the request keeps one entry per
+  -- table, the first, which is the one `lookup` finds (#2873).
+  let reads : Tables := plans.flatMap (·.tables)
+  let tables : Tables := (reads.foldl (init := [])
+    fun acc e => if acc.any (·.1 == e.1) then acc else e :: acc).reverse
   for (t, n, _) in tables do
-    if tables.any fun (t', n', _) => t' == t && n' != n then
+    if reads.any fun (t', n', _) => t' == t && n' != n then
       throw s!"table {t} has different schemas in different plans"
   let mut pre : List (String × List Expr) := []
   for p in requires do

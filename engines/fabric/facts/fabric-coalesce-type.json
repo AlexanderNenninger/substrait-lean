@@ -1,0 +1,49 @@
+{
+  "id": "fabric-coalesce-type",
+  "engine": "fabric",
+  "engine_version": "unknown",
+  "title": "`COALESCE` is its first non-NULL argument, at the argument types' highest precedence",
+  "verdict": "confirmed on Fabric (recorded privately): COALESCE returns the first argument that is not NULL, or NULL, typed by data type precedence (bigint above int)",
+  "area": "nulls",
+  "options": [],
+  "constructs": [
+    "COALESCE"
+  ],
+  "settings": {},
+  "description": [
+    "`COALESCE` returns the first argument that does not evaluate to NULL, and NULL when all are NULL.",
+    "Its type is the argument type with the highest data type precedence: `bigint` above `int`, `smallint`, `tinyint` and `bit`, so `COALESCE(bigint_col, -1)` is a `bigint` and keeps every value.",
+    "It is a shortcut for a `CASE` expression. Whether a later argument that would raise is evaluated is recorded privately."
+  ],
+  "reference": [
+    "The reference's `coalesce` returns the first non-NULL argument at the arguments' common type, so the T-SQL lift reads `COALESCE` of integers as it is (F370). The reference evaluates every argument (D19), so a plan whose later argument may raise is not proved; it never gives a value where the Warehouse raises. `ISNULL` stays refused (F371)."
+  ],
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-11",
+      "method": "docs",
+      "checked_by": "#3016 docs pass (Microsoft Learn, read 2026-12-11)",
+      "evidence": [
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/language-elements/coalesce-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. the first expression that doesn't evaluate to NULL, NULL if all are NULL, typed by the highest data type precedence; a shortcut for CASE"
+        },
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/data-types/data-type-precedence-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. bigint (16) ranks above int (17), smallint (18), tinyint (19) and bit (20)"
+        }
+      ],
+      "notes": "The T-SQL lift's slice 2a reads these constructs (#3016)."
+    },
+    {
+      "checked_at": "2026-12-11",
+      "method": "probe",
+      "checked_by": "probe on Fabric, recorded privately"
+    }
+  ],
+  "issues": [
+    3016
+  ]
+}
