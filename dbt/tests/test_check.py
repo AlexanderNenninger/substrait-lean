@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from pathlib import Path
 
@@ -83,6 +84,22 @@ def test_the_suggested_source_test_proves_arr(result: sverify_dbt.CheckResult) -
     assert m.needed == []
     assert statuses(m) == {"dbt_utils.accepted_range(arr)": "proved"}
     assert result.suggestions() == []
+
+
+def test_suggest_says_which_models_were_read_and_which_refused(
+    result: sverify_dbt.CheckResult,
+) -> None:
+    """Nine of the shop's ten models are read and need no test; `org_depth`
+    is refused (#3344). "Nothing was read" is only for every model refused."""
+    assert result.suggestions_yaml() == (
+        "# sverify-dbt suggests no tests: 9 model(s) were read and need none, 1 refused.\n"
+        "# Refused: org_depth; see the refusals of `check`.\n"
+    )
+    only_refused = dataclasses.replace(result, models=[result["org_depth"]])
+    assert only_refused.suggestions_yaml() == (
+        "# sverify-dbt suggests no tests: every model was refused, so nothing was read.\n"
+        "# Refused: org_depth; see the refusals of `check`.\n"
+    )
 
 
 def test_contracts(result: sverify_dbt.CheckResult) -> None:

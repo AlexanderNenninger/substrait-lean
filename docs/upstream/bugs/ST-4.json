@@ -50,6 +50,14 @@
         "substrait-extensions": "v0.108.0"
       },
       "note": "type_classes.md, functions_comparison.yaml, functions_set.yaml, relations/basics.md on main; the gap is there"
+    },
+    {
+      "checked_at": "2026-12-11",
+      "against": {
+        "substrait": "main@b1fb698a3e4e",
+        "substrait-extensions": "v0.110.0"
+      },
+      "note": "type_classes.md, functions_comparison.yaml equal, functions_set.yaml index_in, relations/basics.md sort directions; the gap is there; #1322 is still a draft on RANGE frames. Drafted as a new issue linking #1322 (substrait-proposals.md)"
     }
   ],
   "upstream": [
