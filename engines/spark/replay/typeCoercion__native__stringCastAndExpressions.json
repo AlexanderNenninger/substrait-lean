@@ -39,7 +39,7 @@
    "line": 110,
    "query": "03210c8437fd6203",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 135,
@@ -75,13 +75,13 @@
    "line": 260,
    "query": "0b7b137e71ce5219",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 268,
    "query": "a9e4a98a5225208a",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 292,
@@ -93,7 +93,7 @@
    "line": 316,
    "query": "d35d6dc0d031dc60",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 340,

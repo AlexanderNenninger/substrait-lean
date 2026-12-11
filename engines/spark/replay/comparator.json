@@ -27,19 +27,19 @@
    "line": 18,
    "query": "c5ddb2c5e7c5a534",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 26,
    "query": "8c5084a0180c527f",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 34,
    "query": "d07af4f548f48457",
    "cls": "refused",
-   "construct": "IMPLICIT CAST"
+   "construct": "function cast"
   },
   {
    "line": 42,
@@ -69,7 +69,7 @@
    "line": 74,
    "query": "33967ca1b2f75865",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "function cast"
   }
  ]
 }
