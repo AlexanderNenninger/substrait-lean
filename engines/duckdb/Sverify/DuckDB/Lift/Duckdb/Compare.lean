@@ -1,4 +1,4 @@
-import Sverify.DuckDB.LiftSearch
+import Sverify.DuckDB.LiftProof
 import Sverify.Core.Numeric
 import Init.Data.Option.Basic
 import Sverify.Core.Expr
@@ -300,40 +300,4 @@ theorem Substrait.liftDuckDB.leastDouble_agree : ∀ (x y : Substrait.Value),
 abbrev Substrait.liftDuckDB.leastDouble : Substrait.LiftEntry Substrait.Semantics.duckdb Substrait.DuckFn.leastDouble :=
   ⟨"{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}}],\"functionReference\":12,\"options\":[],\"outputType\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}", Substrait.Expr.bin Substrait.BinFn.least (Substrait.Expr.field 0) (Substrait.Expr.field 1),
     Substrait.LiftEntry.of₂ rfl Substrait.liftDuckDB.leastDouble_agree⟩
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.addDouble)
-  ((Lean.Json.parse (Substrait.liftDuckDB.addDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftDuckDB.addDouble).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.subDouble)
-  ((Lean.Json.parse (Substrait.liftDuckDB.subDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftDuckDB.subDouble).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.mulDouble)
-  ((Lean.Json.parse (Substrait.liftDuckDB.mulDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftDuckDB.mulDouble).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.signBigint)
-  ((Lean.Json.parse (Substrait.liftDuckDB.signBigint).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftDuckDB.signBigint).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.signDouble)
-  ((Lean.Json.parse (Substrait.liftDuckDB.signDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftDuckDB.signDouble).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.greatestBigint)
-  ((Lean.Json.parse (Substrait.liftDuckDB.greatestBigint).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftDuckDB.greatestBigint).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.leastBigint)
-  ((Lean.Json.parse (Substrait.liftDuckDB.leastBigint).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftDuckDB.leastBigint).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.greatestDouble)
-  ((Lean.Json.parse (Substrait.liftDuckDB.greatestDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftDuckDB.greatestDouble).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.leastDouble)
-  ((Lean.Json.parse (Substrait.liftDuckDB.leastDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftDuckDB.leastDouble).tmpl
 

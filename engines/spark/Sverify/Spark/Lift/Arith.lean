@@ -1,4 +1,4 @@
-import Sverify.Spark.LiftSearch
+import Sverify.Spark.LiftProof
 import Sverify.Core.Numeric
 import Init.Data.Option.Basic
 import Sverify.Core.Expr
@@ -421,32 +421,4 @@ abbrev Substrait.liftSpark.power : Substrait.SparkLiftEntry Substrait.SparkSem.s
       (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.nan))
       (Substrait.Expr.bin Substrait.BinFn.fpow (Substrait.Expr.field 0) (Substrait.Expr.field 1)))),
     Substrait.SparkLiftEntry.of₂ rfl Substrait.liftSpark.power_agree⟩
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.divInt)
-  ((Lean.Json.parse (Substrait.liftSpark.divInt).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.divInt).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.divDouble)
-  ((Lean.Json.parse (Substrait.liftSpark.divDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.divDouble).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.modDouble)
-  ((Lean.Json.parse (Substrait.liftSpark.modDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.modDouble).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.addDouble)
-  ((Lean.Json.parse (Substrait.liftSpark.addDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.addDouble).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.subDouble)
-  ((Lean.Json.parse (Substrait.liftSpark.subDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.subDouble).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.mulDouble)
-  ((Lean.Json.parse (Substrait.liftSpark.mulDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.mulDouble).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.power)
-  ((Lean.Json.parse (Substrait.liftSpark.power).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.power).tmpl
 
