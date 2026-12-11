@@ -1,0 +1,181 @@
+"""Adapters other than DuckDB, read through the profile plugin whose SQL
+front-end reads the adapter's dialect (#2450): a dbt-spark manifest, no JVM."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+import sverify_dbt
+from sverify_dbt import mapping
+from sverify_dbt.manifest import Test
+
+V12 = "https://schemas.getdbt.com/dbt/manifest/v12.json"
+
+
+def _node(kind: str, name: str, **kw: Any) -> dict[str, Any]:
+    return {"resource_type": kind, "name": name, "original_file_path": f"{name}.sql", **kw}
+
+
+def _test(name: str, on: str, kind: str, column: str | None, **kwargs: Any) -> dict[str, Any]:
+    ns, _, base = kind.rpartition(".")
+    return _node(
+        "test",
+        name,
+        attached_node=on,
+        column_name=column,
+        depends_on={"nodes": [on]},
+        test_metadata={"name": base, "namespace": ns or None, "kwargs": kwargs},
+        config={},
+    )
+
+
+def _spark_project(root: Path) -> Path:
+    """What `dbt compile` writes for a small dbt-spark project: a source with
+    tested columns, a staging model with an enforced contract whose tests
+    follow from the source's, and a model the Spark lift refuses."""
+    src = "source.shop.raw.orders"
+    stg = "model.shop.stg_orders"
+    shout = "model.shop.shouted"
+    nodes = {
+        stg: _node(
+            "model",
+            "stg_orders",
+            relation_name="`analytics`.`stg_orders`",
+            compiled_code=(
+                "select id, amount * 2 as doubled, status\nfrom `raw`.`orders`\nwhere amount > 0"
+            ),
+            depends_on={"nodes": [src]},
+            config={"materialized": "table", "contract": {"enforced": True}},
+            columns={
+                "id": {"data_type": "bigint", "constraints": [{"type": "not_null"}]},
+                "doubled": {"data_type": "double"},
+                "status": {"data_type": "string"},
+            },
+        ),
+        shout: _node(
+            "model",
+            "shouted",
+            relation_name="`analytics`.`shouted`",
+            compiled_code="select id, upper(status) as status from `analytics`.`stg_orders`",
+            depends_on={"nodes": [stg]},
+            config={"materialized": "view"},
+        ),
+        "test.shop.src_not_null_id": _test("src_not_null_id", src, "not_null", "id"),
+        "test.shop.src_unique_id": _test("src_unique_id", src, "unique", "id"),
+        "test.shop.src_status": _test(
+            "src_status", src, "accepted_values", "status", values=["open", "paid"]
+        ),
+        "test.shop.not_null_id": _test("not_null_id", stg, "not_null", "id"),
+        "test.shop.unique_id": _test("unique_id", stg, "unique", "id"),
+        "test.shop.positive": _test(
+            "positive", stg, "dbt_utils.expression_is_true", None, expression="doubled > 0"
+        ),
+        "test.shop.status_known": _test(
+            "status_known",
+            stg,
+            "dbt_utils.expression_is_true",
+            None,
+            expression="`status` in ('open', 'paid')",
+        ),
+        "test.shop.shouted_id": _test("shouted_id", shout, "not_null", "id"),
+    }
+    sources = {
+        src: _node(
+            "source",
+            "orders",
+            source_name="raw",
+            relation_name="`raw`.`orders`",
+            columns={
+                "id": {"data_type": "bigint"},
+                "amount": {"data_type": "double"},
+                "status": {"data_type": "string"},
+            },
+        )
+    }
+    manifest = {
+        "metadata": {"dbt_schema_version": V12, "adapter_type": "spark", "project_name": "shop"},
+        "nodes": nodes,
+        "sources": sources,
+    }
+    (root / "target").mkdir(parents=True)
+    (root / "target" / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    return root
+
+
+def test_a_spark_project_is_checked_under_the_spark_profile(tmp_path: Path) -> None:
+    result = sverify_dbt.check(_spark_project(tmp_path), counterexamples=0)
+    assert result.adapter == "spark"
+    res = {m.name: m for m in result.models}
+    stg = res["stg_orders"]
+    assert stg.refused is None
+    status = {t.name: t.status for t in stg.tests}
+    # Backticks are Spark's quotes: `status_known` is read as Spark's SQL.
+    assert status == {
+        "not_null_id": "proved",
+        "unique_id": "proved",
+        "status_known": "proved",
+        "positive": "not_proved",
+    }
+    assert stg.contract == []
+    assert [c.status for c in stg.constraints] == ["proved"]
+    assert "UPPER(status)" in (res["shouted"].refused or "")
+
+
+def test_a_contract_mismatch_names_spark(tmp_path: Path) -> None:
+    root = _spark_project(tmp_path)
+    path = root / "target" / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest["nodes"]["model.shop.stg_orders"]["columns"]["id"]["data_type"] = "int"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    res = sverify_dbt.check(root, counterexamples=0).models
+    stg = next(m for m in res if m.name == "stg_orders")
+    assert [(i.column, i.problem) for i in stg.contract or []] == [
+        ("id", "declared int, but Spark gives BIGINT")
+    ]
+
+
+@pytest.mark.parametrize("adapter", ["snowflake", "databricks"])
+def test_an_adapter_no_profile_reads_is_refused(tmp_path: Path, adapter: str) -> None:
+    """Databricks SQL is refused too: its defaults are not those the Spark
+    profile reads Spark's SQL under."""
+    (tmp_path / "target").mkdir()
+    (tmp_path / "target" / "manifest.json").write_text(
+        json.dumps(
+            {
+                "metadata": {"dbt_schema_version": V12, "adapter_type": adapter},
+                "nodes": {},
+                "sources": {},
+            }
+        )
+    )
+    with pytest.raises(sverify_dbt.ProjectError, match=f"the {adapter} adapter.*duckdb, spark"):
+        sverify_dbt.check(tmp_path)
+
+
+def _expression(expr: str) -> mapping.Mapped:
+    t = Test(
+        unique_id="test.p.t",
+        name="t",
+        kind="dbt_utils.expression_is_true",
+        kwargs={"expression": expr},
+        on="model.p.m",
+        column=None,
+        depends_on=[],
+        dialect="spark",
+    )
+    return mapping.test_conditions(t, side="ensures", table_of=lambda _: None)
+
+
+def test_a_spark_expression_is_read_as_spark_sql() -> None:
+    assert _expression("`a b` >= 1 and c is not null").conditions == [
+        'coalesce(("a b" >= 1 AND NOT c IS NULL), TRUE)'
+    ]
+
+
+def test_a_spark_expression_outside_the_shared_subset_is_not_checked() -> None:
+    got = _expression("a / b > 1")
+    assert not got.conditions and "a / b" in (got.reason or "")
