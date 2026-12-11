@@ -348,5 +348,7 @@ sections:
     dir: design
   - title: dbt
     dir: dbt
+  - title: Packages
+    dir: packages
   - title: Ledgers
     dir: ledgers

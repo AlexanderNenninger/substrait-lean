@@ -161,6 +161,7 @@ _NO_STRING_FN = (
     "engines/polars/facts/polars-string-functions-missing.json"
 )
 
+#: Polars's plugin, registered under the entry-point group `sverify.profiles`.
 PLUGIN = ProfilePlugin(
     "polars",
     context_refused="polars-current-timestamp-per-query",
@@ -240,3 +241,5 @@ PLUGIN = ProfilePlugin(
         "collect_nulls_empty": "an array_agg written without NULLs, and NULL for no values",
     },
 )
+
+__all__ = ["PLUGIN", "SETTINGS"]

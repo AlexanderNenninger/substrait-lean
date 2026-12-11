@@ -12,6 +12,8 @@ files"):
   from the repository's top-level `engines/`), with GitHub's heading anchors. Links between
   pages the site has stay on the site; links to other files of the repository point at
   GitHub.
+- `packages/`: the API reference of `sverify-dbt` and the engine packages (`PACKAGES`),
+  from the `__all__` of their modules and their docstrings (griffe);
 - `ledgers/`: the upstream ledger (`docs/upstream/bugs/*.json`, bugs and spec
   gaps), each engine's facts (`engines/<engine>/facts/`),
   the checklist's coverage per engine (`engines/areas.json`) and the
@@ -31,6 +33,7 @@ Usage, from `python/`:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import html
 import json
 import re
@@ -757,6 +760,14 @@ def write(out: Path, root: Path = ROOT) -> None:
         front("Getting started", "From the install to a proved plan, in ten steps", True) + text
     )
 
+    packages = out / "packages"
+    shutil.rmtree(packages, ignore_errors=True)
+    packages.mkdir(parents=True)
+    for n, (dist, src, modules, description) in enumerate(PACKAGES, start=1):
+        (packages / f"{n:02d}-{dist}.md").write_text(
+            package_page(dist, src, modules, description, root)
+        )
+
     for section, pages in DOC_SECTIONS.items():
         here = relative(local, section)
         for n, (path, title, description) in enumerate(pages, start=1):
@@ -766,6 +777,149 @@ def write(out: Path, root: Path = ROOT) -> None:
             (out / section / f"{n:02d}-{name}.md").write_text(
                 front(title, description, True) + text
             )
+
+
+# -- the packages' API reference ------------------------------------------------
+
+#: The published packages besides `sverify` (whose reference Great Docs builds
+#: from `great-docs.yml`): the distribution, its source directory and the
+#: modules whose `__all__` is its public API. `tests/test_package_api.py`
+#: checks every name has an entry on these pages.
+PACKAGES: list[tuple[str, str, list[str], str]] = [
+    ("sverify-dbt", "dbt/src", ["sverify_dbt"], "Check a dbt project's tests and contracts"),
+    (
+        "sverify-duckdb",
+        "engines/duckdb/src",
+        ["sverify_duckdb", "sverify_duckdb.dialect"],
+        "DuckDB as an engine: its plugin, settings and SQL dialect",
+    ),
+    (
+        "sverify-polars",
+        "engines/polars/src",
+        ["sverify_polars"],
+        "Polars as an engine: its plugin and settings",
+    ),
+    (
+        "sverify-spark",
+        "engines/spark/src",
+        ["sverify_spark", "sverify_spark.dialect"],
+        "Spark as an engine: its plugin, settings and SQL dialect",
+    ),
+]
+
+
+def _comment_doc(obj: Any) -> str:
+    """The `#:` comment lines above a module-level assignment of the name, as
+    text (the first one, where a `try` assigns it again)."""
+    try:
+        lines = Path(str(obj.filepath)).read_text().splitlines()
+    except (OSError, TypeError):
+        return ""
+    start = next((i for i, x in enumerate(lines) if re.match(rf"{obj.name}\b\s*[:=]", x)), None)
+    if start is None:
+        return ""
+    out: list[str] = []
+    i = start - 1
+    while i >= 0 and lines[i].startswith("#:"):
+        out.insert(0, lines[i][2:].strip())
+        i -= 1
+    return " ".join(out)
+
+
+def _signature(obj: Any) -> str:
+    """`name(params) -> return` of a function, from griffe's parameters."""
+    parts = []
+    for p in obj.parameters:
+        text = (
+            p.name
+            if p.kind is None or p.kind.value not in ("var-positional", "var-keyword")
+            else (("*" if p.kind.value == "var-positional" else "**") + p.name)
+        )
+        if p.annotation is not None:
+            text += f": {p.annotation}"
+        if p.default is not None:
+            text += f" = {p.default}"
+        parts.append(text)
+    ret = f" -> {obj.returns}" if getattr(obj, "returns", None) is not None else ""
+    return f"{obj.name}({', '.join(parts)}){ret}"
+
+
+def _doc(obj: Any) -> str:
+    """A docstring as Markdown: its text sections, then its `Args:`,
+    `Returns:`, `Raises:` and `Attributes:` as lists."""
+    if obj.docstring is None:
+        return ""
+    out: list[str] = []
+    for sec in obj.docstring.parse("google"):
+        kind = sec.kind.value
+        if kind == "text":
+            out.append(md(sec.value))
+        elif kind in ("parameters", "attributes"):
+            title = "Arguments" if kind == "parameters" else "Attributes"
+            rows = [f"- `{i.name}`: {' '.join(md(i.description).split())}" for i in sec.value]
+            out.append(f"{title}:\n\n" + "\n".join(rows))
+        elif kind == "returns":
+            rows = [f"- {' '.join(md(i.description).split())}" for i in sec.value]
+            out.append("Returns:\n\n" + "\n".join(rows))
+        elif kind == "raises":
+            rows = [f"- `{i.annotation}`: {' '.join(md(i.description).split())}" for i in sec.value]
+            out.append("Raises:\n\n" + "\n".join(rows))
+    return "\n\n".join(out)
+
+
+def _entry(name: str, obj: Any, level: str) -> str:
+    """One public name: a heading, its signature and its documentation."""
+    with contextlib.suppress(Exception):  # an alias to a module outside the search path
+        obj = obj.final_target
+    kind = obj.kind.value
+    if kind == "function":
+        sig = _signature(obj)
+    elif kind == "class":
+        init = obj.members.get("__init__")
+        sig = f"class {name}" + (f"({', '.join(str(b) for b in obj.bases)})" if obj.bases else "")
+        if init is not None and init.kind.value == "function" and not obj.labels & {"dataclass"}:
+            sig = "class " + _signature(init).replace("__init__(self, ", f"{name}(").replace(
+                "__init__(self)", f"{name}()"
+            )
+    else:
+        ann = f": {obj.annotation}" if getattr(obj, "annotation", None) is not None else ""
+        sig = f"{name}{ann}"
+    text = _doc(obj) or md(_comment_doc(obj))
+    out = [f"{level} `{name}` {{#{name}}}\n", f"```python\n{sig}\n```\n"]
+    if text:
+        out.append(text + "\n")
+    if kind == "class":
+        for m_name, m in obj.members.items():
+            if m_name.startswith("_") or m.docstring is None and not _comment_doc(m):
+                continue
+            if m.kind.value not in ("function", "attribute"):
+                continue
+            msig = _signature(m) if m.kind.value == "function" else m_name
+            mdoc = _doc(m) or md(_comment_doc(m))
+            out.append(f"{level}# `{name}.{m_name}`\n\n```python\n{msig}\n```\n\n{mdoc}\n")
+    return "\n".join(out)
+
+
+def package_page(dist: str, src: str, modules: list[str], description: str, root: Path) -> str:
+    """The API reference of one package: each name of the `__all__` of its
+    modules, with its signature and docstring."""
+    import griffe
+
+    top = modules[0]
+    pkg = griffe.load(top, search_paths=[str(root / src)])
+    out = [front(dist, description)]
+    for module in modules:
+        mod = pkg
+        for part in module.split(".")[1:]:
+            mod = mod[part]
+        out.append(md(mod.docstring.value if mod.docstring else "") + "\n")
+        if len(modules) > 1:
+            out.insert(len(out) - 1, f"## `{module}`\n")
+        level = "###" if len(modules) > 1 else "##"
+        for name in mod.exports or []:
+            name = name if isinstance(name, str) else name.name
+            out.append(_entry(name, mod[name], level))
+    return "\n".join(out)
 
 
 def main() -> None:
