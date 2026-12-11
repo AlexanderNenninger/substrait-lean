@@ -3,6 +3,7 @@ every ledger entry has its anchor, and every link between entries resolves."""
 
 import importlib.util
 import json
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -52,7 +53,40 @@ def test_landing_page_drops_the_mark_from_the_title(pages):
     assert index.startswith("# sverify\n")
     assert "<picture>" not in index.splitlines()[0]
     readme = (ROOT / "python" / "README.md").read_text(encoding="utf-8")
-    assert index.splitlines()[1:] == readme.splitlines()[1:]
+    assert len(index.splitlines()) == len(readme.splitlines())
+
+
+def test_the_site_links_its_own_pages(pages):
+    """A link to a page the site renders, or to the site's address, stays in the
+    version of the site it is built into (#3346): the README's links to the how-to
+    pages and to `docs/tasks.md` on GitHub land on the site's pages."""
+    index = pages["index.md"]
+    assert "](how-to/tasks.md)" in index
+    assert "](how-to/how-to-install.md)" in index
+    for name, text in pages.items():
+        assert "](https://alexandernenninger.github.io/" not in text, name
+        assert not re.search(r"/blob/main/docs/(how-to-[a-z-]+|tasks)\.md", text), name
+
+
+def test_github_links_name_the_release(pages, monkeypatch):
+    """On a tag's build the links to GitHub name the release's tag, so a reader of
+    a release's site sees that release's files (#3346); `main` on any other build."""
+    module = sys.modules["docs_pages"]
+    version = module.tomllib.loads((ROOT / "python" / "pyproject.toml").read_text())
+    monkeypatch.setenv("GITHUB_REF_TYPE", "tag")
+    assert module.ref() == f"v{version['project']['version']}"
+    monkeypatch.setenv("GITHUB_REF_TYPE", "branch")
+    assert module.ref() == "main"
+
+
+def test_the_how_to_section_is_the_index_of_tasks(pages):
+    """The how-to section is `docs/tasks.md` and each page its table lists, but
+    for those another section has; every how-to page of `docs/` is there."""
+    module = sys.modules["docs_pages"]
+    on_site = {p for entries in module.DOC_SECTIONS.values() for p, _, _ in entries}
+    how_to = {p.relative_to(ROOT).as_posix() for p in ROOT.glob("docs/how-to-*.md")}
+    assert how_to | {"docs/tasks.md"} <= on_site
+    assert module.DOC_SECTIONS["how-to"][0][0] == "docs/tasks.md"
 
 
 def test_every_entry_has_an_anchor(pages):
@@ -72,23 +106,24 @@ def test_links_between_pages_resolve(pages):
 
 def test_links_between_sections_resolve(pages):
     """A link from one page to another the site has names a page that is there:
-    `name.md` in its own section, `../section/name.md` in another."""
-    have = {f"{Path(k).parent}/{_page(Path(k).name)}" for k in pages}
+    `name.md` in its own section, `../section/name.md` in another, `section/name.md`
+    from the landing page."""
+    have = {(Path(k).parent / _page(Path(k).name)).as_posix() for k in pages}
     for key, text in pages.items():
-        section = str(Path(key).parent)
-        for target in re.findall(r"\]\((\.\./[a-z-]+/[a-z-]+\.md|[a-z-]+\.md)(?:#[^)]*)?\)", text):
-            page = target[3:] if target.startswith("../") else f"{section}/{target}"
-            assert page in have, (key, target)
+        section = Path(key).parent.as_posix()
+        for target in re.findall(r"\]\(((?:\.\./)?(?:[a-z-]+/)?[a-z-]+\.md)(?:#[^)]*)?\)", text):
+            assert posixpath.normpath(f"{section}/{target}") in have, (key, target)
 
 
 def test_no_relative_links_to_the_repository(pages):
     """Links to other files of the repository point at GitHub: the site has
-    only these pages."""
+    only these pages, and the pages Great Docs writes (`skills.html`, `reference/`)."""
     for name, text in pages.items():
         for target in re.findall(r"\]\(([^)\s]+)\)", text):
             if re.match(r"^[a-z]+:|^#|^<", target):
                 continue
-            assert re.match(r"^(\.\./[a-z-]+/)?[a-z-]+\.md(#|$)", target), (name, target)
+            page = r"((\.\./)?([a-z-]+/)?[a-z-]+\.(md|html)|(\.\./)?[a-z-]+/)(#|$)"
+            assert re.match(page, target), (name, target)
 
 
 def test_the_docs_pages_are_on_the_site(pages):

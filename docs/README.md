@@ -50,22 +50,22 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 
 | Page | Job | Site |
 |---|---|---|
-| [tasks.md](tasks.md) | The index of the how-to pages, with the setup their examples share | |
-| [how-to-contracts.md](how-to-contracts.md) | State what a transform assumes and promises, and read the report | |
-| [how-to-guards.md](how-to-guards.md) | Runtime errors and the guards that rule them out | |
-| [how-to-bounds.md](how-to-bounds.md) | Inferred bounds, row caps, non-overlapping ranges, rows per key and suggested preconditions | |
-| [how-to-command-line.md](how-to-command-line.md) | Checking without running, `sverify check`, its formats and exit codes, the environment variables | |
-| [how-to-nodes.md](how-to-nodes.md) | Nodes, composing contracts, refresh | |
-| [how-to-quarantine.md](how-to-quarantine.md) | What a refresh does with rows that break a precondition | |
-| [how-to-table-formats.md](how-to-table-formats.md) | A complete job in outline, and Delta Lake and Iceberg sources and sinks | |
+| [tasks.md](tasks.md) | The index of the how-to pages, with the setup their examples share | How-to |
+| [how-to-contracts.md](how-to-contracts.md) | State what a transform assumes and promises, and read the report | How-to |
+| [how-to-guards.md](how-to-guards.md) | Runtime errors and the guards that rule them out | How-to |
+| [how-to-bounds.md](how-to-bounds.md) | Inferred bounds, row caps, non-overlapping ranges, rows per key and suggested preconditions | How-to |
+| [how-to-command-line.md](how-to-command-line.md) | Checking without running, `sverify check`, its formats and exit codes, the environment variables | How-to |
+| [how-to-nodes.md](how-to-nodes.md) | Nodes, composing contracts, refresh | How-to |
+| [how-to-quarantine.md](how-to-quarantine.md) | What a refresh does with rows that break a precondition | How-to |
+| [how-to-table-formats.md](how-to-table-formats.md) | A complete job in outline, and Delta Lake and Iceberg sources and sinks | How-to |
 | [how-to-dbt.md](how-to-dbt.md) | Checking a dbt project's tests and contracts with sverify-dbt, and skipping the proved tests | dbt |
-| [how-to-credentials.md](how-to-credentials.md) | Named secrets and what each node uses | |
-| [how-to-openlineage.md](how-to-openlineage.md) | Lineage events with the contract | |
-| [how-to-time-buckets.md](how-to-time-buckets.md) | Bounded state for late-arriving streams | |
-| [how-to-engines-and-sql.md](how-to-engines-and-sql.md) | Running a proved plan on an engine, its SQL, routes, classes and profiles | |
-| [how-to-export.md](how-to-export.md) | Exporting a contract to Substrait and ODCS | |
-| [how-to-production.md](how-to-production.md) | Reproducible sinks, engine settings and versions, sharding, testing with pytest | |
-| [how-to-install.md](how-to-install.md) | The extras, the wheels and the nightly builds | |
+| [how-to-credentials.md](how-to-credentials.md) | Named secrets and what each node uses | How-to |
+| [how-to-openlineage.md](how-to-openlineage.md) | Lineage events with the contract | How-to |
+| [how-to-time-buckets.md](how-to-time-buckets.md) | Bounded state for late-arriving streams | How-to |
+| [how-to-engines-and-sql.md](how-to-engines-and-sql.md) | Running a proved plan on an engine, its SQL, routes, classes and profiles | How-to |
+| [how-to-export.md](how-to-export.md) | Exporting a contract to Substrait and ODCS | How-to |
+| [how-to-production.md](how-to-production.md) | Reproducible sinks, engine settings and versions, sharding, testing with pytest | How-to |
+| [how-to-install.md](how-to-install.md) | The extras, the wheels and the nightly builds | How-to |
 | [examples.md](examples.md) | Moved: a list of links to the steps of getting-started.md | |
 
 ## Reference

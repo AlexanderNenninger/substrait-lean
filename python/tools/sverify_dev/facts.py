@@ -41,8 +41,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import jsonschema
-
 REPO = Path(__file__).resolve().parents[3]
 ROOT = REPO / "engines"
 SCHEMA = ROOT / "fact.schema.json"
@@ -210,6 +208,8 @@ def validate(docs: dict[Path, Fact], root: Path = ROOT, functions: Path = FUNCTI
     repeat, checklist items and rows that do not exist, an `evidence` level
     other than the provenance's strongest, and references to files, probes or
     facts that do not exist."""
+    import jsonschema  # Imported here: it takes most of a second, and `load` doesn't need it.
+
     validator = jsonschema.Draft202012Validator(json.loads((root / SCHEMA.name).read_text()))
     repo = root.parent
     problems: list[str] = []
