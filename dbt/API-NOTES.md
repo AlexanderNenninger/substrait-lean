@@ -305,6 +305,13 @@ from dbt's test is unsound for a nullable column.
 Sverify-dbt assumes a `unique` test only where a `not_null` test covers the
 column ([mapping.py](src/sverify_dbt/mapping.py), `_unique`).
 
+dbt_constraints' `primary_key` and `unique_key` need no such guard: the
+package's test (1.0.10) groups by the columns, which counts NULLs as one
+key, so each maps to `sv.unique` as it is, and `primary_key` adds a NOT
+NULL condition for each column. Its `foreign_key` skips a row with a NULL in
+any of its columns, as `sv.references` does (`_constraint_key`,
+`_references`, #3194).
+
 Proposed: `sv.unique(*cols, nulls="distinct")`, a key over the rows with no
 NULL in `cols`, which `Rel.keys_sound` can use for joins on those columns.
 
