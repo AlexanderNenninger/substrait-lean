@@ -313,6 +313,13 @@ def spark() -> Any:
     return session()
 
 
+@pytest.fixture
+def target(request: pytest.FixtureRequest, engine: str) -> Any:
+    """What `run_plan` runs on for the test's `engine` parameter: the name, or
+    for Spark the session."""
+    return request.getfixturevalue("spark") if engine == "spark" else engine
+
+
 # A moto S3 server and a bucket on it, for the tests that read or write an object
 # store. The server runs in another process: delta-rs hangs against one in this
 # process (`docs/upstream/bugs/DL-1.json`).
