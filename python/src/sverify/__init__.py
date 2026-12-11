@@ -18,7 +18,8 @@ and Snowflake.
   output (`ensures`), which Lean proves. Conditions are Ibis expressions, SQL
   snippets, `unique` keys, `references` (foreign keys), `max_rows` caps, `rows_per`
   bounds and `non_overlapping` ranges; `approx` relaxes a condition by a tolerance
-  for rounding; `equivalent` names what the result's consumer observes (rows as a multiset, doubles
+  for rounding; `threshold` states a check that lets some rows fail by its strict
+  condition; `equivalent` names what the result's consumer observes (rows as a multiset, doubles
   `within` a tolerance, …).
 * A source (`sverify.io`) or a node piped into a transform,
   `orders.pipe(paid)`, builds a `Node` (as does the call form `paid(orders)`).
@@ -59,6 +60,7 @@ if _TYPE_CHECKING:
         non_overlapping,
         references,
         rows_per,
+        threshold,
         unique,
     )
     from sverify.contracts import ContractedTransform, transform, verify
@@ -83,6 +85,7 @@ _LAZY = {
     "non_overlapping": "sverify.conditions",
     "references": "sverify.conditions",
     "rows_per": "sverify.conditions",
+    "threshold": "sverify.conditions",
     "transform": "sverify.contracts",
     "unique": "sverify.conditions",
     "verify": "sverify.contracts",
@@ -141,6 +144,7 @@ __all__ = [
     "non_overlapping",
     "references",
     "rows_per",
+    "threshold",
     "sql",
     "transform",
     "unique",

@@ -121,6 +121,7 @@ from sverify.conditions import Postcondition as _Postcondition
 from sverify.conditions import PreconditionError as _PreconditionError
 from sverify.conditions import References as _References
 from sverify.conditions import RowsPer as _RowsPer
+from sverify.conditions import Threshold as _Threshold
 from sverify.conditions import Unique as _Unique
 from sverify.conditions import unique as _unique
 from sverify.engine import (
@@ -642,9 +643,22 @@ def requires_by_input(
     raises `error`, naming the key, the inputs and a close match."""
     if requires is None:
         return {}
+
+    def preconditions(conds: Sequence[Condition]) -> list[Condition]:
+        for c in conds:
+            if isinstance(c, _Threshold):
+                raise error(
+                    "requires: a threshold lets rows break its condition, so it is no "
+                    f"precondition; give the strict condition ({label(c.cond)}) if every row "
+                    "meets it"
+                )
+        return expand_keys(conds)
+
     if not isinstance(requires, Mapping):
         conds: list[Any] = (
-            [requires] if isinstance(requires, str | TableCondition | _Key) else list(requires)
+            [requires]
+            if isinstance(requires, str | TableCondition | _Key | _Threshold)
+            else list(requires)
         )
         if len(inputs) != 1:
             raise error(
@@ -652,7 +666,7 @@ def requires_by_input(
                 f"are {len(inputs)} ({', '.join(inputs) or 'none'}); key them by {kind}, "
                 "as requires={name: [...]}"
             )
-        return {inputs[0]: expand_keys(conds)}
+        return {inputs[0]: preconditions(conds)}
     for key in requires:
         if key in inputs:
             continue
@@ -660,7 +674,7 @@ def requires_by_input(
             f"requires: unknown {kind} {key!r}; the inputs are: {', '.join(inputs) or 'none'}"
             + did_you_mean(key, inputs)
         )
-    return {t: expand_keys(cs) for t, cs in requires.items()}
+    return {t: preconditions(cs) for t, cs in requires.items()}
 
 
 def default_counterexamples() -> int:
@@ -3119,6 +3133,11 @@ class ContractedTransform:
         on_violation: Policy | None = None,
         schemas: Mapping[str, Any] | None = None,
     ):
+        if on_unproved == "check" and any(isinstance(c, _Threshold) for c in ensures):
+            raise TypeError(
+                'transform: a threshold is checked by its proof, and on_unproved="check" would '
+                "check its strict condition on the data, where rows may break it"
+            )
         self.fn, self.ensures = fn, expand_keys(ensures)
         self.schemas: dict[str, ibis.Schema] | None = _declared_schemas(fn, schemas)
         """The input schemas the decorator declares (`transform(schemas=)`),

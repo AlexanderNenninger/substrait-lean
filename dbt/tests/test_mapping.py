@@ -526,3 +526,37 @@ def test_constraint_columns_are_names() -> None:
     bad = mapping.constraint_conditions({"type": "unique", "columns": [1]}, None)
     assert not bad.conditions
     assert "not column names" in (bad.reason or "")
+
+
+def _thresholds(**config) -> Test:
+    return Test("test.p.x", "x", "not_null", {}, "model.p.m", "c", ["model.p.m"], **config)
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"error_if": "> 10"},
+        {"warn_if": ">= 5", "error_if": "> 100"},
+        {"severity": "warn", "warn_if": "> 3"},
+        # `sum` of no failing rows is NULL, which no threshold meets.
+        {"fail_calc": "sum(n)", "error_if": "> 0"},
+    ],
+)
+def test_a_test_with_thresholds_is_proved_by_its_strict_condition(config: dict) -> None:
+    """dbt-adapters 1.24.5, `default__get_test_sql`: the test compares
+    `fail_calc` over its failing rows with `warn_if` and `error_if`. With no
+    failing row, `count(*)` is 0 on any model, an empty one included."""
+    assert conds(_thresholds(**config)) == ["c IS NOT NULL"]
+
+
+@pytest.mark.parametrize("config", [{"error_if": "< 5"}, {"warn_if": "= 0"}])
+def test_a_test_that_fails_with_no_failing_row_is_not_proved(config: dict) -> None:
+    got = mapping.test_conditions(_thresholds(**config), side="ensures", table_of=lambda _: None)
+    assert got.conditions == []
+    assert got.reason and got.reason.startswith("the check fails when every row meets it")
+
+
+def test_dbts_default_thresholds_are_strict() -> None:
+    assert _thresholds().strict and conds(_thresholds()) == ["c IS NOT NULL"]
+    # Under severity warn, error_if is never compared.
+    assert _thresholds(severity="warn", error_if="< 5").strict

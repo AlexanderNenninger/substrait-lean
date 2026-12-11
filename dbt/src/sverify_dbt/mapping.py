@@ -21,7 +21,7 @@ from typing import Any
 import sqlglot as sg
 import sverify as sv
 
-from sverify_dbt.manifest import Test
+from sverify_dbt.manifest import Test, _norm
 from sverify_dbt.mapping_tables import TABLE_LEVEL, table_level
 
 Condition = Any
@@ -159,9 +159,24 @@ def test_conditions(
     (#3181).
     """
     try:
-        return _test_conditions(test, side, table_of, not_null, siblings)
+        got = _test_conditions(test, side, table_of, not_null, siblings)
     except (ValueError, TypeError) as e:
         return Mapped([], f"sverify cannot read it: {e}; dbt still runs it")
+    if side == "ensures" and got.conditions and not test.strict:
+        # A test with thresholds holds when no row fails it, so its strict
+        # conditions prove it, if dbt passes it then. dbt compares
+        # `fail_calc` over the failing rows with each threshold
+        # (`default__get_test_sql`, dbt-adapters 1.24.5): `count(*)` of no
+        # rows is 0, any other aggregate of no rows NULL, whatever the size
+        # of the model, an empty one included. It is assumed downstream only
+        # once proved (`_Checker._holds`).
+        none = 0 if _norm(test.fail_calc).startswith("count(") else None
+        try:
+            for c in got.conditions:
+                sv.threshold(c, fails=test.fails_if, none_failing=none, empty=none)
+        except ValueError as e:
+            return Mapped([], f"{str(e).removeprefix('threshold: ')}; dbt still runs it")
+    return got
 
 
 def _test_conditions(

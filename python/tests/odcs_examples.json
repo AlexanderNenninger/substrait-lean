@@ -2,12 +2,12 @@
   "source": "https://github.com/bitol-io/open-data-contract-standard/tree/v3.2.0/docs/examples",
   "license": "Apache-2.0",
   "summary": {
-    "conditions": 158,
+    "conditions": 159,
     "examples read": 42,
     "round trip no conditions": 8,
     "round trip not tried": 6,
     "round trip same": 98,
-    "unread": 15
+    "unread": 14
   },
   "results": {
     "all/full-example.odcs.yaml": {
@@ -706,15 +706,10 @@
       "objects": {
         "Air_Quality": {
           "conditions": [
-            "Key(cols=('air_quality_status',))"
+            "Key(cols=('air_quality_status',))",
+            "threshold((\"air_quality_status\" IN ('', 'None', 'n/a')) OR \"air_quality_status\" IS NULL, <= 5)"
           ],
-          "unread": [
-            {
-              "column": "air_quality_status",
-              "reason": "a share of rows: sverify reads rules on every row",
-              "design": "sverify reads rules on every row"
-            }
-          ],
+          "unread": [],
           "round_trip": "same"
         }
       }
@@ -1069,8 +1064,8 @@
           "unread": [
             {
               "column": "status",
-              "reason": "a share of rows: sverify reads rules on every row",
-              "design": "sverify reads rules on every row"
+              "reason": "a pattern: ODCS's regular expressions are ECMA-262, the engines' differ",
+              "design": "an ECMA-262 pattern, which the engines' regular expressions read otherwise"
             }
           ],
           "round_trip": "same"

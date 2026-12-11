@@ -95,6 +95,7 @@ class Test:
     severity: str = "error"
     where: str | None = None
     error_if: str = "!= 0"
+    warn_if: str = "!= 0"
     fail_calc: str = "count(*)"
 
     @property
@@ -106,6 +107,22 @@ class Test:
             and _norm(self.error_if) == "!=0"
             and _norm(self.fail_calc) == "count(*)"
         )
+
+    @property
+    def fails_if(self) -> tuple[str, ...]:
+        """The comparisons of `fail_calc` that fail the test or make it
+        warn: `warn_if`, and `error_if` under severity error. dbt computes
+        `fail_calc` over the test's failing rows and compares it with each
+        (`get_test_sql`)."""
+        if self.severity.lower() == "error":
+            return (self.warn_if, self.error_if)
+        return (self.warn_if,)
+
+    @property
+    def strict(self) -> bool:
+        """The test fails or warns on any failing row: `count(*)` with dbt's
+        default thresholds. Any other lets some rows fail."""
+        return _norm(self.fail_calc) == "count(*)" and all(_norm(c) == "!=0" for c in self.fails_if)
 
     @property
     def columns(self) -> tuple[str, ...] | None:
@@ -269,6 +286,7 @@ def load(project: str | Path, target_path: str | Path = "target") -> Project:
             severity=config.get("severity") or "error",
             where=config.get("where"),
             error_if=config.get("error_if") or "!= 0",
+            warn_if=config.get("warn_if") or "!= 0",
             fail_calc=config.get("fail_calc") or "count(*)",
         )
     return Project(
