@@ -1,0 +1,41 @@
+name: Field report
+description: What happened when sverify checked a real project, in CI or by hand.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A field report shows how sverify does on real work, success or not. Leave out anything private: counts and a renamed query are enough.
+  - type: textarea
+    id: project
+    attributes:
+      label: Project
+      description: What you checked (a dbt project, Ibis or SQL pipelines, SQL files), its size, and the engine or warehouse it runs on.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How you ran it
+      description: The command, or the GitHub Action's inputs.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: What it found
+      description: Proved, refused (with the exits) and unsupported counts, the time taken, and the findings that surprised you. A job summary or SARIF excerpt helps.
+    validations:
+      required: true
+  - type: input
+    id: sverify-version
+    attributes:
+      label: sverify version
+      description: The output of `sverify --version`.
+    validations:
+      required: true
+  - type: textarea
+    id: blockers
+    attributes:
+      label: What would make it more useful
+      description: The refusals or gaps that cost you most, with a minimal query for each if you can.
