@@ -1136,12 +1136,17 @@ def test_st8_refuse_names_the_gap_of_a_double_to_decimal() -> None:
         _double_to_decimal_report().to_substrait(shims="refuse")
 
 
-def test_an_open_measure_stays_open_on_the_import(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("allowed", [False, True])
+def test_an_open_measure_stays_open_on_the_import(
+    monkeypatch: pytest.MonkeyPatch, allowed: bool
+) -> None:
     """#3145: the recheck reads `closed` as `verify` does (rulings 377, 383).
     Every measure the checker leaves open today (a quantile, a black box) is
     outside Substrait's YAMLs, so the export refuses it; an import whose
     answer is not closed is forced here. Its proofs cover one result of the
-    measure: the import is unproved, with no column facts."""
+    measure: a key proved on every allowed result stays proved and others turn
+    unproved, and the column facts stay only where the checker computed them
+    for every result (`facts_allowed`)."""
     from sverify import engine
 
     t = ibis.table({"g": "int64", "x": "int64"}, name="t")
@@ -1153,13 +1158,23 @@ def test_an_open_measure_stays_open_on_the_import(monkeypatch: pytest.MonkeyPatc
 
     def opened(args, request):
         code, stdout, stderr = run(args, request)
-        return code, json.dumps({**json.loads(stdout), "closed": False}), stderr
+        answer = json.loads(stdout)
+        keys = [{**k, "allowed": allowed} for k in answer["keys"]]
+        answer |= {"closed": False, "facts_allowed": allowed, "keys": keys}
+        return code, json.dumps(answer), stderr
 
     monkeypatch.setattr(engine, "run_checker", opened)
     again = sv.Report.from_substrait(out)
-    assert again.verdict == sv.Verdict.UNPROVED, again
-    # `n >= 1` holds on every result the checker allows (`allowed`); a key
-    # never does.
-    assert [(c.proved, c.reason) for c in again.ensures] == [(True, None), (False, "open_measure")]
-    assert again.facts == {}
-    assert again._no_facts is not None and again._no_facts.startswith("no column facts")
+    # `n >= 1` holds on every result the checker allows (`allowed`).
+    if allowed:
+        assert again.verdict == sv.Verdict.PROVED, again
+        assert [c.proved for c in again.ensures] == [True, True]
+        assert again.facts and again._no_facts is None
+    else:
+        assert again.verdict == sv.Verdict.UNPROVED, again
+        assert [(c.proved, c.reason) for c in again.ensures] == [
+            (True, None),
+            (False, "open_measure"),
+        ]
+        assert again.facts == {}
+        assert again._no_facts is not None and again._no_facts.startswith("no column facts")

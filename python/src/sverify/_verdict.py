@@ -121,7 +121,8 @@ def apply_open_measures(
     result of the measure: each postcondition in `checked` proved but not
     `allowed`, and each key, becomes unproved with the reason
     `open_measure`. Returns why the report keeps no column facts then, and
-    None where it keeps them."""
+    None where it keeps them: on a closed answer, or where the checker
+    computed the facts for every result (`"facts_allowed": true`)."""
     from sverify import _user_text
 
     if out.get("closed") is True:
@@ -131,6 +132,8 @@ def apply_open_measures(
     for p in checked:
         if p.proved and not p.allowed:
             p.proved, p._open_measure = False, opened
+    if out.get("facts_allowed") is True:
+        return None
     return _user_text.no_facts(plan, boxes)
 
 

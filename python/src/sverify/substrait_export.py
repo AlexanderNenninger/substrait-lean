@@ -1930,9 +1930,12 @@ def _recheck(data: str | bytes | Mapping[str, Any]) -> Report:
     out = json.loads(stdout)
     rows = iter(out["ensures"])
     keys = iter(out["keys"])
+    key_allowed = [False]
 
     def next_key() -> tuple[bool, None]:
-        return next(keys)["proved"], None
+        row = next(keys)
+        key_allowed[0] = bool(row.get("allowed"))
+        return row["proved"], None
 
     checked = []
     for e in imp.ensures:
@@ -1942,7 +1945,12 @@ def _recheck(data: str | bytes | Mapping[str, Any]) -> Report:
                 Postcondition(e["text"], r["proved"], r["value"], allowed=bool(r.get("allowed")))
             )
         else:
+            # A key proved on every allowed result proves its condition there
+            # too, as in `verify` (D1).
+            key_allowed[0] = False
             checked.append(_table_condition(e["entry"]).ensured(out, next_key))
+            if key_allowed[0] and checked[-1].proved:
+                checked[-1] = dataclasses.replace(checked[-1], allowed=True)
     requires: dict[str, list[str]] = {}
     conditions: dict[str, list[Any]] = {}
     for r in imp.requires:
