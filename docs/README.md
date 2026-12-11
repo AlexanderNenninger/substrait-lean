@@ -58,6 +58,7 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [how-to-nodes.md](how-to-nodes.md) | Nodes, composing contracts, refresh | |
 | [how-to-quarantine.md](how-to-quarantine.md) | What a refresh does with rows that break a precondition | |
 | [how-to-table-formats.md](how-to-table-formats.md) | A complete job in outline, and Delta Lake and Iceberg sources and sinks | |
+| [how-to-dbt.md](how-to-dbt.md) | Checking a dbt project's tests and contracts with sverify-dbt, and skipping the proved tests | |
 | [how-to-credentials.md](how-to-credentials.md) | Named secrets and what each node uses | |
 | [how-to-openlineage.md](how-to-openlineage.md) | Lineage events with the contract | |
 | [how-to-time-buckets.md](how-to-time-buckets.md) | Bounded state for late-arriving streams | |
