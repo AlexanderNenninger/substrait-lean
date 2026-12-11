@@ -33,6 +33,10 @@ accent_color:
 site:
   css: assets/brand.css
 
+# Great Docs' theme (Bootswatch's Flatly) imports Lato from Google; this step
+# turns that import off before Quarto compiles the theme.
+pre_render: scripts/ci/docs_no_web_fonts.py
+
 # Quarto already titles pages "<page> – sverify"; the default template would
 # append the site name again ("sverify | sverify" on the home page).
 seo:
