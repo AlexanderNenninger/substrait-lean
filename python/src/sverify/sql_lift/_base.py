@@ -744,6 +744,7 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         None,
     )
     _keep_case(tree)
+    _name_unnest_columns(tree)
     try:
         tree = qualify(
             tree,
@@ -1191,13 +1192,17 @@ class E:
     `literal`: an integer written in the query (with its sign), as DuckDB's
     binder types it: it takes the type of the other integer operand where it
     fits (`_Lift.common`). A constant folded from other operands is not one:
-    `i8 + (50 + 50)` is an INTEGER (`duckdb-coerce-int-literal-width`)."""
+    `i8 + (50 + 50)` is an INTEGER (`duckdb-coerce-int-literal-width`).
+
+    `whole_days`: an interval from columns that is a count of whole days
+    (`n * INTERVAL 1 DAY`), so a DATE plus it is a date at midnight."""
 
     json: Json
     type: Any
     value: Any = _NO_VALUE
     midnight: bool = False
     literal: bool = False
+    whole_days: bool = False
 
     @property
     def constant(self) -> bool:
@@ -3887,6 +3892,21 @@ def _count(node: sge.Expression, what: str) -> int:
         CONSTANT_FIX,
         construct=f"{what}",
     )
+
+
+def _name_unnest_columns(tree: sge.Expr) -> None:
+    """`FROM t, UNNEST(l) AS u` as `AS u(u)`: DuckDB names the column after the
+    bare alias, and binds `u` to it, where SQLGlot's `qualify` reads the
+    alias as a table only."""
+    for node in tree.find_all(sge.Unnest):
+        alias = node.args.get("alias")
+        if (
+            isinstance(node.parent, sge.From | sge.Join)
+            and isinstance(alias, sge.TableAlias)
+            and alias.name
+            and not alias.columns
+        ):
+            alias.set("columns", [alias.this.copy()])
 
 
 def _normalized(name: str) -> str:
