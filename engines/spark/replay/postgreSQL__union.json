@@ -374,7 +374,7 @@
    "line": 693,
    "query": "d7f1100e864be4b3",
    "cls": "refused",
-   "construct": "DATA TYPE PARAM"
+   "construct": "function cast"
   },
   {
    "line": 718,

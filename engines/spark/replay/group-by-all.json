@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/group-by-all.sql.out",
  "summary": {
-  "agree": 7,
+  "agree": 9,
   "disagree": 0,
-  "refused": 21,
+  "refused": 19,
   "skipped": 0
  },
  "agree_ambiguous": 0,
@@ -36,14 +36,12 @@
   {
    "line": 63,
    "query": "2927e28c1906d1cc",
-   "cls": "refused",
-   "construct": "COLUMN"
+   "cls": "agree"
   },
   {
    "line": 76,
    "query": "4e9a2a208adb2685",
-   "cls": "refused",
-   "construct": "COLUMN"
+   "cls": "agree"
   },
   {
    "line": 89,
@@ -65,7 +63,7 @@
    "line": 122,
    "query": "c69db519738411ee",
    "cls": "refused",
-   "construct": "COLUMN"
+   "construct": "ADD"
   },
   {
    "line": 133,
@@ -92,7 +90,7 @@
    "line": 175,
    "query": "93dfeacfcdfa6171",
    "cls": "refused",
-   "construct": "COLUMN"
+   "construct": "IMPLICIT CAST"
   },
   {
    "line": 183,

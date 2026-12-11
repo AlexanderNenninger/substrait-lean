@@ -6,8 +6,8 @@
  "summary": {
   "agree": 2,
   "disagree": 0,
-  "refused": 18,
-  "skipped": 6
+  "refused": 13,
+  "skipped": 11
  },
  "agree_ambiguous": 0,
  "results": [
@@ -84,14 +84,14 @@
   {
    "line": 277,
    "query": "c84618d718d7fbef",
-   "cls": "refused",
-   "construct": "ORDERED"
+   "cls": "skipped",
+   "reason": "unparsed"
   },
   {
    "line": 295,
    "query": "00bb9bf05fbe06f2",
-   "cls": "refused",
-   "construct": "GROUP"
+   "cls": "skipped",
+   "reason": "unparsed"
   },
   {
    "line": 313,
@@ -126,8 +126,8 @@
   {
    "line": 386,
    "query": "194e0a2c8d724971",
-   "cls": "refused",
-   "construct": "GROUP"
+   "cls": "skipped",
+   "reason": "ties: ORDER BY a key not in the output"
   },
   {
    "line": 397,
@@ -144,8 +144,8 @@
   {
    "line": 426,
    "query": "ad658fedaba9ff99",
-   "cls": "refused",
-   "construct": "GROUP"
+   "cls": "skipped",
+   "reason": "ties: ORDER BY a key not in the output"
   },
   {
    "line": 438,
@@ -156,8 +156,8 @@
   {
    "line": 463,
    "query": "de51fe5a1e3a6e4d",
-   "cls": "refused",
-   "construct": "GROUP"
+   "cls": "skipped",
+   "reason": "unparsed"
   },
   {
    "line": 476,
