@@ -126,7 +126,9 @@ def test_a_decimal_column_against_a_constant_equals_the_reference(op: str) -> No
 
 
 def test_between_constants_equals_the_reference() -> None:
-    rows = [(v,) for v in [None, Decimal("0.99"), Decimal("1.00"), Decimal("50.00"), Decimal("50.01")]]
+    rows = [
+        (v,) for v in [None, Decimal("0.99"), Decimal("1.00"), Decimal("50.00"), Decimal("50.01")]
+    ]
     _agree("SELECT i, a BETWEEN 1 AND 50 AS o FROM r", _typed(a=pa.decimal128(15, 2)), rows)
 
 
