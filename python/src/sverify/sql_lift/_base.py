@@ -734,6 +734,7 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
         None,
     )
     _keep_case(tree)
+    _name_unnest_columns(tree)
     try:
         tree = qualify(
             tree,
@@ -3881,6 +3882,21 @@ def _count(node: sge.Expression, what: str) -> int:
         CONSTANT_FIX,
         construct=f"{what}",
     )
+
+
+def _name_unnest_columns(tree: sge.Expression) -> None:
+    """`FROM t, UNNEST(l) AS u` as `AS u(u)`: DuckDB names the column after the
+    bare alias, and binds `u` to it, where SQLGlot's `qualify` reads the
+    alias as a table only."""
+    for node in tree.find_all(sge.Unnest):
+        alias = node.args.get("alias")
+        if (
+            isinstance(node.parent, sge.From | sge.Join)
+            and isinstance(alias, sge.TableAlias)
+            and alias.name
+            and not alias.columns
+        ):
+            alias.set("columns", [alias.this.copy()])
 
 
 def _normalized(name: str) -> str:

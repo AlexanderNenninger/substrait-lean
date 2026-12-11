@@ -72,14 +72,6 @@ def _column(lf: _Lift, node: sge.Column, sub: Sub, scope: list[Column]) -> E:
     return lf.column(node, scope)
 
 
-def _table_column(lf: _Lift, node: sge.TableColumn, sub: Sub, scope: list[Column]) -> E:
-    """A bare name SQLGlot reads as a whole table: `u` of `UNNEST(l) AS u`,
-    whose column DuckDB names `u` and binds before the table."""
-    if not any(c.name == node.name for c in scope):
-        raise SqlUnsupported(f"{node.name} is not supported yet", construct="TABLE AS VALUE")
-    return lf.column(sge.column(node.name, quoted=True), scope)
-
-
 def _literal(lf: _Lift, node: sge.Literal, sub: Sub, scope: list[Column]) -> E:
     text = node.this
     if node.is_string:
@@ -727,7 +719,6 @@ def _distinct_from(negate: bool) -> Callable[..., E]:
 register(
     {
         sge.Column: _column,
-        sge.TableColumn: _table_column,
         sge.Literal: _literal,
         sge.Boolean: _boolean,
         sge.Null: _null,
