@@ -432,6 +432,7 @@ def _lift(query: str, schemas: Any, semantics: str) -> Any:
 
 PLUGIN = ProfilePlugin(
     "duckdb",
+    context="duckdb-current-timestamp-per-statement",
     sql=SQLFrontEnd("duckdb", _lift, types=DuckDBType),
     title="DuckDB",
     store=DuckDBStore,

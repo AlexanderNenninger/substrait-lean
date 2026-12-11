@@ -19,6 +19,7 @@ import ibis.expr.operations as ops
 import ibis.expr.types as ir
 import pyarrow as pa
 
+from sverify import _engines
 from sverify.sql_lift._base import CONTEXT, CONTEXT_WORDS
 
 __all__ = ["CONTEXT", "RECOMPUTES", "bind", "of_ibis", "of_sql", "refuse_named"]
@@ -36,21 +37,13 @@ def of_sql(query: str) -> ibis.Schema | None:
     return None if found is None else ibis.schema(dict(found))
 
 
-#: The semantics whose plans may read the context, and the Ibis backends whose
-#: tables may: DuckDB's and Spark's, whose facts give one value per statement
-#: or query (duckdb-current-timestamp-per-statement,
-#: spark-current-timestamp-per-query, which covers Ibis's PySpark backend), and
-#: the reference. Polars has no such fact (ruling 386, K4).
-SEMANTICS = frozenset({"duckdb", "spark", "portable"})
-BACKENDS = frozenset({"duckdb", "pyspark"})
-
-
 def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | None]:
     """`expr` with `ibis.now()` and `ibis.today()` read from the context, and
     the context's schema where it or a SQL step of it (`sverify.sql`) reads
     the context, else None. `ibis.now()` and `ibis.today()` stay as they are
-    under another `semantics`, or with tables of another backend: the
-    producer then refuses them, as before.
+    under a `semantics`, or with tables of a backend, whose engine has no
+    fact for them (`ProfilePlugin.context`): the producer then refuses them,
+    as before.
 
     Ibis writes `now()` as a `timestamp` without a zone (DuckDB's
     `CAST(CURRENT_TIMESTAMP AS TIMESTAMP)`, Spark's `CURRENT_TIMESTAMP()` read
@@ -64,7 +57,10 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
     sql = _of_sql_steps(expr)
     if not expr.op().find((ops.TimestampNow, ops.DateNow)):
         return expr, sql
-    if semantics not in SEMANTICS or _backend(expr) not in (None, *BACKENDS):
+    # The reference reads it too (`portable`); an engine only with its fact.
+    if semantics not in (*_engines.CONTEXT, "portable"):
+        return expr, sql
+    if _backend(expr) not in (None, *_engines.CONTEXT_BACKENDS):
         return expr, sql
     schema = ibis.schema({"now": ops.TimestampNow().dtype, "today": ops.DateNow().dtype})
     if sql is not None:

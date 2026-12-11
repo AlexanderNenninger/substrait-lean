@@ -314,8 +314,10 @@ def test_refused(query: str) -> None:
 def test_the_context_rests_on_a_spark_fact() -> None:
     """Ruling 386, K4: Spark gives `current_timestamp()` and `current_date()`
     one value per query, so the lift reads them from the context (D80)."""
+    from sverify_spark import PLUGIN
+
     assert spark_sql().context is not None
-    assert (FACTS / "spark-current-timestamp-per-query.json").is_file()
+    assert (FACTS / f"{PLUGIN.context}.json").is_file()
 
 
 @pytest.mark.parametrize(
