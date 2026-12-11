@@ -19,13 +19,23 @@ casts between `BIGINT` and `DOUBLE`, and `sum` and `avg` of doubles and `avg` of
 
 namespace Substrait
 
-/-- Whose semantics a lifted Spark plan has: Spark's own. -/
+/-- Whose semantics a lifted Spark plan has: Spark's own (`semantics="spark"`), or the
+reference's (`semantics="portable"`, #3120). -/
 inductive SparkSem where
-  | spark
+  | spark | reference
   deriving Repr, DecidableEq, Inhabited
 
+/-- The table's name in `substrait-check --lift-table`: DuckDB's reference table is
+`"reference"`, so Spark's is `"spark-reference"`. -/
 def SparkSem.name : SparkSem → String
-  | .spark => "spark"
+  | .spark => "spark" | .reference => "spark-reference"
+
+variable [Boxes.Ambient] in
+/-- The profile a semantics evaluates Spark's functions with: Spark's own, or the
+reference. -/
+def SparkSem.profile : SparkSem → Profile
+  | .spark => Profile.spark
+  | .reference => Profile.reference
 
 /-- A Spark SQL type of the lifted functions' arguments and results. -/
 inductive SparkType where
@@ -129,12 +139,46 @@ def SparkFn.meaning : SparkFn → Expr
   | .castBigintDouble => .un .itof (.field 0)
   | .castDoubleBigint => .un .ftoi (.field 0)
 
+/-- `powOneInf`'s class as an expression of `power`'s arguments: `x = ±1` with
+`y = ±∞`, or `x = 1` with `y` NaN (`is_nan` is `= NaN`, as the parser reads it). -/
+def SparkFn.powOneInfE : Expr :=
+  .bin .or
+    (.bin .and
+      (.bin .or (.bin .eq (.field 0) (.lit (.float FloatCode.one)))
+        (.bin .eq (.field 0) (.lit (.float FloatCode.negOne))))
+      (.bin .or (.bin .eq (.field 1) (.lit (.float FloatCode.posInf)))
+        (.bin .eq (.field 1) (.lit (.float FloatCode.negInf)))))
+    (.bin .and (.bin .eq (.field 0) (.lit (.float FloatCode.one)))
+      (.bin .eq (.field 1) (.lit (.float FloatCode.nan))))
+
+/-- **What the function means under the semantics** (ruling 389, D54). Under Spark's,
+`SparkFn.meaning`. Under the reference's, `power` is guarded on `powOneInf`'s class,
+where the reference's `power` gives `1` and Spark's NaN (`pow_one_inf`, D40): there it
+is `y - y`, which raises on `±∞ - ±∞` (the reference creates no NaN) and is NaN for
+`y` NaN, Spark's value. So it gives Spark's value wherever it gives one. -/
+def SparkFn.meaningIn : SparkSem → SparkFn → Expr
+  | .reference, .power =>
+    .ifThen SparkFn.powOneInfE (.bin .fsub (.field 1) (.field 1)) (.bin .fpow (.field 0) (.field 1))
+  | _, f => f.meaning
+
+section
+attribute [local instance] Boxes.Ambient.none
+-- `SparkFn.powOneInfE` is `powOneInf`'s class on the edge values (ruling 389, P1).
+#guard
+  let edge := [FloatCode.one, FloatCode.negOne, 0, FloatCode.negZero, FloatCode.posInf,
+    FloatCode.negInf, FloatCode.nan, FloatCode.negNan, FloatCode.ofFloat 2, FloatCode.ofFloat (-2)]
+  edge.all fun a => edge.all fun b =>
+    match SparkFn.powOneInfE.evalP Profile.reference [.float a, .float b] with
+    | .ok (.bool t) => t == powOneInf a b
+    | _ => false
+end
+
 variable [Boxes.Ambient]
 
-/-- What the function gives for its arguments: its meaning under Spark's
-profile. -/
-def SparkFn.eval (_ : SparkSem) (f : SparkFn) (xs : List Value) : Outcome :=
-  f.meaning.evalP Profile.spark xs
+/-- What the function gives for its arguments: its meaning under the semantics
+(`SparkFn.meaningIn`), evaluated under the semantics' profile (`SparkSem.profile`). -/
+def SparkFn.eval (s : SparkSem) (f : SparkFn) (xs : List Value) : Outcome :=
+  (f.meaningIn s).evalP s.profile xs
 
 /-- **Ruling 304: the lifted `CAST(DOUBLE AS BIGINT)` gives a value only where Spark's
 is the reference's.** Where the cast gives a value under `Profile.spark`, its argument is
@@ -148,7 +192,7 @@ theorem SparkFn.castDoubleBigint_not_excepted {v x : Value}
     cases hb : (FloatCode.canon c == Spark.code2_63)
     · simp [Spark.ftoiExcepted, hb]
     · have hc : FloatCode.canon c = Spark.code2_63 := beq_iff_eq.mp hb
-      simp only [SparkFn.eval, SparkFn.meaning, Expr.evalP, List.getD_cons_zero, Outcome.ok_bind,
+      simp only [SparkFn.eval, SparkSem.profile, SparkFn.meaningIn, SparkFn.meaning, Expr.evalP, List.getD_cons_zero, Outcome.ok_bind,
         Spark.spark_ftoi, Profile.reference, UnFn.issue, raiseIf, hc, Spark.toInt?_code2_63] at h
       simp [inI64, between, FloatCode.minI64, FloatCode.maxI64, Issue.isError] at h
   all_goals rfl

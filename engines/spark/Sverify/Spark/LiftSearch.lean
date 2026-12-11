@@ -10,12 +10,13 @@ import Sverify.Spark.LiftCache
 `generate_spark_lift L : s using [lemmas] cache c` builds, at build time, what Spark's
 SQL functions (`SparkFn`, `engines/spark/Sverify/Spark/SQL.lean`) lift to:
 for each, a Substrait expression over its arguments, proved to agree with
-`SparkFn.eval` (Spark's profile) for every argument of the function's types.
+`SparkFn.eval` (Spark's profile, or the reference's) for every argument of the function's types.
 The search, the proofs' shape and the writer are the surface's
 (`engines/Sverify/Engines/LiftSearch.lean`); this module is Spark's surface
 (`sparkSurface`), its proofs' simp sets, and the command. It runs in
 `python/scripts/lean/RegenLift.lean` (`poe regen-lift`), which writes the entries to
-`engines/spark/Sverify/Spark/Lift`; a build checks them.
+`engines/spark/Sverify/Spark/Lift` and, under the reference, `Lift/Reference`; a build
+checks them.
 
 Spark has no black boxes: the proofs read the reference's evaluator with
 `Boxes.Ambient.none`, as Spark's lowering does.
@@ -119,7 +120,8 @@ unsafe def evalSparkAggImpl (e : Lean.Expr) : TermElabM SparkAgg :=
 
 /-- What closes an entry whose two sides compute alike. -/
 def cheapLemmas : Array Name := #[``Substrait.Expr.evalP, ``List.getD_cons_zero, ``List.getD_cons_succ,
-    ``Outcome.ok_bind, ``SparkFn.eval, ``SparkFn.meaning, ``SparkSQL.spark_bin, ``SparkSQL.spark_un,
+    ``Outcome.ok_bind, ``SparkFn.eval, ``SparkSem.profile, ``SparkFn.meaningIn, ``SparkFn.meaning,
+    ``SparkSQL.spark_bin, ``SparkSQL.spark_un,
     ``sparkBin, ``sparkUn, ``Option.getD_none, ``LiftLemmas.ref_itof]
 
 /-- What the proofs evaluate both sides with (`LiftGen.liftTac`): Spark's
@@ -190,11 +192,22 @@ syntax (name := sparkLiftTemplateTac) "spark_lift_template " num " [" ident,* "]
 syntax (name := sparkLiftAggTac) "spark_lift_agg" : tactic
 syntax (name := sparkLiftNoNanTac) "spark_lift_noNan" : tactic
 
+/-- The proof tactic for an entry: a template that is its meaning, as the reference's
+guarded `power` (ruling 389), needs no splits, so unfold the meaning and compare first;
+otherwise `LiftGen.liftTac`. -/
+def sparkLiftTac (n : Nat) (extra : Array Name) : TermElabM Syntax := do
+  let same ← if n == 1 then `(tactic| (intro x _; simp only [SparkFn.eval, SparkSem.profile,
+      SparkFn.meaningIn, SparkFn.powOneInfE]; with_reducible exact Outcome.agree_refl _))
+    else `(tactic| (intro x y _ _; simp only [SparkFn.eval, SparkSem.profile,
+      SparkFn.meaningIn, SparkFn.powOneInfE]; with_reducible exact Outcome.agree_refl _))
+  let rest : TSyntax `tactic := ⟨← LiftGen.liftTac lemmas n extra⟩
+  `(tactic| first | $same:tactic | $rest:tactic)
+
 open Tactic in
 @[tactic sparkLiftTemplateTac] def evalSparkLiftTemplate : Tactic := fun stx => do
   Generated.proveOrAdmit do
     let extra ← stx[3].getSepArgs.mapM fun i => realizeGlobalConstNoOverloadWithInfo i
-    evalTactic (← LiftGen.liftTac lemmas stx[1].isNatLit?.get! extra)
+    evalTactic (← sparkLiftTac stx[1].isNatLit?.get! extra)
 
 /-- The proof tactic for an aggregate (DuckDB's `LiftSearch.aggTac` without its exact integer
 sum): `SUM` and `AVG` of doubles from the guarded measure and the extremes (`SumGuard`), or the
@@ -255,7 +268,9 @@ def spec : LiftGen.Spec SparkFn SparkType SparkAgg SparkSem where
   of₁ := ``SparkLiftEntry.of₁
   of₂ := ``SparkLiftEntry.of₂
   parseName := ``SparkLiftSearch.parse
-  eqns := [``BinFn.apply, ``BinFn.issue, ``UnFn.apply, ``UnFn.issue, ``SparkFn.eval, ``sparkBin,
+  eqns := [``BinFn.apply, ``BinFn.issue, ``UnFn.apply, ``UnFn.issue, ``SparkFn.eval, ``SparkSem.profile,
+    ``SparkFn.meaningIn,
+    ``sparkBin,
     ``sparkUn, ``nanCase]
   evalFn := evalSparkFn
   evalAgg := evalSparkAgg
@@ -268,7 +283,7 @@ def spec : LiftGen.Spec SparkFn SparkType SparkAgg SparkSem where
   native := fun s => s == .spark
   fnSql := SparkFn.sql
   aggSql := SparkAgg.sql
-  liftTac := LiftGen.liftTac lemmas
+  liftTac := sparkLiftTac
   aggTac := aggTac
   noNanTac := noNanTac
   areaOf := areaOf

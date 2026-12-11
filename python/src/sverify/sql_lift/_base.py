@@ -284,8 +284,8 @@ class LiftTable:
 
     Attributes:
         functions: The templates' function anchors: the functions' names.
-        scalars: By the table's semantics (`"duckdb"`, `"reference"`:
-            `Surface.generated`), then by construct (`"DOUBLE / DOUBLE"`): the
+        scalars: By the table's semantics (`"duckdb"`, `"reference"`, `"spark"`,
+            `"spark-reference"`: `Surface.generated`), then by construct (`"DOUBLE / DOUBLE"`): the
             entry, with its `args` and `result` types and its `template` or
             why it is `refused`.
         aggregates: By the table's semantics, then by construct
@@ -407,9 +407,10 @@ def _generated(lf: _Lift, construct: str, args: Sequence[E]) -> E:
     """`construct` of `args` as the generated table lifts it under the lift's
     semantics (the arguments brought to its types first). Each entry is proved
     to mean the function under that semantics; under the reference's it also
-    gives DuckDB's value wherever it gives a value (D54,
-    `liftReference_refines_duckdb`, #2008). Raises `Unsupported` where the
-    table refuses it, and where the dialect has no generated table (#866)."""
+    gives the dialect's value wherever it gives a value (D54,
+    `liftReference_refines_duckdb`, #2008; `liftSparkReference_refines_spark`,
+    #3120). Raises `Unsupported` where the table refuses it, and where the
+    dialect has no generated table (#866)."""
     semantics = _table_semantics(lf)
     entry = lift_table().scalars[semantics].get(construct)
     if entry is None:

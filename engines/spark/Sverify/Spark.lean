@@ -4,8 +4,14 @@ import Sverify.Spark.Lift.Aggregates
 import Sverify.Spark.Lift.Arith
 import Sverify.Spark.Lift.Casts
 import Sverify.Spark.Lift.Math
+import Sverify.Spark.Lift.Reference.Aggregates
+import Sverify.Spark.Lift.Reference.Arith
+import Sverify.Spark.Lift.Reference.Casts
+import Sverify.Spark.Lift.Reference.Math
+import Sverify.Spark.Lift.Reference.Table
 import Sverify.Spark.Lift.Table
 import Sverify.Spark.LiftCache
+import Sverify.Spark.LiftRefines
 import Sverify.Spark.LiftSearch
 import Sverify.Spark.Lowering
 import Sverify.Spark.LoweringLemmas
