@@ -295,6 +295,13 @@ def bbAccepts (t : BlackBox.Ty) (k : Kind) : Bool :=
     | t => k == bbKind t
 
 variable [Boxes.Ambient]
+
+/-- The schema-only catalog `tables` describe: each table has its arity and no
+rows. The analyses read only the arities. -/
+def tablesCatalog (tables : Tables) : Catalog := fun t => match tables.lookup t with
+  | some (n, _) => ⟨n, []⟩
+  | none => ⟨0, []⟩
+
 /-- The result kind of the scalar black box `name`. -/
 def bbScalarKind (name : String) : Kind :=
   ((Boxes.Ambient.boxes.scalar? name).map (bbKind ·.result)).getD .other
@@ -3103,10 +3110,7 @@ refused, so only uncorrelated subqueries get here. -/
 /-- Does `r` have at most one row, on every catalog with the tables' arities?
 `Rel.keys` derives the empty key (`Rel.keys_sound`, `KeyOn.nil_iff`). -/
 def atMostOneRow (tables : Tables) (r : Rel) : Bool :=
-  let cat : Catalog := fun t => match tables.lookup t with
-    | some (n, _) => ⟨n, []⟩
-    | none => ⟨0, []⟩
-  (r.keys cat (fun _ => []) (fun _ => []) { keys := fun _ => [] }).contains []
+  (r.keys (tablesCatalog tables) (fun _ => []) (fun _ => []) { keys := fun _ => [] }).contains []
 
 /-- `inp` with one more column: the value of the subquery `sq` on each row.
 
@@ -3572,10 +3576,7 @@ structure Plan where
 
 /-- The schema-only catalog a plan describes: each named table has the arity
 its `baseSchema` declares and no rows. -/
-def Plan.catalog (p : Plan) : Catalog := fun t =>
-  match p.tables.lookup t with
-  | some (n, _) => ⟨n, []⟩
-  | none => ⟨0, []⟩
+def Plan.catalog (p : Plan) : Catalog := tablesCatalog p.tables
 
 /-- The kinds of each named table's columns, from its `baseSchema`
 (`Rel.inferKinds` reads them). -/
@@ -3588,13 +3589,13 @@ omit [Boxes.Ambient] in
 /-- The schema-only catalog has no rows, so they have any kinds. -/
 theorem Plan.catalog_hasKinds (p : Plan) : p.catalog.HasKinds p.tableKinds := by
   intro t row h
-  simp only [catalog] at h
+  simp only [catalog, tablesCatalog] at h
   split at h <;> simp at h
 
 omit [Boxes.Ambient] in
 theorem Plan.catalog_wf (p : Plan) : p.catalog.WF := by
   intro t row h
-  simp only [catalog] at h
+  simp only [catalog, tablesCatalog] at h
   split at h <;> simp at h
 
 /-! ## The declared type of a decimal quotient (#1497)

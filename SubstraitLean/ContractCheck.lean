@@ -987,11 +987,6 @@ structure Request where
   /-- Each precondition plan's table and conditions, last first. -/
   pre : List (String × List Expr)
 
-/-- The tables' arities, without rows: the analyses read only the arities. -/
-def tablesCatalog (tables : Tables) : Catalog := fun t => match tables.lookup t with
-  | some (n, _) => ⟨n, []⟩
-  | none => ⟨0, []⟩
-
 /-- Read a request: its plans, their tables (one schema per table), and the
 preconditions, each plan a selection of conditions from one table. -/
 def parse (input : Json) : Except String Request := do

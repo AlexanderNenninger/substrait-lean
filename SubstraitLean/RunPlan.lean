@@ -154,7 +154,7 @@ it passes. The examples below pin its inputs. -/
 private def intTable : Parse.Tables := [("t", 1, Lean.Json.mkObj [("struct", Lean.Json.mkObj
   [("types", Lean.Json.arr #[Lean.Json.mkObj [("i64", Lean.Json.mkObj [])]])])])]
 
-private def intCat : Catalog := ContractCheck.tablesCatalog intTable
+private def intCat : Catalog := Parse.tablesCatalog intTable
 
 private def intKinds (t : String) : List Kind := match intTable.lookup t with
   | some (_, sch) => Parse.schemaKinds sch
