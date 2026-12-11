@@ -52,6 +52,13 @@ def test_tasks_have_help_and_directories(poe, tasks):
         assert (ROOT / cwd).is_dir(), f"{name} runs in {cwd}, which is missing"
 
 
+def test_ci_checks_the_proofs_as_poe_does(tasks):
+    """CI's `lean` job and `poe check-proofs` build the same targets with the
+    same options, so a local check fails where CI would."""
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert f"- run: {tasks['check-proofs']['cmd']}\n" in ci
+
+
 def test_qa_runs_tasks_that_exist(tasks):
     assert set(tasks["qa"]["sequence"]) <= set(tasks)
 
