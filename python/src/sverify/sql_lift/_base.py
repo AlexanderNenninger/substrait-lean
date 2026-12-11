@@ -1181,13 +1181,17 @@ class E:
     `literal`: an integer written in the query (with its sign), as DuckDB's
     binder types it: it takes the type of the other integer operand where it
     fits (`_Lift.common`). A constant folded from other operands is not one:
-    `i8 + (50 + 50)` is an INTEGER (`duckdb-coerce-int-literal-width`)."""
+    `i8 + (50 + 50)` is an INTEGER (`duckdb-coerce-int-literal-width`).
+
+    `whole_days`: an interval from columns that is a count of whole days
+    (`n * INTERVAL 1 DAY`), so a DATE plus it is a date at midnight."""
 
     json: Json
     type: Any
     value: Any = _NO_VALUE
     midnight: bool = False
     literal: bool = False
+    whole_days: bool = False
 
     @property
     def constant(self) -> bool:
