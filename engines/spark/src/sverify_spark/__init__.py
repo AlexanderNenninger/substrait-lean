@@ -29,7 +29,7 @@ from ibis.backends.sql.datatypes import PySparkType
 
 from sverify import _meta
 
-if getattr(_meta, "PLUGIN_API", None) != 6:
+if getattr(_meta, "PLUGIN_API", None) != 7:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
         f"needs a sverify of its own build, found sverify {_meta.VERSION}: "

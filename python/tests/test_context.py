@@ -516,3 +516,8 @@ def test_each_context_fact_is_its_surface_s() -> None:
         if fact:
             assert (ROOT / "engines" / engine / "facts" / f"{fact}.json").is_file(), fact
             assert fact in inspect.getsource(module), (engine, fact)
+        refused = profiles.plugins()[engine].context_refused
+        assert not (fact and refused), engine
+        if refused:
+            assert (ROOT / "engines" / engine / "facts" / f"{refused}.json").is_file(), refused
+    assert set(_engines.CONTEXT_REFUSED) >= {"polars"}

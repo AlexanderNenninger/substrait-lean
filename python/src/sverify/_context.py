@@ -55,8 +55,8 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
     the context, else None. `ibis.now()` and `ibis.today()` stay as they are
     under a `semantics`, or with tables of a backend, whose engine has no
     fact for them (`ProfilePlugin.context_fact`): the producer then refuses
-    them, as before. Under Polars this refuses them itself, citing the engine
-    fact.
+    them, as before. Where the engine's plugin sets `context_refused` (Polars)
+    it refuses them itself, citing the engine fact.
 
     Ibis writes `now()` as a `timestamp` without a zone (DuckDB's
     `CAST(CURRENT_TIMESTAMP AS TIMESTAMP)`, Spark's `CURRENT_TIMESTAMP()` read
@@ -66,16 +66,16 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
     Raises:
         Unsupported: The expression reads the context at two types: from SQL
             and from Ibis, or from SQL of two dialects.
-        ProducerUnsupported: `expr` reads either under Polars's semantics or
-            from tables bound to Polars (`_refuse_on_polars`).
+        ProducerUnsupported: `expr` reads either under the semantics of an engine
+            whose plugin sets `context_refused` (Polars), or from tables bound to it.
     """
     sql = _of_sql_steps(expr)
     found = expr.op().find((ops.TimestampNow, ops.DateNow))
     if not found:
         return expr, sql
     backend = _backend(expr)
-    if "polars" in (semantics, backend):
-        _refuse_on_polars(found[0])
+    if fact := _engines.CONTEXT_REFUSED.get(semantics) or _engines.CONTEXT_REFUSED.get(backend):
+        _refuse_per_call(found[0], fact)
     # The reference reads it too (`portable`); an engine only with its fact.
     if semantics not in (*_engines.CONTEXT, "portable"):
         return expr, sql
@@ -94,11 +94,11 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
     return expr.op().replace(mapping).to_expr(), found_schema
 
 
-def _refuse_on_polars(op: Any) -> None:
-    """Refuse `ibis.now()` or `ibis.today()` under Polars, with the producer's
-    reason and the engine fact: Ibis's Polars backend folds each call to a
-    literal of its own, so one query can read several values where the
-    context holds one (polars-current-timestamp-per-query).
+def _refuse_per_call(op: Any, fact: str) -> None:
+    """Refuse `ibis.now()` or `ibis.today()` where the engine's Ibis backend
+    gives each call a value of its own (`ProfilePlugin.context_refused`), with
+    the producer's reason and the engine fact: one query can read several
+    values where the context holds one.
 
     Raises:
         ProducerUnsupported: always.
@@ -106,8 +106,8 @@ def _refuse_on_polars(op: Any) -> None:
     name = type(op).__name__
     raise ProducerUnsupported(
         f"{_OP_LABELS[name]} is not supported: {_REFUSED[name]}",
-        "Ibis's Polars backend gives each call in a query a value of its own "
-        "(engine fact polars-current-timestamp-per-query)",
+        "the engine's Ibis backend gives each call in a query a value of its own "
+        f"(engine fact {fact})",
         construct=op_construct(op),
     )
 

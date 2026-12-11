@@ -245,6 +245,12 @@ class ProfilePlugin:
     value per statement (ruling 386, K4). Plans verified under its profile,
     and Ibis tables of its backend, read them from the context source (D80,
     `sverify._context`). Empty: no such fact, and they are refused."""
+    context_refused: str = ""
+    """The engine fact that says its Ibis backend gives each `ibis.now()` and
+    `ibis.today()` a value of its own, so the context's one value would misstate
+    a plan on it: `sverify._context.of_ibis` refuses them under this engine's
+    semantics or on its backend, citing the fact (#3239). Never set with
+    `context_fact`."""
     context_native: Mapping[str, tuple[str, str]] = field(default_factory=dict)
     """The engine's own function for each context column, at its native type,
     as `{column: (SQL, Arrow type)}` (`{"now": ("CURRENT_TIMESTAMP",
