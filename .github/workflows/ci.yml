@@ -586,6 +586,20 @@ jobs:
             echo "::warning title=Spark replay control::Spark's output moved from engines/spark/replay/control.json; see the step's log"
           fi
           grep '^control\|-> ' "$RUNNER_TEMP/control.txt" || tail -20 "$RUNNER_TEMP/control.txt"
+      # The engine side of the Spark replay (#2615), as `duckdb-replay` runs
+      # each plan on DuckDB: Spark runs the lowered plan of every agreement on
+      # rows, over every file, and the step fails on an agreement Spark no
+      # longer gives or a new disagreement (`engine.json`).
+      - if: matrix.backends == 'spark' && matrix.shard == '1/2'
+        name: Spark's golden files, the lowered plans on Spark (#2615)
+        working-directory: python
+        run: |
+          if ! uv run --no-sync python -m sverify_dev.spark_replay --engine --check > "$RUNNER_TEMP/engine.txt" 2> "$RUNNER_TEMP/engine-notes.txt"; then
+            cat "$RUNNER_TEMP/engine.txt"; tail -20 "$RUNNER_TEMP/engine-notes.txt"
+            echo "::error title=Spark replay engine side::Spark no longer gives the golden rows for an agreement, or a new disagreement; see the step's log, and record a deliberate change with --engine --write"
+            exit 1
+          fi
+          head -1 "$RUNNER_TEMP/engine.txt"
       # The share of the 1.0 coverage targets covered (#743,
       # docs/coverage-targets.md), in the job summary; a gate from M6.
       - if: matrix.shard == '1/3'
