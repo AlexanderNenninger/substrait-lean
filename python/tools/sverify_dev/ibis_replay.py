@@ -41,8 +41,6 @@ test that agreed and no longer does; other changes only print.
 
 from __future__ import annotations
 
-import argparse
-import collections
 import contextlib
 import datetime as dt
 import decimal
@@ -51,11 +49,14 @@ import math
 import os
 import re
 import subprocess
-import sys
 import tempfile
 import warnings
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any, cast
+
+from sverify_dev import replay_ledger
+from sverify_dev.replay_ledger import normalize
 
 ROOT = Path(__file__).resolve().parents[3]
 LEDGERS = ROOT / "python" / "tests" / "ibis_replay"
@@ -84,7 +85,7 @@ MODULES = (
     "test_temporal",
     "test_window",
 )
-OUTCOMES = ("agree", "disagree", "refused", "unproved", "skipped")
+OUTCOMES = replay_ledger.outcomes("unproved")
 
 
 # -- the sources -------------------------------------------------------------
@@ -113,66 +114,35 @@ def fetch() -> Path:
     return ibis_dir
 
 
-def replay(modules: list[str], workers: int = 2) -> list[dict[str, Any]]:
+def replay(
+    modules: Sequence[str], workers: int = 2, out: Path | None = None
+) -> list[dict[str, Any]]:
     """Run Ibis's tests of `modules` on DuckDB with this module as a plugin;
-    one record per test."""
+    one record per test, appended to `out` (a temporary file if None)."""
     ibis_dir = fetch()
     with tempfile.TemporaryDirectory() as tmp:
-        out = Path(tmp) / "replay.jsonl"
+        out = out or Path(tmp) / "replay.jsonl"
         env = {
-            **os.environ,
             # Ibis's "sandboxed" mode: no extensions from the network, no
             # geospatial tables.
             "NIX_SVERIFY_REPLAY": "1",
             "SVERIFY_IBIS_REPLAY_OUT": str(out),
             "PYTHONPATH": os.pathsep.join([str(ROOT / "python" / "tools"), str(ibis_dir)]),
         }
-        cmd = [
-            sys.executable,
-            "-m",
-            "pytest",
-            "-q",
-            "-p",
-            "no:sverify",
-            "-p",
-            "no:cacheprovider",
-            "-p",
-            "sverify_dev.ibis_replay",
-            # Ibis's own options need pytest-benchmark; its warnings filter
-            # turns DuckDB 2's deprecations into errors.
-            "-o",
-            "addopts=",
-            "-o",
-            "filterwarnings=ignore",
-            "-o",
-            "xfail_strict=false",
-            "-m",
-            "duckdb",
-            "-n",
-            str(workers),
-            *[f"ibis/backends/tests/{m}.py" for m in modules],
-        ]
-        subprocess.run(cmd, cwd=ibis_dir, env=env, check=False, stdout=subprocess.DEVNULL)
-        if not out.exists():
-            raise SystemExit("the replay wrote nothing: run pytest by hand to see why")
-        return [json.loads(line) for line in out.read_text().splitlines() if line.strip()]
+        # Ibis's own options need pytest-benchmark; its warnings filter turns
+        # DuckDB 2's deprecations into errors.
+        tests = [f"ibis/backends/tests/{m}.py" for m in modules]
+        cmd = replay_ledger.pytest_command(
+            "sverify_dev.ibis_replay", workers, "-m", "duckdb", *tests
+        )
+        return replay_ledger.run_pytest([(cmd, None)], ibis_dir, env, out)
 
 
 # -- the plugin ----------------------------------------------------------------
 
-_current: dict[str, Any] = {"test": None, "replays": []}
+_current = replay_ledger.Recorder("SVERIFY_IBIS_REPLAY_OUT")
 _tables: dict[tuple[int, str], Any] = {}
 _busy = [False]
-
-
-def normalize(text: str, limit: int = 160) -> str:
-    """A reason without the expression's own names and numbers."""
-    text = (text.strip().splitlines() or [""])[0]
-    text = re.sub(r"'[^']*'|\"[^\"]*\"|`[^`]*`", "…", text)
-    text = re.sub(r"https?://\S+", "", text)
-    # Numbers go, but not the issues a refusal names (`#173`).
-    text = re.sub(r"(?<!#)\b\d+(\.\d+)?\b", "N", text)
-    return text[:limit]
 
 
 def _value(v: Any) -> Any:
@@ -312,36 +282,21 @@ def pytest_collection_modifyitems(session: Any, config: Any, items: list) -> Non
 
 
 def pytest_runtest_setup(item: Any) -> None:
-    _current["test"], _current["replays"] = item.nodeid, []
+    _current.start(item.nodeid)
 
 
 def pytest_runtest_logreport(report: Any) -> None:
-    # Under xdist the controller sees the workers' reports too: only the
-    # process that ran the test writes it.
-    if _current["test"] != report.nodeid:
-        return
-    if report.when == "call" or (report.when == "setup" and report.outcome != "passed"):
-        passed = report.outcome == "passed" and not hasattr(report, "wasxfail")
-        rec = {"test": report.nodeid, "passed": passed, "replays": list(_current["replays"])}
-        with open(os.environ["SVERIFY_IBIS_REPLAY_OUT"], "a", encoding="utf-8") as f:
-            f.write(json.dumps(rec) + "\n")
-        _current["test"] = None
+    _current.logreport(report)
 
 
 # -- the ledgers -----------------------------------------------------------------
-
-_RANK = {"disagree": 0, "refused": 1, "unproved": 2, "agree": 3, "skipped": 4}
 
 
 def classify(rec: dict[str, Any]) -> dict[str, Any]:
     """A test's outcome: its worst replay's, or `skipped`."""
     if not rec["passed"]:
         return {"outcome": "skipped", "reason": "fails or is xfailed on DuckDB in Ibis's own run"}
-    replays = [r for r in rec["replays"] if r["outcome"] != "skipped"]
-    if not replays:
-        reasons = sorted({r.get("reason", "") for r in rec["replays"]})
-        return {"outcome": "skipped", "reason": reasons[0] if reasons else "executes nothing"}
-    return dict(min(replays, key=lambda r: _RANK[r["outcome"]]))
+    return replay_ledger.worst(rec["replays"], "executes nothing")
 
 
 CONSTRUCTS = LEDGERS / "constructs.json"
@@ -358,15 +313,14 @@ def waits_on(construct: str) -> dict[str, Any]:
     return {}
 
 
-def ledgers(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+def _module(test: str) -> str:
+    return test.split("::")[0].rsplit("/", 1)[-1].removesuffix(".py")
+
+
+def ledgers(records: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """One ledger per module, keeping the stored `issue` of each entry."""
-    out: dict[str, dict[str, Any]] = {}
-    for rec in records:
-        module = rec["test"].split("::")[0].rsplit("/", 1)[-1].removesuffix(".py")
-        test = rec["test"].split("::", 1)[1]
-        out.setdefault(module, {})[test] = classify(rec)
     result = {}
-    for module, results in sorted(out.items()):
+    for module, results in replay_ledger.by_module(records, _module, classify).items():
         path = LEDGERS / f"{module}.json"
         old = json.loads(path.read_text())["results"] if path.exists() else {}
         for test, r in results.items():
@@ -374,74 +328,38 @@ def ledgers(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
                 r.update(waits_on(r["construct"]))
             elif (issue := old.get(test, {}).get("issue")) and old[test]["outcome"] == r["outcome"]:
                 r["issue"] = issue
-        counts = collections.Counter(r["outcome"] for r in results.values())
         result[module] = {
             "ibis": IBIS_TAG,
             "source": f"{IBIS_REPO}/tree/{IBIS_TAG}/ibis/backends/tests/{module}.py",
             "license": "Apache-2.0",
             "data": f"{DATA_REPO}/tree/{DATA_COMMIT}",
             "module": module,
-            "summary": {k: counts.get(k, 0) for k in OUTCOMES},
+            "summary": replay_ledger.counts(results.values(), OUTCOMES),
             "results": dict(sorted(results.items())),
         }
     return result
 
 
-def summary(ledger_set: dict[str, dict[str, Any]]) -> dict[str, int]:
-    total: collections.Counter[str] = collections.Counter()
-    for led in ledger_set.values():
-        total.update(led["summary"])
-    return {k: total.get(k, 0) for k in OUTCOMES}
-
-
 def changes(fresh: dict[str, dict[str, Any]]) -> tuple[list[str], list[str]]:
-    """How a fresh replay differs from the stored ledgers: what fails the gate
-    (a new disagreement, a test that agreed and no longer does), and what only
-    drifted (a refusal lifted or changed), which the ledgers take when next
-    written."""
-    fails, notes = [], []
-    for module, led in fresh.items():
-        path = LEDGERS / f"{module}.json"
-        old = json.loads(path.read_text())["results"] if path.exists() else {}
-        for test, r in led["results"].items():
-            was, now = old.get(test, {}).get("outcome"), r["outcome"]
-            if was == now:
-                continue
-            why = r.get("reason") or r.get("construct", "")
-            line = f"{module}::{test}: {was} -> {now} ({why})"
-            (fails if now == "disagree" or was == "agree" else notes).append(line)
-    return fails, notes
+    """How a fresh replay differs from the stored ledgers (`replay_ledger.changes`)."""
+    return replay_ledger.changes(
+        fresh, LEDGERS, entries=lambda led: led["results"], name=lambda m, t: f"{m}::{t}"
+    )
+
+
+SUITE = replay_ledger.Suite(
+    ledgers=LEDGERS,
+    modules=MODULES,
+    kinds=OUTCOMES,
+    replay=replay,
+    judge=ledgers,
+    changes=changes,
+    stored=lambda: replay_ledger.stored(LEDGERS, "test_*.json"),
+)
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("modules", nargs="*", default=list(MODULES))
-    ap.add_argument("--write", action="store_true", help="rewrite the ledgers")
-    ap.add_argument("--check", action="store_true", help="compare with the ledgers")
-    ap.add_argument("--summary", action="store_true", help="the stored ledgers' totals")
-    ap.add_argument("-n", "--workers", type=int, default=2)
-    args = ap.parse_args(argv)
-    if args.summary:
-        stored = {p.stem: json.loads(p.read_text()) for p in sorted(LEDGERS.glob("test_*.json"))}
-        print(json.dumps(summary(stored)))
-        return 0
-    fresh = ledgers(replay(args.modules, args.workers))
-    print(json.dumps(summary(fresh)))
-    for module, led in fresh.items():
-        print(f"{module}: {json.dumps(led['summary'])}")
-    fails, notes = changes(fresh)
-    if args.write:
-        LEDGERS.mkdir(parents=True, exist_ok=True)
-        for module, led in fresh.items():
-            text = json.dumps(led, indent=2, ensure_ascii=False) + "\n"
-            (LEDGERS / f"{module}.json").write_text(text)
-    if notes:
-        print(f"{len(notes)} change(s) the ledgers take when rewritten:")
-        print("\n".join(f"  {n}" for n in notes[:20]))
-    if args.check and fails:
-        print("\n".join(fails), file=sys.stderr)
-        return 1
-    return 0
+    return SUITE.main(argv, (__doc__ or "").splitlines()[0])
 
 
 if __name__ == "__main__":
