@@ -843,12 +843,15 @@ def _decorrelate(tree: sge.Expression, catalog: Mapping[str, object], read: str)
         query = outer.expression
         if not isinstance(query, sge.Select) or query.args.get("from_") is None:
             raise unlifted("outside a SELECT … FROM")
-        clause = wrapper.find_ancestor(sge.Where, sge.Select)
-        if clause is not query.args.get("where") and clause is not query:
+        # The clause of `query` that holds the subquery.
+        clause: sge.Expr = wrapper
+        while clause.parent is not query and clause.parent is not None:
+            clause = clause.parent
+        if clause.arg_key not in ("where", "expressions"):
             raise unlifted("outside the WHERE and the SELECT list")
         # The join comes before a GROUP BY: a WHERE filters the rows it groups,
         # but the SELECT list of a query that aggregates reads groups.
-        if clause is query and (
+        if clause.arg_key == "expressions" and (
             query.args.get("group")
             or any(
                 f.find_ancestor(sge.Select) is query
@@ -875,6 +878,15 @@ def _decorrelate(tree: sge.Expression, catalog: Mapping[str, object], read: str)
         ):
             raise unlifted(f"of {_shown(item)}, which reads columns outside its aggregates")
         where = sub.args.get("where")
+        if sub.args.get("from_") is None:
+            raise unlifted("without FROM")
+        # A JOIN's ON may read only the subquery's own columns.
+        for part in (sub.args["from_"], *(sub.args.get("joins") or [])):
+            if any(
+                c.find_ancestor(sge.Select) is sub and not inside(c)
+                for c in part.find_all(sge.Column)
+            ):
+                raise unlifted(f"reading the outer query in {_shown(part)}")
         plain: list[sge.Expression] = []
         keys: dict[str, sge.Column] = {}
         pairs: list[tuple[str, sge.Column]] = []
@@ -898,6 +910,8 @@ def _decorrelate(tree: sge.Expression, catalog: Mapping[str, object], read: str)
                 )
             keys.setdefault(mine[0].sql(), mine[0])
             pairs.append((mine[0].sql(), theirs[0]))
+        if not pairs:
+            raise unlifted("with no r.k = o.k in its WHERE")
         alias = f"__sq{n}"
         while alias in taken:
             alias = f"_{alias}"

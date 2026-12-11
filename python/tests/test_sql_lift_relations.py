@@ -371,6 +371,33 @@ def test_sorts_put_nulls_last_unless_told():
             " WHERE p.customer = o.customer GROUP BY p.qty)",
             "with GROUP",
         ),
+        # The outer query read in the subquery's JOIN, alone or beside a WHERE
+        # key, and a subquery in the outer query's JOIN or ORDER BY.
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT avg(p.amount) FROM orders p"
+            " JOIN customers c ON c.name = o.customer)",
+            "reading the outer query in",
+        ),
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT avg(p.amount) FROM orders p"
+            " JOIN customers c ON c.name = o.customer WHERE p.customer = o.customer)",
+            "reading the outer query in",
+        ),
+        (
+            "SELECT o.id FROM orders o JOIN customers c ON c.name = o.customer AND o.amount >"
+            " (SELECT avg(p.amount) FROM orders p WHERE p.customer = o.customer)",
+            "outside the WHERE and the SELECT list",
+        ),
+        (
+            "SELECT o.id FROM orders o ORDER BY (SELECT avg(p.amount) FROM orders p"
+            " WHERE p.customer = o.customer), o.id",
+            "outside the WHERE and the SELECT list",
+        ),
+        (
+            "SELECT id FROM orders o WHERE o.amount > (SELECT avg(p.amount) FROM orders p"
+            " WHERE p.customer = 'ada' OR p.customer = o.customer)",
+            "only r.k = o.k",
+        ),
         # A key with a collation, a reference past the enclosing query, and an
         # aggregate of the outer query's columns (ruling 388, R3).
         (
