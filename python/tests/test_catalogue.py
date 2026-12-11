@@ -1,11 +1,21 @@
 """The query catalogue (`catalogue/`) is well-formed and its claims hold.
 
 Every query is probed again exactly as `python -m sverify_dev.catalogue --write`
-recorded it in `catalogue/status.json`: compiled, checked by `substrait-check`,
-and, when verified, run as written by Lean on Polars and DuckDB over the synthetic
-tables (with the results compared) and written as Snowflake SQL. A change in
-coverage, in an engine or in the catalogue shows up here as a status that no
-longer matches; regenerate with `--write` and review the diff.
+recorded it in its ledger, `catalogue/status.json`, one part at a time
+(`catalogue.PARTS`):
+
+- `status`: compiled, checked by `substrait-check`, and, when verified, run as
+  written by Lean on Polars and DuckDB over the synthetic tables (with the
+  results compared) and written as Snowflake SQL;
+- `sql`: read as DuckDB SQL through `sv.sql` under each semantics, verified and
+  routed to DuckDB (`sverify_dev.sql_census`);
+- each public engine: the route's pin (`sverify_dev.route_pins.pin`), by
+  default and with each rerun required. The Spark one runs under
+  `backend("spark")`.
+
+A change in coverage, in the lift, in the routes, in an engine or in the
+catalogue shows up here as a part that no longer matches; regenerate with
+`--write` and review the diff.
 """
 
 import json
@@ -14,6 +24,7 @@ import re
 import pytest
 
 from sverify_dev import catalogue as cat
+from sverify_dev import sql_census
 
 if not cat.ROOT.is_dir():
     # An installed wheel (as the Wheels workflow tests it) has no repository.
@@ -56,6 +67,11 @@ def test_tables_generate():
     cat.with_stats(findings, cat.stats(QUERIES, FEATURES, STATUS, PITFALLS))
 
 
+def test_census_table():
+    """`sql_census --table` reads the ledger."""
+    assert "Refusals under" in sql_census.table(sql_census.results())
+
+
 def test_some_queries_run_everywhere():
     """The catalogue exercises the engines, not only the checker."""
     everywhere = [
@@ -73,14 +89,22 @@ def con():
     return connect()
 
 
-@pytest.mark.slow
+def _marks(name: str) -> list[pytest.MarkDecorator]:
+    """The probe and the SQL census run engines and lifts: slow. A route is
+    cheap once the query is verified; Spark's needs its backend."""
+    if name in ("status", "sql"):
+        return [pytest.mark.slow]
+    return [pytest.mark.backend(name)] if name == "spark" else []
+
+
+@pytest.mark.parametrize("name", [pytest.param(n, marks=_marks(n)) for n in cat.PARTS])
 @pytest.mark.parametrize("query", QUERIES, ids=lambda q: q.id)
-def test_status_holds(con, query):
-    got = cat.probe(con, query, SCHEMAS)
-    assert got == STATUS[query.id]
+def test_ledger_holds(con, query, name):
+    got = cat.part(con, query, SCHEMAS, name)
+    assert got == cat.recorded(STATUS[query.id], name)
+    if name != "status" or cat.native_differs(query):
+        return
     # Where a pitfall makes DuckDB's own answer differ, the engines differ
     # from it rightly (they run the plan Lean checked).
-    if cat.native_differs(query):
-        return
     for engine, result in cat.effective(got).get("engines", {}).items():
         assert result != "differs", f"{engine} disagrees with DuckDB's own rows"
