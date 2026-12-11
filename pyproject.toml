@@ -295,6 +295,7 @@ sequence = [
   { cmd = "great-docs build" },
   { cmd = "python scripts/ci/docs_version_label.py" },
   { cmd = "python scripts/ci/docs_no_web_fonts.py great-docs/_site" },
+  { cmd = "python scripts/ci/docs_schemas.py great-docs/_site" },
 ]
 cwd = "python"
 

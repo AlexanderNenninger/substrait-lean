@@ -72,6 +72,8 @@ the data as `dataQualityAssertions`, and two more facets:
   (`FILTER`, `JOIN`, `GROUP_BY`, `SORT`, `WINDOW`);
 - `sverify_contract`, a custom facet with a JSON schema
   ([openlineage-contract-facet.schema.json](../python/src/sverify/schemas/openlineage-contract-facet.schema.json),
+  served on the docs site at
+  `https://alexandernenninger.github.io/sverify/schemas/openlineage-contract-facet/<format>.json`,
   format 1): the node, the sha256 of its plan, each postcondition with its
   status (`proved`, `checked`, `not_proved`), the preconditions, the route
   and class, the outcome, quarantined rows, and the proved plan exported
