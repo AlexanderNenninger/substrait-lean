@@ -230,20 +230,49 @@ def test_an_installed_record_replaces_the_built_in_one_whole(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """One engine has one record (#3396): a package's record for an engine
-    sverify writes the SQL of (Snowflake) replaces the built-in one whole,
-    and a second installed record of one engine warns and is skipped."""
+    sverify writes the SQL of (Snowflake) replaces the built-in one whole."""
     private = ProfilePlugin("snowflake", profile=Profile(checker=tmp_path / "substrait-check-sf"))
-    other = ProfilePlugin("snowflake", title="Another")
     builtins = list(entry_points(group=profiles.GROUP))
-    found = [_EntryPoint("snowflake", private), *builtins, _EntryPoint("again", other)]
+    found = [_EntryPoint("snowflake", private), *builtins]
     monkeypatch.setattr(profiles, "entry_points", lambda group: found)
     profiles.plugins.cache_clear()
     try:
-        with pytest.warns(profiles.ProfilePluginWarning, match="'again' is skipped"):
-            got = profiles.plugins.__wrapped__()
+        assert profiles.plugins()["snowflake"] is private
     finally:
         profiles.plugins.cache_clear()
-    assert got["snowflake"] is private
+
+
+@pytest.mark.filterwarnings("ignore::sverify.profiles.ProfilePluginWarning")
+def test_an_engine_two_records_claim_is_refused_by_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two installed records of one engine register neither (ruling 403,
+    amendment B): any use of the name raises, naming both, and the reference
+    and the other engines work as before. So does an engine whose record did
+    not load."""
+    found = [
+        *entry_points(group=profiles.GROUP),
+        _EntryPoint("twin", ProfilePlugin("twin", title="One")),
+        _EntryPoint("twin2", ProfilePlugin("twin", title="Two")),
+        _EntryPoint("gone", ImportError("no module named gone_engine")),
+    ]
+    monkeypatch.setattr(profiles, "entry_points", lambda group: found)
+    profiles.plugins.cache_clear()
+    try:
+        with pytest.warns(profiles.ProfilePluginWarning, match="both register the engine 'twin'"):
+            profiles.plugins()
+        assert "twin" not in profiles.plugins()
+        for use in (
+            lambda: profiles.find("twin"),
+            lambda: profiles.sql_front_end("twin"),
+            lambda: sv.verify(ibis.table({"a": "int64"}, name="t"), semantics="twin"),  # type: ignore[arg-type]
+        ):
+            with pytest.raises(ValueError, match="both register the engine 'twin'.*uninstall one"):
+                use()
+        with pytest.raises(ValueError, match="'gone'.*did not load: no module named gone_engine"):
+            profiles.find("gone")
+        assert profiles.find("duckdb") is not None
+        sv.verify(ibis.table({"a": "int64"}, name="t"))
+    finally:
+        profiles.plugins.cache_clear()
 
 
 def test_the_state_store_is_the_engine_s(installed: None) -> None:

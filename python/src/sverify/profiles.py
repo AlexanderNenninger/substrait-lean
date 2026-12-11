@@ -33,8 +33,10 @@ Beside the parts, `functions`, `window_functions`, `refuses` and `guards`
 say which functions the engine runs, whichever part runs or writes them.
 
 One engine has one record. An installed package's record replaces a
-built-in one of the same engine whole (sverify's Snowflake writer); two
-installed records of one engine warn, and the first one is kept.
+built-in one of the same engine whole (sverify's Snowflake writer). An
+engine two installed records claim, or whose record does not load, warns
+when sverify reads the plugins and raises wherever its name is used; the
+reference and the other engines work as before.
 """
 
 from __future__ import annotations
@@ -398,27 +400,72 @@ def _builtin(ep: Any) -> bool:
     return getattr(ep, "value", "").startswith("sverify._builtin.")
 
 
+def _dist(ep: Any) -> str:
+    dist = getattr(ep, "dist", None)
+    return dist.name if dist is not None else f"the entry point {ep.name!r}"
+
+
+class _Registry(dict[str, ProfilePlugin]):
+    """The installed engines, by name, and the names no record may stand for
+    (ruling 403, amendment B): an engine two installed records claim, or whose
+    record did not load. Looking one up raises `ValueError` with the reason;
+    every other engine, and the reference, work as before."""
+
+    def __init__(
+        self, found: dict[str, ProfilePlugin], blocked: dict[str, str], failed: set[str]
+    ) -> None:
+        super().__init__(sorted(found.items()))
+        self.blocked, self.failed = blocked, failed
+
+    def _refuse(self, engine: str) -> None:
+        if engine not in self.blocked:
+            return
+        if engine in self.failed:
+            from sverify._engines import not_installed
+
+            # A record that did not load because its engine is missing names the extra.
+            if (missing := not_installed(engine)) is not None:
+                raise ImportError(f"{missing} ({self.blocked[engine]})")
+        raise ValueError(self.blocked[engine])
+
+    def __getitem__(self, engine: str) -> ProfilePlugin:
+        self._refuse(engine)
+        return super().__getitem__(engine)
+
+    def get(self, engine: str, default: Any = None) -> Any:  # type: ignore[override]
+        self._refuse(engine)
+        return super().get(engine, default)
+
+
 @functools.cache
 def plugins() -> dict[str, ProfilePlugin]:
     """The installed engines, by name, sverify's own among them. An entry
-    point that fails to load, or loads no `ProfilePlugin`, warns and is
-    skipped. An installed package's record replaces a built-in one of the
-    same engine; two installed records of one engine warn, and the first is
-    kept."""
+    point that loads no `ProfilePlugin` warns and is skipped. An installed
+    package's record replaces a built-in one of the same engine. An engine
+    two installed records claim, or whose record does not load, warns here
+    and raises `ValueError` wherever its name is used: neither record is
+    registered (ruling 403, amendment B)."""
     found: dict[str, ProfilePlugin] = {}
-    builtin: set[str] = set()
+    source: dict[str, Any] = {}
+    blocked: dict[str, str] = {}
+    failed: set[str] = set()
     eps = list(entry_points(group=GROUP))
     if not any(_builtin(ep) for ep in eps):
         warnings.warn(MISSING_BUILTINS, ProfilePluginWarning, stacklevel=2)
+    seen: set[str] = set()
     for ep in sorted(eps, key=lambda ep: not _builtin(ep)):  # built-ins first
+        value = getattr(ep, "value", None)
+        if value is not None and value in seen:
+            continue  # one module:attribute, as an editable install beside a wheel
+        if value is not None:
+            seen.add(value)
         try:
             plugin = ep.load()
         except Exception as err:  # a broken plugin must not break sverify
-            warnings.warn(
-                f"{GROUP} entry point {ep.name!r} did not load: {err}",
-                ProfilePluginWarning,
-                stacklevel=2,
-            )
+            msg = f"{GROUP} entry point {ep.name!r} ({_dist(ep)}) did not load: {err}"
+            warnings.warn(msg, ProfilePluginWarning, stacklevel=2)
+            blocked.setdefault(ep.name.lower(), msg)
+            failed.add(ep.name.lower())
             continue
         if not isinstance(plugin, ProfilePlugin):
             warnings.warn(
@@ -427,20 +474,19 @@ def plugins() -> dict[str, ProfilePlugin]:
                 stacklevel=2,
             )
             continue
-        if plugin.engine in found and plugin.engine not in builtin:
-            warnings.warn(
-                f"two {GROUP} entry points describe {plugin.engine}; "
-                f"{ep.name!r} is skipped, and an engine has one record",
-                ProfilePluginWarning,
-                stacklevel=2,
+        e = plugin.engine
+        if e in found and not _builtin(source[e]):
+            msg = (
+                f"{_dist(source[e])} and {_dist(ep)} both register the engine {e!r}; "
+                "an engine has one record, so uninstall one of them"
             )
+            warnings.warn(msg, ProfilePluginWarning, stacklevel=2)
+            blocked[e] = msg
             continue
-        found[plugin.engine] = plugin
-        if _builtin(ep):
-            builtin.add(plugin.engine)
-        else:
-            builtin.discard(plugin.engine)
-    return dict(sorted(found.items()))
+        found[e], source[e] = plugin, ep
+    for e in blocked:
+        found.pop(e, None)
+    return _Registry(found, blocked, failed)
 
 
 def sql_front_ends() -> dict[str, tuple[ProfilePlugin, SQLFrontEnd]]:
@@ -454,6 +500,7 @@ def sql_front_end(dialect: str) -> tuple[ProfilePlugin, SQLFrontEnd]:
     Raises:
         ValueError: No installed package reads it; the message lists those that do.
     """
+    plugins().get(dialect)  # an engine two records claim raises here
     found = sql_front_ends()
     if dialect not in found:
         names = ", ".join(repr(n) for n in sorted(found)) or "none installed"

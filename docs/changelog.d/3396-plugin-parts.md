@@ -14,4 +14,6 @@ The functions the engine runs stay on the plugin. What a dialect writes for
 the rows and the engine's own context functions are `Dialect.rows` and
 `Dialect.context_native`. One engine has one record: a package's record
 replaces a built-in one whole, and records of one engine are no longer merged
-field by field. `PLUGIN_API` is 8: engine packages need the same release.
+field by field. Where two installed packages register one engine, or an
+engine's record does not load, sverify warns and refuses that engine's name
+until one is uninstalled. `PLUGIN_API` is 8: engine packages need the same release.

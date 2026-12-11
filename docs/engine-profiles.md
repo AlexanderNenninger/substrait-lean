@@ -645,8 +645,11 @@ takes) are values. The dialect says what its SQL writes for the rows
 
 An installed package's record replaces a built-in one of the same engine
 whole: Snowflake's dialect is sverify's (`sverify._builtin.snowflake`), and
-the private package that brings its profile registers the whole engine. Two
-installed records of one engine warn, and the first one is kept.
+the private package that brings its profile registers the whole engine. An
+engine two installed records claim warns when sverify reads its plugins, and
+any use of its name (`semantics=`, `dialect=`, a run, a lookup) raises a
+`ValueError` that names both packages; the same goes for an engine whose
+record does not load. The reference and the other engines work as before.
 
 Installed, a plugin's checker is the one sverify runs (`$SVERIFY_CHECKER`
 still comes first), `verify(semantics=<engine>)` checks under its profile,

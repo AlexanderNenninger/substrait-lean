@@ -73,7 +73,7 @@ def not_installed(name: object) -> ImportError | None:
 
     if not isinstance(name, str) or (module := _engine_extras().get(name.lower())) is None:
         return None
-    p = plugins().get(name.lower())
+    p = dict.get(plugins(), name.lower())  # a record that did not load is None here
     # A package that is installed but registers no plugin is a broken
     # install (`profiles.MISSING_BUILTINS`), which no extra fixes.
     own = p.runtime.modules if p is not None and p.runtime else ()

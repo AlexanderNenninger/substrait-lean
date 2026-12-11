@@ -415,6 +415,9 @@ def semantics_names() -> tuple[str, ...]:
 
 def _checked_semantics(semantics: str) -> Semantics:
     if semantics not in semantics_names():
+        from sverify import profiles
+
+        profiles.plugins().get(semantics)  # an engine two records claim raises here
         from sverify.report_json import RENAMED
 
         named = ", ".join(map(repr, semantics_names()))
