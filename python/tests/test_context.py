@@ -215,7 +215,8 @@ def test_to_sql_merges_the_context_into_an_existing_with() -> None:
         "select id, now() as a from big where now() is not null",
         [],
     ).to_sql()
-    assert sql.count("WITH") == 1 and sql.index("sverify_context") < sql.index("big")
+    assert sql.count("WITH") == 1
+    assert sql.split("WITH", 1)[1].lstrip().startswith('"sverify_context" AS')
     con = duckdb.connect()
     con.execute("create table orders as select 1 as id, now() as ts, 9 as amount")
     assert len(con.execute(sql).fetchall()) == 1
@@ -275,6 +276,7 @@ def test_to_sql_refuses_a_context_type_that_is_not_the_functions() -> None:
     """Ibis's `now()` is a zoneless `timestamp`; DuckDB's function gives a
     `timestamp with time zone` (D74), so the binding would change the value."""
     report = _verify(TWO_READS, [])
+    assert report._context is not None
     report._context = pa.schema(
         [pa.field("now", pa.timestamp("us"), nullable=False), report._context.field("today")]
     )
@@ -319,6 +321,7 @@ def test_the_native_types_are_the_ones_the_sql_lift_reads() -> None:
     from sverify import profiles
     from sverify_duckdb.sql import DUCKDB_SQL
 
+    assert DUCKDB_SQL.context is not None
     read = _context.schema(DUCKDB_SQL.context).to_pyarrow()
     native = profiles.plugins()["duckdb"].context_native
     assert {f.name: str(f.type) for f in read} == {c: t for c, (_, t) in native.items()}

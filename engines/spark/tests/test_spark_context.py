@@ -46,6 +46,8 @@ def test_the_bound_context_runs_and_every_read_is_one_value(spark) -> None:
 
 
 def test_the_native_types_are_the_ones_the_spark_lift_reads() -> None:
-    read = _context.schema(spark_sql().context).to_pyarrow()
+    context = spark_sql().context
+    assert context is not None
+    read = _context.schema(context).to_pyarrow()
     native = profiles.plugins()["spark"].context_native
     assert {f.name: str(f.type) for f in read} == {c: t for c, (_, t) in native.items()}

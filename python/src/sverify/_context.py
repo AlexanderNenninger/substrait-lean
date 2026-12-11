@@ -74,7 +74,9 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
     if not found:
         return expr, sql
     backend = _backend(expr)
-    if fact := _engines.CONTEXT_REFUSED.get(semantics) or _engines.CONTEXT_REFUSED.get(backend):
+    if fact := _engines.CONTEXT_REFUSED.get(semantics) or (
+        backend and _engines.CONTEXT_REFUSED.get(backend)
+    ):
         _refuse_per_call(found[0], fact)
     # The reference reads it too (`portable`); an engine only with its fact.
     if semantics not in (*_engines.CONTEXT, "portable"):
