@@ -132,7 +132,7 @@ task re-records everything. Each run is named after its task and branch, so
 changed to the branch in one commit, with `git diff --stat` in the run's
 summary, and pushes nothing when nothing changed. It leaves out the facts
 READMEs' tables the `Generated files` workflow writes. It refuses main,
-`release/*` and `published`, and one branch runs one task at a time.
+`release/*`, `published` and `docs-versions`, and one branch runs one task at a time.
 
 The push uses a GitHub App's token, so the pull request's CI starts on it.
 The App's client id and private key are the repository secrets
