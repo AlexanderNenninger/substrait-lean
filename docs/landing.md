@@ -18,8 +18,9 @@ at GitHub. -->
 
 ::: {.svl-lede}
 Write what a transform requires of its inputs and promises of its output.
-Sverify proves the promise for every input, or shows a row that breaks it, and
-then runs the checked plan on DuckDB, Polars or Spark.
+Sverify proves the promise for every input, or says why it can't, with a row
+that breaks it where its search finds one. Then it runs the checked plan on
+DuckDB, Polars or Spark.
 :::
 
 ::: {.svl-actions}
@@ -131,7 +132,7 @@ sverify check pipelines/orders.py \
   --format sarif
 ```
 
-[The command line →](how-to-command-line.md#the-command-line){.svl-more}
+[The command line →](how-to-command-line.md#command-line){.svl-more}
 :::
 
 ::: {.svl-card}
@@ -189,10 +190,10 @@ Spark 4, or a Spark session you pass. Sverify also writes Spark SQL.
 :::: {.svl-grid .svl-grid-3 .svl-coming-row}
 
 ::: {.svl-engine .svl-coming}
-### Snowflake [After 1.0]{.svl-tag} {.svl-name}
+### Snowflake {.svl-name}
 
-Runs the SQL sverify writes. Its own profile and its SQL as input come in a
-plugin ([#3262](https://github.com/AlexanderNenninger/sverify/issues/3262)).
+Runs the SQL sverify writes ([engines](engines.md)). Private plugins use the
+same API.
 :::
 
 ::: {.svl-engine .svl-coming}
