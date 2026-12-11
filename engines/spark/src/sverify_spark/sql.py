@@ -10,10 +10,11 @@ only where a Spark fact states what Spark computes for it (`RULES`, ruling
 refused, naming #866. Doubles it reads in comparisons, `min`, `max` and keys,
 where Spark computes the reference's value (spark-nan-equality, spark-nan-order,
 spark-zero-order), and in arithmetic, `CAST(DOUBLE AS BIGINT)`, `sum` and `avg`,
-through Spark's generated Lean tables (`substrait-check --lift-table`): under semantics `"spark"` each entry is proved to mean what
-`Profile.spark` computes (`SparkFn` in `engines/spark/Sverify/Spark/SQL.lean`); under
-`"portable"` what the reference computes, which is Spark's value wherever the reference
-gives one (`liftSparkReference_refines_spark`, D54).
+through Spark's generated Lean tables (`substrait-check --lift-table`): under
+semantics `"spark"` each entry is proved to mean what `Profile.spark` computes
+(`SparkFn` in `engines/spark/Sverify/Spark/SQL.lean`); under `"portable"` what
+the reference computes, which is Spark's value wherever the reference gives one
+(`liftSparkReference_refines_spark`, D54).
 Decimals it reads as columns, in `sum` and in a `CAST` to a decimal that keeps
 the scale or widens it, where Spark computes the reference's value
 (spark-sum-decimal, spark-cast-decimal).
