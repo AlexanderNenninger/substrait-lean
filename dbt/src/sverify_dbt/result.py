@@ -109,7 +109,8 @@ class ModelResult:
     notes: list[str] = field(default_factory=list)
     sql: str | None = field(default=None, repr=False)
     """The compiled SQL as checked: each input read by its table name."""
-    duckdb_types: dict[str, str] = field(default_factory=dict, repr=False)
+    types: dict[str, str] = field(default_factory=dict, repr=False)
+    """The column types of the compiled SQL, as its engine names them."""
 
     def refuse(self, why: str) -> ModelResult:
         self.refused = why
@@ -136,7 +137,7 @@ class CheckResult:
     """The manifest's models, seeds, snapshots and sources, by unique id."""
     selected: bool = False
     """Whether the check reported on some models only (`check(select=...)`)."""
-    adapter: str = "duckdb"
+    adapter: str = "unknown"
     dbt_version: str = "unknown"
     """The dbt-core version that compiled the project."""
 

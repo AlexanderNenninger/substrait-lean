@@ -9,7 +9,8 @@
     1288
   ],
   "amended_by": [
-    "U-2026-11-15-engine-free-base-1-0-gate"
+    "U-2026-11-15-engine-free-base-1-0-gate",
+    "U-2026-12-11-core-stands-without-engines"
   ],
   "source": "github:#1288 body (decision 4)",
   "note": "Engine packages also split into a light describe/verify layer and a [run] extra, decided 2026-11-09."

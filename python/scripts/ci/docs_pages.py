@@ -1,17 +1,17 @@
 """Write the docs site's generated pages before `great-docs build` (`poe docs-build`).
 
-Great Docs renders the directories `python/examples/`, `python/engines/`,
+Great Docs renders the directories `python/examples/`, `python/ci/`, `python/engines/`,
 `python/semantics/`, `python/design/`, `python/dbt/` and `python/ledgers/` as sections of
 the site (`sections:` in `great-docs.yml`), and Quarto's search indexes them, entry by
 entry. They are written here, at build time, and ignored by git (CLAUDE.md, "Generated
 files"):
 
 - `examples/`: `docs/getting-started.md`, as `examples/examples.md`;
-- `engines/`, `semantics/`, `design/` and `dbt/`: the engine pages, and the reference and
-  design pages of `docs/` (`DOC_SECTIONS`; `python/engines/` is a generated folder, apart
-  from the repository's top-level `engines/`), with GitHub's heading anchors. Links between
-  pages the site has stay on the site; links to other files of the repository point at
-  GitHub.
+- `ci/`, `engines/`, `semantics/`, `design/` and `dbt/`: the action and image pages, the
+  engine pages, and the reference and design pages of `docs/` (`DOC_SECTIONS`;
+  `python/engines/` is a generated folder, apart from the repository's top-level
+  `engines/`), with GitHub's heading anchors. Links between pages the site has stay on
+  the site; links to other files of the repository point at GitHub.
 - `ledgers/`: the upstream ledger (`docs/upstream/bugs/*.json`, bugs and spec
   gaps), each engine's facts (`engines/<engine>/facts/`),
   the checklist's coverage per engine (`engines/areas.json`) and the
@@ -21,9 +21,11 @@ files"):
   page opens with a table per area, and the coverage page is a matrix of item
   and engine; `assets/ledgers.css` and `assets/ledgers.js` style and work
   them, and without the script every row shows.
-- `index.md`: the landing page, `python/README.md` without the mark in its
-  title. Great Docs takes `index.md` before the README; the site's hero shows
-  the mark, and then drops the title, which matches the hero's name.
+- `index.md`: the landing page, `docs/landing.md` (its copy and layout) with
+  the example's contract and verdict (`docs/landing_example.py`) and the
+  ledgers' counts filled in. Great Docs takes `index.md` before the README,
+  which stays the PyPI page; `great-docs.yml` turns its hero off, since the
+  page has its own.
 
 Usage, from `python/`:
 
@@ -34,6 +36,7 @@ Usage, from `python/`:
 from __future__ import annotations
 
 import argparse
+import ast
 import html
 import json
 import re
@@ -41,6 +44,8 @@ import shutil
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
 REPO = "https://github.com/AlexanderNenninger/sverify"
@@ -106,6 +111,40 @@ def _paragraphs(value: str | list[str] | None) -> list[str]:
     if value is None:
         return []
     return [value] if isinstance(value, str) else list(value)
+
+
+_ACTION_TABLE = re.compile(r"<!-- action-(inputs|outputs): (\S+) -->")
+
+
+def _code(value: object) -> str:
+    return f"`{value}`" if value != "" else "empty"
+
+
+def action_table(kind: str, action: Mapping[str, Any]) -> str:
+    """The inputs or the outputs of a parsed `action.yml`, as a pipe table."""
+    entries = action.get(kind) or {}
+    if not entries:
+        return f"The action has no {kind}."
+    if kind == "outputs":
+        rows = [f"| `{n}` | {cell(e['description'])} |" for n, e in entries.items()]
+        return "\n".join(["| Output | Description |", "|---|---|", *rows])
+    rows = [
+        f"| `{n}` | {'yes' if e.get('required') else ''} "
+        f"| {_code(e['default']) if 'default' in e else ''} | {cell(e['description'])} |"
+        for n, e in entries.items()
+    ]
+    return "\n".join(["| Input | Required | Default | Description |", "|---|---|---|---|", *rows])
+
+
+def expand_action_tables(text: str, root: Path) -> str:
+    """`<!-- action-inputs: path -->` and `<!-- action-outputs: path -->`, as the
+    tables of that `action.yml`: the file stays the one source of the inputs."""
+
+    def table(m: re.Match[str]) -> str:
+        action = yaml.safe_load((root / m[2]).read_text(encoding="utf-8"))
+        return action_table(m[1], action)
+
+    return _ACTION_TABLE.sub(table, text)
 
 
 def md(text: str | list[str]) -> str:
@@ -396,9 +435,8 @@ def _pr(p: Any) -> str:
 
 
 def load_facts(root: Path) -> dict[str, dict]:
-    from sverify_dev import facts
-
-    docs = [_load(p) for p in sorted(facts.load(root / "engines"))]
+    """Every engine's facts (`engines/<engine>/facts/*.json`), by id."""
+    docs = [_load(p) for p in sorted((root / "engines").glob("*/facts/*.json"))]
     return {d["id"]: d for d in sorted(docs, key=lambda d: (d["engine"], d["area"], d["id"]))}
 
 
@@ -898,6 +936,19 @@ def entries_table(bugs: Mapping[str, dict], facts: Mapping[str, dict], counts: s
 #: layers) stay off the site; links to them go to GitHub. `docs/README.md` maps
 #: every page to its kind.
 DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
+    "ci": [
+        ("docs/action-check.md", "Check action", "sverify check on a pull request, as SARIF"),
+        (
+            "docs/image.md",
+            "Container image",
+            "sverify, DuckDB, Delta Lake and Iceberg in one image",
+        ),
+        (
+            "docs/action-pipelines.md",
+            "Template actions",
+            "setup and store, from the pipelines template",
+        ),
+    ],
     "engines": [
         ("docs/engine-duckdb.md", "DuckDB", "sverify-duckdb: the default engine and table store"),
         ("docs/engine-polars.md", "Polars", "sverify-polars: plans as lazy frames, streaming"),
@@ -959,6 +1010,11 @@ DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
             " by bug class",
         ),
         ("docs/prior-work.md", "Prior work", "The work sverify builds on, and related tools"),
+        (
+            "docs/how-to-engine-from-outside.md",
+            "Add an engine from outside",
+            "Register a profile, runner or dialect from your own package",
+        ),
     ],
     "dbt": [
         (
@@ -995,13 +1051,98 @@ def relative(names: Mapping[str, tuple[str, str]], section: str) -> dict[str, st
 # -- writing ----------------------------------------------------------------------
 
 
-#: The mark in a README's title, for GitHub and PyPI (`<picture>…</picture> name`).
-TITLE_MARK = re.compile(r"^(# )<picture>.*?</picture>\s*", re.MULTILINE)
+#: The landing page's example: a transform and the verdict it gets, which
+#: `tests/test_docs_pages.py` checks against the checker.
+EXAMPLE = ROOT / "docs" / "landing_example.py"
 
 
-def landing(readme: str) -> str:
-    """The site's landing page: `readme` without the mark in its title."""
-    return TITLE_MARK.sub(r"\1", readme, count=1)
+def example(path: Path = EXAMPLE) -> tuple[str, str]:
+    """The example's transform, its decorator included, and its `VERDICT`, read
+    from `path` without importing it (the docs build has no checker)."""
+    source = path.read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    lines = source.splitlines()
+    transform = next(n for n in tree.body if isinstance(n, ast.FunctionDef))
+    start = min((d.lineno for d in transform.decorator_list), default=transform.lineno)
+    code = "\n".join(lines[start - 1 : transform.end_lineno])
+    verdict = next(
+        ast.literal_eval(n.value)
+        for n in tree.body
+        if isinstance(n, ast.Assign) and ast.unparse(n.targets[0]) == "VERDICT"
+    )
+    assert isinstance(verdict, str), path
+    return code, verdict
+
+
+def _verdict_html(verdict: str) -> tuple[str, str, str]:
+    """The verdict as three pieces of HTML: what the requires say of the input,
+    what the checker derived about the output, and the postconditions."""
+    requires, known, ensures = [], [], []
+    lines = verdict.splitlines()
+    head, rest = lines[0], lines[1:]
+    in_known = False
+    for line in rest:
+        e = html.escape(line.strip())
+        if line.startswith("requires "):
+            requires.append(e.split(": ", 1)[1])
+        elif line == "known about the output:":
+            in_known = True
+        elif in_known and line.startswith("  "):
+            known.append(f"<span>{e}</span>")
+        elif line.startswith("ensures "):
+            in_known = False
+            proved = line.endswith(": proved")
+            label, _, reason = e.partition(": ")
+            mark = "proved" if proved else "open"
+            if proved:
+                reason = '<span class="svl-proved">proved</span>'
+
+            ensures.append(
+                f'<div class="svl-post svl-post-{mark}"><span class="svl-dot"></span>'
+                f"<span>{label}: {reason}</span></div>"
+            )
+        elif line.startswith("  counterexample: "):
+            given, _, gives = e.removeprefix("counterexample: ").partition(" gives ")
+            ensures.append(
+                '<div class="svl-counter"><span class="svl-counter-label">Counterexample</span>'
+                f"<span>{given}</span><span>gives {gives}</span></div>"
+            )
+        elif line.startswith("  "):
+            ensures.append(f'<div class="svl-note">{e}</div>')
+        else:
+            in_known = False
+    head_html = f'<div class="svl-head">{html.escape(head)}</div>'
+    return " · ".join(requires), "".join(known), head_html + "".join(ensures)
+
+
+#: The landing page's copy and layout: Quarto Markdown with the placeholders
+#: `landing` fills.
+LANDING = ROOT / "docs" / "landing.md"
+_FILL = re.compile(r"<!-- sverify:([a-z]+) -->")
+
+
+def _raw(fragment: str) -> str:
+    return f"```{{=html}}\n{fragment}\n```"
+
+
+def landing(local: Mapping[str, tuple[str, str]], bugs: int, facts: int) -> str:
+    """The site's landing page: `docs/landing.md` with its placeholders filled
+    (the example's contract and verdict, and the ledgers' counts `bugs` and
+    `facts`), and its links pointed at the site's pages: the ledgers for the
+    upstream bugs' folder."""
+    code, verdict = example()
+    requires, known, ensures = _verdict_html(verdict)
+    fills = {
+        "contract": f"```python\n{code}\n```",
+        "requires": _raw(f"<small>{requires}</small>"),
+        "known": _raw(f'<div class="svl-known">{known}</div>'),
+        "verdict": _raw(f'<div class="svl-verdict">{ensures}</div>'),
+        "bugs": str(bugs),
+        "facts": str(facts),
+    }
+    text = _FILL.sub(lambda m: fills[m.group(1)], LANDING.read_text(encoding="utf-8"))
+    here = {path: f"{section}/{name}.md" for path, (section, name) in local.items()}
+    return rewrite_links(text, LANDING, {**here, "docs/upstream/bugs": "ledgers/"})
 
 
 def write(out: Path, root: Path = ROOT) -> None:
@@ -1016,8 +1157,7 @@ def write(out: Path, root: Path = ROOT) -> None:
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
     local = site_names()
-    readme = (root / "python" / "README.md").read_text(encoding="utf-8")
-    (out / "index.md").write_text(landing(readme), encoding="utf-8")
+    (out / "index.md").write_text(landing(local, len(bugs), len(facts)), encoding="utf-8")
 
     (ledgers / "index.qmd").write_text(index_page(bugs, facts))
     real = [b for b in bugs.values() if b.get("kind") != "spec-gap"]
@@ -1079,7 +1219,8 @@ def write(out: Path, root: Path = ROOT) -> None:
         here = relative(local, section)
         for n, (path, title, description) in enumerate(pages, start=1):
             source = root / path
-            text = rewrite_links(strip_title(source.read_text()), source, here)
+            text = expand_action_tables(strip_title(source.read_text()), root)
+            text = rewrite_links(text, source, here)
             name = Path(path).stem
             (out / section / f"{n:02d}-{name}.md").write_text(
                 front(title, description, True) + text

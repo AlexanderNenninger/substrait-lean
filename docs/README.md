@@ -20,7 +20,8 @@ resolve and that no page names the old place of the engine facts.
 
 | Page | For | Site |
 |---|---|---|
-| [python/README.md](../python/README.md) | users: what sverify does, install, a first contract | landing page |
+| [landing.md](landing.md) | everyone: what sverify checks in one example, the three ways in, the engines, install | landing page |
+| [python/README.md](../python/README.md) | users: what sverify does, install, a first contract | PyPI page |
 | [README.md](../README.md) | contributors: the parts, the Lean project, development | |
 | [dbt/README.md](../dbt/README.md) | analytics engineers: sverify-dbt | |
 | [templates/pipelines/README.md](templates/pipelines/README.md) | platform teams: the pipelines template | |
@@ -59,6 +60,7 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [how-to-quarantine.md](how-to-quarantine.md) | What a refresh does with rows that break a precondition | |
 | [how-to-table-formats.md](how-to-table-formats.md) | A complete job in outline, and Delta Lake and Iceberg sources and sinks | |
 | [how-to-dbt.md](how-to-dbt.md) | Checking a dbt project's tests and contracts with sverify-dbt, and skipping the proved tests | dbt |
+| [how-to-engine-from-outside.md](how-to-engine-from-outside.md) | Adding an engine from a package outside the repository: the entry point, the plugin, the profile and the checks | design |
 | [how-to-credentials.md](how-to-credentials.md) | Named secrets and what each node uses | |
 | [how-to-openlineage.md](how-to-openlineage.md) | Lineage events with the contract | |
 | [how-to-time-buckets.md](how-to-time-buckets.md) | Bounded state for late-arriving streams | |
@@ -79,6 +81,9 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [engine-duckdb.md](engine-duckdb.md) | DuckDB: when you need it, install and version, what is proved, shims, known differences, settings, limits | Engines |
 | [engine-polars.md](engine-polars.md) | Polars, on its streaming engine: the same entries | Engines |
 | [engine-spark.md](engine-spark.md) | Spark 4: the same entries | Engines |
+| [action-check.md](action-check.md) | The check action: a workflow, inputs and outputs from `action.yml`, SARIF, pinning, permissions | CI and containers |
+| [image.md](image.md) | The container image: contents, build, running `check` | CI and containers |
+| [action-pipelines.md](action-pipelines.md) | The pipelines template's `setup` and `store` actions | CI and containers |
 | [realizability.md](realizability.md) | Each engine's class on every option, generated | Ledgers |
 | The ledgers | Upstream bugs, spec gaps, engine facts, the checklist's coverage | Ledgers |
 

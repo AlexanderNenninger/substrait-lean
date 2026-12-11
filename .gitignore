@@ -24,6 +24,7 @@ __marimo__/
 # The site's generated pages (`poe docs-pages`, python/scripts/ci/docs_pages.py)
 /python/examples/
 /python/engines/
+/python/ci/
 /python/index.md
 /python/semantics/
 /python/design/

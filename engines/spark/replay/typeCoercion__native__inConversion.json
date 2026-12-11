@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/typeCoercion/native/inConversion.sql.out",
  "summary": {
-  "agree": 0,
+  "agree": 2,
   "disagree": 0,
-  "refused": 288,
+  "refused": 286,
   "skipped": 0
  },
  "agree_ambiguous": 0,
@@ -560,9 +560,7 @@
   {
    "line": 1018,
    "query": "6f36ca1884972ff0",
-   "cls": "refused",
-   "construct": "IN",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 1026,
@@ -1568,9 +1566,7 @@
   {
    "line": 3294,
    "query": "bb0fc9b53a4b7ad9",
-   "cls": "refused",
-   "construct": "IN",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 3302,

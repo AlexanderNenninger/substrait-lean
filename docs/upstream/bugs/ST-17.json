@@ -4,7 +4,7 @@
   "kind": "spec-gap",
   "version": "0.106.0",
   "status": "confirmed",
-  "status_note": "`functions_string.yaml` (substrait-extensions 0.106.0): `replace` is \"Replace all occurrences of the substring with the replacement string\" and says nothing of an empty substring. Not searched upstream.",
+  "status_note": "Open on main (b1fb698a3e4e, = v0.110.0): [`functions_string.yaml` L854-L888](https://github.com/substrait-io/substrait/blob/b1fb698a3e4e/extensions/functions_string.yaml#L854-L888): `replace` is \"Replace all occurrences of the substring with the replacement string\" and says nothing of an empty substring; `replace.test` has no such case. No existing issue (searched \"replace empty\"). Drafted for #1093 as a new issue.",
   "summary": "`replace(input, substring, replacement)` does not say what an empty `substring` matches. DuckDB returns the input unchanged (a NULL for a NULL replacement), and Polars and Rust's `str::replace` insert the replacement before every character and at the end.",
   "repro": [
     "`replace('ab', '', 'x')`: DuckDB 2.0.0 gives `'ab'` (fact duckdb-replace-empty-pattern); Polars gives `'xaxbx'` (fact polars-string-natives)."
@@ -33,6 +33,14 @@
         "substrait-extensions": "0.106.0"
       },
       "note": "functions_string.yaml: replace's description and its two impls (string and varchar<L>) say nothing of an empty substring; the options are case_sensitivity only"
+    },
+    {
+      "checked_at": "2026-12-11",
+      "against": {
+        "substrait": "main@b1fb698a3e4e",
+        "substrait-extensions": "v0.110.0"
+      },
+      "note": "functions_string.yaml replace and tests/cases/string/replace.test; the gap is there, no existing issue. Drafted as a new issue (substrait-proposals.md)"
     }
   ]
 }
