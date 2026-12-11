@@ -53,6 +53,7 @@ from sverify.sql_lift import (
     _fn,
     lift,
     modulus,
+    read_once,
 )
 from sverify.sql_lift import (
     RULES as SHARED,
@@ -113,20 +114,6 @@ def _refused(text: str, construct: str, hint: str | None = None) -> SqlUnsupport
     return SqlUnsupported(text, hint=hint, issue=ISSUE, construct=construct)
 
 
-def _cached(sub: Any) -> Any:
-    """`sub`, reading each operand once: a translation that types its
-    operands before it hands the node to the shared rule doesn't read them
-    twice."""
-    seen: dict[int, E] = {}
-
-    def once(n: sge.Expression) -> E:
-        if id(n) not in seen:
-            seen[id(n)] = sub(n)
-        return seen[id(n)]
-
-    return once
-
-
 def _bit_constant(node: sge.Expression) -> int | None:
     """The 0 or 1 an integer literal `node` is, else None."""
     while isinstance(node, sge.Paren):
@@ -151,7 +138,7 @@ def _equality(lf: Any, node: sge.Expression, sub: Any, scope: Any) -> E:
       refused;
     * otherwise the shared comparison (fabric-kleene).
     """
-    sub = _cached(sub)
+    sub = read_once(sub)
     a, b = sub(node.this), sub(node.expression)
     ne = isinstance(node, sge.NEQ)
     if any(x.type.is_boolean() for x in (a, b)):

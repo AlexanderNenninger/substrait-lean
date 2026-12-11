@@ -4,6 +4,7 @@ import functools
 import json
 import re
 import subprocess
+from importlib import resources
 from pathlib import Path
 
 import ibis.expr.operations as ops
@@ -30,23 +31,33 @@ DIALECTS = {"", *SQL_DIALECTS}
 
 
 @functools.cache
-def lean_rows() -> tuple[dict, ...]:
+def lean_tables() -> dict:
+    """Lean's tables as the committed snapshot holds them (`sverify/_lean_tables.json`,
+    `python -m sverify_dev.lean_tables --write`), keyed by the checker's export flag."""
+    return json.loads(resources.files("sverify").joinpath("_lean_tables.json").read_text("utf-8"))
+
+
+def test_the_snapshot_is_the_checkers() -> None:
+    """The snapshot holds what the checker exports. After a change to one of Lean's
+    tables, rewrite it: `python -m sverify_dev.lean_tables --write`."""
+    tables = lean_tables()
+    for flag in ("options", "functions", "black-boxes"):
+        out = subprocess.run(
+            [str(checker_path()), f"--{flag}"], capture_output=True, text=True, check=True
+        )
+        assert tables[flag] == json.loads(out.stdout), f"--{flag}"
+
+
+def lean_rows() -> list[dict]:
     """Lean's function tables (`core/Sverify/Core/Functions.lean`), as
     `substrait-check --functions` prints them: a row per constructor."""
-    out = subprocess.run(
-        [str(checker_path()), "--functions"], capture_output=True, text=True, check=True
-    )
-    return tuple(json.loads(out.stdout))
+    return lean_tables()["functions"]
 
 
-@functools.cache
 def lean_options() -> dict:
     """Lean's options table, the groups' options and the reference's choices
     (`core/Sverify/Core/Options.lean`), as `substrait-check --options` prints them."""
-    out = subprocess.run(
-        [str(checker_path()), "--options"], capture_output=True, text=True, check=True
-    )
-    return json.loads(out.stdout)
+    return lean_tables()["options"]
 
 
 def lean_choice(profile: str, group: str, option: str) -> fns.Choice:

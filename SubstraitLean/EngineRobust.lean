@@ -243,7 +243,7 @@ def sourceIssues (es : List EngineProfile) (P : Epsilon.Parsed) : Except String 
   -- a derived key inside it that reads no marked column.
   let keys := match R.transform with
     | some p =>
-      let K := R.kenv
+      let K := ContractCheck.Request.memoKnowledge R.knowsTable R.know
       let derived := p.root.keys R.cat K.cols K.facts K.keys
       let pdeps := Epsilon.Rel.markDeps R.cat p.root
       (R.keysIn K).filterMap fun (k, ok) =>
