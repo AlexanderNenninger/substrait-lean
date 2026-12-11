@@ -1,4 +1,4 @@
-"""T-SQL through sverify's lift (#3016 slice 1, `sverify_fabric.sql`), ruling
+"""T-SQL through sverify's lift (#3016 slices 1 and 2a, `sverify_fabric.sql`), ruling
 F370 and F371: each construct the lift reads rests on a Fabric fact that a
 Warehouse run confirmed (C1, C3), and the lift reads under the reference
 only (C4). Each translation is tested here by the reference's own values; the
@@ -34,6 +34,13 @@ TABLES = {
             "s": pa.array(["x", "x  ", "", None, " x"], pa.string()),
             "u": pa.array(["x ", "x", "  ", None, "x"], pa.string()),
             "p": pa.array([True, False, None, True, False], pa.bool_()),
+        }
+    ),
+    "v": pa.table(
+        {
+            "k": pa.array([1, 1, None, 3], pa.int64()),
+            "w": pa.array([10, 11, 12, None], pa.int32()),
+            "n": pa.array(["x", "x ", None, "y"], pa.string()),
         }
     ),
 }
@@ -76,6 +83,39 @@ QUERIES: dict[str, tuple[str, list[tuple]]] = {
     "Neg": ("SELECT -b AS r FROM t WHERE b > 0", [(-3,), (-2,), (-5,)]),
     # fabric-int-modulus: the reference's truncating `modulus`.
     "Mod": ("SELECT a % 3 AS r, -7 % b AS s FROM t WHERE a > -100 AND b > 0", [(1, -1), (-1, -1)]),
+    # fabric-joins, in the reference: a NULL key joins nothing, LEFT JOIN pads
+    # with NULL, and an `int` key meets a `bigint` one by value.
+    "Join left": (
+        "SELECT t.a, v.w FROM t LEFT JOIN v ON v.k = t.a",
+        [(1, 10), (1, 11), (-7, None), (None, None), (MIN, None), (7, None)],
+    ),
+    "Join left outer and": (
+        "SELECT t.a, v.w FROM t LEFT OUTER JOIN v ON v.k = t.a AND v.w > 10",
+        [(1, 11), (-7, None), (None, None), (MIN, None), (7, None)],
+    ),
+    "Join inner": ("SELECT t.a, v.w FROM t JOIN v ON v.k = t.a", [(1, 10), (1, 11)]),
+    # fabric-string-pad: string keys by `rtrim` (F370 K1).
+    "Join strings": (
+        "SELECT t.a, v.w FROM t INNER JOIN v ON t.s = v.n",
+        [(1, 10), (1, 11), (-7, 10), (-7, 11)],
+    ),
+    # fabric-min-max: NULLs skipped; NULL over no rows.
+    "Max": ("SELECT MAX(a) AS m, MAX(w) AS n FROM t JOIN v ON v.k = t.a", [(1, 11)]),
+    "Min": ("SELECT MIN(b) AS m FROM t", [(-1,)]),
+    "Max empty": ("SELECT MAX(w) AS m FROM v WHERE w > 100", [(None,)]),
+    # fabric-coalesce-type: the first non-NULL argument, at the widest type.
+    "Coalesce": ("SELECT COALESCE(c, b, -1) AS r FROM t", [(-1,), (1,), (5,), (-1,), (2,)]),
+    "Coalesce of MAX": ("SELECT COALESCE(MAX(w), -1) AS m FROM v WHERE w > 100", [(-1,)]),
+    # fabric-scalar-subquery: its one value, NULL over no rows.
+    "Subquery": (
+        "SELECT a FROM t WHERE b > (SELECT COALESCE(MAX(w), -1) FROM v WHERE w > 100)",
+        [(1,), (-7,), (None,)],
+    ),
+    "Subquery select": (
+        "SELECT a, (SELECT MAX(k) FROM v) AS m FROM t WHERE a > 0",
+        [(1, 3), (7, 3)],
+    ),
+    "Subquery empty": ("SELECT a FROM t WHERE b > (SELECT MAX(w) FROM v WHERE w > 100)", []),
 }
 
 #: Queries the reference's evaluation of the lifted plan raises on.
@@ -85,6 +125,9 @@ RAISES = {
     "zero modulus": "SELECT a % 0 AS r FROM t",
     # Where the reference's remainder is 0: the raise is the lift's (F371 M1).
     "MIN % -1": "SELECT a % c AS r FROM t",
+    # The reference evaluates every argument of COALESCE (D19), so a later
+    # argument that overflows raises, whatever the earlier ones give.
+    "COALESCE of a raising argument": "SELECT COALESCE(a, a + 2147483647) AS r FROM t",
 }
 
 
@@ -193,6 +236,58 @@ STRESS_SCHEMA = {
 }
 
 
+# The stress estate's slice-2a shape: 12 of its 157 Warehouse items, a LEFT
+# JOIN of a `bigint` key to an `int` column (`CoreBilling.Claim0122`, its
+# columns cut to four).
+STRESS_JOIN = """
+select p.[Id]
+     , p.[Epoch]
+     , p.[Category]
+     , d.[Code] as [CategoryCode]
+from [CoreBilling].[Supplier0092] as p
+left join [CorePayroll].[Invoice0113] as d on d.[Id] = p.[Category];
+"""
+STRESS_JOIN_SCHEMA = {
+    "CoreBilling.Supplier0092": ibis.schema({"Id": "int64", "Epoch": "int32", "Category": "int32"}),
+    "CorePayroll.Invoice0113": ibis.schema({"Id": "int64", "Code": "string"}),
+}
+# The preamble items' (68 of 157) final SELECT, with the `@held` the preamble
+# sets written as its scalar subquery: slice 2b reads the preamble itself.
+STRESS_HELD = """
+select p.[Id]
+     , p.[Epoch]
+from [CurProduct].[Shipment0019] as p
+where p.[Epoch] > (select coalesce(max([Epoch]), -1) from [CoreProduct].[Payment0100]);
+"""
+STRESS_HELD_SCHEMA = {
+    "CurProduct.Shipment0019": ibis.schema({"Id": "int64", "Epoch": "int32"}),
+    "CoreProduct.Payment0100": ibis.schema({"Id": "int64", "Epoch": "int32"}),
+}
+
+
+def test_the_stress_join_lifts_and_pads() -> None:
+    """The LEFT JOIN items lift, and the reference pads an unmatched or NULL
+    category."""
+    lifted = lift_tsql(STRESS_JOIN, STRESS_JOIN_SCHEMA)
+    assert list(lifted.schema) == ["Id", "Epoch", "Category", "CategoryCode"]
+    rows = {
+        "CoreBilling.Supplier0092": [(1, 5, 7), (2, 6, None), (3, 7, 8)],
+        "CorePayroll.Invoice0113": [(7, "a"), (9, "b")],
+    }
+    got = lean_values(json.dumps(with_tables(lifted.plan, rows)))
+    assert sorted(got, key=repr) == [(1, 5, 7, "a"), (2, 6, None, None), (3, 7, 8, None)]
+
+
+def test_the_stress_held_filter_reads_the_target_s_high_mark() -> None:
+    """The preamble items' SELECT keeps the rows past the target's highest
+    `Epoch`, all of them where the target is empty."""
+    plan = lift_tsql(STRESS_HELD, STRESS_HELD_SCHEMA).plan
+    source = [(1, 3), (2, 5), (3, None)]
+    for target, want in (([(9, 4)], [(2, 5)]), ([], [(1, 3), (2, 5)])):
+        rows = {"CurProduct.Shipment0019": source, "CoreProduct.Payment0100": target}
+        assert sorted(lean_values(json.dumps(with_tables(plan, rows)))) == want
+
+
 @pytest.mark.parametrize(
     ("query", "schemas", "columns"),
     [
@@ -251,16 +346,25 @@ def test_the_example_assumption_finds_the_rows_without_a_name_or_key() -> None:
         # `+` of strings, and a literal past int, which T-SQL types as a decimal.
         "SELECT s + u AS r FROM t",
         "SELECT 3000000000 AS r FROM t",
-        # Slice 2 and later: joins, keys, aggregates, CASE, CAST, CTEs, TOP.
-        "SELECT t.a FROM t JOIN t AS v ON t.a = v.a",
+        # Joins other than [INNER] JOIN and LEFT [OUTER] JOIN with an ON
+        # (fabric-joins).
+        "SELECT t.a FROM t RIGHT JOIN v ON v.k = t.a",
+        "SELECT t.a FROM t FULL OUTER JOIN v ON v.k = t.a",
+        "SELECT t.a FROM t CROSS JOIN v",
+        "SELECT t.a FROM t, v",
+        "SELECT t.a FROM t CROSS APPLY (SELECT 1 AS x) z",
+        # MIN and MAX of strings wait for string order; COALESCE of strings.
+        "SELECT MAX(s) AS m FROM t",
+        "SELECT COALESCE(s, 'x') AS r FROM t",
+        # Later slices: keys, aggregates, CASE, CAST, CTEs, TOP.
         "SELECT a, COUNT(*) AS n FROM t GROUP BY a",
+        "SELECT SUM(a) AS n FROM t",
         "SELECT DISTINCT a FROM t",
         "SELECT CASE WHEN a > 0 THEN 1 ELSE 0 END AS r FROM t",
         "SELECT CAST(a AS bigint) AS r FROM t",
         "WITH w AS (SELECT a FROM t) SELECT a FROM w",
         "SELECT TOP 1 a FROM t ORDER BY a",
         "SELECT ISNULL(a, 0) AS r FROM t",
-        "SELECT COALESCE(a, 0) AS r FROM t",
         "SELECT CONCAT(s, u) AS r FROM t",
         "SELECT a FROM t UNION ALL SELECT a FROM t",
         "DECLARE @x int = 1; SELECT a FROM t WHERE a > @x",
