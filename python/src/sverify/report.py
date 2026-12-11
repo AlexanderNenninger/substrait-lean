@@ -3320,7 +3320,7 @@ def violation_counts(
         try:
             out = _run_conditions(con, table, [conds[i] for i in idxs], engine)
             for k, i in enumerate(idxs):
-                counts[i] = (_not_true(out.column(k)), None)
+                counts[i] = (out.column(k)[0].as_py(), None)
         except SverifyError:
             raise
         except Exception:
@@ -3328,7 +3328,7 @@ def violation_counts(
             for i in idxs:
                 try:
                     counts[i] = (
-                        _not_true(_run_conditions(con, table, [conds[i]], engine).column(0)),
+                        _run_conditions(con, table, [conds[i]], engine).column(0)[0].as_py(),
                         None,
                     )
                 except SverifyError:
@@ -3385,8 +3385,12 @@ def _columns_read(conds: Sequence[str], columns: Sequence[str]) -> list[str]:
 def _run_conditions(
     con: Connection, table: ir.Table, conds: Sequence[Condition], engine: str
 ) -> pa.Table:
-    """The columns of `conds` over `table`, from one checker-written plan run
-    on `engine`: SQL conditions as one `SELECT`, Ibis ones as one `select`."""
+    """The rows of `table` that break each of `conds` (a result that is not
+    TRUE, NULL included), as one row with a column each, from one
+    checker-written plan run on `engine`: SQL conditions as one `SELECT`, Ibis
+    ones as one `aggregate`. Each condition's expression is the separate
+    check's, unchanged, and its count is read, so no engine skips its guard; a
+    plan that raises is for the caller to run again one condition at a time."""
     sqls = [c for c in conds if isinstance(c, str)]
     if len(sqls) == len(conds):
         # Only the columns the conditions name: the lift refuses a column of
@@ -3395,15 +3399,31 @@ def _run_conditions(
         if named and isinstance(op := table.op(), ops.DatabaseTable):
             schema = ibis.schema({n: op.schema[n] for n in named})
             table = ops.DatabaseTable(op.name, schema=schema, source=op.source).to_expr()
-        items = ", ".join(f'({c}) AS "c{i}"' for i, c in enumerate(conds))
-        query = f'SELECT {items} FROM "t" AS "t"'
         from sverify.ibis_substrait import SQLModel, sql_model_schema
 
-        schema = sql_model_schema(query, {"t": table.schema()}, "portable")
+        rows = {"t": table.schema()}
+        values = ", ".join(f'({c}) AS "c{i}"' for i, c in enumerate(conds))
+        kinds = sql_model_schema(f'SELECT {values} FROM "t" AS "t"', rows, "portable")
+        # A condition that is no boolean is never TRUE: it breaks on every row.
+        bad = [
+            f'COUNT(*) FILTER (WHERE ({c}) IS NOT TRUE) AS "c{i}"'
+            if kinds[f"c{i}"].is_boolean()
+            else f'COUNT(*) AS "c{i}"'
+            for i, c in enumerate(conds)
+        ]
+        query = f'SELECT {", ".join(bad)} FROM "t" AS "t"'
+        schema = sql_model_schema(query, rows, "portable")
         inputs: Any = (table.op(),)  # a table's op is the relation the model reads
         q = SQLModel(query, inputs, ("t",), schema, "duckdb", "portable").to_expr()
     else:
-        q = table.select(**{f"c{i}": resolve(c, table) for i, c in enumerate(conds)})
+        resolved = [resolve(c, table) for c in conds]
+        q = table.aggregate(
+            **{
+                f"c{i}": table.count(where=~r.fill_null(False)) if r.type().is_boolean()
+                else table.count()
+                for i, r in enumerate(resolved)
+            }
+        )
     return run_plan(con, written_plan(plan_json(con, q)), engine)
 
 
