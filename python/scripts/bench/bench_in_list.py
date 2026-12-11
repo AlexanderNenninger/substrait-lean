@@ -46,8 +46,9 @@ with _stages.timing() as tm:
     except Exception as e:
         verdict = type(e).__name__
 total = time.perf_counter() - start
-with open(out, "w") as f:
-    json.dump({"total": total, "stages": tm.to_json()["seconds"], "verdict": verdict, "requests": seen}, f)
+with open(out, "w", encoding="utf-8") as f:
+    stages = tm.to_json()["seconds"]
+    json.dump({"total": total, "stages": stages, "verdict": verdict, "requests": seen}, f)
 """
 
 
@@ -61,7 +62,10 @@ def main() -> None:
     from sverify._checker import _checker_file
 
     checker = str(_checker_file())
-    print("n,kind,verify_s,lift_s,checker_s,plan_s,contract_request_s,request_bytes,verdict", flush=True)
+    print(
+        "n,kind,verify_s,lift_s,checker_s,plan_s,contract_request_s,request_bytes,verdict",
+        flush=True,
+    )
     for n in args.sizes:
         for kind in ("repeated", "distinct"):
             with tempfile.TemporaryDirectory() as d:
@@ -76,18 +80,20 @@ def main() -> None:
                 except subprocess.TimeoutExpired:
                     print(f"{n},{kind},>{args.timeout:.0f},,,,,,timeout", flush=True)
                     continue
-                with open(out) as f:
+                with open(out, encoding="utf-8") as f:
                     r = json.load(f)
             st = r["stages"]
             times, size = [], 0
             for req in r["requests"][:1]:
                 size = len(req)
-                with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+                with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".json") as f:
                     f.write(req)
                     f.flush()
                     for _ in range(args.repeat):
                         start = time.perf_counter()
-                        subprocess.run([checker, "--contract", f.name], capture_output=True, check=True)
+                        subprocess.run(
+                            [checker, "--contract", f.name], capture_output=True, check=True
+                        )
                         times.append(time.perf_counter() - start)
             req_s = f"{statistics.median(times):.3f}" if times else ""
             print(
