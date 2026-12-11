@@ -2,19 +2,19 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/AlexanderNenninger/sverify/upstream/bug.schema.json",
   "title": "Upstream bug",
-  "description": "One bug or surprising behaviour that sverify found in a project it builds on (SQLGlot, an engine, Ibis, delta-rs, pyiceberg, Substrait's tooling), or a gap in Substrait's spec, with enough to file it upstream. Stored as docs/upstream/bugs/<id>.json. Prose fields take a string or a list of paragraphs (Markdown, joined by blank lines).",
+  "description": "One bug or surprising behaviour that sverify found in a project it builds on (SQLGlot, an engine, Ibis, delta-rs, pyiceberg, Great Docs, Substrait's tooling), or a gap in Substrait's spec, with enough to file it upstream. Stored as docs/upstream/bugs/<id>.json. Prose fields take a string or a list of paragraphs (Markdown, joined by blank lines).",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "project", "status", "status_note", "summary", "repro", "found_by", "checked"],
   "properties": {
     "id": {
-      "description": "Stable id: the project's prefix (SG sqlglot, DF datafusion, DD duckdb, DL deltalake, PL polars, SP spark, IB ibis, PI pyiceberg, ST substrait), a dash, then the next free number. The file is named <id>.json.",
+      "description": "Stable id: the project's prefix (SG sqlglot, DF datafusion, DD duckdb, DL deltalake, PL polars, SP spark, IB ibis, PI pyiceberg, GD great-docs, ST substrait), a dash, then the next free number. The file is named <id>.json.",
       "type": "string",
       "pattern": "^[A-Z]{2}-[0-9]+$"
     },
     "project": {
       "description": "The upstream project.",
-      "enum": ["sqlglot", "datafusion", "duckdb", "deltalake", "polars", "spark", "ibis", "pyiceberg", "substrait"]
+      "enum": ["sqlglot", "datafusion", "duckdb", "deltalake", "polars", "spark", "ibis", "pyiceberg", "great-docs", "substrait"]
     },
     "kind": {"description": "bug (the default): the project does something wrong; spec-gap: Substrait's spec leaves a behaviour unstated that it could express (an option, an option's value, a default), and engines differ there. Only Substrait's entries are spec gaps.", "enum": ["bug", "spec-gap"]},
     "version": {"description": "The version the bug was found on (a version or a range).", "type": "string"},
