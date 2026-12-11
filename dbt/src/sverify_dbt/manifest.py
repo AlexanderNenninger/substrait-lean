@@ -37,6 +37,9 @@ class Relation:
     catalog: dict[str, str] | None = None
     """The column types in catalog.json, in order, when it has the relation."""
     source_name: str | None = None
+    external: bool = False
+    """A source dbt-duckdb reads from files (`meta.external_location`): its
+    `relation_name` is the file's path, quoted."""
     path: str | None = None
     compiled_code: str | None = None
     language: str = "sql"
@@ -224,6 +227,7 @@ def load(project: str | Path, target_path: str | Path = "target") -> Project:
             columns=columns,
             catalog=catalog.get(uid),
             source_name=n.get("source_name"),
+            external=kind == "source" and bool((n.get("meta") or {}).get("external_location")),
             path=n.get("original_file_path"),
             compiled_code=n.get("compiled_code"),
             language=n.get("language") or "sql",

@@ -645,6 +645,49 @@ def test_a_refusal_after_planning_is_isolated_to_its_test() -> None:
     assert out == "report" and bad.status == "not_checked" and good.status == "pending"
 
 
+def test_a_source_read_from_files_takes_the_files_types(make_project, tmp_path: Path) -> None:
+    """dbt-duckdb reads a source with `meta.external_location` from files; its
+    columns are typed as DuckDB reads the file, from the project's directory
+    (#3171, the shape of nba-monte-carlo's sources). A missing file and a URL
+    are refusals that say so."""
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "games.csv").write_text("id,pts\n1,100\n2,98\n")
+    root = make_project(
+        {
+            "models/_sources.yml": """\
+            version: 2
+            sources:
+              - name: files
+                meta: {external_location: "../data/{identifier}.csv"}
+                tables:
+                  - name: games
+                  - name: missing
+              - name: remote
+                meta: {external_location: "s3://bucket/{identifier}.parquet"}
+                tables:
+                  - name: scores
+            """,
+            "models/games.sql": "select id, pts from {{ source('files', 'games') }} "
+            "where id is not null\n",
+            "models/missing.sql": "select * from {{ source('files', 'missing') }}\n",
+            "models/scores.sql": "select * from {{ source('remote', 'scores') }}\n",
+            "models/_models.yml": """\
+            version: 2
+            models:
+              - name: games
+                columns:
+                  - {name: id, data_tests: [not_null]}
+            """,
+        }
+    )
+    res = sverify_dbt.check(root, counterexamples=0)
+    assert res["games"].refused is None
+    assert statuses(res["games"]) == {"not_null(id)": "proved"}
+    assert any("reads from '../data/games.csv'" in n for n in res["games"].notes)
+    assert "whose columns DuckDB cannot read" in (res["missing"].refused or "")
+    assert "a URL sverify-dbt does not open" in (res["scores"].refused or "")
+
+
 def test_current_timestamp_points_to_run_started_at(make_project) -> None:
     """A clock function sverify refuses (ruling 385) points to dbt's
     `run_started_at`, which compiles to a literal the lift reads; `random()`
