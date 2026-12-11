@@ -62,9 +62,8 @@ p a, li a { color: var(--gd-link-color); }
    (Great Docs' sidebar script also puts `<wbr>` into "Getting started"), the GitHub widget drops
    its counts (its menu still shows them) and the links sit closer; below 1200px the mark stands
    without the wordmark, the links are a little smaller and the keyboard-shortcuts button goes
-   (its `?` key still works). If a
-   section is added and they still don't fit, the tools wrap to a second row rather than spill
-   off the page. */
+   (its `?` key still works). If a section is added and they still don't fit, the tools wrap
+   to a second row rather than spill off the page. */
 .navbar-brand-container { flex-shrink: 0; }
 .navbar wbr { display: none; }
 .navbar-nav .nav-link { white-space: nowrap; }
