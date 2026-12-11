@@ -1,0 +1,16 @@
+{
+  "id": "F388",
+  "date": "2026-12-11",
+  "decided_by": "fable",
+  "scope": "reference-semantics",
+  "status": "in-force",
+  "summary": "A lift rewrite may widen the plan's raise set, never narrow it, and never changes a value where both are defined: #3119's decorrelated scalar subquery groups the inner relation filtered by its own predicate over every key, and a semi-join to the outer query's keys is refused as unsound, since DuckDB 2.0.1 raises on keys the outer query never asks for.",
+  "issues": [
+    3119
+  ],
+  "prs": [
+    3242
+  ],
+  "source": "fable-ruling-388-3119-decorrelation-raise-set.md",
+  "note": "D2 and D54 read for the lift; no D-number."
+}

@@ -1,0 +1,20 @@
+{
+  "id": "F377",
+  "date": "2026-12-09",
+  "decided_by": "fable",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "PROVED promises every allowed result: with an open measure a postcondition is proved only where the measure is closed or the analysis proves it over `Rel.Allowed`, keys need closed, and otherwise the verdict is UNPROVED with reason `open_measure`; a missing engines section fails closed too.",
+  "issues": [
+    3099
+  ],
+  "prs": [
+    3112
+  ],
+  "amended_by": [
+    "F381",
+    "F382",
+    "F383"
+  ],
+  "source": "fable-ruling-377-3099-proved-open-measure.md"
+}

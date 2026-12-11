@@ -1,0 +1,19 @@
+{
+  "id": "F289",
+  "date": "2026-11-28",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "Each engine gets its own relational model and report: one `Engine.Sound` for DuckDB, Polars and Spark that concludes on the lowered plan; canon at identity boundaries backed by a table of facts per boundary and engine, with a relational shim before any new option; `null_order` read at window and measure sorts with no D-number; transfer plus absorbers as the engine's own report for 1.0; and one entry function in front of the writers that writes open sort placements on every public path instead of refusing.",
+  "issues": [
+    2539,
+    2545,
+    1484
+  ],
+  "amended_by": [
+    "F312",
+    "F343"
+  ],
+  "source": "fable-ruling-289-2539-2545-engine-relational-model.md",
+  "note": "Q3 names F289 as its own record. Q4's trusted claim took R1's D-number, D77, in the form F312 and F343 settled: D77 corrects D16 rather than strengthening it, `Engine.Runs` is not redefined, and branch (i) rests on `Engine.RunsWritten`. Q5's report is #2545's D1 (F308-F310). The addendum on PR B's split (O1-O6) is in the same file."
+}

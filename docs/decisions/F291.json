@@ -1,0 +1,12 @@
+{
+  "id": "F291",
+  "date": "2026-11-28",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "A rerun with no statement in an engine's table is refused (`rerun_unknown`, naming the option and the engine), never read as exact; the nine variations a fact describes (`window_sum_algo` on DuckDB and Spark, `zero_sign` on Polars and Spark, `stat_degenerate` on Polars after a probe) get rows saying what their facts show, scoped by type, and every other engine, option and group a catalogue plan reads gets an explicit exact with the fact that pins it.",
+  "issues": [
+    2628
+  ],
+  "source": "fable-ruling-291-2628-rerun-rows-fail-closed.md"
+}
