@@ -1137,6 +1137,10 @@ class IncrementalView:
         self.pipeline._views.append(self)
 
     def _plan(self, query: ir.Table | str, *, standalone: bool) -> None:
+        context = None
+        if not isinstance(query, str):
+            # Ibis's `now()` and `today()` read the context, as `verify` reads them (#3254).
+            query, context = _context.of_ibis(query, "portable")
         plan = json.loads(plan_json(self.con, query))
         self.columns: list[str] = plan["relations"][0]["root"]["names"]
         self.tables = read_tables(plan)
@@ -1149,8 +1153,7 @@ class IncrementalView:
             # read a subset of it, which would break its lower bound of one
             # row (`Knowledge.minRows`, ruling 391, M7).
             self.tables = [t for t in self.tables if t != _context.CONTEXT]
-            # Only DuckDB SQL reads it here: `plan_json` refuses Ibis's `now()`.
-            found = _context.of_sql(query) if isinstance(query, str) else None
+            found = _context.of_sql(query) if isinstance(query, str) else context
             assert found is not None
             self.context = found.to_pyarrow()
         # Publishing the view would replace the table it is computed from.
