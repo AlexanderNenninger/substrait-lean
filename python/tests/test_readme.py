@@ -33,6 +33,7 @@ READMES = [
     ROOT / "docs" / "how-to-nodes.md",
     ROOT / "docs" / "how-to-quarantine.md",
     ROOT / "docs" / "how-to-table-formats.md",
+    ROOT / "docs" / "how-to-dbt.md",
     ROOT / "docs" / "how-to-credentials.md",
     ROOT / "docs" / "how-to-openlineage.md",
     ROOT / "docs" / "how-to-time-buckets.md",

@@ -100,13 +100,14 @@ def main(argv: list[str] | None = None) -> int:
         type=float,
         default=None,
         help="seconds for the whole project check (default: $SVERIFY_TIMEOUT, else no limit); "
-        "exit 4 past it",
+        f"exit {ExitCode.BUDGET.value} past it",
     )
     c.add_argument(
         "--memory-limit",
         default=None,
         help="DuckDB's memory limit, such as 2GB, past which it spills to disk "
-        "(default: $SVERIFY_MEMORY_LIMIT, else DuckDB's own); exit 4 past it",
+        "(default: $SVERIFY_MEMORY_LIMIT, else DuckDB's own); "
+        f"exit {ExitCode.BUDGET.value} past it",
     )
     c.add_argument(
         "--fail-on",
