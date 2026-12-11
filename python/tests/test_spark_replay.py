@@ -127,11 +127,9 @@ def test_collated_and_qualified_tables_are_not_read() -> None:
 def test_no_disagreement_is_stored_without_its_issue() -> None:
     """A disagreement is a lift or model finding: fixed before its ledger is
     stored, or recorded with the issue that tracks it."""
-    for p in sorted(sr.LEDGERS.glob("*.json")):
-        if p == sr.CONTROL:
-            continue
-        for r in json.loads(p.read_text())["results"]:
-            assert r["cls"] != "disagree" or r.get("issue"), f"{p.stem}:{r['line']}"
+    for area, led in sr.stored_ledgers().items():
+        for r in led["results"]:
+            assert r["cls"] != "disagree" or r.get("issue"), f"{area}:{r['line']}"
 
 
 def test_a_refusal_waits_on_its_issue_its_upstream_bug_or_a_design() -> None:
@@ -152,20 +150,15 @@ def test_every_refusal_waits_on_something() -> None:
     """#867: a refusal is filed per construct, by the issue or upstream bug its
     message names, or a design reason (`DESIGNS`). A refusal with none is a
     message to give its issue, or a design to record."""
-    for p in sorted(sr.LEDGERS.glob("*.json")):
-        if p == sr.CONTROL:
-            continue
-        for r in json.loads(p.read_text())["results"]:
+    for area, led in sr.stored_ledgers().items():
+        for r in led["results"]:
             if r["cls"] == "refused":
-                assert {"issue", "upstream", "design"} & r.keys(), f"{p.stem}:{r['line']}"
+                assert {"issue", "upstream", "design"} & r.keys(), f"{area}:{r['line']}"
 
 
 @needs_repo
 def test_the_ledgers_count_their_results() -> None:
-    for p in sorted(sr.LEDGERS.glob("*.json")):
-        if p == sr.CONTROL:
-            continue
-        led = json.loads(p.read_text())
+    for led in sr.stored_ledgers().values():
         assert led["license"] == "Apache-2.0" and led["spark"] == "v4.3.0"
         counts = dict.fromkeys(sr.OUTCOMES, 0)
         for r in led["results"]:
@@ -210,3 +203,58 @@ def test_a_raise_agrees_only_with_its_error_classs_issue_kinds() -> None:
     assert sr._issue("Substrait.Issue.wraps") in sr.RAISES["ARITHMETIC_OVERFLOW"][1]
     assert sr._issue("Substrait.Issue.divByZero") not in sr.RAISES["ARITHMETIC_OVERFLOW"][1]
     assert sr._issue("Substrait.Issue.divByZero") in sr.RAISES["DIVIDE_BY_ZERO"][1]
+
+
+def test_the_engine_side_compares_the_engines_rows_with_the_golden_ones() -> None:
+    from sverify.engines import UnsupportedError
+
+    golden = [[{1}], [{2}]]
+
+    def refuse(plan: object, tables: object) -> list[tuple]:
+        raise UnsupportedError("no Spark SQL for this")
+
+    def fail(plan: object, tables: object) -> list[tuple]:
+        raise RuntimeError("boom")
+
+    assert sr.engine_side(lambda p, t: [(2,), (1,)], {}, {}, golden, None) == "agree"
+    assert sr.engine_side(lambda p, t: [(1,), (2,)], {}, {}, golden, [0]) == "agree"
+    assert sr.engine_side(lambda p, t: [(2,), (1,)], {}, {}, golden, [0]).startswith("disagree")
+    assert sr.engine_side(refuse, {}, {}, golden, None) == "refused: no Spark SQL for this"
+    assert sr.engine_side(fail, {}, {}, golden, None) == "raises: RuntimeError"
+
+    def oom(plan: object, tables: object) -> list[tuple]:
+        raise RuntimeError("calling o46.sql.\n: java.lang.OutOfMemoryError: Java heap space")
+
+    assert sr.engine_side(oom, {}, {}, golden, None) == (
+        "raises: RuntimeError: java.lang.OutOfMemoryError"
+    )
+
+
+def test_the_engine_gate_fails_on_a_lost_agreement_or_a_new_disagreement() -> None:
+    rel = "results/a.sql.out"
+    was = {rel: {"1": "agree", "2": "refused: x", "3": "disagree: 1 rows, golden 2"}}
+    assert sr.engine_changes({rel: {"1": "agree", "2": "refused: y"}}, was) == []
+    assert sr.engine_changes({rel: {"3": "disagree: 1 rows, golden 2"}}, was) == []
+    assert sr.engine_changes({rel: {"1": "refused: x"}}, was) == ["a:1: engine agree -> refused: x"]
+    assert sr.engine_changes({rel: {"4": "disagree: 0 rows, golden 1"}}, was) == [
+        "a:4: engine None -> disagree: 0 rows, golden 1"
+    ]
+    assert sr.engine_changes({rel: {"5": "raises: E"}}, was) == ["a:5: engine None -> raises: E"]
+    assert sr.engine_changes({rel: {"6": "refused: z"}}, was) == []
+
+
+def test_a_stored_engine_outcome_keeps_its_issue() -> None:
+    rel = "results/a.sql.out"
+    was = {rel: {"1": "raises: E (#3298)"}}
+    assert sr.engine_changes({rel: {"1": "raises: E"}}, was) == []
+    assert sr.engine_changes({rel: {"1": "agree"}}, was) == []  # the fix landed
+
+
+@needs_repo
+def test_every_engine_raise_or_disagreement_names_its_issue() -> None:
+    """As a model-side disagreement, an engine-side one is fixed before
+    engine.json is stored, or recorded with the issue that tracks it."""
+    for rel, lines in json.loads(sr.ENGINE.read_text()).items():
+        for line, v in lines.items():
+            if not v.startswith(("agree", "refused")):
+                assert sr._TRACKED.search(v), f"{rel}:{line}: {v}"
