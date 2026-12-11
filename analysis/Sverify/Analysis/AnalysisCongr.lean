@@ -9,7 +9,7 @@ import Sverify.Analysis.Semantic
 
 `substrait-check --contract` has the plans and their schemas, never the data:
 it analyses a catalog with each table's arity and no rows
-(`ContractCheck.tablesCatalog`). `check_proved_sound` applies the contract
+(`Parse.tablesCatalog`). `check_proved_sound` applies the contract
 theorems to the data's catalog. These lemmas carry the analysis over: on two
 catalogs with the same arities, `Rel.facts`, `Rel.aeval` (with
 `Rel.ratioPart`), `Rel.keys` and the window keys derived from them

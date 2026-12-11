@@ -878,9 +878,7 @@ the table's schema again. -/
 def Inputs.of (input : Json) (plan : Plan) (reqs : List Plan) : Inputs :=
   let tj := (input.getObjVal? "transform").toOption.getD .null
   let tables : Tables := (plan :: reqs).flatMap (·.tables)
-  let cat : Catalog := fun t => match tables.lookup t with
-    | some (n, _) => ⟨n, []⟩
-    | none => ⟨0, []⟩
+  let cat := tablesCatalog tables
   let schemas : String → List AVal := fun t => match tables.lookup t with
     | some (_, s) => schemaEnv s
     | none => []
