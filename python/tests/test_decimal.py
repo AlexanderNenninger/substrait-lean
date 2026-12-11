@@ -306,7 +306,7 @@ def test_report_shows_decimals_at_their_scale():
     unscaled integer (#250, TPC-H Q6's `revenue`)."""
     li = ibis.table({"p": "decimal(15,2)", "d": "decimal(15,2)"}, name="lineitem")
     sql = "SELECT sum(p * d) AS revenue FROM lineitem WHERE p >= 900 AND d >= 0.05"
-    report = sv.verify(sv.sql(sql, dialect="duckdb", lineitem=li), on_inferred="off")
+    report = sv.verify(sv.sql(sql, dialect="duckdb", tables={"lineitem": li}), on_inferred="off")
     assert str(report.facts["revenue"]) == "a decimal(28, 4) ≥ 45.0000 or NULL"
     assert "revenue: a decimal(28, 4) ≥ 45.0000 or NULL" in str(report)
     t = ibis.table({"a": "decimal(10,2)"}, name="t")

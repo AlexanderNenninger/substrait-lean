@@ -146,8 +146,8 @@ def test_duckdb_reads_sql_through_the_same_registry_entry() -> None:
 @pytest.mark.filterwarnings("ignore::sverify.profiles.ProfilePluginWarning")
 def test_a_dialect_from_outside_is_lifted_through_the_seam(sql_dialects: None) -> None:
     t = ibis.table({"a": "int64"}, name="t")
-    via_toy = sv.sql("SELECT a + 1 AS b FROM t", dialect="toy", semantics="toy", t=t)  # type: ignore[call-overload]
-    via_duckdb = sv.sql("SELECT a + 1 AS b FROM t", t=t)
+    via_toy = sv.sql("SELECT a + 1 AS b FROM t", dialect="toy", semantics="toy", tables={"t": t})  # type: ignore[call-overload]
+    via_duckdb = sv.sql("SELECT a + 1 AS b FROM t", tables={"t": t})
     assert (
         sv.verify(via_toy, on_inferred="off").verdict
         == sv.verify(via_duckdb, on_inferred="off").verdict
@@ -165,16 +165,16 @@ def test_an_unknown_dialect_names_the_installed_ones(sql_dialects: None) -> None
     names = ", ".join(repr(n) for n in sorted(sql_front_ends()))
     assert {"bare", "duckdb", "toy"} <= set(sql_front_ends())
     with pytest.raises(ValueError, match=f"dialect must be {names}, not 'postgres'"):
-        sv.sql("SELECT a FROM t", dialect="postgres", t=t)
+        sv.sql("SELECT a FROM t", dialect="postgres", tables={"t": t})
 
 
 @pytest.mark.filterwarnings("ignore::sverify.profiles.ProfilePluginWarning")
 def test_a_dialect_whose_plugin_has_no_checker_profile_is_refused(sql_dialects: None) -> None:
     t = ibis.table({"a": "int64"}, name="t")
     with pytest.raises(ValueError, match="brings no checker profile"):
-        sv.sql("SELECT a FROM t", dialect="bare", semantics="bare", t=t)  # type: ignore[call-overload]
+        sv.sql("SELECT a FROM t", dialect="bare", semantics="bare", tables={"t": t})  # type: ignore[call-overload]
     sv.sql(
-        "SELECT a FROM t", dialect="bare", t=t
+        "SELECT a FROM t", dialect="bare", tables={"t": t}
     )  # the reference reading is the front-end's to offer
 
 
@@ -322,10 +322,12 @@ def test_plugin_api_is_bumped_with_the_plugin_fields():
 @pytest.mark.filterwarnings("ignore::sverify.profiles.ProfilePluginWarning")
 def test_the_report_names_the_front_end_that_read_the_sql(sql_dialects: None) -> None:
     t = ibis.table({"a": "int64"}, name="t")
-    toy = sv.verify(sv.sql("SELECT a AS b FROM t", dialect="toy", t=t), on_inferred="off")
+    toy = sv.verify(
+        sv.sql("SELECT a AS b FROM t", dialect="toy", tables={"t": t}), on_inferred="off"
+    )
     assert toy._sql_front_ends == ("test_profile_plugins (toy)",)
     assert "sql read by test_profile_plugins (toy)" in toy.notes
-    duck = sv.verify(sv.sql("SELECT a AS b FROM t", t=t), on_inferred="off")
+    duck = sv.verify(sv.sql("SELECT a AS b FROM t", tables={"t": t}), on_inferred="off")
     assert duck._sql_front_ends == ()
 
 

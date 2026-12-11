@@ -27,7 +27,7 @@ and Snowflake.
   their sources, and `group` refreshes several together. A batch of
   `sverify.io.Changes` feeds an in-memory source (`sverify.io.StaticSource`).
 * `sql(query)` is SQL as a step of `.pipe`, reading the chained node and
-  the keyword inputs by their table names; `sql(query, orders=orders)`
+  the keyword inputs by their table names; `sql(query, tables={"orders": orders})`
   writes a transform's body in SQL over its input tables.
 * `verify` proves a contract of an Ibis expression without a transform, and
   returns a `Report`; `paid.verify(orders=schema)` returns the report of a
