@@ -1,0 +1,19 @@
+{
+  "id": "F376",
+  "date": "2026-12-09",
+  "decided_by": "fable",
+  "scope": "process",
+  "status": "in-force",
+  "summary": "The verdicts #3086's fix loses (22 of 56 catalogue plans and 2 of 28 dbt tests, all read options without a basis) come back in order: M1 merge the fix now, M2 DuckDB's `decimal_rescale` row from its fact, M3 a per-condition and per-key basis before 1.0, M4 observation-relative bases, with the maintainer picking which of those are 1.0.",
+  "issues": [
+    3086
+  ],
+  "prs": [
+    3108
+  ],
+  "amended_by": [
+    "F384"
+  ],
+  "source": "fable-ruling-376-3086-census-merge-order.md",
+  "note": "Written as a recommendation. The maintainer decided M1, telling the coordinator \"Yes, merge now\"; #3086 closed on 2026-12-09, fixed by #3108. F384 narrows M3: a window's keys taint only the window's own columns, where this ruling had a window's order reach every column."
+}

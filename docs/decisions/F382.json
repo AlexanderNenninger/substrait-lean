@@ -1,0 +1,16 @@
+{
+  "id": "F382",
+  "date": "2026-12-09",
+  "decided_by": "fable",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "The `open_measure` refusal lands alone first; F377's recovery comes as M3's first step in its middle form (exact over `Rel.Allowed`, no window keys for open plans) before 1.0, and the approximate route is declined.",
+  "prs": [
+    3112
+  ],
+  "amends": [
+    "F377"
+  ],
+  "source": "fable-ruling-377-3099-proved-open-measure.md",
+  "note": "Appended to ruling 377's file as its amendment."
+}

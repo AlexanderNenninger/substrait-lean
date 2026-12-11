@@ -1,0 +1,16 @@
+{
+  "id": "F383",
+  "date": "2026-12-09",
+  "decided_by": "fable",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "A report whose plan has an open measure keeps no column facts (no facts, the plan's own output types, no NOT NULL from the analysis) until M3's first step restores them, and says why in one line.",
+  "prs": [
+    3112
+  ],
+  "amends": [
+    "F377"
+  ],
+  "source": "fable-ruling-377-3099-proved-open-measure.md",
+  "note": "Appended to ruling 377's file as its amendment."
+}

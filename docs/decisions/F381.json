@@ -1,0 +1,16 @@
+{
+  "id": "F381",
+  "date": "2026-12-09",
+  "decided_by": "fable",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "A black-box aggregate is not closed: postconditions the analysis proves from its laws alone hold over every allowed result, and the `open_measure` message names the kind (quantile or black box) under one reason code.",
+  "prs": [
+    3112
+  ],
+  "amends": [
+    "F377"
+  ],
+  "source": "fable-ruling-377-3099-proved-open-measure.md",
+  "note": "Appended to ruling 377's file as its amendment."
+}
