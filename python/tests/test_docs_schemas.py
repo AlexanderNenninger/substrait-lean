@@ -44,15 +44,15 @@ def test_each_schema_is_served_at_each_version_it_reads(script, tmp_path):
 
 #: The archived schemas, as the releases that shipped them did: never edited.
 ARCHIVED = {
-    "openlineage-contract-facet/1.json": "b6e1b56d6b824e71650e8ec225cfb32393c9f0a4f2260fe052f8e6c9177385df",
+    "openlineage-contract-facet/1.json": (
+        "b6e1b56d6b824e71650e8ec225cfb32393c9f0a4f2260fe052f8e6c9177385df"
+    ),
     "refresh/1.json": "0094423864fce88f3d3b23714f80a962a6072dc102d57bc5c0a7cb7c45718c0c",
 }
 
 
 def test_an_archived_schema_never_changes(script, tmp_path):
-    files = {
-        p.relative_to(script.ARCHIVE).as_posix(): p for p in script.ARCHIVE.glob("*/*.json")
-    }
+    files = {p.relative_to(script.ARCHIVE).as_posix(): p for p in script.ARCHIVE.glob("*/*.json")}
     assert {k: hashlib.sha256(p.read_bytes()).hexdigest() for k, p in files.items()} == ARCHIVED
     script.publish(tmp_path)
     for k, digest in ARCHIVED.items():
