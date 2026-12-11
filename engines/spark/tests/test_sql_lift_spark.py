@@ -315,6 +315,9 @@ def test_portable_has_a_guarded_power() -> None:
         # `(p = p) IN (…)` to Spark, `p = (p IN (…))` here.
         "SELECT p = p IN (true, false) AS r FROM t",
         "SELECT p = p NOT IN (true) AS r FROM t",
+        # Two outputs named `1`: Spark raises on the name as ambiguous.
+        "SELECT 1, 1 FROM t ORDER BY `1`",
+        "SELECT 1, a AS `1` FROM t ORDER BY `1`",
         # Doubles outside arithmetic, comparisons and keys: the constructs of
         # #866's next slices.
         "SELECT d IN (1e0) AS r FROM t",

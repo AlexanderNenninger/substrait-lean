@@ -24,6 +24,7 @@ their outside evidence is the replay of Spark's golden files (#2615).
 
 from __future__ import annotations
 
+import collections
 import functools
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -191,10 +192,12 @@ def _literal_sort_names(tree: Any) -> Any:
     literal's column by its digits (the golden file `order-by-alias.sql.out`).
     The shared lift binds a name to a written alias or a column only, as DuckDB
     does, which rejects `ORDER BY "1"`; here the key becomes its output's
-    ordinal."""
+    ordinal. A name two outputs share stays as written: Spark raises on it as
+    ambiguous, and the lift refuses it."""
     for select in tree.find_all(sge.Select):
         if (order := select.args.get("order")) is None:
             continue
+        named = collections.Counter(e.alias_or_name for e in select.expressions)
         digits = {
             e.this: i
             for i, e in enumerate(select.expressions, 1)
@@ -203,7 +206,8 @@ def _literal_sort_names(tree: Any) -> Any:
         for o in order.expressions:
             key = o.this
             if isinstance(key, sge.Column) and not key.table and key.name in digits:
-                key.replace(sge.Literal.number(digits[key.name]))
+                if named[key.name] == 1:
+                    key.replace(sge.Literal.number(digits[key.name]))
     return tree
 
 
