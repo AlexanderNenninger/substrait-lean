@@ -7,20 +7,20 @@
   },
   "summary": {
     "outcomes": {
-      "cannot express": 39,
-      "odcs conditions": 26,
+      "cannot express": 30,
+      "odcs conditions": 27,
       "odcs not listed": 1,
-      "odcs unread": 15,
+      "odcs unread": 14,
       "partial": 1,
-      "proved": 39,
+      "proved": 46,
       "schema": 10,
-      "unproved": 1,
+      "unproved": 3,
       "vacuous": 1
     },
     "by source": {
       "ge": {
-        "cannot express": 11,
-        "proved": 6,
+        "cannot express": 9,
+        "proved": 8,
         "schema": 8,
         "vacuous": 1
       },
@@ -30,26 +30,25 @@
         "schema": 1
       },
       "soda": {
-        "cannot express": 20,
+        "cannot express": 13,
         "partial": 1,
-        "proved": 11,
+        "proved": 16,
         "schema": 1,
-        "unproved": 1
+        "unproved": 3
       }
     },
     "gaps by feature": {
       "aggregate statistic": 18,
-      "percent threshold": 8,
-      "row-count lower bound": 8,
-      "count of failing rows above 0": 7,
+      "row-count lower bound": 9,
       "another tool's rule language": 4,
       "condition on a nested field": 3,
       "freshness against the clock": 3,
       "metric of another dataset": 3,
       "distribution test": 2,
+      "foreign key in ensures": 2,
       "named format": 2,
       "a maximum": 1,
-      "foreign key in ensures": 1
+      "percent threshold": 1
     },
     "weaker ensures not proved": [
       "soda/first_name_min_length",
@@ -100,7 +99,6 @@
       "source": "soda-core/overview-main.md",
       "outcome": "cannot express",
       "gaps": [
-        "percent threshold",
         "named format"
       ]
     },
@@ -207,10 +205,27 @@
     },
     "soda/customers_size_invalid_count": {
       "source": "soda-core/customers.contract.yml",
-      "outcome": "cannot express",
-      "gaps": [
-        "count of failing rows above 0"
-      ]
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (size IN ('S', 'M', 'L') OR size IS NULL) if every row meets it",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (<lambda>) if every row meets it",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (<lambda>) if every row meets it",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
     },
     "soda/customers_freshness": {
       "source": "soda-core/customers.contract.yml",
@@ -235,17 +250,27 @@
     },
     "soda/duplicate_count_last_name": {
       "source": "soda-core/data-contracts-language.md",
-      "outcome": "cannot express",
-      "gaps": [
-        "count of failing rows above 0"
-      ]
+      "forms": {
+        "table": {
+          "ensures": "unproved: not shown to be a key",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (unique(last_name)) if every row meets it",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
     },
     "soda/duplicate_percent_address": {
       "source": "soda-core/data-contracts-language.md",
-      "outcome": "cannot express",
-      "gaps": [
-        "percent threshold"
-      ]
+      "forms": {
+        "table": {
+          "ensures": "unproved: not shown to be a key",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (unique(address_line1)) if every row meets it",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
     },
     "soda/no_duplicate_phone_email": {
       "source": "soda-core/data-contracts-language.md",
@@ -267,17 +292,51 @@
     },
     "soda/missing_count_middle_name": {
       "source": "soda-core/data-contracts-language.md",
-      "outcome": "cannot express",
-      "gaps": [
-        "count of failing rows above 0"
-      ]
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "unproved: TRUE or FALSE",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (middle_name IS NOT NULL AND middle_name NOT IN ('xxx', 'none', 'NA')) if every row meets it",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "unproved: TRUE or FALSE",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (<lambda>) if every row meets it",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "unproved: TRUE or FALSE",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (cond) if every row meets it",
+          "data": "checked"
+        }
+      },
+      "outcome": "unproved"
     },
     "soda/missing_percent_first_name": {
       "source": "soda-core/data-contracts-language.md",
-      "outcome": "cannot express",
-      "gaps": [
-        "percent threshold"
-      ]
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "unproved: TRUE, FALSE or NULL",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (first_name IS NOT NULL AND NOT REGEXP_MATCHES(first_name, '[\\s]')) if every row meets it",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "unproved: TRUE, FALSE or NULL",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (<lambda>) if every row meets it",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "unproved: TRUE, FALSE or NULL",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (cond) if every row meets it",
+          "data": "checked"
+        }
+      },
+      "outcome": "unproved"
     },
     "soda/row_count_between_100_120": {
       "source": "soda-core/data-contracts-language.md",
@@ -324,9 +383,10 @@
     },
     "soda/us_count_not_between": {
       "source": "soda-core/data-contracts-language.md",
+      "note": "it fails when no row is from the US: at least 6 US rows, a lower bound",
       "outcome": "cannot express",
       "gaps": [
-        "count of failing rows above 0"
+        "row-count lower bound"
       ]
     },
     "soda/first_name_min_length": {
@@ -357,23 +417,57 @@
       "source": "soda-core/data-contracts-language.md",
       "outcome": "cannot express",
       "gaps": [
-        "count of failing rows above 0",
         "named format"
       ]
     },
     "soda/id_invalid_percent": {
       "source": "soda-core/data-contracts-language.md",
-      "outcome": "cannot express",
-      "gaps": [
-        "percent threshold"
-      ]
+      "note": "Soda leaves a missing value out of the invalid ones",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (REGEXP_MATCHES(id, '^ID.$') OR id IS NULL) if every row meets it",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (<lambda>) if every row meets it",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (<lambda>) if every row meets it",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
     },
     "soda/total_children_invalid_count": {
       "source": "soda-core/data-contracts-language.md",
-      "outcome": "cannot express",
-      "gaps": [
-        "count of failing rows above 0"
-      ]
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (total_children BETWEEN 0 AND 12 OR total_children IS NULL) if every row meets it",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (<lambda>) if every row meets it",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (<lambda>) if every row meets it",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
     },
     "soda/comment_max_length": {
       "source": "soda-core/data-contracts-language.md",
@@ -398,9 +492,10 @@
     },
     "soda/country_reference_percent": {
       "source": "soda-core/data-contracts-language.md",
+      "note": "the percent is a threshold; its strict condition is a foreign key",
       "outcome": "cannot express",
       "gaps": [
-        "percent threshold"
+        "foreign key in ensures"
       ]
     },
     "soda/size_valid_values": {
@@ -506,11 +601,28 @@
     },
     "ge/name_regex_mostly": {
       "source": "great_expectations/titanic_expectations.json",
-      "note": "without `mostly`, REGEXP_MATCHES states it on every row",
-      "outcome": "cannot express",
-      "gaps": [
-        "percent threshold"
-      ]
+      "note": "GE's measure is the share of non-NULL rows that pass",
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (REGEXP_MATCHES(\"Name\", '[A-Z][a-z]+(?: \\([A-Z][a-z]+\\))?, ') OR \"Name\" IS NULL) if every row meets it",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (<lambda>) if every row meets it",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE, FALSE or NULL",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (<lambda>) if every row meets it",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
     },
     "ge/pclass_in_set": {
       "source": "great_expectations/titanic_expectations.json",
@@ -594,10 +706,27 @@
     },
     "ge/not_null_mostly": {
       "source": "great_expectations/BasicDatasetProfiler_expectations.json",
-      "outcome": "cannot express",
-      "gaps": [
-        "percent threshold"
-      ]
+      "forms": {
+        "sql": {
+          "ensures": "unproved: TRUE or FALSE",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (\"Unnamed: 0\" IS NOT NULL) if every row meets it",
+          "data": "checked"
+        },
+        "lambda": {
+          "ensures": "unproved: TRUE or FALSE",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (<lambda>) if every row meets it",
+          "data": "checked"
+        },
+        "factory": {
+          "ensures": "unproved: TRUE or FALSE",
+          "requires": "proved",
+          "threshold in requires": "refused: ValueError: requires: a threshold lets rows break its condition, so it is no precondition; give the strict condition (<lambda>) if every row meets it",
+          "data": "checked"
+        }
+      },
+      "outcome": "proved"
     },
     "ge/values_unique": {
       "source": "great_expectations/BasicDatasetProfiler_expectations.json",
@@ -1278,7 +1407,7 @@
             },
             {
               "column": null,
-              "reason": "a threshold on a count: sverify reads rules that must be 0",
+              "reason": "a SQL rule of another shape: sverify reads SELECT COUNT(*) FROM {object} WHERE <rows that break it>",
               "feature": "row-count lower bound",
               "note": "COUNT(*) > 1000"
             }
@@ -1318,20 +1447,15 @@
         "my_table": {
           "conditions": [
             "(REGEXP_MATCHES(\"field_one\", '[A-Za-z]{2}-\\d{3}-[A-Za-z]{2}$')) OR \"field_one\" IS NULL",
-            "(\"field_two\" >= 10) OR \"field_two\" IS NULL"
+            "(\"field_two\" >= 10) OR \"field_two\" IS NULL",
+            "threshold(NOT COALESCE((NOT field_two IS NULL), FALSE), < 3600)"
           ],
           "unread": [
             {
               "column": "field_two",
-              "reason": "a threshold on a count: sverify reads rules that must be 0",
+              "reason": "a SQL rule of another shape: sverify reads SELECT COUNT(*) FROM {object} WHERE <rows that break it>",
               "feature": "percent threshold",
-              "note": "under 5% NULL"
-            },
-            {
-              "column": null,
-              "reason": "a threshold on a count: sverify reads rules that must be 0",
-              "feature": "count of failing rows above 0",
-              "note": "fewer than 3600 rows with field_two"
+              "note": "under 5% NULL, as a query that divides by COUNT(*): on an empty table PostgreSQL raises division by zero, so the rule fails where no row breaks it"
             }
           ],
           "kept": "proved"

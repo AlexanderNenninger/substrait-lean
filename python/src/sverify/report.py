@@ -72,6 +72,7 @@ from sverify.conditions import (
     RelationRows,
     RowsPer,
     TableCondition,
+    Threshold,
     Unique,
     _count,
     label,
@@ -113,6 +114,7 @@ Condition = (
     | MaxRows
     | RowsPer
     | NonOverlapping
+    | Threshold
     | Lenses
     | PlannedCondition
     | Callable[[ir.Table], ir.BooleanValue]
