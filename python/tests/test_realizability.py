@@ -70,6 +70,16 @@ def _ids_exist(engine: str, ids: list[str]) -> list[str]:
 
 
 @needs_repo
+def test_every_shim_has_a_note_on_its_engine_page(table):
+    """`shims_block` says in words what each shim does: a new shim needs its line in
+    `SHIM_NOTES`, and the engine page's block is what it renders."""
+    for engine, e in table.items():
+        assert not [s["name"] for s in e["shims"] if s["name"] not in realizability.SHIM_NOTES]
+        block = realizability.shims_block(engine, e)
+        assert block.count("\n| `") == len(e["shims"])
+
+
+@needs_repo
 def test_every_shim_is_proved_or_tested(table):
     """Each shim the table names rests on a Lean theorem (whose existence the
     Lean build checks, `SubstraitLean/Obligations.lean`) or on facts and tests

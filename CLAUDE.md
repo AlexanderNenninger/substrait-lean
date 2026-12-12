@@ -367,7 +367,9 @@ conflicts with other PRs:
   from `sverify_dev.coverage --write`;
 - `catalogue/INDEX.md` and `catalogue/FINDINGS.md`'s stats tables, from
   `sverify_dev.catalogue --write-tables`;
-- `docs/realizability.md`, from `sverify_dev.realizability --write`;
+- `docs/realizability.md`, from `sverify_dev.realizability --write`, and the shim
+  paragraph and table of each `docs/engine-<engine>.md`
+  (`<!-- shims:start -->` … `<!-- shims:end -->`), by `sverify_dev.generated`;
 - `docs/upstream/REPORT.md`, the upstream bugs to report and the count of each
   class, from `sverify_dev.bugs --write`;
 - `docs/ledger.md`, the decisions in force by scope, from
