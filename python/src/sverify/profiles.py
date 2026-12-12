@@ -37,6 +37,9 @@ brings:
 Several entry points may describe one engine; they are merged field by
 field, so a package can add a profile to an engine whose dialect another
 ships. Two that set one field differently warn, and the first one wins.
+
+`plugins` returns the installed engines by name, merged; `Setting` is a setting a
+profile assumes, and `SQLFrontEnd` the SQL an engine's package reads.
 """
 
 from __future__ import annotations
@@ -54,7 +57,7 @@ from sverify._unsupported import SverifyWarning
 Finite = Literal[True, False, "aggregates"]
 """Which overflows to ±∞ a run checks: all, none, or only an aggregate's."""
 
-__all__ = ["ProfilePlugin", "Setting", "plugins"]
+__all__ = ["ProfilePlugin", "SQLFrontEnd", "Setting", "plugins"]
 
 #: A plan runner: `runner(con, plan_json, session, keep=, finite=, tie_free=)`.
 Runner = Callable[..., Any]

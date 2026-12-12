@@ -55,8 +55,8 @@
    "line": 109,
    "query": "7d4b9381d1a4fbfd",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "function ||",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 117,

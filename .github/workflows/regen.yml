@@ -1,38 +1,58 @@
-name: Regenerate Lean
+name: Regenerate
 
-# Runs a Lean regen or a long Lean build on a GitHub runner, started by hand:
+# Runs a job that writes files back into a branch, or a long Lean build, on a
+# GitHub runner, started by hand:
 #
 #   gh workflow run regen.yml -f branch=<branch> -f task=regen-lift
 #
-# - regen-lowering, regen-lift: the poe tasks of the same name, read from the
-#   root pyproject.toml, so the command has one home. They cap each Lean
-#   search at 8 GB (-M 8192). What they write is committed to the branch in
-#   one commit; nothing is pushed if nothing changed.
-# - check-proofs: `lake -R -Kcheck_generated=true build --wfail`, every proof
-#   with the generated entries' included, as CI's `lean` job builds it. It
-#   writes no tracked file, so it pushes nothing.
+# Homelab (`homelab-run --detach`) runs the same jobs; pick whichever is free.
 #
-# The build restores CI's Lean cache (the branch's, else main's) and saves
+# - regen-lowering, regen-lift, check-proofs: the poe tasks of the same name,
+#   read from the root pyproject.toml, so each command has one home. The
+#   regens cap each Lean search at 8 GB (-M 8192); a runner has 4 cores and
+#   16 GB. check-proofs builds every proof with the generated entries'
+#   included, as CI's `lean` job does, and writes no tracked file.
+# - spark-ledgers: Spark's golden files re-recorded, `poe replay-spark
+#   [files] --write`, then the lowered plans on Spark, `--engine --write`.
+# - polars-ledgers: Polars's unit tests re-recorded, `sverify_dev.polars_tests
+#   [modules] --write`.
+# - duckdb-ledgers: DuckDB's sqllogictests re-recorded, `sverify_dev.slt
+#   [areas | --files TEST...]`.
+#
+# `args` goes after the ledger tasks' command (files, modules, areas, flags);
+# empty re-records everything. The facts READMEs' tables the Generated files
+# workflow keeps on main are put back before the commit.
+#
+# The Lean tasks restore CI's Lean cache (the branch's, else main's) and save
 # none: a regen's build differs from CI's, and its cache would crowd theirs.
-# A runner has 4 cores and 16 GB, so a search capped at 8 GB fits.
+# The ledger tasks take substrait-check from CI's checker cache, or build it.
 #
-# The commit is pushed with GITHUB_TOKEN, and GitHub starts no workflow for a
-# push by GITHUB_TOKEN: the pull request's CI runs on the author's next push.
-# The workflow refuses main and release/* as targets; it never pushes there.
+# What a task changed is committed to the branch in one commit; nothing is
+# pushed if nothing changed. The push uses the token of the GitHub App in the
+# REGEN_APP_CLIENT_ID and REGEN_APP_PRIVATE_KEY secrets, so the pull request's
+# CI starts on it. Without them it falls back to GITHUB_TOKEN, whose push
+# starts no workflow: CI then runs on the author's next push. The workflow
+# refuses main, release/*, published and docs-versions (the docs deploy's
+# own branch); it never pushes there.
 run-name: ${{ inputs.task }} on ${{ inputs.branch }}
 
 on:
   workflow_dispatch:
     inputs:
       branch:
-        description: Branch to run on and commit to (not main or release/*)
+        description: Branch to run on and commit to (not main, release/*, published or docs-versions)
         required: true
         type: string
       task:
         description: What to run
         required: true
         type: choice
-        options: [regen-lowering, regen-lift, check-proofs]
+        options: [regen-lowering, regen-lift, check-proofs, spark-ledgers, polars-ledgers, duckdb-ledgers]
+      args:
+        description: Arguments for a ledger task (files, modules, areas); empty for all
+        required: false
+        type: string
+        default: ""
 
 concurrency:
   group: regen-${{ inputs.branch }}
@@ -48,49 +68,120 @@ jobs:
     env:
       BRANCH: ${{ inputs.branch }}
       TASK: ${{ inputs.task }}
+      ARGS: ${{ inputs.args }}
+      LEAN_TASK: ${{ contains(fromJSON('["regen-lowering","regen-lift","check-proofs"]'), inputs.task) }}
+      HAS_APP: ${{ secrets.REGEN_APP_CLIENT_ID != '' && secrets.REGEN_APP_PRIVATE_KEY != '' }}
     steps:
-      - name: Refuse main and release branches
+      - name: Refuse protected branches and odd arguments
         run: |
           case "$BRANCH" in
-            main|release/*|refs/*|"") echo "regen: refusing to run on '$BRANCH'" >&2; exit 1 ;;
+            main|release/*|published|docs-versions|refs/*|"") echo "regen: refusing to run on '$BRANCH'" >&2; exit 1 ;;
           esac
           git check-ref-format --branch "$BRANCH" > /dev/null
+          if [[ ! "$ARGS" =~ ^[A-Za-z0-9_./=\ -]*$ ]]; then
+            echo "regen: args may hold only letters, digits and _ . / = - and spaces" >&2; exit 1
+          fi
+          if [ -n "$ARGS" ] && [ "$LEAN_TASK" = true ]; then
+            echo "regen: $TASK takes no args" >&2; exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/heads/${{ inputs.branch }}
           # The token reaches only the push in the last step.
           persist-credentials: false
-      - uses: ./.github/actions/setup-lean
+
+      # The Lean tasks.
+      - if: env.LEAN_TASK == 'true'
+        uses: ./.github/actions/setup-lean
         with:
           save: "false"
+
+      # The ledger tasks: substrait-check as CI's `checker` job builds it,
+      # linked as ./.github/actions/checker links the run's artifact.
+      - if: env.LEAN_TASK != 'true'
+        uses: ./.github/actions/build-checker
+        with:
+          upload: "false"
+      - if: env.LEAN_TASK != 'true'
+        run: |
+          mkdir -p .lake/build/bin && cp checker-bin/substrait-check .lake/build/bin/
+          bin="$PWD/.lake/build/bin/substrait-check"
+          chmod +x "$bin"
+          echo "SVERIFY_PREBUILT_CHECKER=$bin" >> "$GITHUB_ENV"
+          echo "SVERIFY_CHECKER=$bin" >> "$GITHUB_ENV"
+      - if: env.LEAN_TASK != 'true'
+        uses: ./.github/actions/setup-uv
+      - if: env.LEAN_TASK != 'true'
+        run: uv sync --locked --project python
+      # Each suite's sources, under the cache keys ci.yml's jobs use.
+      - id: suite
+        if: env.LEAN_TASK != 'true'
+        run: |
+          case "$TASK" in
+            spark-ledgers) f=spark_tests.py; name=spark-tests ;;
+            polars-ledgers) f=polars_tests.py; name=polars-tests ;;
+            duckdb-ledgers) echo "path=$HOME/.cache/sverify/duckdb-slt" >> "$GITHUB_OUTPUT"
+                            echo "key=duckdb-slt-${{ hashFiles('uv.lock') }}" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+          tag=$(sed -n 's/^TAG = "\(.*\)"$/\1/p' "python/tools/sverify_dev/$f")
+          echo "path=$HOME/.cache/sverify/$name" >> "$GITHUB_OUTPUT"
+          echo "key=$name-$tag-${{ runner.environment }}" >> "$GITHUB_OUTPUT"
+      - if: env.LEAN_TASK != 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.suite.outputs.path }}
+          key: ${{ steps.suite.outputs.key }}
+
       - name: Run ${{ inputs.task }}
         run: |
-          if [ "$TASK" = check-proofs ]; then
-            cmd='lake -R -Kcheck_generated=true build --wfail'
-          else
-            cmd=$(python3 -c 'import sys, tomllib
+          case "$TASK" in
+            check-proofs|regen-*) cmd=$(python3 -c 'import sys, tomllib
           tasks = tomllib.load(open("pyproject.toml", "rb"))["tool"]["poe"]["groups"]["lean"]["tasks"]
-          print(tasks[sys.argv[1]]["shell"])' "$TASK")
-          fi
+          task = tasks[sys.argv[1]]
+          print(task.get("shell") or task["cmd"])' "$TASK") ;;
+            spark-ledgers) cmd="uv run --no-sync --project python poe replay-spark $ARGS --write && uv run --no-sync --project python poe replay-spark --engine --write" ;;
+            polars-ledgers) cmd="cd python && uv run --no-sync python -m sverify_dev.polars_tests $ARGS --write" ;;
+            duckdb-ledgers) cmd="cd python && uv run --no-sync python -m sverify_dev.slt $ARGS" ;;
+          esac
           printf '%s\n' "$cmd"
           start=$SECONDS
           bash -eo pipefail -c "$cmd"
           echo "$TASK took $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Commit and push what changed
-        env:
-          GH_TOKEN: ${{ github.token }}
+          # The tables the Generated files workflow writes on main.
+          git checkout -- engines/duckdb/facts/README.md engines/polars/facts/README.md
+          # The build's own outputs.
+          rm -rf checker-bin
+
+      - id: commit
+        name: Commit what changed
         run: |
           git add -A
           git status --short
           if git diff --cached --quiet; then
-            echo "Nothing changed." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "Nothing changed: nothing pushed." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -qm "Regenerate with poe $TASK" \
-            -m "By the Regenerate Lean workflow, run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
-          git diff --stat HEAD~1 | tee -a "$GITHUB_STEP_SUMMARY"
+          git commit -qm "Regenerate: $TASK${ARGS:+ $ARGS}" \
+            -m "By the Regenerate workflow, run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+          { echo '```'; git diff --stat HEAD~1; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - id: app
+        if: steps.commit.outputs.changed == 'true' && env.HAS_APP == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.REGEN_APP_CLIENT_ID }}
+          private-key: ${{ secrets.REGEN_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - if: steps.commit.outputs.changed == 'true'
+        name: Push
+        env:
+          TOKEN: ${{ steps.app.outputs.token || github.token }}
+        run: |
+          if [ "$HAS_APP" != true ]; then
+            echo "::warning title=No regen App::REGEN_APP_CLIENT_ID or REGEN_APP_PRIVATE_KEY is unset: pushed with GITHUB_TOKEN, which starts no CI; push again to run it"
+          fi
           # No force: if the branch moved during the run, the push fails and
-          # the regen runs again on the new head.
-          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/$BRANCH"
+          # the task runs again on the new head.
+          git push "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/$BRANCH"

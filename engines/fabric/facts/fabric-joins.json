@@ -1,0 +1,49 @@
+{
+  "id": "fabric-joins",
+  "engine": "fabric",
+  "engine_version": "unknown",
+  "title": "`JOIN` and `LEFT JOIN` keep the rows whose `ON` is TRUE, and `LEFT JOIN` pads the rest with NULL",
+  "verdict": "confirmed on Fabric (recorded privately): [INNER] JOIN keeps the pairs whose ON is TRUE; LEFT [OUTER] JOIN also keeps each unmatched left row, with NULL for the right side's columns",
+  "area": "relations",
+  "options": [],
+  "constructs": [
+    "JOIN",
+    "INNER JOIN",
+    "LEFT JOIN",
+    "LEFT OUTER JOIN",
+    "ON"
+  ],
+  "settings": {},
+  "description": [
+    "`JOIN` with no join type is an `INNER JOIN`, which keeps the pairs of rows whose `ON` condition holds.",
+    "`LEFT [OUTER] JOIN` also keeps each left row that meets the condition with no right row, its right-side columns set to NULL.",
+    "How a NULL join key matches is not stated in the documentation; it is recorded privately."
+  ],
+  "reference": [
+    "The reference's inner and left joins keep the pairs whose condition is TRUE, three-valued as a filter is (fabric-kleene), and pad an unmatched left row with NULL, so the T-SQL lift reads these joins as they are (F370). `RIGHT`, `FULL` and `CROSS` joins, `APPLY`, comma joins and `USING` are refused."
+  ],
+  "status": "no-finding",
+  "evidence": "probe",
+  "provenance": [
+    {
+      "checked_at": "2026-12-11",
+      "method": "docs",
+      "checked_by": "#3016 docs pass (Microsoft Learn, read 2026-12-11)",
+      "evidence": [
+        {
+          "url": "https://learn.microsoft.com/en-us/sql/t-sql/queries/from-transact-sql",
+          "note": "Applies to: SQL analytics endpoint and Warehouse in Microsoft Fabric. JOIN with no join type is INNER; LEFT OUTER JOIN sets the other table's output columns to NULL for unmatched left rows"
+        }
+      ],
+      "notes": "The T-SQL lift's slice 2a reads these constructs (#3016)."
+    },
+    {
+      "checked_at": "2026-12-11",
+      "method": "probe",
+      "checked_by": "probe on Fabric, recorded privately"
+    }
+  ],
+  "issues": [
+    3016
+  ]
+}

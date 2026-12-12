@@ -184,12 +184,19 @@ ssh homelab 'bash -s -- <branch>' < python/scripts/ci/homelab_qa.sh
 ```
 
 The `homelab-qa` driver sends main's copy of this script, and `homelab-run`
-runs any other long job there (regens, bisects, profiles) in a capped
+runs any other long job there (regens, re-recordings, bisects, profiles) in a capped
 `/tmp/substrait-lean-run-*` directory. An attached run ends with its ssh
 connection, so start anything longer than a few minutes with
 `homelab-run --detach` and follow it with `homelab-run --attach ID`, which
 can be repeated after a drop. A session that wants to be woken when the run
 ends starts the attach as a background task.
+
+Jobs that write files back into a branch, the Lean regens and the replay
+ledgers' re-recordings, run either way: on homelab, or on a GitHub runner
+through the `Regenerate` workflow (`gh workflow run regen.yml -f branch=…
+-f task=…`, [development.md](docs/development.md#generated-files) lists the
+tasks), which commits the result to the branch. Pick whichever is free.
+Benchmarks, probes, long fuzzing and checker runs stay on homelab.
 
 The script clones the branch into `/tmp/substrait-lean-<uuid>`, reuses a
 warm Lean build, runs `poe qa` (or the poe tasks named after the branch)
@@ -260,8 +267,8 @@ every session should hold before it touches `SubstraitLean/`.
   others, separate from the core. Plans are verified under it. It is strict
   where engines disagree (it raises), and where it picks a value it picks one
   every engine gives natively or with a cheap shim. It belongs to no engine.
-- Each engine has a profile of its own (`Profile.duckdb`, Polars, Spark,
-  Snowflake), stating what that engine computes, from
+- Each engine has a profile of its own (`Profile.duckdb`, Polars, Spark),
+  stating what that engine computes, from
   `engines/<engine>/facts/`. Engine profiles are siblings: none
   refines another, and none refines the reference. A plan verified under
   the reference reaches an engine through a translation (the lowering),
@@ -302,7 +309,7 @@ The `prove-lean` skill has the workflow. The rules:
   say so, and propose the corrected statement with a side condition named as
   a predicate, as #899 did.
 - The reference semantics (`Rel.eval`, `Rel.Allowed`, `docs/core-semantics.md`)
-  changes only through a recorded decision (D-numbers in that doc).
+  changes only through a recorded decision (D-numbers in `docs/decisions.md`).
 - Where the reference leaves a choice open (tie order, float sums), prove
   membership in `Allowed`, not equality.
 - CI builds the proofs with `--wfail`: a warning fails the build. A new
@@ -310,8 +317,8 @@ The `prove-lean` skill has the workflow. The rules:
 
 ## Engines
 
-DuckDB, Polars, Spark and Snowflake are the 1.0 engines; sverify no longer
-supports DataFusion. Lean's model is the reference, and DuckDB is the
+DuckDB, Polars and Spark are the 1.0 engines, and Snowflake support is out of
+tree; sverify no longer supports DataFusion. Lean's model is the reference, and DuckDB is the
 default oracle where tests compare against an engine.
 Snowflake's facts are private (the `engine-fact` skill says where).
 
@@ -382,7 +389,8 @@ each for its engine's default settings only) and the SQL lifts
 committed, and a build only checks them. When a build fails there, or a golden test of theirs changes, regenerate
 them with `poe regen-lowering` or `poe regen-lift` and commit the result. Both
 cap Lean at 8 GB (`-M 8192`; the lowering's search peaks near 7.4 GB), so run
-them on homelab (`homelab-run --detach`).
+them on a GitHub runner (`gh workflow run regen.yml -f branch=… -f task=regen-lift`)
+or on homelab (`homelab-run --detach`), whichever is free.
 
 Their proofs are checked only when the lakefile's `check_generated` option is
 on (`engines/Sverify/Engines/Generated.lean`). It is off by default, so a local

@@ -10,7 +10,10 @@ construct in `RULES`, one of these holds, with the fact it names behind it:
 * the reference already agrees, and the lift reads the construct as it is:
   `AND`, `OR`, `NOT`, `IS NULL`, `WHERE` and integer comparisons
   (fabric-kleene), `int` and `bigint` `+`, `-`, `*` and negation
-  (fabric-int-arith);
+  (fabric-int-arith), `[INNER] JOIN` and `LEFT [OUTER] JOIN` with an `ON`
+  (fabric-joins), `MIN` and `MAX` of integers (fabric-min-max), `COALESCE`
+  of integers (fabric-coalesce-type) and scalar subqueries
+  (fabric-scalar-subquery);
 * a translation (`TRANSLATIONS`) writes the core expression a ruling sets:
   string `=` and `<>` as `rtrim(a, ' ') = rtrim(b, ' ')`
   (fabric-string-pad, F370 K1), `bit = 0` and `bit = 1` as a boolean
@@ -23,8 +26,10 @@ It reads under the reference only (`semantics="portable"`): the Warehouse has
 no Lean profile, so `semantics="fabric"` is refused (F370 C4). A string
 comparison reads the collation `Latin1_General_100_BIN2_UTF8`
 (fabric-collation-default), which `ASSUMES` names in every report; a
-`COLLATE` clause is refused. This is slice 1 of #3016: one `SELECT` over one
-table, with bracketed and two-part names.
+`COLLATE` clause is refused. This is slices 1 and 2 of #3016: a `SELECT`
+over tables joined by `JOIN` or `LEFT JOIN`, with bracketed and two-part
+names, and no `GROUP BY`, after an incremental item's `IF object_id(…)`
+preamble, which `preamble` reads as its `SET` (ruling 396).
 """
 
 from __future__ import annotations
@@ -48,10 +53,12 @@ from sverify.sql_lift import (
     _fn,
     lift,
     modulus,
+    read_once,
 )
 from sverify.sql_lift import (
     RULES as SHARED,
 )
+from sverify_fabric import preamble
 
 #: The issue every refusal names.
 ISSUE = 3016
@@ -86,6 +93,14 @@ RULES: Mapping[str, str] = {
     "Mul": "fabric-int-arith",
     "Neg": "fabric-int-arith",
     "Mod": "fabric-int-modulus",
+    # Relations and aggregates (slice 2a)
+    "Join": "fabric-joins",
+    "Max": "fabric-min-max",
+    "Min": "fabric-min-max",
+    "Coalesce": "fabric-coalesce-type",
+    "Subquery": "fabric-scalar-subquery",
+    # The preamble, read as its SET (ruling 396, `preamble`)
+    "IfBlock": "fabric-object-id-guard",
 }
 
 #: The node classes with no meaning of their own: names, aliases, the clauses
@@ -95,18 +110,8 @@ SYNTAX = frozenset(
 )
 
 
-def _cached(sub: Any) -> Any:
-    """`sub`, reading each operand once: a translation that types its
-    operands before it hands the node to the shared rule doesn't read them
-    twice."""
-    seen: dict[int, E] = {}
-
-    def once(n: sge.Expression) -> E:
-        if id(n) not in seen:
-            seen[id(n)] = sub(n)
-        return seen[id(n)]
-
-    return once
+def _refused(text: str, construct: str, hint: str | None = None) -> SqlUnsupported:
+    return SqlUnsupported(text, hint=hint, issue=ISSUE, construct=construct)
 
 
 def _bit_constant(node: sge.Expression) -> int | None:
@@ -133,7 +138,7 @@ def _equality(lf: Any, node: sge.Expression, sub: Any, scope: Any) -> E:
       refused;
     * otherwise the shared comparison (fabric-kleene).
     """
-    sub = _cached(sub)
+    sub = read_once(sub)
     a, b = sub(node.this), sub(node.expression)
     ne = isinstance(node, sge.NEQ)
     if any(x.type.is_boolean() for x in (a, b)):
@@ -142,12 +147,11 @@ def _equality(lf: Any, node: sge.Expression, sub: Any, scope: Any) -> E:
                 negate = ne == (one == 1)
                 return E(_fn("not", [x.json], dt.boolean), dt.boolean) if negate else x
         if not all(x.type.is_boolean() or x.type.is_null() for x in (a, b)):
-            raise SqlUnsupported(
+            raise _refused(
                 f"{node.sql('tsql')} compares a bit with a value other than 0 or 1, which "
                 "is not read: the Warehouse converts any nonzero number to 1 (fabric-bit)",
-                hint="compare the bit with 0 or 1",
-                issue=ISSUE,
-                construct="BIT",
+                "BIT",
+                "compare the bit with 0 or 1",
             )
     if all(x.type.is_string() or x.type.is_null() for x in (a, b)) and not all(
         x.type.is_null() for x in (a, b)
@@ -172,25 +176,12 @@ TRANSLATIONS: Mapping[type, Any] = {
 }
 
 
-def _two_part_names(tree: Any) -> Any:
-    """Refuse a three-part name: a table of another database (F370)."""
-    for t in tree.find_all(sge.Table):
-        if t.args.get("catalog"):
-            raise SqlUnsupported(
-                f"{t.sql('tsql')} names another database, which is not read: name the "
-                "table by its schema and name",
-                issue=ISSUE,
-                construct="THREE-PART NAME",
-            )
-    return tree
-
-
 #: The nodes that are conditions, and those that take conditions as operands.
 _CONDITIONS = (sge.Predicate, sge.Connector, sge.Not)
-_TAKES_CONDITIONS = (sge.Where, sge.Connector, sge.Not)
+_TAKES_CONDITIONS = (sge.Where, sge.Connector, sge.Not, sge.Join)
 
 
-def _outer(node: sge.Expression) -> sge.Expr | None:
+def _outer(node: sge.Expr) -> sge.Expr | None:
     """`node`'s parent, past parentheses."""
     parent = node.parent
     while isinstance(parent, sge.Paren):
@@ -198,32 +189,87 @@ def _outer(node: sge.Expression) -> sge.Expr | None:
     return parent
 
 
-def _conditions_where_they_compile(tree: Any) -> Any:
-    """Refuse a condition where T-SQL takes a value, and a value where it takes
-    a condition. T-SQL has no boolean type (fabric-bit), and F370 B1 to B3
-    read a `bit` as a boolean only beside 0, 1 or another `bit`, so the lift
-    refuses `SELECT a < b`, `(a = b) = (c = d)` and `WHERE b` on a `bit`."""
-    for node in tree.find_all(*_CONDITIONS):
-        if not isinstance(_outer(node), _TAKES_CONDITIONS):
-            raise SqlUnsupported(
+def _held(node: sge.Expr) -> tuple[Any, ...]:
+    """The conditions `node` takes, past parentheses: a join's `ON`, the
+    operands of `WHERE`, `AND`, `OR` and `NOT`."""
+    held = (
+        (node.args.get("on"),)
+        if isinstance(node, sge.Join)
+        else (node.this, node.args.get("expression"))
+    )
+    inner = []
+    for operand in held:
+        while isinstance(operand, sge.Paren):
+            operand = operand.this
+        inner.append(operand)
+    return tuple(inner)
+
+
+def _shapes_read(tree: Any) -> Any:
+    """Refuse, in one walk of the tree, the shapes the rules can't see by node
+    class alone:
+
+    * a three-part name: a table of another database (F370);
+    * a join other than `[INNER] JOIN` and `LEFT [OUTER] JOIN` with an `ON`
+      (fabric-joins): `RIGHT`, `FULL`, `CROSS`, `APPLY`, a comma join and
+      `USING` wait for a later slice;
+    * a derived table, a subquery in `FROM` or `JOIN`: fabric-scalar-subquery
+      covers a subquery as a value only;
+    * `ISNULL`, which SQLGlot reads as `COALESCE`: it takes its first
+      argument's type (F371 I1 and I2), which no public fact states yet;
+    * a condition where T-SQL takes a value, and a value where it takes a
+      condition. T-SQL has no boolean type (fabric-bit), and F370 B1 to B3
+      read a `bit` as a boolean only beside 0, 1 or another `bit`, so the
+      lift refuses `SELECT a < b`, `(a = b) = (c = d)` and `WHERE b` on a
+      `bit`.
+    """
+    for node in tree.walk():
+        if isinstance(node, sge.Table) and node.args.get("catalog"):
+            raise _refused(
+                f"{node.sql('tsql')} names another database, which is not read: name the "
+                "table by its schema and name",
+                "THREE-PART NAME",
+            )
+        if isinstance(node, sge.Join) and (
+            (node.side or "").upper() not in ("", "LEFT")
+            or (node.kind or "").upper() not in ("", "INNER", "OUTER")
+            or node.args.get("using")
+            or node.args.get("on") is None
+        ):
+            raise _refused(
+                f"{node.sql('tsql').strip()} is not read: the lift reads [INNER] JOIN and "
+                "LEFT [OUTER] JOIN with an ON (fabric-joins)",
+                "JOIN",
+                "write the join as JOIN or LEFT JOIN … ON",
+            )
+        if isinstance(node, sge.Subquery) and isinstance(node.parent, sge.From | sge.Join):
+            raise _refused(
+                f"{node.sql('tsql')} is a derived table, which is not read yet: "
+                "fabric-scalar-subquery covers a subquery as a value only",
+                "DERIVED TABLE",
+                "read the table by its name, or write the step in Ibis",
+            )
+        if isinstance(node, sge.Coalesce) and (node.args.get("is_null") or node.args.get("is_nvl")):
+            raise _refused(
+                f"{node.sql('tsql')} is not read: ISNULL takes its first argument's type",
+                "ISNULL",
+                "write COALESCE",
+            )
+        if isinstance(node, _CONDITIONS) and not isinstance(_outer(node), _TAKES_CONDITIONS):
+            raise _refused(
                 f"{node.sql('tsql')} is a condition where T-SQL takes a value: it has no "
                 "boolean values",
-                hint="select a bit column, or filter the rows with WHERE",
-                issue=ISSUE,
-                construct="CONDITION",
+                "CONDITION",
+                "select a bit column, or filter the rows with WHERE",
             )
-    for node in tree.find_all(*_TAKES_CONDITIONS):
-        for operand in (node.this, node.args.get("expression")):
-            inner = operand
-            while isinstance(inner, sge.Paren):
-                inner = inner.this
-            if inner is not None and not isinstance(inner, _CONDITIONS):
-                raise SqlUnsupported(
-                    f"{inner.sql('tsql')} is a value where T-SQL takes a condition",
-                    hint="compare a bit with 1: WHERE b = 1",
-                    issue=ISSUE,
-                    construct="CONDITION",
-                )
+        if isinstance(node, _TAKES_CONDITIONS):
+            for inner in _held(node):
+                if inner is not None and not isinstance(inner, _CONDITIONS):
+                    raise _refused(
+                        f"{inner.sql('tsql')} is a value where T-SQL takes a condition",
+                        "CONDITION",
+                        "compare a bit with 1: WHERE b = 1",
+                    )
     return tree
 
 
@@ -271,6 +317,13 @@ def values(construct: str, operands: Sequence[Any], result: Any) -> bool:
         return ints and (result.is_int32() or result.is_int64())
     if construct == "Neg":
         return result.is_integer()
+    if construct == "Subquery":
+        # fabric-scalar-subquery: its one value, as it is.
+        return all(_carried(t) for t in [*operands, result])
+    if construct in ("Max", "Min", "Coalesce"):
+        # fabric-min-max, fabric-coalesce-type: integers, at the widest
+        # operand's type.
+        return all(t.is_integer() or t.is_null() for t in [*operands, result])
     if construct in _COMPARISONS:
         if all(t.is_integer() or t.is_null() for t in operands):
             return True
@@ -313,7 +366,7 @@ def tsql() -> Surface:
         orders=orders,
         case_sensitive=True,
         loose=IS_PREDICATES,
-        rewrites=(_two_part_names, _conditions_where_they_compile),
+        rewrites=(_shapes_read,),
         translations=TRANSLATIONS,
         issue=ISSUE,
     )
@@ -329,4 +382,6 @@ def lift_tsql(query: str, schemas: Mapping[str, Any], semantics: str = "portable
             naming it and #3016.
         ValueError: `semantics` is not `"portable"`.
     """
+    if (statements := preamble.script(query)) is not None:
+        query = preamble.read(statements, schemas)
     return lift(query, schemas, semantics, surface=tsql())

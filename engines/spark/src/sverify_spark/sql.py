@@ -15,9 +15,12 @@ semantics `"spark"` each entry is proved to mean what `Profile.spark` computes
 (`SparkFn` in `engines/spark/Sverify/Spark/SQL.lean`); under `"portable"` what
 the reference computes, which is Spark's value wherever the reference gives one
 (`liftSparkReference_refines_spark`, D54).
-Decimals it reads as columns, in `sum` and in a `CAST` to a decimal that keeps
-the scale or widens it, where Spark computes the reference's value
-(spark-sum-decimal, spark-cast-decimal).
+Decimals it reads where Spark computes the reference's value: `+`, `-`, `*`
+and `%` at Spark's result type where that keeps the exact scale
+(`_arithmetic`), negation, comparisons and keys where the common type fits 38
+digits, `sum`, and a `CAST` to a decimal that keeps the scale or
+widens it (spark-decimal-arith, spark-decimal-compare-scale, spark-sum-decimal,
+spark-cast-decimal).
 The hand rules are tested Python:
 their outside evidence is the replay of Spark's golden files (#2615).
 """
@@ -26,6 +29,7 @@ from __future__ import annotations
 
 import collections
 import functools
+import itertools
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -34,8 +38,24 @@ import sqlglot.expressions as sge
 from ibis.backends.sql.datatypes import PySparkType
 
 from sverify import _decimals
-from sverify.plan_json import SqlUnsupported
-from sverify.sql_lift import IS_PREDICATES, Lifted, Profile, Surface, lift
+from sverify._unsupported import DECIMAL_MOD_38
+from sverify.plan_json import SqlUnsupported, literal
+from sverify.plan_json import decimal_dtype as _decimal
+from sverify.sql_lift import (
+    IS_PREDICATES,
+    E,
+    Lifted,
+    Profile,
+    Surface,
+    _fn,
+    _number,
+    _option,
+    _overflow,
+    generated_elementary,
+    lift,
+    read_once,
+)
+from sverify.sql_lift import RULES as SHARED
 
 #: The `Profile` fields the lift reads from `Profile.spark`, by the (group,
 #: option) of their row in `substrait-check --options`'s `choices.spark`.
@@ -70,6 +90,9 @@ def spark_profile() -> Profile:
         values[name] = found[0]
     return Profile("spark", **values)
 
+
+#: The elementary functions of a double, by SQLGlot node class (`Log` holds `log10` and `log2`).
+ELEMENTARY = ("Sqrt", "Exp", "Ln", "Log", "Sin", "Cos", "Tan", "Asin", "Acos", "Atan")
 
 #: The constructs the lift reads in Spark's SQL, by SQLGlot node class, each
 #: with the Spark fact (`engines/spark/facts/`) that states what Spark computes.
@@ -121,6 +144,13 @@ RULES: Mapping[str, str] = {
     # The generated table's `CAST(DOUBLE AS BIGINT)` (ruling 304), read as ANSI's
     # `CAST` (`_ansi_cast`); to a decimal, spark-cast-decimal (`_decimal_cast`)
     "Cast": "spark-cast-double-to-int",
+    # The generated table's `name(DOUBLE)` (`TRANSLATIONS`): Spark's own domain
+    # behaviour (spark-math-domain), each entry with its guard. `power` lifts under
+    # `"portable"` only (ruling 389); `log10` and `log2` are SQLGlot's `Log` of a base.
+    **dict.fromkeys(
+        (*ELEMENTARY, "Pow"),
+        "spark-math-domain",
+    ),
     # Strings
     "DPipe": "spark-concat",
     # Aggregates
@@ -256,6 +286,29 @@ def _check_unary_plus(query: str, tokens: Sequence[Any]) -> None:
         prev = t
 
 
+def _check_two_argument_log(query: str, tokens: Sequence[Any]) -> None:
+    """Refuse `LOG(base, x)`: SQLGlot reads it, and `log10(x)` and `log2(x)`, as the one
+    node `Log(base, x)`, where Spark computes `log10` by `StrictMath.log10` and `log(b, x)` as
+    `log(x) / log(b)` (spark-math-domain). The lift reads `log10` and `log2`, and cannot tell
+    the written two-argument form from them after parsing."""
+    for i, (t, after) in enumerate(itertools.pairwise(tokens)):
+        if t.text.upper() != "LOG" or after.token_type.name != "L_PAREN":
+            continue
+        depth = 0
+        for u in tokens[i + 1 :]:
+            depth += {"L_PAREN": 1, "R_PAREN": -1}.get(u.token_type.name, 0)
+            if depth == 0:
+                break
+            if depth == 1 and u.token_type.name == "COMMA":
+                raise SqlUnsupported(
+                    "a two-argument LOG(base, x) is not read in Spark SQL: Spark takes the "
+                    "base first and computes log(x) / log(base), where log10(x) is its own "
+                    "function, and SQLGlot gives both the same node (#866)",
+                    hint="write log10(x), log2(x) or ln(x)",
+                    construct="function log",
+                )
+
+
 def _plain(t: Any) -> bool:
     """`INT`, `BIGINT`, booleans and strings (and NULL). A narrower integer is
     refused: the lift types an integer literal beside one as DuckDB does
@@ -270,28 +323,56 @@ def _plain(t: Any) -> bool:
 #: `values`. The comparisons, `min`, `max`, `count` and the keys of `GROUP BY`,
 #: `DISTINCT` and the set operations (a join's are its `=`) are the reference's:
 #: NaN equals NaN and is the largest double, and `-0.0` equals `0.0`, at a key
-#: too (spark-nan-equality, spark-nan-order, spark-zero-order). The others wait
-#: for #866's next slices: the elementary functions, `power`, the other casts,
-#: `IN` and the choices.
+#: too (spark-nan-equality, spark-nan-order, spark-zero-order), and the elementary
+#: functions and `power` (spark-math-domain). The others wait for #866's next
+#: slices: the other casts, `IN` and the choices.
 DOUBLES = frozenset(
     {
         *("Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod"),
         *("EQ", "NEQ", "NullSafeEQ", "NullSafeNEQ", "LT", "LTE", "GT", "GTE"),
         *("Avg", "Sum", "Min", "Max", "Count"),
         *("Group", "Distinct", "Union", "Intersect", "Except"),
+        *ELEMENTARY,
+        "Pow",
     }
 )
 
-#: The constructs that read or give a `DECIMAL`: a column, `sum`
-#: (spark-sum-decimal) and `CAST`, whose signatures are in `values`. Decimal
-#: arithmetic, comparisons, keys, literals and `avg` wait for #866's next slice.
-DECIMALS = frozenset({"Column", "Paren", "Alias", "Sum", "Cast"})
+#: The comparisons, whose decimal operands Spark brings to a common type
+#: (spark-decimal-compare-scale), and the set operations, whose columns it brings
+#: to one.
+COMPARISONS = frozenset({"EQ", "NEQ", "NullSafeEQ", "NullSafeNEQ", "LT", "LTE", "GT", "GTE", "In"})
+SET_OPERATIONS = frozenset({"Union", "Intersect", "Except"})
 
-#: The widest decimal whose `sum` the lift reads. A partial sum past 38 digits
-#: raises in Spark by the order of the rows, where the reference raises on the
-#: total only; up to `DECIMAL(28, s)` a partial sum leaves its type only after
-#: more than 10^10 values (spark-sum-decimal).
+#: The constructs that read or give a `DECIMAL`, beside `COMPARISONS` and
+#: `SET_OPERATIONS`: a column, a literal (Spark's type, `_spark_number`), the
+#: arithmetic `_arithmetic` types as Spark does, negation, `CAST`, the
+#: aggregates but `avg` and the keys of `GROUP BY` and `DISTINCT`, which compare
+#: values of one type. `/` waits for the reference's decimal quotient (#27);
+#: `avg` for #3260's partial sums (ruling 400); `CASE`, `COALESCE`, `abs` and
+#: the other functions for #866's next slices.
+DECIMALS = frozenset(
+    {
+        *("Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Mod", "Neg", "Cast"),
+        *("Sum", "Min", "Max", "Count", "Group", "Distinct"),
+    }
+)
+
+#: The widest decimal whose `sum` the lift reads. A partial sum past 38
+#: digits raises in Spark by the order of the rows, where the reference raises
+#: on the total only; up to `DECIMAL(28, s)` a partial sum leaves its type only
+#: after more than 10^10 values (spark-sum-decimal).
 SUM_PRECISION = 28
+
+#: The widest decimal Spark negates exactly: past 34 significant digits `-x`
+#: rounds half to even (SP-1, spark-decimal-negate).
+NEGATE_PRECISION = 34
+
+#: The digits of Spark's integer types as decimals, by byte width
+#: (`DecimalType.forType`): an `INT` is a `DECIMAL(10, 0)`, a `BIGINT` a
+#: `DECIMAL(20, 0)` (spark-decimal-int-literal-digits).
+_INT_DIGITS = {1: 3, 2: 5, 4: 10, 8: 20}
+
+type Digits = tuple[int, int]
 
 
 def _decimal_cast(source: Any, target: Any) -> bool:
@@ -304,46 +385,279 @@ def _decimal_cast(source: Any, target: Any) -> bool:
     return source.is_integer() or (source.is_decimal() and target.scale >= source.scale)
 
 
+def _type_digits(t: Any) -> Digits | None:
+    """`(precision, scale)` of a decimal, or of an integer type as Spark
+    widens it beside a decimal; None for any other type."""
+    if t.is_decimal():
+        return t.precision, t.scale
+    if t.is_integer():
+        return _INT_DIGITS[t.nbytes], 0
+    return None
+
+
+def _digits(e: E) -> Digits | None:
+    """`_type_digits` of `e`, but an integer literal at its own digits
+    (`spark.sql.legacy.literal.pickMinimumPrecision`,
+    spark-decimal-int-literal-digits): `100` is a `DECIMAL(3, 0)`."""
+    if e.literal and e.constant and e.type.is_integer():
+        return max(len(str(abs(e.value))), 1), 0
+    return _type_digits(e.type)
+
+
+def _model_digits(e: E) -> Digits:
+    """`(precision, scale)` the reference gives a decimal or integer operand
+    (`Parse.decType?`): an integer column at 19 digits, a literal at its own."""
+    if e.type.is_integer() and not (e.literal and e.constant):
+        return 19, 0
+    d = _digits(e)
+    assert d is not None
+    return d
+
+
+def operand_checked(ds: Sequence[Digits]) -> bool:
+    """Whether the reference checks an operand of `+` or `-` of the decimal types
+    `ds` on its own (D56): `Parse.decimalCall` checks each operand whose value
+    at the larger scale `s` can have more than 38 digits, `38 < pᵢ + (s − sᵢ)`,
+    at `DECIMAL(38, s)`, and raises where Spark, which adds exactly, gives the
+    sum (ruling 397 A2). `ds` are the reference's types (`_model_digits`)."""
+    s = max(r for _, r in ds)
+    return any(q + s - r > _decimals.MAX_DIGITS for q, r in ds)
+
+
+def _common_fits(types: Sequence[Any]) -> bool:
+    """Whether Spark compares decimals and integers of `types` exactly: their
+    common type, the most integer digits and the largest scale, has at most 38
+    digits. Past that Spark cuts the scale and rounds the operand of the larger
+    one (spark-decimal-compare-scale). An integer literal counts its type's
+    digits here, at least as many as Spark counts."""
+    found = [_type_digits(t) for t in types if not t.is_null()]
+    ds = [d for d in found if d is not None]
+    if not ds or len(ds) < len(found):
+        return False
+    return max(p - s for p, s in ds) + max(s for _, s in ds) <= _decimals.MAX_DIGITS
+
+
+def _decimal_values(construct: str, operands: Sequence[Any], result: Any) -> bool:
+    """`values` where a decimal is an operand or the result: the constructs of
+    `DECIMALS`, a `sum` up to `SUM_PRECISION`, negation up to
+    `NEGATE_PRECISION`, a `CAST` that keeps or widens the scale
+    (`_decimal_cast`), and comparisons and set operations whose common type
+    fits (`_common_fits`); a set operation of decimals only."""
+    if construct == "Cast":
+        return all(_decimal_cast(t, result) for t in operands)
+    if construct == "Sum":
+        return all(t.is_decimal() and t.precision <= SUM_PRECISION for t in operands)
+    if construct == "Avg":
+        return False
+    if construct == "Neg":
+        return all(t.precision <= NEGATE_PRECISION for t in [*operands, result])
+    if construct in COMPARISONS:
+        return _common_fits(operands)
+    if construct in SET_OPERATIONS:
+        return all(t.is_decimal() for t in operands) and _common_fits(operands)
+    return construct in DECIMALS
+
+
 def values(construct: str, operands: Sequence[Any], result: Any) -> bool:
     """The signatures the lift reads Spark's SQL at: values of plain types
     (`_plain`), and doubles in the constructs of `DOUBLES` only. The generated
-    table's `CAST(DOUBLE AS BIGINT)`, `sum` of a `DOUBLE`, and `avg` of a `DOUBLE`
-    or an integer (ruling 304); `sum` of an integer stays refused, since a partial
-    sum of `BIGINT` raises in Spark (spark-sum-int). Decimals in the constructs
-    of `DECIMALS`: a `sum` up to `SUM_PRECISION`, and a `CAST` that keeps or
-    widens the scale (`_decimal_cast`)."""
+    table's `CAST(DOUBLE AS BIGINT)` and `CAST(BIGINT AS DOUBLE)`, `sum` of a
+    `DOUBLE`, and `avg` of a `DOUBLE` or an integer (ruling 304); `sum` of an
+    integer stays refused, since a partial sum of `BIGINT` raises in Spark
+    (spark-sum-int). Decimals as `_decimal_values` reads them."""
+    types = [*operands, result]
+    if any(t.is_decimal() for t in types) and not any(t.is_float64() for t in types):
+        return _decimal_values(construct, operands, result)
     if construct == "Cast":
-        if result.is_decimal():
-            return all(_decimal_cast(t, result) for t in operands)
+        if result.is_float64():
+            # The generated table's `CAST(BIGINT AS DOUBLE)` (spark-bigint-to-double)
+            return all(t.is_int64() for t in operands)
         return result.is_int64() and all(t.is_float64() for t in operands)
     if construct == "Sum":
-        return all(
-            t.is_float64() or (t.is_decimal() and t.precision <= SUM_PRECISION) for t in operands
-        )
+        return all(t.is_float64() for t in operands)
     if construct == "Avg":
         return all(t.is_float64() or t.is_integer() for t in operands)
-    if any(t.is_float64() for t in [*operands, result]):
+    if any(t.is_float64() for t in types):
         return construct in DOUBLES
-    if any(t.is_decimal() for t in [*operands, result]):
-        return construct in DECIMALS
     return _plain(result)
+
+
+def _spark_number(text: str, negative: bool = False) -> E:
+    """A number literal as Spark types it: as DuckDB does (`_number`), but a
+    decimal at the digits of its unscaled value, at least its scale
+    (`Literal(BigDecimal)`): `0.5` is a `DECIMAL(1, 1)`, `1.50` a
+    `DECIMAL(3, 2)`, where DuckDB counts the written digits."""
+    e = _number(text, negative)
+    if not e.type.is_decimal():
+        return e
+    digits, exp = e.value.as_tuple()[1:]
+    t = _decimal(max(len(digits), -exp), -exp)
+    return E(literal(e.value, t), t, e.value)
+
+
+def _literal(lf: Any, node: sge.Literal, sub: Any, scope: Any) -> E:
+    """A literal, a number at Spark's type (`_spark_number`)."""
+    if node.is_string:
+        return SHARED[sge.Literal](lf, node, sub, scope)
+    return _spark_number(node.this)
+
+
+def _negation(lf: Any, node: sge.Neg, sub: Any, scope: Any) -> E:
+    """`-x`, a number literal at Spark's type (`_spark_number`)."""
+    if isinstance(node.this, sge.Literal) and not node.this.is_string:
+        return _spark_number(node.this.this, negative=True)
+    return SHARED[sge.Neg](lf, node, sub, scope)
+
+
+#: The decimal arithmetic `_arithmetic` reads, by SQLGlot node class.
+_DECIMAL_ARITHMETIC: dict[type, str] = {
+    sge.Add: "add",
+    sge.Sub: "subtract",
+    sge.Mul: "multiply",
+    sge.Mod: "modulus",
+}
+
+
+def _result_digits(name: str, a: Digits, b: Digits) -> Digits | None:
+    """Spark's type of `a + b`, `a - b`, `a * b` (Hive's, `DecimalPrecision`:
+    the reference's, `_decimals.add` and `_decimals.mul` before their cap) and
+    `a % b` (the reference's, `_decimals.mod`; spark-decimal-modulus). Past 38
+    digits Spark keeps 38 and cuts the scale to `max(38 - integer digits,
+    min(s, 6))` (`allowPrecisionLoss`, spark-decimal-arith): a scale of at most
+    6 stays, the reference's capped type; a larger one rounds, and is None."""
+    (p1, s1), (p2, s2) = a, b
+    if name == "modulus":
+        return _decimals.mod(a, b)
+    if name == "multiply":
+        p, s = p1 + p2 + 1, s1 + s2
+    else:
+        s = max(s1, s2)
+        p = max(p1 - s1, p2 - s2) + s + 1
+    if p <= _decimals.MAX_DIGITS:
+        return p, s
+    return (_decimals.MAX_DIGITS, s) if s <= 6 else None
+
+
+def _arithmetic(lf: Any, node: sge.Expression, sub: Any, scope: Any) -> E:
+    """`+`, `-`, `*` and `%` with a decimal operand, typed as Spark types them
+    (`_result_digits`), an integer as Spark widens it (`_digits`): the
+    reference's exact value at that type, raising past its precision, as Spark
+    does under ANSI (spark-decimal-arith, spark-decimal-modulus). Refused where
+    Spark rounds the result, and where an operand of `+` or `-` at the larger
+    scale can have more than 38 digits, which the reference checks on its own
+    (D56, `operand_checked`) and Spark doesn't. Other operands go to the shared
+    rule (ruling 397)."""
+    sub = read_once(sub)
+    a, b = sub(node.this), sub(node.expression)
+    ts = (a.type, b.type)
+    if not any(t.is_decimal() for t in ts) or any(t.is_floating() for t in ts):
+        return SHARED[type(node)](lf, node, sub, scope)
+    name = _DECIMAL_ARITHMETIC[type(node)]
+    # NULL is the other operand's type.
+    a, b = (lf.to(x, y.type) if x.type.is_null() else x for x, y in ((a, b), (b, a)))
+    da, db = _digits(a), _digits(b)
+    if da is None or db is None:
+        return SHARED[type(node)](lf, node, sub, scope)
+    shown = node.sql("spark")
+    out = _result_digits(name, da, db)
+    if out is None:
+        if name == "modulus":
+            raise SqlUnsupported(DECIMAL_MOD_38, construct="MODULO")
+        raise SqlUnsupported(
+            f"{shown} is a decimal of more than 38 digits, whose scale Spark cuts and "
+            "rounds (spark-decimal-arith), which waits for the reference's rescale (#27)",
+            hint="cast an operand to a DECIMAL with fewer digits",
+            issue=27,
+            construct=name.upper(),
+        )
+    p, s = out
+    if name == "modulus" and _decimals.mod(*(_model_digits(x) for x in (a, b))) is None:
+        # The reference counts an integer column as 19 digits, more than an `INT`'s 10.
+        raise SqlUnsupported(DECIMAL_MOD_38, construct="MODULO")
+    if name in ("add", "subtract") and operand_checked([_model_digits(x) for x in (a, b)]):
+        raise SqlUnsupported(
+            f"{shown} brings an operand to scale {s} past 38 digits, where the reference "
+            "raises on the operand and Spark doesn't (D56), which the lift reads later (#866)",
+            hint="cast an operand to a DECIMAL with fewer digits",
+            issue=866,
+            construct=name.upper(),
+        )
+    t = _decimal(p, s)
+    if name == "modulus":
+        opts = [
+            _option("on_division_by_zero", lf.profile.on_division_by_zero),
+            _option("division_type", "TRUNCATE"),
+        ]
+    else:
+        opts = _overflow(lf, t)
+    return E(_fn(name, [a.json, b.json], t, opts), t)
+
+
+def _division(lf: Any, node: sge.Div, sub: Any, scope: Any) -> E:
+    """`/`, refused with a decimal operand: Spark rounds the quotient at a scale
+    of its own (spark-decimal-arith), which waits for the reference's decimal
+    quotient (#27). Other operands go to the shared rule."""
+    sub = read_once(sub)
+    if any(sub(n).type.is_decimal() for n in (node.this, node.expression)):
+        raise SqlUnsupported(
+            f"{node.sql('spark')} divides a DECIMAL, whose quotient Spark rounds at a scale "
+            "of its own, which waits for the reference's decimal quotient (#27)",
+            hint="CAST an operand to DOUBLE to divide as doubles",
+            issue=27,
+            construct="DIVISION",
+        )
+    return SHARED[sge.Div](lf, node, sub, scope)
+
+
+#: The Spark hand rules, read in place of the shared rules.
+TRANSLATIONS: Mapping[type, Any] = {
+    sge.Literal: _literal,
+    sge.Neg: _negation,
+    sge.Div: _division,
+    **{c: _arithmetic for c in _DECIMAL_ARITHMETIC},
+    # The elementary functions and `power`: the generated table's, in place of DuckDB's options
+    **dict.fromkeys((*(getattr(sge, n) for n in ELEMENTARY), sge.Pow), generated_elementary),
+}
+
+
+def _decimal_measure(name: str, d: Digits) -> Digits:
+    """Spark's type of `sum` and `avg` of a `DECIMAL(p, s)`: the reference's,
+    `DECIMAL(min(38, p + 10), s)` and `DECIMAL(p + 4, s + 4)`
+    (spark-decimal-arith, spark-sum-decimal). `avg` is the exact mean rounded
+    half away from zero at its scale (`DecimalDivideWithOverflowCheck`), the
+    reference's `decimalAvgs`. `values` refuses `avg` of a decimal until #3260
+    reads Spark's partial sums (ruling 400)."""
+    return _decimals.sum_of(d) if name == "sum" else _decimals.avg_of(d)
 
 
 def coerces(source: Any, target: Any) -> bool:
     """The conversions Spark makes where the text says none that the lift
     reads: an `INT` to a `BIGINT`, and an integer to a `DOUBLE`, by type
     precedence (spark-implicit-casts), to the nearest double
-    (spark-bigint-to-double)."""
+    (spark-bigint-to-double); and a decimal or an integer to a decimal that
+    holds it (`_wider`)."""
     widens = source.is_int32() and target.is_int64()
-    return widens or (source.is_integer() and target.is_float64())
+    return widens or (source.is_integer() and target.is_float64()) or _wider(source, target)
+
+
+def _wider(source: Any, target: Any) -> bool:
+    """A decimal, or an integer at Spark's digits for its type (`_type_digits`),
+    to a decimal with at least its integer digits and its scale: exact, as
+    Spark brings values to a common type that fits 38 digits
+    (spark-decimal-compare-scale)."""
+    if not target.is_decimal() or (d := _type_digits(source)) is None:
+        return False
+    p, s = d
+    return target.precision - target.scale >= p - s and target.scale >= s
 
 
 def orders(t: Any) -> bool:
     """The types whose order a Spark fact states, for `<`, `min`, `max` and
     sort keys: integers, and doubles, NaN the largest and the two zeros equal
     (spark-nan-order, spark-zero-order). Strings wait for spark-string-order
-    (#2629), booleans for a fact of their own."""
-    return t.is_integer() or t.is_float64()
+    (#2629), booleans for a fact of their own. Decimals of one type by their
+    value (spark-decimal-compare-scale)."""
+    return t.is_integer() or t.is_float64() or t.is_decimal()
 
 
 @functools.cache
@@ -366,9 +680,10 @@ def spark_sql() -> Surface:
         orders=orders,
         case_sensitive=True,
         loose=LOOSE,
-        decimal_sum=_decimals.sum_of,
+        decimal_measure=_decimal_measure,
         rewrites=(_ansi_cast, _count_of_nothing, _comparison_chain, _literal_sort_names),
-        checks=(_check_unary_plus,),
+        translations=TRANSLATIONS,
+        checks=(_check_unary_plus, _check_two_argument_log),
         # One value per query, fixed by the optimizer (spark-current-timestamp-per-query):
         # a `TIMESTAMP_LTZ` and a `DATE`.
         context={"now": dt.Timestamp(timezone="UTC"), "today": dt.date},

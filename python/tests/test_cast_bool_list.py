@@ -8,8 +8,7 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
-
-ENGINES = ["duckdb", "polars", "spark"]
+from _engines import PROFILED
 
 T = ibis.table({"b": "boolean", "l": "array<int64>"}, name="t")
 DATA = pa.table({"b": [True, False, None], "l": [[0, 1], None, [2, None]]})
@@ -25,7 +24,7 @@ def run(report, engine):
     return report.run(con, engine).column("x")
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 @pytest.mark.parametrize(
     ("to", "expected", "ty"),
     [
@@ -43,7 +42,7 @@ def test_a_boolean_casts_to_one_or_zero(engine, to, expected, ty):
     assert got.type == ty
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_a_sum_of_booleans_counts_the_trues(engine):
     """Ibis's `bool_sum` (`test_reduction_ops`): the sum of the cast."""
     report = sv.verify(T.aggregate(x=T.b.cast("int64").sum()))

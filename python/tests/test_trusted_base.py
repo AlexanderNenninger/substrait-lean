@@ -2,8 +2,9 @@
 (#1088): each `axiom`, `opaque`, `implemented_by`, `extern`, `unsafe def`,
 `sorry` and `native_decide` in the Lean sources has a row, each row's names
 exist, and each kernel-checked theorem is one `SubstraitLean/Examples.lean`
-prints the axioms of. CI's `lean` job checks the axioms column itself
-(`sverify_dev.trusted_base --check`)."""
+prints the axioms of. The same holds of `docs/review-guide.md`'s statements
+(#1090), each in the module its row names. CI's `lean` job checks both
+axioms columns themselves (`sverify_dev.trusted_base --check`)."""
 
 from __future__ import annotations
 
@@ -140,6 +141,25 @@ def test_every_kernel_checked_theorem_has_its_axioms_printed() -> None:
         assert f"#print axioms Substrait.{name}\n" in examples, name
         for a in axioms.split(", "):
             assert a in STANDARD or a.removeprefix("Substrait.") in trusted, (name, a)
+
+
+GUIDE = ROOT / "docs" / "review-guide.md"
+
+
+def test_every_reviewed_statement_is_printed_and_declared_where_named() -> None:
+    """Each row of the review guide's statements is a theorem `Examples.lean`
+    prints the axioms of, declared in the module its row names."""
+    examples = (ROOT / "SubstraitLean" / "Examples.lean").read_text()
+    table = GUIDE.read_text().split("<!-- axioms:start -->", 1)[1].split("<!-- axioms:end -->")[0]
+    rows = [[c.strip() for c in r.strip("|").split(" | ")] for r in table.splitlines()[3:]]
+    assert rows
+    for theorem, _, module, _ in rows:
+        name = theorem.strip("`")
+        assert f"#print axioms Substrait.{name}\n" in examples, name
+        source = (ROOT / module.strip("`")).read_text()
+        short = name.rsplit(".", 1)[-1]
+        declared = rf"^theorem (?:Substrait\.)?(?:[\w.]*\.)?{re.escape(short)}\b"
+        assert re.search(declared, source, re.M), (name, module)
 
 
 #: The modules that may read a postcondition's `portable` flag, which decides

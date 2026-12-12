@@ -115,4 +115,4 @@ def test_json_is_sverifys_envelope() -> None:
     )
     assert [i["status"] for i in doc["items"]] == ["proved", "not_proved", "refused"]
     assert {f["code"] for f in doc["findings"]} >= {"may_be_false", "unsupported"}
-    assert doc["dbt_version"] == "unknown" and doc["adapter"] == "duckdb"
+    assert doc["dbt_version"] == "unknown" and doc["adapter"] == "unknown"

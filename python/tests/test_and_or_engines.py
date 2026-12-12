@@ -11,12 +11,12 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 import sverify as sv
+from _engines import PROFILED
 from sverify.engine import connect, put_table
 from sverify.errors import UnverifiedRunWarning
 
 pytestmark = pytest.mark.backend("duckdb")
 
-ENGINES = ["duckdb", "polars", "spark"]
 FLT = ibis.table({"x": "float64"}, name="t")
 INT = ibis.table({"x": "int64"}, name="t")
 STR = ibis.table({"s": "string"}, name="t")
@@ -36,7 +36,7 @@ def _run(sql, table, data, engine="duckdb"):
     return report, con, engine
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_a_cast_guarded_by_a_range_runs_where_the_guard_is_false(engine):
     """A float-to-integer cast raises outside the integer range; the range guard
     keeps it from running there. The analysis does not yet narrow a bound through
@@ -51,7 +51,7 @@ def test_a_cast_guarded_by_a_range_runs_where_the_guard_is_false(engine):
     assert got.column("x").to_pylist() == [5.5, 2.5]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_the_range_cast_raises_without_its_guard(engine):
     """Control for the test above: the same cast with no guard raises on the row
     that is out of range, so that test shows an engine taking the guard."""
@@ -75,7 +75,7 @@ def test_a_cast_guarded_by_a_pattern_runs_where_the_guard_is_false():
     assert got.column("s").to_pylist() == ["12", "10"]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_an_aggregate_filter_runs_where_the_guard_is_false(engine):
     """`polars-exec-when-eager` excludes a branch under `group_by().agg`; the
     guard of the filter still holds there."""
@@ -85,7 +85,7 @@ def test_an_aggregate_filter_runs_where_the_guard_is_false(engine):
     assert report.run(con, target).column("c").to_pylist() == [2]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_a_window_argument_runs_where_the_guard_is_false(engine):
     """The guard inside a window's argument (`over()`, which the masking fact
     excludes) still holds."""

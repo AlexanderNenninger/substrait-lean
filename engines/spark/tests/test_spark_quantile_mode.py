@@ -13,8 +13,6 @@ import pytest
 from sverify._unsupported import Unsupported
 from sverify.engine import canonical, connect, plan_json, put_table, run_plan, written_plan
 
-pytestmark = pytest.mark.backend("spark")
-
 SPECIAL = [float("nan"), 0.0, -0.0, float("inf"), -float("inf"), 1.0, -1.0, 2.5, 1e308, -1e308]
 
 
@@ -38,13 +36,6 @@ def _rows(seed: int = 2540) -> pa.Table:
 
 ROWS = _rows()
 T = ibis.table({"k": "int64", "i": "int64", "x": "float64", "s": "string", "d": "date"}, name="t")
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def both(spark, query) -> tuple[list, list]:

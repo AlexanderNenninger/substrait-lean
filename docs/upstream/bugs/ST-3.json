@@ -45,6 +45,14 @@
         "substrait-extensions": "v0.108.0"
       },
       "note": "functions_arithmetic.yaml corr, std_dev, variance on main; the gap is there"
+    },
+    {
+      "checked_at": "2026-12-11",
+      "against": {
+        "substrait": "main@b1fb698a3e4e",
+        "substrait-extensions": "v0.110.0"
+      },
+      "note": "functions_arithmetic.yaml corr, variance and std_dev; the gap is there, no existing issue. Drafted as a new issue (substrait-proposals.md)"
     }
   ]
 }

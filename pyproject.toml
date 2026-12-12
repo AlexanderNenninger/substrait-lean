@@ -47,8 +47,8 @@ sequence = ["check-proofs", "build-checker", "lint", "typecheck", "test-golden",
 heading = "Lean proofs and the checker"
 
 [tool.poe.groups.lean.tasks.check-proofs]
-help = "Check every Lean proof, the generated entries' included; warnings (including `sorry`) fail the build"
-cmd = "lake -R -Kcheck_generated=true build --wfail SubstraitLean"
+help = "Check every Lean proof, the generated entries' included, in every default target; warnings (including `sorry`) fail the build. CI's `lean` job runs the same command"
+cmd = "lake -R -Kcheck_generated=true build --wfail"
 
 [tool.poe.groups.lean.tasks.build-checker]
 help = "Build the substrait-check CLI that sverify calls"

@@ -24,9 +24,11 @@ shim another engine writes the same way, `Shim.<name>` (`engines/Sverify/Engines
 * `int_sum_decimal` (spark-sum-int): Spark adds a `BIGINT` `SUM` in `BIGINT`
   and, under ANSI, raises as soon as a partial sum leaves 64 bits, which
   depends on the order of the rows. The writer sums `DECIMAL(38,0)` values
-  and checks the total: no partial sum of fewer than 10¹⁸ 64-bit values
-  leaves 38 digits, in any order (`Spark.partial_sums_fit`), so the decimal
-  sum is the exact total, the reference's `SUM` (`Shim.sum_empty_null`).
+  and checks the total: no partial sum of fewer than 2⁶³ 64-bit values
+  leaves 38 digits, in any order (`Spark.partial_sums_fit`), and the size
+  hypothesis bounds an aggregate's input by 2⁶³ rows
+  (`Spark.partial_sums_fit_small`). So the decimal sum is the exact total,
+  the reference's `SUM` (`Shim.sum_empty_null`).
 * `int_avg_decimal` (spark-avg-int): Spark's `avg` of integers is a double.
   The writer divides the exact decimal sum by the count with `div`, which
   truncates: the reference's `AVG` of integers (`Shim.avg_trunc`).
@@ -68,16 +70,28 @@ theorem natAbs_sum_le : ∀ vs : List Int, (∀ x ∈ vs, inI64 x = true) →
 
 /-- **`Spark.partial_sums_fit`**: every sum of some of the values (a partial
 sum, in whatever order the tasks add and merge them, is the sum of a
-sublist) of fewer than 10¹⁸ 64-bit integers fits `DECIMAL(38,0)`. So
-Spark's decimal `SUM` never raises on them and is exact. -/
+sublist) of fewer than 2⁶³ 64-bit integers fits `DECIMAL(38,0)`, since
+`2⁶³ · 2⁶³ = 2¹²⁶ < 10³⁸`. So Spark's decimal `SUM` never raises on them and
+is exact. -/
 theorem partial_sums_fit {vs : List Int} (hv : ∀ x ∈ vs, inI64 x = true)
-    (hn : vs.length < 10 ^ 18) {ws : List Int} (hs : ws.Sublist vs) :
+    (hn : vs.length < 2 ^ 63) {ws : List Int} (hs : ws.Sublist vs) :
     ws.sum.natAbs < 10 ^ 38 := by
   have h1 := natAbs_sum_le ws fun x hx => hv x (hs.subset hx)
   have h2 := hs.length_le
-  have h3 : ws.length * 2 ^ 63 < 10 ^ 18 * 2 ^ 63 := Nat.mul_lt_mul_of_pos_right (by omega) (by decide)
-  have h4 : (10 : Nat) ^ 18 * 2 ^ 63 < 10 ^ 38 := by decide
+  have h3 : ws.length * 2 ^ 63 < 2 ^ 63 * 2 ^ 63 := Nat.mul_lt_mul_of_pos_right (by omega) (by decide)
+  have h4 : (2 : Nat) ^ 63 * 2 ^ 63 < 10 ^ 38 := by decide
   omega
+
+/-- **`Spark.partial_sums_fit_small`**: the size hypothesis gives
+`partial_sums_fit`'s bound. A group's values, one per row of the
+aggregate's input, number at most its rows, which `Rel.Small` bounds by
+2⁶³. -/
+theorem partial_sums_fit_small [Boxes.Ambient] {cat : Catalog} {r : Rel} {gs : List Expr}
+    {ms : List Measure} (h : (Rel.aggregate r gs ms).Small cat) {vs : List Int}
+    (hv : ∀ x ∈ vs, inI64 x = true)
+    (hl : vs.length ≤ (r.eval cat).length) {ws : List Int} (hs : ws.Sublist vs) :
+    ws.sum.natAbs < 10 ^ 38 :=
+  partial_sums_fit hv (Nat.lt_of_le_of_lt hl h.1) hs
 
 /-! ## Decimals: `-x` past 34 digits (SP-1) -/
 

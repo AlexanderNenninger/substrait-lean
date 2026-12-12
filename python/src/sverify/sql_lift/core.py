@@ -587,6 +587,29 @@ def _elementary(lf: _Lift, node: sge.Expression, sub: Sub, scope: list[Column]) 
     return _elementary_call(lf, name, _doubles(lf, [sub(node.this)], name))
 
 
+def generated_elementary(lf: _Lift, node: sge.Expression, sub: Sub, scope: list[Column]) -> E:
+    """An elementary function of a double as the generated table lifts it
+    (`name(DOUBLE)`), for a dialect whose own values are the table's: the
+    options DuckDB fixes (`_elementary_call`) are not the dialect's; so is `power`.
+    `log10(x)` and `log2(x)` are SQLGlot's `Log` with the base first."""
+    if isinstance(node, sge.Pow):
+        args = [sub(node.this), sub(node.expression)]
+        _doubles(lf, args, "power")
+        return _generated(lf, "power(DOUBLE, DOUBLE)", args)
+    if isinstance(node, sge.Log):
+        base = node.this
+        if not (isinstance(base, sge.Literal) and base.this in ("2", "10")):
+            raise SqlUnsupported(
+                "a two-argument log is not supported", issue=866, construct="function log"
+            )
+        name, arg = f"log{base.this}", node.expression
+    else:
+        name, arg = _ELEMENTARY[type(node)], node.this
+    a = sub(arg)
+    _doubles(lf, [a], name)
+    return _generated(lf, f"{name}(DOUBLE)", [a])
+
+
 def _log(lf: _Lift, node: sge.Log, sub: Sub, scope: list[Column]) -> E:
     # DuckDB's `log(x)` is base 10, `log(b, x)` base b; `log2`, `log10`
     # are SQLGlot's `Log` with the base set.

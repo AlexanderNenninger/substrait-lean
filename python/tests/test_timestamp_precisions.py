@@ -9,8 +9,8 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
+from _engines import DUCKDB_POLARS
 
-ENGINES = ["duckdb", "polars"]
 EPOCH = dt_.datetime(1970, 1, 1)
 UNITS = {"s": 1_000_000, "ms": 1000}
 
@@ -24,7 +24,7 @@ def run(engine, unit, counts):
     return report, report.run(con, engine)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 @pytest.mark.parametrize("unit", UNITS)
 def test_a_coarser_timestamp_is_read_as_microseconds(engine, unit):
     counts = [0, 1500, -1, None]
@@ -38,7 +38,7 @@ def test_a_coarser_timestamp_is_read_as_microseconds(engine, unit):
     assert got == want
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 @pytest.mark.parametrize(("ty", "per"), [("timestamp(3)", 1000), ("timestamp(0)", 1_000_000)])
 def test_a_narrowing_cast_floors_on_the_timeline(engine, ty, per):
     """DuckDB's cast rounds to the nearest unit, ties away from the epoch
