@@ -99,8 +99,9 @@ The parser ([Parse.lean](../frontend/Sverify/Frontend/Parse.lean)) and writer
 unproved code. The proofs are about `Rel`, so a parser bug would make the
 CLI check the wrong plan. The golden tests in `tests/fixtures` guard against
 that. The `df_*.json` fixtures are real plans that DataFusion's Substrait
-producer wrote for the Ibis pipelines in `sverify_dev/examples.py`. They
-stay as static golden inputs
+producer (`datafusion==51.0.0`) wrote for the Ibis pipelines in
+`sverify_dev/examples.py`, before sverify stopped planning SQL with
+DataFusion (#211). They stay as static golden inputs
 ([`tests/fixtures/README.md`](../tests/fixtures/README.md)). The other
 fixtures are hand-written.
 
@@ -257,7 +258,7 @@ that the driver and every executor read and write
 ### Sinks
 
 A node on DuckDB has DuckDB write its Delta and Iceberg sinks
-(`sverify.io._engine`). DuckDB writes the Parquet files of the state or of
+(`sverify_duckdb.sink`, its runtime's `sink_writer`). DuckDB writes the Parquet files of the state or of
 the change, cast to the sink's schema. To find the rows a change deletes,
 DuckDB joins the sink's scan to the deleted rows by the model's row
 equality. The scan carries each row's file and position, and the join takes

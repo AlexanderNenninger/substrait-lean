@@ -15,7 +15,6 @@ or the one a call names.
 from __future__ import annotations
 
 import functools
-import importlib.util
 import json
 from collections.abc import Iterable, Iterator, Mapping, MutableMapping, Sequence
 from dataclasses import replace
@@ -27,6 +26,8 @@ import ibis.expr.operations as ops
 import ibis.expr.types as ir
 import pyarrow as pa
 import pyarrow.compute as pc
+import sqlglot as sg
+import sqlglot.expressions as sge
 
 from sverify import _context, _engines, _stages
 from sverify._checker import (  # noqa: F401  (re-exported: `sverify.engine.checker_path` and others)
@@ -47,7 +48,7 @@ from sverify._scan import Native, Resident, Scan
 from sverify._unsupported import SverifyError
 from sverify._weighted import instants_in_utc
 from sverify.ibis_substrait import to_substrait_json
-from sverify.profiles import Finite
+from sverify.profiles import SQL_DIALECT, Finite, sql_front_end
 from sverify.sql_lift._base import CONTEXT
 
 Engine = str
@@ -61,22 +62,14 @@ ENGINES: tuple[Engine, ...] = _engines.LOCAL
 `sverify.engines.run` also takes `"spark"` or a Spark session."""
 
 
-def _ibis_backend() -> Any:
-    """An Ibis DuckDB backend on a cursor of its own to the process's
-    database (`sverify._duckdb`), where the tables DuckDB holds live too."""
-    from sverify import _duckdb
-
-    return ibis.duckdb.from_connection(_duckdb.cursor())
-
-
 class _NoBackend:
     """The Ibis backend of a bound table on a connection whose engine does not
-    hold its tables in Ibis's DuckDB backend: a table needs a source to be
-    bound, and this one exists without DuckDB. Where DuckDB is installed, a
-    member Ibis asks of it is the DuckDB backend's, made on first need
-    (`Connection._ibis`), as the pipelines' state tables and a user's own
-    Ibis query over the connection's tables need. Without DuckDB each such
-    member refuses, naming the engine to run on (`Report.run`)."""
+    hold its tables in Ibis: a table needs a source to be bound, and this one
+    exists without one. A member Ibis asks of it is the backend of the default
+    engine's runtime (`Runtime.ibis`), made on first need (`Connection._ibis`),
+    as the pipelines' state tables and a user's own Ibis query over the
+    connection's tables need. With none, each such member refuses, naming the
+    engine to run on (`Report.run`)."""
 
     def __init__(self, con: Connection, engine: Engine):
         self._sverify_connection = con
@@ -84,14 +77,15 @@ class _NoBackend:
 
     @property
     def name(self) -> str:
-        return "duckdb" if _importable("duckdb") else self._engine
+        tables = self._sverify_connection._in_ibis()
+        return self._engine if tables is None else tables.name
 
     def __getattr__(self, attr: str) -> Any:
         if attr.startswith("__") or attr in ("_sverify_connection", "_engine"):
             raise AttributeError(attr)
-        if _importable("duckdb"):
-            return getattr(self._sverify_connection._ibis, attr)
-        return _Refusal(self._engine)
+        if self._sverify_connection._in_ibis() is None:
+            return _Refusal(self._engine)
+        return getattr(self._sverify_connection._ibis, attr)
 
 
 class _Refusal:
@@ -185,13 +179,16 @@ class Connection:
             )
         self.engine: Engine = plugin.engine  # type: ignore[assignment] - an installed engine's name
         self._tables: dict[str, pa.Table | Native] = {}
-        self._views: dict[str, Any] = {}
         self._arrow: MutableMapping[str, pa.Table] = _Arrow(self)
-        # The backend a bound table reads through: DuckDB's on a DuckDB
-        # connection, a stub that runs nothing on the others. The Ibis DuckDB
-        # backend of those is made on first need (`_ibis`).
-        self._duck: Any = None
-        self._source: Any = self._ibis if plugin.default else _NoBackend(self, self.engine)
+        # The tables in Ibis (`Runtime.ibis`), asked for on first need.
+        self._ibis_tables: Any = _UNASKED
+        # The backend a bound table reads through: the Ibis backend on the
+        # default engine's connection, a stub that runs nothing on the others.
+        self._source: Any = (
+            self._ibis
+            if plugin.default and self._in_ibis() is not None
+            else _NoBackend(self, self.engine)
+        )
         # A bound table keeps its backend alive, and the backend its connection.
         self._source._sverify_connection = self
 
@@ -212,18 +209,34 @@ class Connection:
         schema = ibis.Schema.from_pyarrow(self.schema(name))
         return ops.DatabaseTable(name, schema=schema, source=self._source).to_expr()
 
+    def _in_ibis(self) -> Any:
+        """The connection's tables in Ibis (`Runtime.ibis`): the default
+        engine's runtime's, asked once; None where there is none."""
+        if self._ibis_tables is _UNASKED:
+            from sverify._store import default_runtime
+
+            try:
+                tables = default_runtime().ibis()
+            except ValueError:  # no engine that runs plans is the default
+                tables = None
+            if tables is not None:
+                for name, table in self._tables.items():
+                    tables.put(name, table)
+            self._ibis_tables = tables
+        return self._ibis_tables
+
     @property
     def _ibis(self) -> Any:
-        """The Ibis DuckDB backend, made on first need with the tables the
-        connection holds. A DuckDB connection asks for it at once; the others
-        only when something executes DuckDB SQL over their tables."""
-        if self._duck is None:
-            duck = _ibis_backend()
-            duck._sverify_connection = self
-            for name, table in self._tables.items():
-                self._attach(duck, name, table)
-            self._duck = duck
-        return self._duck
+        """The Ibis backend, made on first need with the tables the
+        connection holds. The default engine's connection asks for it at
+        once; the others only when something executes SQL over their
+        tables through Ibis."""
+        tables = self._in_ibis()
+        if tables is None:
+            return _Refusal(self.engine)()  # raises
+        backend = tables.backend
+        backend._sverify_connection = self
+        return backend
 
     def create(
         self, name: str, schema: ibis.Schema | pa.Schema, rows: Iterable[tuple] = ()
@@ -283,47 +296,27 @@ class Connection:
             _check_times(table.schema)
             _check_calendar(table)
             table = _widen_timestamps(table)
-        if isinstance(table, Native) and self._duck is None:
-            if _importable("duckdb"):
-                self._ibis  # noqa: B018 - the rows are checked over a DuckDB view
-            else:
-                _check_calendar_view(None, name, table)
+        tables = self._in_ibis()
+        if isinstance(table, Native) and tables is None:
+            _check_calendar_view(None, name, table)
         self._tables[name] = table
-        if self._duck is not None:
+        if tables is not None:
             try:
-                self._attach(self._duck, name, table)
+                tables.put(name, table)  # a `Native`'s rows are checked over a view
             except BaseException:
                 self.drop(name)
                 raise
 
-    def _attach(self, duck: Any, name: str, table: pa.Table | Native) -> None:
-        """Make table `name` visible to the Ibis DuckDB backend `duck`:
-        registered if it is Arrow, viewed where it is if it is a `Native`."""
-        db = duck.con
-        if isinstance(table, Native):
-            # A scan whose files were removed is held, but cannot be read.
-            if table.readable():
-                self._views[name] = table.attach(db, name)
-                _check_calendar_view(db, name, table)
-        else:
-            db.register(name, table)
-
     def drop(self, name: str) -> None:
         """Remove table `name`; nothing happens if there is none."""
-        if (table := self._tables.pop(name, None)) is None:
+        if self._tables.pop(name, None) is None:
             return
-        if (drop := self._views.pop(name, None)) is not None:
-            drop()
-        elif isinstance(table, pa.Table) and self._duck is not None:
-            self._duck.con.unregister(name)
+        if self._ibis_tables not in (_UNASKED, None):
+            self._ibis_tables.drop(name)
 
 
-def _importable(module: str) -> bool:
-    """Whether the package of `module` is installed."""
-    try:
-        return importlib.util.find_spec(module.split(".")[0]) is not None
-    except (ImportError, ValueError):  # a module that is blocked or has no spec
-        return False
+#: `Connection._ibis_tables` before the runtime is asked.
+_UNASKED: Any = object()
 
 
 def connect(engine: Engine | None = None) -> Connection:
@@ -421,16 +414,38 @@ def lift_sql(schemas: Mapping[str, ibis.Schema], sql: str, semantics: str = "por
     return json.dumps(lift_sql_plan(schemas, sql, semantics).plan)
 
 
-def lift_sql_plan(schemas: Mapping[str, ibis.Schema], sql: str, semantics: str = "portable") -> Any:
-    """The lift of `sql`, DuckDB's SQL (`sverify.sql_lift.Lifted`), over the
-    tables of `schemas` it reads. A string of `verify` is DuckDB's; `sverify.sql`
+def lift_sql_plan(
+    schemas: Mapping[str, ibis.Schema],
+    sql: str,
+    semantics: str = "portable",
+    dialect: str = SQL_DIALECT,
+) -> Any:
+    """The lift of `sql` (`sverify.sql_lift.Lifted`) by the installed
+    front-end of `dialect`, DuckDB's by default, over the tables of `schemas`
+    whose name the query reads. A string of `verify` is DuckDB's; `sverify.sql`
     reads other dialects through their front-ends (`ProfilePlugin.sql`)."""
-    from sverify_duckdb.sql import full_name_duckdb, lift_duckdb, read_tables
+    _, front = sql_front_end(dialect)
+    read = _names_read(sql, front.read)
+    inputs = {n: s for n, s in schemas.items() if _name(n, front.read) in read}
+    return front.lift(sql, inputs, semantics)
 
-    read = read_tables(sql)
-    return lift_duckdb(
-        sql, {n: s for n, s in schemas.items() if full_name_duckdb(n) in read}, semantics
-    )
+
+def _names_read(sql: str, dialect: str) -> set[str]:
+    """The table names `sql` reads, lower-cased and without their schema or
+    catalog; none where SQLGlot cannot parse it (the lift says why). The
+    front-end resolves the rest: an input of such a name that the query does
+    not read is left unread."""
+    try:
+        return {t.name.lower() for t in sg.parse_one(sql, read=dialect).find_all(sge.Table)}
+    except sg.errors.ParseError:
+        return set()
+
+
+def _name(key: str, dialect: str) -> str:
+    """The table name of an input's key (`shop.main.orders` gives `orders`), lower-cased."""
+    if not any(q in key for q in "\"`'["):
+        return key.rpartition(".")[2].lower()  # what SQLGlot gives, without a parse
+    return sge.to_table(key, dialect=dialect).name.lower()
 
 
 def quote(name: str) -> str:

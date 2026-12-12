@@ -14,7 +14,7 @@ from __future__ import annotations
 import functools
 import json
 from collections.abc import Callable, Mapping, Sequence
-from typing import TYPE_CHECKING, Literal, overload
+from typing import TYPE_CHECKING, Any, Literal, overload
 
 import pyarrow as pa
 
@@ -23,6 +23,7 @@ from sverify._scan import Native, Resident
 from sverify.profiles import Finite
 from sverify.sql import to_sql
 from sverify_duckdb.dialect import DUCKDB
+from sverify_duckdb.scan import attach
 
 if TYPE_CHECKING:
     import duckdb
@@ -166,7 +167,7 @@ def run(
                 if isinstance(table, Native):
                     # A view reads the table where it is; a table holds its
                     # rows in order when the plan needs `rowid`.
-                    drops.append(table.attach(db, name, table=ordered))
+                    drops.append(attach(table, db, name, table=ordered))
                     continue
                 if not ordered:
                     # A view of the Arrow data, without copying it.
@@ -198,3 +199,71 @@ def _unregister(db: duckdb.DuckDBPyConnection, name: str) -> None:
 
 def _drop(db: duckdb.DuckDBPyConnection, name: str) -> None:
     db.execute(f"DROP TABLE IF EXISTS {DUCKDB.quote(name)}")
+
+
+class IbisTables:
+    """A connection's tables in an Ibis DuckDB backend (`Runtime.ibis`): the
+    backend its own Ibis queries and the pipelines' state tables run on, on a
+    cursor of its own to the process's database (`sverify._duckdb`), where
+    the tables DuckDB holds live too. The backend is made on first need, with
+    the tables put so far; a table DuckDB reads where it is (`Native`) makes
+    it at once, since its rows are checked over a view."""
+
+    name = "duckdb"
+
+    def __init__(self) -> None:
+        self._backend: Any = None
+        self._tables: dict[str, pa.Table | Native] = {}
+        self._views: dict[str, Callable[[], None]] = {}
+
+    @property
+    def backend(self) -> Any:
+        """The Ibis DuckDB backend, made with the tables put so far."""
+        if self._backend is None:
+            import ibis
+
+            self._backend = ibis.duckdb.from_connection(_duckdb.cursor())
+            for name, table in self._tables.items():
+                self._attach(name, table)
+        return self._backend
+
+    def put(self, name: str, table: pa.Table | Native) -> None:
+        """Add table `name` (no table of that name is held): registered if it
+        is Arrow, viewed where it is if it is a `Native`, whose rows are
+        checked for dates outside the calendar (D32)."""
+        self._tables[name] = table
+        if self._backend is not None:
+            self._attach(name, table)
+        elif isinstance(table, Native):
+            self.backend  # noqa: B018 - made with this table, its rows checked over the view
+
+    def drop(self, name: str) -> None:
+        """Remove table `name`; nothing happens if there is none."""
+        table = self._tables.pop(name, None)
+        if (drop := self._views.pop(name, None)) is not None:
+            drop()
+        elif isinstance(table, pa.Table) and self._backend is not None:
+            self._backend.con.unregister(name)
+
+    def _attach(self, name: str, table: pa.Table | Native) -> None:
+        from sverify.engine import _check_calendar_view
+
+        db = self._backend.con
+        if isinstance(table, Native):
+            # A scan whose files were removed is held, but cannot be read.
+            if table.readable():
+                self._views[name] = attach(table, db, name)
+                _check_calendar_view(db, name, table)
+        else:
+            db.register(name, table)
+
+
+def ibis_tables() -> IbisTables | None:
+    """A connection's tables in Ibis's DuckDB backend (`Runtime.ibis`), or
+    None where DuckDB is not installed: the connection then holds its tables
+    alone, and its Ibis queries refuse to run."""
+    try:
+        import duckdb  # noqa: F401
+    except ImportError:
+        return None
+    return IbisTables()

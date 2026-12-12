@@ -252,8 +252,8 @@ uv run python scripts/real_projects.py rank out/*.json
 ## What the numbers say
 
 - On a DuckDB project (jaffle_shop), sverify-dbt reads every model and proves a quarter of the declared tests.
-- Source column types decide the second run. Typing 5,379 columns lifted Cal-ITP's reading from 6 models to 13. It cut the refusals that need column types from 617 to 9, and raised the dialect refusals from 3 to 598. A project on DuckDB gets them from `dbt docs generate`.
-- Dialect decides the first. A BigQuery project reads at 2.1% raw and 46% with the dialect set apart. The 598 dialect models are not in it, so the BigQuery lift decides how far the rate moves.
+- Source column types decide the run as published. Typing 5,379 columns lifted Cal-ITP's reading from 6 models to 13. It cut the refusals that need column types from 617 to 9, and raised the dialect refusals from 3 to 598. A project on DuckDB gets them from `dbt docs generate`.
+- Dialect decides the typed run. A BigQuery project reads at 2.1% raw and 46% with the dialect set apart. The 598 dialect models are not in it, so the BigQuery lift decides how far the rate moves.
 - jaffle_shop's rate depends on what the seeds declare. It is 25% as published. It is 95% of the project's own tests once these are declared: the seeds' keys, values and ranges, the suggested test on `stg_orders`, and the relationship that every order has a payment. The 2 tests left are relationships on a model's result, which dbt runs.
 - Transpiling with SQLGlot lifts Cal-ITP's reading from 2.1% to 10.5%. It proved no test, because 346 of the 351 sit on models still refused.
 - No test was proved on Cal-ITP, so nothing was skipped there. The proof rate waits on a project that sverify-dbt can read, and on the lift.

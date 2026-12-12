@@ -273,7 +273,8 @@ hypotheses:
   statistics.
 
 All proofs depend only on Lean's standard axioms (`propext`,
-`Classical.choice`, `Quot.sound`) and the trusted facts below. Several
+`Classical.choice`, `Quot.sound`) and the facts that
+[What a result rests on](trusted-base.md#trusted) lists as trusted. Several
 bounds need no further axiom:
 
 - The bounds of `SUM` and `AVG` of doubles are theorems about the correctly

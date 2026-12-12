@@ -35,10 +35,11 @@ check.
   appears without a row there.
 - The engine facts. Each fact records its evidence (a probe, a fuzz run, an
   engine test or the source) with the engine's version.
-  [`sverify_dev.facts`](../python/tools/sverify_dev) checks the documents,
+  [`sverify_dev.facts`](../python/tools/sverify_dev/facts.py) checks the documents,
   and which rows of the engine tables they settle (`tests/test_facts.py`).
 - The goldens. The checker's answers to contract requests, and the plans it
-  writes, are pinned in [`tests/`](../tests). CI runs them on every pull
+  writes, are pinned in [`tests/`](../tests) and
+  [`python/tests/sql_snapshots/`](../python/tests/sql_snapshots). CI runs them on every pull
   request that can change them.
 - The upstream ledger. Each entry in [upstream/](upstream/REPORT.md)
   names the version it reproduces on and carries the repro.

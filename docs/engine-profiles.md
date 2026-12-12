@@ -128,7 +128,7 @@ model:
 So a shimmed plan is an ordinary plan, written and run like any other.
 
 `generate_lowering` (`engines/Sverify/Engines/LoweringSearch.lean`) is a
-metaprogram that runs at build time. It works per construct: each
+metaprogram that `poe regen-lowering` runs. It works per construct: each
 constructor of `UnFn` and `BinFn`, with the signature and options as its
 parameters. For each construct it first tries to prove the engine's function
 equal to the reference's. Where that fails, it searches for a guarded
@@ -139,7 +139,7 @@ with constants.
 The search tests each candidate on sample arguments under both profiles. A
 tactic proves the first candidate that passes for all arguments, and the
 search adds it as a declaration, so the kernel checks it. A construct with
-no entry fails the build. It shows as `missing` in the coverage report
+no entry shows as `missing` in the coverage report
 (`substrait-check --lowering-coverage`), recorded in the golden test
 `tests/lowering/duckdb.expected`.
 
@@ -163,9 +163,10 @@ generalize the special codes (`±∞`, NaN, `±1`) to variables with their
 order, so that nothing evaluates their 600-digit values.
 
 The search does not run in a build. `poe regen-lowering`
-(`python/scripts/lean/RegenLowering.lean`) runs it and writes each entry it
-found, with its proof, to `engines/duckdb/Sverify/DuckDB/LoweringOn`. That
-directory has one module per area (`Native`, `Integers`, `Doubles`, `Math`,
+(`python/scripts/lean/RegenLowering.lean`, with `RegenLoweringPolars.lean`
+and `RegenLoweringSpark.lean` for the other engines) runs it and writes each
+entry it found, with its proof, to the engine's `LoweringOn` directory.
+DuckDB's, `engines/duckdb/Sverify/DuckDB/LoweringOn`, has one module per area (`Native`, `Integers`, `Doubles`, `Math`,
 `Bits`) and a `Table`, and `lake build` checks them in parallel.
 
 The table is for DuckDB's default settings, with `error_on_division_by_zero`

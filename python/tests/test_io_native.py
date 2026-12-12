@@ -533,8 +533,12 @@ def test_an_s3_scan_keeps_credentials_out_of_sql_repr_and_logs(lake, httpfs, cap
 
 
 def test_the_default_credential_chain_needs_duckdbs_aws_extension(lake, httpfs):
-    """Without explicit keys the scan needs `aws`; where DuckDB lacks it, the source
-    keeps the Arrow route (sverify installs nothing)."""
+    """Without explicit keys the scan needs `aws`; where DuckDB lacks it, DuckDB's
+    runtime does not read the scan (`Runtime.reads`), and a pipeline keeps the
+    Arrow route (sverify installs nothing)."""
+    from dataclasses import replace
+
+    from sverify._store import store_for
     from sverify.io import Storage
     from sverify_duckdb.scan import readable_here
 
@@ -548,7 +552,11 @@ def test_the_default_credential_chain_needs_duckdbs_aws_extension(lake, httpfs):
     assert readable_here(store.options())
     if readable_here(chain):
         pytest.skip("DuckDB's aws extension is installed")
-    assert DeltaSource(src.uri, storage_options=Storage(chain))._native() is None
+    snap = DeltaSource(src.uri, storage_options=store)._native()
+    assert snap is not None
+    duckdb = store_for("duckdb")
+    assert duckdb.reads(snap.scan, "duckdb")
+    assert not duckdb.reads(replace(snap.scan, storage=Storage(chain)), "duckdb")
 
 
 # Property 5.1 of the native-scan design (#173): a scan of the descriptor is the
