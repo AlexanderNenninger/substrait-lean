@@ -28,7 +28,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from sverify.engines import Scan
-from sverify.errors import UnsupportedError as Unsupported
+from sverify.engines import UnsupportedError as Unsupported
 from sverify_spark.engine import spark_type
 
 if TYPE_CHECKING:

@@ -82,7 +82,7 @@ from sverify._lean_tables import export, issue_name
 from sverify._plan_read import REPEAT_MAX, US_PER_DAY, unicode_classes
 from sverify._support import DUCKDB_ONLY
 from sverify._unsupported import DECIMAL_MOD_38
-from sverify.errors import UnsupportedError as _Unsupported
+from sverify.engines import UnsupportedError as _Unsupported
 
 try:
     import polars as pl

@@ -20,7 +20,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from sverify.engines import Scan
-from sverify.errors import UnsupportedError as Unsupported
+from sverify.engines import UnsupportedError as Unsupported
 
 if TYPE_CHECKING:
     from sverify.engines import EqualityDelete

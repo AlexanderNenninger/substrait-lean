@@ -48,7 +48,7 @@ from sverify import (
 from sverify._scan import Resident  # slice 5 moves it here (ruling 403, H-D)
 from sverify._unsupported import MIN_MOD_GUARD, RANGE_GUARD
 from sverify.engines import Scan
-from sverify.errors import UnsupportedError as Unsupported
+from sverify.engines import UnsupportedError as Unsupported
 from sverify.profiles import (
     WEIGHT,
     Finite,
