@@ -139,14 +139,12 @@ def test_every_tested_row_names_its_issue_and_version(table):
 @needs_repo
 def test_every_tracking_issue_is_open():
     """Every issue a row names as tracking its proof, the reruns' included, is open as
-    `engines/tracking-issues.json` records it (#3607): a row whose issue has closed fails
-    here, offline. `python -m sverify_dev.lean_tables --tracking` rewrites the record."""
-    from sverify_dev import lean_tables
-
-    states = json.loads(lean_tables.TRACKING.read_text("utf-8"))
-    closed = {
-        n for n in lean_tables.cited_issues() if states.get(str(n), {}).get("state") != "open"
-    }
+    `engines/tracking-issues.json` records it (#3607). The test reads the record, not
+    GitHub: the `Generated files` workflow refreshes it on main after every merge
+    (`python -m sverify_dev.facts --tracking`), so a row whose issue closed fails here
+    from the next merge on."""
+    states = json.loads(_facts().TRACKING.read_text("utf-8"))
+    closed = {n for n in _facts().cited_issues() if states.get(str(n), {}).get("state") != "open"}
     assert not closed, closed
 
 
