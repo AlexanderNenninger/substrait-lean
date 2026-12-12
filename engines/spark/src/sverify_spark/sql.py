@@ -166,6 +166,9 @@ RULES: Mapping[str, str] = {
         (*ELEMENTARY, "Pow"),
         "spark-math-domain",
     ),
+    # `sign` and `signum` of a double: `Math.signum`, a DOUBLE (the generated table's
+    # `sign(DOUBLE)`); of an integer, which Spark also gives as a DOUBLE, refused
+    "Sign": "spark-sign",
     # Strings
     "DPipe": "spark-concat",
     # Aggregates
@@ -377,11 +380,11 @@ def _plain(t: Any) -> bool:
 #: `values`. The comparisons, `min`, `max`, `count` and the keys of `GROUP BY`,
 #: `DISTINCT` and the set operations (a join's are its `=`) are the reference's:
 #: NaN equals NaN and is the largest double, and `-0.0` equals `0.0`, at a key
-#: too (spark-nan-equality, spark-nan-order, spark-zero-order), and the elementary
-#: functions and `power` (spark-math-domain). `CASE`, `IF` and `COALESCE` evaluate
-#: only the arm they take, as the reference does, an integer arm widened to a
-#: double (spark-exec-evaluation-order, spark-implicit-casts), and `-x` flips the
-#: sign, of `0.0` and of NaN too, one NaN to the reference
+#: too (spark-nan-equality, spark-nan-order, spark-zero-order), the elementary
+#: functions and `power` (spark-math-domain), and `sign` (spark-sign). `CASE`, `IF`
+#: and `COALESCE` evaluate only the arm they take, as the reference does, an integer
+#: arm widened to a double (spark-exec-evaluation-order, spark-implicit-casts), and
+#: `-x` flips the sign, of `0.0` and of NaN too, one NaN to the reference
 #: (spark-negated-nan-literal). `IS [NOT] NULL` reads a double as any value
 #: (spark-is-null); `COALESCE` is read as its `CASE` (`_lazy_coalesce`). The
 #: others wait for #866's next slices: the other casts, `IN` and the choices.
@@ -393,7 +396,7 @@ DOUBLES = frozenset(
         *("Group", "Distinct", "Union", "Intersect", "Except"),
         *("Case", "If", "Coalesce", "Is", "Not"),
         *ELEMENTARY,
-        "Pow",
+        *("Pow", "Sign"),
     }
 )
 

@@ -173,6 +173,8 @@ GENERATED = {
             "Atan": "atan({})",
         }.items()
     },
+    # `Math.signum` (#3259, spark-sign): ±1.0, and NaN and either zero as given.
+    "Sign": "SELECT a, sign(d) AS r, signum(f) AS s, sign(e) AS u FROM t",
 }
 
 #: A query of each construct with double arms or a double operand (#3258), by its
@@ -406,6 +408,8 @@ def test_power_of_one_is_nan_for_nan_and_raises_for_infinity() -> None:
         # #866's next slices.
         "SELECT d IN (1e0) AS r FROM t",
         "SELECT abs(d) AS r FROM t",
+        # Of a BIGINT Spark's `sign` is a DOUBLE, which no entry states.
+        "SELECT sign(a) AS r FROM t",
         # `power` under Spark's own semantics and a two-argument `log` (the base first,
         # where `log10(x)` is its own function) stay refused.
         "SELECT power(d, e) AS r FROM t",

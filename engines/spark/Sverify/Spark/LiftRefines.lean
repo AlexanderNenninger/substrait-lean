@@ -27,9 +27,10 @@ namespace Substrait
 
 attribute [local instance] Boxes.Ambient.none
 
-/-- The binary functions of doubles the lift's meanings use under the reference. -/
+/-- The binary functions the lift's meanings use under the reference: the arithmetic of
+doubles, and `=` and `<`, which `Profile.spark` takes from the reference (`sign`). -/
 def BinFn.sparkLifted : BinFn → Bool
-  | .fadd | .fsub | .fmul | .fdiv | .fmod => true
+  | .fadd | .fsub | .fmul | .fdiv | .fmod | .eq | .lt => true
   | _ => false
 
 /-- The unary functions the lift's meanings use. -/
@@ -191,6 +192,25 @@ theorem SparkSQL.evalP_bin_of_ref {f : BinFn} (hf : f.sparkLifted = true) {a b :
       rw [hra, hrb] at h; rw [ha y hra, hb z hrb]
       exact SparkSQL.spark_bin_of_ref hf h
 
+/-- A conditional keeps the refinement: its condition gives the same value under both,
+so the same branch runs. -/
+theorem SparkSQL.evalP_ifThen_of_ref {c t e : Expr} {row : Row}
+    (hc : ∀ x, c.evalP Profile.reference row = .ok x → c.evalP Profile.spark row = .ok x)
+    (ht : ∀ x, t.evalP Profile.reference row = .ok x → t.evalP Profile.spark row = .ok x)
+    (he : ∀ x, e.evalP Profile.reference row = .ok x → e.evalP Profile.spark row = .ok x)
+    {x : Value} (h : (Expr.ifThen c t e).evalP Profile.reference row = .ok x) :
+    (Expr.ifThen c t e).evalP Profile.spark row = .ok x := by
+  simp only [Expr.evalP] at h ⊢
+  cases hr : c.evalP Profile.reference row with
+  | error err => rw [hr] at h; cases h
+  | ok y =>
+    rw [hr] at h; rw [hc y hr]
+    cases hy : y.isTrue
+    · simp only [Outcome.ok_bind, hy, Bool.false_eq_true, ↓reduceIte] at h ⊢
+      exact he x h
+    · simp only [Outcome.ok_bind, hy, ↓reduceIte] at h ⊢
+      exact ht x h
+
 theorem SparkType.haveAll_two {t u : SparkType} :
     ∀ {xs : List Value}, SparkType.HaveAll [t, u] xs → ∃ a b, xs = [a, b] ∧ t.Has a ∧ u.Has b
   | [a, b], h => ⟨a, b, rfl, by simpa [SparkType.HaveAll] using h⟩
@@ -206,6 +226,8 @@ theorem SparkFn.reference_refines_spark {f : SparkFn} (_ : f.refused .reference 
     (h : SparkFn.eval .reference f xs = .ok v) : SparkFn.eval .spark f xs = .ok v := by
   have fld : ∀ i x, (Expr.field i).evalP Profile.reference xs = .ok x →
       (Expr.field i).evalP Profile.spark xs = .ok x := fun _ _ h => h
+  have lit : ∀ v x, (Expr.lit v).evalP Profile.reference xs = .ok x →
+      (Expr.lit v).evalP Profile.spark xs = .ok x := fun _ _ h => h
   simp only [SparkFn.eval, SparkSem.profile] at h ⊢
   cases f <;> simp only [SparkFn.meaningIn, SparkFn.meaning] at h ⊢
   case divInt =>
@@ -219,6 +241,11 @@ theorem SparkFn.reference_refines_spark {f : SparkFn} (_ : f.refused .reference 
   case elementary g => exact SparkSQL.evalP_un_of_ref rfl (fld 0) h
   case castBigintDouble => exact SparkSQL.evalP_un_of_ref rfl (fld 0) h
   case castDoubleBigint => exact SparkSQL.evalP_un_of_ref rfl (fld 0) h
+  case sign =>
+    exact SparkSQL.evalP_ifThen_of_ref (SparkSQL.evalP_bin_of_ref rfl (fld 0) (lit _)) (fld 0)
+      (SparkSQL.evalP_ifThen_of_ref (SparkSQL.evalP_bin_of_ref rfl (fld 0) (lit _)) (lit _)
+        (SparkSQL.evalP_ifThen_of_ref (SparkSQL.evalP_bin_of_ref rfl (lit _) (fld 0)) (lit _)
+          (fld 0))) h
   case power =>
     obtain ⟨a, b, rfl, ha, hb⟩ := SparkType.haveAll_two hx
     cases a <;> cases b <;> simp only [SparkType.Has] at ha hb
