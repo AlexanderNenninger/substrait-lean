@@ -45,7 +45,7 @@ PUBLIC = (
 
 #: The distinct names the engine packages import from each toolkit (G-4):
 #: its `__all__` is the ceiling, this is the use.
-TOOLKIT_USE = {"sverify.sql_lift": 7, "sverify.sql.core": 9}
+TOOLKIT_USE = {"sverify.sql_lift": 7, "sverify.sql.core": 11}
 
 #: The core's other names the engine packages import today: (module, name),
 #: `"*"` for a module imported whole.
@@ -116,6 +116,7 @@ PRIVATE = frozenset(
         ("sverify.sql", "to_sql"),
         ("sverify.sql.core", "_timestamp_text"),
         ("sverify.sql.lowering", "round_digits"),
+        ("sverify.sql.lowering", "rendered"),
         ("sverify.sql_lift", "E"),
         ("sverify.sql_lift", "IS_PREDICATES"),
         ("sverify.sql_lift", "RULES"),
