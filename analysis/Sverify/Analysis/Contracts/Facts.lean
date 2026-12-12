@@ -1645,17 +1645,20 @@ def orSplitNull (ap bq : AVal) : AVal :=
 
 /-- What a row on which an expression is not TRUE satisfies, by two
 refinements: `(NOT e).refine` (FALSE) and `e.refineNeg` (FALSE or NULL).
-Each is computed when asked for. -/
-abbrev Negs := (Unit → List AVal) × (Unit → List AVal)
+Each is computed when first asked for and kept: a chain of `OR`s asks each
+level's at the level above (`Expr.negsBin`), and a closure would compute the
+chain's again at every level (#1902). -/
+abbrev Negs := Thunk (List AVal) × Thunk (List AVal)
 
 /-- The refinements of `Negs` for `e` under `env`. -/
 def Expr.negs (env : List AVal) (e : Expr) : Negs :=
-  (fun _ => (Expr.un .not e).refine env, fun _ => e.refineNeg env)
+  (Thunk.mk fun _ => (Expr.un .not e).refine env, Thunk.mk fun _ => e.refineNeg env)
 
 /-- `Expr.negs` of `.bin f a b`, from `a`'s (`na`): an `OR` refines `a`'s by
 `b` alone, so a chain of them (`x IN (...)`) is walked once (#1902). -/
 def Expr.negsBin (env : List AVal) (f : BinFn) (a b : Expr) (na : Negs) : Negs :=
-  if f = .or then (fun _ => (Expr.un .not b).refine (na.1 ()), fun _ => b.refineNeg (na.2 ()))
+  if f = .or then
+    (Thunk.mk fun _ => (Expr.un .not b).refine na.1.get, Thunk.mk fun _ => b.refineNeg na.2.get)
   else Expr.negs env (.bin f a b)
 
 omit [Boxes.Ambient] in
@@ -1663,7 +1666,7 @@ theorem Expr.negsBin_negs (env : List AVal) (f : BinFn) (a b : Expr) :
     Expr.negsBin env f a b (Expr.negs env a) = Expr.negs env (.bin f a b) := by
   unfold negsBin
   split
-  · subst_vars; simp [negs, Expr.refine_not_or, Expr.refineNeg_or]
+  · subst_vars; simp [negs, Thunk.get, Expr.refine_not_or, Expr.refineNeg_or]
   · rfl
 
 /-- `Expr.absD` of `.bin f a b`, from the left operand's value `aa`, the right
@@ -1680,9 +1683,9 @@ def Expr.absBin (env : List AVal) (fs : List Fact) (ks : Assumptions) (f : BinFn
     (negA : Negs := Expr.negs env a) : AVal :=
   narrowAll ks (.bin f a b) <|
     if f = .or ∧ aa.nonBool = false then
-      orSplit aa (bAt (useFacts fs (negA.1 ())) (a.cstrs false ++ ks))
+      orSplit aa (bAt (useFacts fs negA.1.get) (a.cstrs false ++ ks))
     else if f = .or ∧ aa.int.isNone = true ∧ aa.str = false ∧ aa.nested = false then
-      orSplitNull aa (bAt (useFacts fs ((negA.2 ()).map AVal.prune)) (a.cstrs false ++ ks))
+      orSplitNull aa (bAt (useFacts fs (negA.2.get.map AVal.prune)) (a.cstrs false ++ ks))
     else
       let vb := ab ()
       sharpen fs f a b aa vb (f.abs aa vb)
@@ -2057,7 +2060,7 @@ theorem Expr.absD_sound {env : List AVal} {fs : List Fact} {ks : Assumptions} {r
   | .field i => narrowAll_sound hks (h i)
   | .un f a => narrowAll_sound hks (UnFn.abs_sound f (Expr.absD_sound h hfs hks a))
   | .bin f a b => by
-      simp only [absD, absBin, negs]
+      simp only [absD, absBin, negs, Thunk.get]
       refine narrowAll_sound hks ?_
       simp only [eval]
       split
@@ -2181,7 +2184,7 @@ def Expr.absDA (env : List AVal) (fs : List Fact) (ks : Assumptions) : Expr → 
         (if rc.1.tt then (t.absDA (useFacts fs (c.refine env)) fs (c.cstrs true ++ ks)).1
          else AVal.bot).join
         (if rc.1.nonBool || rc.1.ff then
-           (e.absDA (useFacts fs (rc.2.2 ())) fs (c.cstrs false ++ ks)).1
+           (e.absDA (useFacts fs rc.2.2.get) fs (c.cstrs false ++ ks)).1
          else AVal.bot),
         Expr.negs env (.ifThen c t e))
   | .hof f l b =>
@@ -2200,7 +2203,7 @@ theorem Expr.absDA_eq (fs : List Fact) :
   | .ifThen c t e, env, ks => by
       have ht := Expr.absDA_eq fs t
       have he := Expr.absDA_eq fs e
-      simp only [absDA, absD, Expr.absDA_eq fs c env ks, ht, he, negs]
+      simp only [absDA, absD, Expr.absDA_eq fs c env ks, ht, he, negs, Thunk.get]
   | .hof f l b, env, ks => by
       have hb := Expr.absDA_eq [] b
       simp only [absDA, absD, Expr.absDA_eq fs l env ks, hb]

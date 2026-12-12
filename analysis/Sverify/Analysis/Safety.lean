@@ -1136,7 +1136,7 @@ def Expr.mayIssuesA (env : List AVal) (fs : List Fact) (ks : Assumptions) (ors :
     let ek := withAlts (c.cstrAlts false) ks ors
     (rc.1 ++
       (if rc.2.1.tt then t.mayIssues (c.refine env) (fs ++ c.factsOf) tk.1 tk.2 else []) ++
-      (if rc.2.1.nonBool || rc.2.1.ff then e.mayIssues (rc.2.2.2 ()) fs ek.1 ek.2 else []),
+      (if rc.2.1.nonBool || rc.2.1.ff then e.mayIssues rc.2.2.2.get fs ek.1 ek.2 else []),
       (Expr.ifThen c t e).absD env fs ks, Expr.negs env (.ifThen c t e))
   | .hof f l b =>
     ((l.mayIssuesA env fs ks ors).1 ++ b.mayIssues (AVal.top :: env) [] [],
@@ -1153,7 +1153,8 @@ theorem Expr.mayIssuesA_eq (env : List AVal) (fs : List Fact) (ks : Assumptions)
       Expr.mayIssuesA_eq env fs ks ors b, Expr.mayIssues, Expr.nonZero_eq_nonZeroA, Expr.absD,
       Expr.negsBin_negs]
   | .ifThen c t e => by
-    simp only [Expr.mayIssuesA, Expr.mayIssuesA_eq env fs ks ors c, Expr.mayIssues, Expr.negs]
+    simp only [Expr.mayIssuesA, Expr.mayIssuesA_eq env fs ks ors c, Expr.mayIssues, Expr.negs,
+      Thunk.get]
   | .hof f l b => by
     simp only [Expr.mayIssuesA, Expr.mayIssuesA_eq env fs ks ors l, Expr.mayIssues]
 
