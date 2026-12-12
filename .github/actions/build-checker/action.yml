@@ -6,7 +6,7 @@ description: >-
   proofs (`lean` checks them), so it restores the lake cache without saving it.
 inputs:
   upload:
-    description: Upload the checker as the run's artifact (false on an ARM runner, which builds its own; see ./.github/actions/checker)
+    description: Upload the checker as the run's artifact (false when only this job uses it, as in regen.yml)
     default: "true"
 outputs:
   cache-hit:

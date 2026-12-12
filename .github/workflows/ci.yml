@@ -91,9 +91,7 @@ permissions:
 # workflow on it (`workflow_dispatch`), which runs everything on its merge
 # with main.
 #
-# Jobs run on GitHub's runners (`ubuntu-latest`). The checker and cache
-# steps still handle an ARM runner, from the first self-hosted plan; on x86
-# those branches never run.
+# Jobs run on GitHub's runners (`ubuntu-latest`).
 jobs:
   changes:
     runs-on: ubuntu-latest
