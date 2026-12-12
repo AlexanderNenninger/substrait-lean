@@ -1,0 +1,32 @@
+{
+  "id": "IB-17",
+  "project": "ibis",
+  "kind": "bug",
+  "version": "12.0.0",
+  "status": "confirmed",
+  "status_note": "Reproduces on Ibis 12.0.0, the latest release, with SQLGlot's compiled build (sqlglotc 30.35.0); Ibis main has the same code. No open issue in Ibis or SQLGlot reports it. Exit: once an Ibis release passes the unit as a node, sverify can depend on `sqlglot[c]` (#3205).",
+  "title": "DuckDB compiler passes a str interval unit, which SQLGlot's compiled build rejects",
+  "summary": "Ibis's DuckDB compiler (`visit_NonNullLiteral`) builds `sge.Interval` with `unit` a Python string, where SQLGlot types it `Expr | None` and Ibis's base compiler passes `sge.Var`. Pure SQLGlot writes it anyway; its compiled build (`sqlglot[c]`) checks the type in `TimeUnit.unit` and raises `TypeError: sqlglot.expressions.core.Expr or None object expected; got str`, so every interval literal fails on DuckDB. The ClickHouse compiler (`visit_NonNullLiteral`) and the PySpark one (`visit_TimestampRange`) pass the same string, but each fails earlier under the compiled build for other reasons (ClickHouse: \"interpreted classes cannot inherit from compiled\"; PySpark's `_build_sequence`: a `Bracket` where a `Func` is expected).",
+  "repro": "```python\n# uv run --no-project --with 'ibis-framework[duckdb]==12.0.0' --with 'sqlglot[c]==30.35.0' python\nimport ibis\nt = ibis.table({'d': 'date'}, name='t')\nibis.to_sql(t.select(e=t.d + ibis.interval(days=1)), dialect='duckdb')\n# TypeError: sqlglot.expressions.core.Expr or None object expected; got str\n# dialect='postgres' writes it\n```",
+  "handling": "sverify does not depend on `sqlglot[c]`, so its users get pure SQLGlot and the bug is not reached. The lift itself runs under either build (#3513); the compiled build's speed (about 1.5x on the lift) waits on this fix.",
+  "found_by": "#3205 and #3513: the fast suite under the compiled build fails every Ibis query with an interval",
+  "issues": [
+    1787,
+    3205
+  ],
+  "files": [
+    "python/scripts/bench/bench_lift.py"
+  ],
+  "checked": [
+    {
+      "checked_at": "2026-12-12",
+      "against": {
+        "ibis-framework": "12.0.0",
+        "ibis main": "f836ea6e",
+        "sqlglot": "30.35.0",
+        "sqlglotc": "30.35.0"
+      },
+      "note": "../sverify-upstream-reports/repros/IB-17.py; ibis/backends/sql/compilers/duckdb.py on main passes the same string unit. No match in ibis-project/ibis or tobymao/sqlglot issues for sqlglotc, sqlglot[c] or the error text."
+    }
+  ]
+}

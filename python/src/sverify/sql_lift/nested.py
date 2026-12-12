@@ -174,17 +174,7 @@ def _flatten(lf: _Lift, node: sge.Flatten, sub: Sub, scope: list[Column]) -> E:
     return E(_fn("flatten", [x.json], x.type.value_type), x.type.value_type)
 
 
-class ListPosition(sge.Expression, sge.Func):
-    """DuckDB's `list_position(l, x)`, which SQLGlot reads as an unknown
-    function (`_rewrite` gives it this node)."""
-
-    arg_types = {"this": True, "expression": True}
-    _sql_names = ["LIST_POSITION"]
-
-
-def _position(
-    lf: _Lift, node: ListPosition | sge.ArrayPosition, sub: Sub, scope: list[Column]
-) -> E:
+def _position(lf: _Lift, node: sge.ArrayPosition, sub: Sub, scope: list[Column]) -> E:
     """`list_position(l, x)` (`list_indexof`, `array_position`): the
     position from 1 of the first element equal to `x`, a NULL `x` finding a
     NULL element; NULL when none is (`BinFn.listPosition`, #812). DuckDB
@@ -255,7 +245,7 @@ def _rewrite(tree: sge.Expr) -> sge.Expr:
                     construct=f"function {name}",
                 )
             lst, x = (e.transform(node, copy=False) for e in n.expressions)
-            return ListPosition(this=lst, expression=x)
+            return sge.ArrayPosition(this=lst, expression=x)
         if name in ("list_first", "list_last") and len(n.expressions) == 1:
             # `l[1]` and `l[-1]`: NULL for an empty or NULL list.
             lst = n.expressions[0].transform(node, copy=False)
@@ -299,7 +289,6 @@ register(
         sge.ArrayAppend: _push,
         sge.ArrayPrepend: _push,
         sge.Flatten: _flatten,
-        ListPosition: _position,
         sge.ArrayPosition: _position,
     }
 )

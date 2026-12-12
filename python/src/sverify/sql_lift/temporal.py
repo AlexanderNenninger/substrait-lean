@@ -26,6 +26,7 @@ from sverify.plan_json import (
 )
 from sverify.sql_lift._base import (
     _KNOWN,
+    ANONYMOUS,
     CONSTANT_FIX,
     Column,
     E,
@@ -445,6 +446,8 @@ def _part_fn(part: str) -> Callable[..., E]:
 def _anonymous(lf: _Lift, node: sge.Anonymous, sub: Sub, scope: list[Column]) -> E:
     """The functions SQLGlot does not know but DuckDB has (`_KNOWN`)."""
     name = node.name.lower()
+    if (rule := ANONYMOUS.get(name)) is not None:
+        return rule(lf, node, sub, scope)
     args = node.expressions
     if name in _ANONYMOUS_STRINGS and len(args) == 2:
         return _ANONYMOUS_STRINGS[name](lf, [sub(a) for a in args])
