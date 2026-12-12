@@ -28,7 +28,15 @@ ENGINES = ("duckdb", "polars", "spark")
 PINS = {
     "python/pyproject.toml": [rf'"sverify-{e}(\[[a-z]+\])?==' for e in ENGINES],
     "dbt/pyproject.toml": ['"sverify=='],
-    **{f"engines/{e}/pyproject.toml": ['"sverify=='] for e in (*ENGINES, "fabric")},
+    # Polars's and Spark's stores take DuckDB's operations that group rows
+    # (ruling 403, C-3): their `run` extras pin `sverify-duckdb[run]`.
+    **{
+        f"engines/{e}/pyproject.toml": [
+            '"sverify==',
+            *([r'"sverify-duckdb(\[[a-z]+\])?=='] if e in ("polars", "spark") else []),
+        ]
+        for e in (*ENGINES, "fabric")
+    },
 }
 _VERSION = re.compile(
     r"[0-9]+(\.[0-9]+)*((a|b|rc)[0-9]+)?(\.dev[0-9]+)?(\+[a-z0-9]+(\.[a-z0-9]+)*)?"
