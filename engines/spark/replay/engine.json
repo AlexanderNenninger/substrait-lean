@@ -271,7 +271,10 @@
   "3292": "agree"
  },
  "results/postgreSQL/numeric.sql.out": {
-  "4919": "agree"
+  "4919": "agree",
+  "5039": "agree",
+  "5079": "agree",
+  "5087": "agree"
  },
  "results/postgreSQL/select.sql.out": {
   "370": "agree",
