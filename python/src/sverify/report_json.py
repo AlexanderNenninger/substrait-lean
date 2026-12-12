@@ -425,7 +425,8 @@ def route_json(r: Route) -> Json:
         **({"settings": dict(r.settings)} if r.settings else {}),
         "warnings": list(r.warnings),
         "shims": list(r.shims),
-        "shim_texts": list(r.shim_texts),
+        # Only where the route writes shims: what each does.
+        **({"shim_texts": list(r.shim_texts)} if r.shim_texts else {}),
         "failures": [dict(f) for f in r.failures],
         "lenses": None if r.lenses is None else lenses_json(r.lenses),
         "bound_proved": r.bound_proved,

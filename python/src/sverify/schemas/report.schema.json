@@ -794,7 +794,7 @@
           }
         },
         "shim_texts": {
-          "description": "What each of the shims does, as the route line says it; absent before 0.11.",
+          "description": "What each of the shims does, as the route line says it; absent where the route writes none, and before 0.11.",
           "type": "array",
           "items": {
             "type": "string"
