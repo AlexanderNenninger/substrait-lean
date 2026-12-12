@@ -1018,7 +1018,7 @@ DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
         ),
         (
             "docs/rejections.md",
-            "The rejection set",
+            "The raise set",
             "Where the reference raises, and the precondition that lifts each",
         ),
         (
