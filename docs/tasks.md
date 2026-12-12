@@ -112,6 +112,9 @@ trusted.
 
 ## Pages
 
+The how-to guides, one task each. [The map of the docs](README.md) lists
+every page by its kind.
+
 | Page | Task |
 |---|---|
 | [Install](how-to-install.md) | The extras, the wheels and the nightly builds |

@@ -79,7 +79,7 @@ def Lowering.duckdbRenderings : List Rendering :=
 
 variable [Boxes.Ambient]
 /-- The DuckDB table, exported. `"on"` names the setting of
-`error_on_division_by_zero` it is for (`sverify.sql.lowering.SETTING`). -/
+`error_on_division_by_zero` it is for (`sverify_duckdb.dialect.TABLE`). -/
 def Lowering.duckdbTableJson : Lean.Json :=
   Lean.Json.mkObj [("on", LoweringExport.tableJson duckdbOn), ("floor", LoweringExport.floorJson)]
 

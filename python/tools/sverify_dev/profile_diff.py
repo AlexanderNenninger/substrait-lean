@@ -60,11 +60,6 @@ def table(rs: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def published() -> str | None:
-    """The table between the doc's markers."""
-    return generated.ENTRIES["profile-diff"].current()
-
-
 def main() -> None:
     rs = rows()
     if "--write" in sys.argv:

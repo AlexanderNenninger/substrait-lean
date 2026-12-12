@@ -1,6 +1,7 @@
-"""The function table: one row per simple scalar function (strings, math,
+"""The function tables: one row per simple scalar function (strings, math,
 bitwise), with what the SQL writer, the SQL lift and the Ibis producer make of
-it (#544, wave 3).
+it (`FUNCTIONS`, #544, wave 3), and one row per aggregate, with what the SQL
+lift makes of it (`AGGREGATES`, #3391).
 
 The rows follow `docs/core-semantics.md`: a function's options are its
 group's (`groups()`), each option is one of `options()`, and each profile

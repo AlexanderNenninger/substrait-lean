@@ -211,6 +211,18 @@ def _double_probes() -> list[Obs]:
             f"({inf}, 2.0D), (5.0D, {nan}) AS s(a, b)",
         ),
         Obs(
+            "double-sign",
+            "SELECT x, sign(x), signum(x), typeof(sign(x)) FROM VALUES "
+            f"{DOUBLE_EDGES}, (4.9E-324D), (-4.9E-324D), (CAST(NULL AS DOUBLE)) AS s(x)",
+            note="sign and signum of a double: Math.signum, the argument itself at NaN and either zero",
+        ),
+        Obs(
+            "bigint-sign",
+            "SELECT x, sign(x), typeof(sign(x)) FROM VALUES (5L), (0L), "
+            "(-9223372036854775808L), (CAST(NULL AS BIGINT)) AS s(x)",
+            note="sign of a BIGINT is a DOUBLE",
+        ),
+        Obs(
             "double-zero-sign",
             "SELECT a + b, a - b, a * b, -a, a * -1.0D, b / -1.0D, abs(a) FROM VALUES "
             "(-0.0D, 0.0D), (-0.0D, -0.0D), (0.0D, 0.0D) AS s(a, b)",

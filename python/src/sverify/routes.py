@@ -226,7 +226,7 @@ class Route:
     taken: Taken | None
     """The route taken; `"unverified"` for a plan that is not proved, run
     with `unverified=True`; None when the plan is refused."""
-    profile: str
+    semantics: str
     """The profile the proof the run relies on is under: the engine's own
     for `"native"`, `"transfer"` and `"recheck"`, `"portable"` for
     `"translated"`; for a refusal, the profile the plan was verified under."""
@@ -1373,11 +1373,12 @@ def choose(
             "order: its result is not sorted on a key of its input; sort the result with "
             'order_by on a key, or state sv.equivalent(rows="multiset")'
         )
-    from sverify.sql.core import _base
+    from sverify import profiles
 
     try:
         _support.check(plan, e)
-        _base.check_decimal_text(plan, e)
+        if isinstance(plan, dict) and (p := profiles.find(e)) is not None and p.dialect:
+            p.dialect().refuse_plan(plan)
     except ValueError as err:
         return refuse(str(err))
 

@@ -128,6 +128,29 @@ def test_rows_unique() -> None:
 
 
 @needs_repo
+def test_the_options_table_names_leans_options() -> None:
+    """The Options table of `docs/reference-semantics.md` has a row for each of
+    Lean's options and none other. Its cells are prose, so it is written by hand
+    (#3381): an option split by scope has a row per scope."""
+    doc = (ROOT / "docs" / "reference-semantics.md").read_text(encoding="utf-8")
+    table = doc.split("\n## Options\n", 1)[1].split("\n## ", 1)[0]
+    rows = set(re.findall(r"^\| `([a-z0-9_]+)`", table, re.M))
+    assert rows == {o["id"] for o in lean_options()["options"]}
+
+
+@needs_repo
+def test_the_rejection_set_names_leans_issues() -> None:
+    """The Kind column of `docs/rejections.md` names each of Lean's issues once,
+    as a report names it (`Issue.name`, from `--issues`). Two constructors share
+    the name "overflow", so it names that twice. The other columns are prose,
+    written by hand (#3381)."""
+    doc = (ROOT / "docs" / "rejections.md").read_text(encoding="utf-8")
+    table = doc.split("\n## Where the reference raises\n\n", 1)[1].split("\n\n", 1)[0]
+    kinds = re.findall(r"^\| `([^`]+)` \|", table, re.M)
+    assert sorted(kinds) == sorted(i["name"] for i in _lean_tables.export("issues"))
+
+
+@needs_repo
 def test_core_semantics_groups_are_lean() -> None:
     """`docs/core-semantics.md`'s table of function groups is `Functions.groups`,
     row for row: each group of a function area has a row, and its Options column

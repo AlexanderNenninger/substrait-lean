@@ -434,11 +434,11 @@ def test_f1_a_polars_request_runs_translated_on_polars(con) -> None:
     so the plan reaches Polars by the translation, which computes the stated
     `FLOOR`; the verdict under Polars's profile is `meaning` (#2545)."""
     report = _floor_report(con)
-    assert report.meaning is not None and report.meaning.profile == "polars"
+    assert report.meaning is not None and report.meaning.semantics == "polars"
     assert report.verdict == sv.Verdict.PROVED and report.semantics == "portable", str(report)
     out = report.run(con, "polars", route="auto")
     r = report.routes["polars"]
-    assert (r.taken, r.profile) == ("translated", "portable")
+    assert (r.taken, r.semantics) == ("translated", "portable")
     pairs = list(zip(DIVIDENDS, DIVISORS, strict=True))
     assert sorted(out.column("m").to_pylist()) == sorted(i % j for i, j in pairs)
     assert sorted(out.column("q").to_pylist()) == sorted(i // j for i, j in pairs)
