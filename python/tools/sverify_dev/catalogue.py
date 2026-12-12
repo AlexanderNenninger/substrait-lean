@@ -76,6 +76,9 @@ from sverify.engine import (
     written_plan,
 )
 from sverify.ibis_substrait import Unsupported
+
+# route_pins imports this module lazily, inside its functions: keep it so, or
+# this import becomes a cycle.
 from sverify_dev import route_pins
 
 ROOT = Path(__file__).resolve().parents[3] / "catalogue"
