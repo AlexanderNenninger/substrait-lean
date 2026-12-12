@@ -329,8 +329,9 @@ query in DuckDB, Spark and Snowflake. Under `rows="sequence"` the SQL is as
 it was (the DuckDB snapshots in `tests/sql_snapshots/`).
 
 The benchmark ran on homelab with DuckDB 2.0.1: 10⁷ rows, 4 threads, the
-median of 5 `CREATE TABLE … AS` runs, in seconds. It compares the SQL as
-main and this change write it under `rows="multiset"`:
+median of 5 `CREATE TABLE … AS` runs, in seconds. It compares, under
+`rows="multiset"`, the SQL the writer used to write, which numbers the rows
+and then sorts, with the SQL it writes now, sorted by the keys:
 
 | Plan | Numbered, then sorted | Sorted by the keys | |
 |---|---|---|---|
@@ -640,11 +641,11 @@ Polars and Spark. Snowflake was not measured. Eager aggregation keeps no bound
 on the rows it aggregates (`Rule.keepsSmall`), so the plan to run never uses
 it.
 
-`scripts/bench/bench_optimizations.py 1000000 rules` measured each rule on
+`python/scripts/bench/bench_optimizations.py 1000000 rules` measured each rule on
 homelab: 12 cores, 10⁶ rows, the median of 7 runs. Each cell is as written /
 rewritten. The brackets hold the spread of the slower side,
 (max − min) / median. Spark times the query over views registered once. The
-`on` column is what `substrait-check --rules` prints, and
+Default column is the `on` field that `substrait-check --rules` prints, and
 `tests/test_run_plan.py` checks the two agree. Ruling 150 turned seven rules
 on. A later bench with a median below 1 beyond the spread on DuckDB, Polars
 or Spark turns a rule off again. The other rules stay reachable through the
