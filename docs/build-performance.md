@@ -64,7 +64,7 @@ module rebuilt unchanged never warns, and a regression shows when it is large,
 about 1.5 times on the slowest runners and more on the fast ones. RSS doesn't
 depend on the runner. The
 [Lean budget workflow](../.github/workflows/lean-budget.yml), run by hand,
-builds every module cold on GitHub's runners and on AWS for `write-budget`.
+builds every module cold three times on GitHub's runners for `write-budget`.
 
 CI's `lean` job builds
 through the timing sysroot and runs `check` on the modules it rebuilt: the

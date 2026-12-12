@@ -1,10 +1,8 @@
 name: Lean budget
 
 # Measures the Lean build budget (docs/build-performance.md, "The budget"):
-# a cold build of every module through the timing sysroot, on GitHub's
-# runners and, when the repository variable `HETZNER_RUNNERS` is `on`, on the
-# Hetzner hosts where CI's `lean` job may run, whose CPUs differ. Each job
-# uploads a `lean-budget-<n>` artifact, and `write-budget` over all of them
+# a cold build of every module through the timing sysroot, three times on
+# GitHub's runners, whose CPUs differ. Each job uploads a `lean-budget-<n>` artifact, and `write-budget` over all of them
 # writes python/scripts/lean/lean-budget.json from each module's slowest run:
 #
 #   gh run download RUN -p 'lean-budget-*' -D budget
@@ -27,13 +25,13 @@ jobs:
       github.event_name != 'pull_request'
       || (github.event.pull_request.head.repo.full_name == github.repository
       && !startsWith(github.head_ref, 'batch/'))
-    name: measure (${{ matrix.runner }})
+    name: measure (${{ matrix.run }})
     strategy:
       fail-fast: false
       matrix:
-        # Each draws its CPU from its pool's types.
-        runner: ${{ fromJSON(vars.HETZNER_RUNNERS == 'on' && '["github", "github", "hetzner"]' || '["github", "github", "github"]') }}
-    runs-on: ${{ matrix.runner == 'github' && 'ubuntu-latest' || fromJSON('["self-hosted", "linux", "x64", "hetzner"]') }}
+        # Each draws its CPU from the pool's types.
+        run: [1, 2, 3]
+    runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - run: |
