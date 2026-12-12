@@ -34,7 +34,7 @@ A dbt-spark project needs Spark's front-end beside sverify-dbt
 (`pip install sverify-dbt sverify-spark`); its lift runs without a JVM.
 The Spark lift reads the SQL as Spark 4.3 does under the settings of
 [Spark's profile](https://github.com/AlexanderNenninger/sverify/blob/main/engines/spark/facts/README.md),
-and refuses a function no Spark fact covers yet ([#866](https://github.com/AlexanderNenninger/sverify/issues/866)).
+and refuses a function no Spark fact covers yet ([#3499](https://github.com/AlexanderNenninger/sverify/issues/3499)).
 A test's own SQL (an `expression_is_true` expression, a `where`, a `check`
 constraint) on Spark is checked within columns, literals, comparisons, `AND`,
 `OR`, `NOT`, `IS`, `IN`, `BETWEEN`, `+`, `-`, `*` and `coalesce`, which read

@@ -7,7 +7,7 @@ A query means what Spark 4.3 computes under every setting of the Spark profile
 (`SETTINGS`), ANSI mode among them (D73). The lift reads a construct only where
 a Spark fact states what Spark computes for it (`RULES`, ruling 288 H1), over
 integers, booleans and strings (`values`); everything else is refused, naming
-#866. `sum` of an integer is a `BIGINT` (spark-sum-int), a `CAST` between
+#3499 (`ISSUE`). `sum` of an integer is a `BIGINT` (spark-sum-int), a `CAST` between
 integers raises where the value doesn't fit (spark-cast-int-narrow), and a
 string constant cast to an integer folds to the value Spark parses (`_cast`,
 spark-cast-string). Doubles it reads in comparisons, `min`, `max`, keys,
@@ -103,6 +103,9 @@ def spark_profile() -> Profile:
 
 #: The elementary functions of a double, by SQLGlot node class (`Log` holds `log10` and `log2`).
 ELEMENTARY = ("Sqrt", "Exp", "Ln", "Log", "Sin", "Cos", "Tan", "Asin", "Acos", "Atan")
+
+#: The issue a refusal of a construct the lift doesn't read yet names.
+ISSUE = 3499
 
 #: The constructs the lift reads in Spark's SQL, by SQLGlot node class, each
 #: with the Spark fact (`engines/spark/facts/`) that states what Spark computes.
@@ -226,7 +229,7 @@ def _count_of_nothing(tree: Any) -> Any:
         if node.this is None and not node.expressions:
             raise SqlUnsupported(
                 "count() of no argument is 0 in Spark; write count(*) for the rows",
-                issue=866,
+                issue=ISSUE,
                 construct="function count",
             )
     return tree
@@ -356,9 +359,9 @@ def _check_two_argument_log(query: str, tokens: Sequence[Any]) -> None:
                 raise SqlUnsupported(
                     "a two-argument LOG(base, x) is not read in Spark SQL: Spark takes the "
                     "base first and computes log(x) / log(base), where log10(x) is its own "
-                    "function, and SQLGlot gives both the same node (#866)",
+                    f"function, and SQLGlot gives both the same node (#{ISSUE})",
                     hint="write log10(x), log2(x) or ln(x)",
-                    issue=866,
+                    issue=ISSUE,
                     construct="function log",
                 )
 
@@ -384,7 +387,7 @@ def _plain(t: Any) -> bool:
 #: sign, of `0.0` and of NaN too, one NaN to the reference
 #: (spark-negated-nan-literal). `IS [NOT] NULL` reads a double as any value
 #: (spark-is-null); `COALESCE` is read as its `CASE` (`_lazy_coalesce`). The
-#: others wait for #866's next slices: the other casts, `IN` and the choices.
+#: others wait for #3499's slices: the other casts, `IN` and the choices.
 DOUBLES = frozenset(
     {
         *("Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod", "Neg"),
@@ -409,7 +412,7 @@ SET_OPERATIONS = frozenset({"Union", "Intersect", "Except"})
 #: aggregates (`sum` and `avg` with their partial sums, `_partial_sums`) and the
 #: keys of `GROUP BY` and `DISTINCT`, which compare values of one type. `/`
 #: waits for the reference's decimal quotient (#27); `CASE`, `COALESCE`, `abs`
-#: and the other functions for #866's next slices.
+#: and the other functions for #3499's slices.
 DECIMALS = frozenset(
     {
         *("Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Mod", "Neg", "Cast"),
@@ -639,9 +642,9 @@ def _arithmetic(lf: Any, node: sge.Expression, sub: Any, scope: Any) -> E:
     if name in ("add", "subtract") and operand_checked([_model_digits(x) for x in (a, b)]):
         raise SqlUnsupported(
             f"{shown} brings an operand to scale {s} past 38 digits, where the reference "
-            "raises on the operand and Spark doesn't (D56), which the lift reads later (#866)",
+            f"raises on the operand and Spark doesn't (D56), which the lift reads later (#{ISSUE})",
             hint="cast an operand to a DECIMAL with fewer digits",
-            issue=866,
+            issue=ISSUE,
             construct=name.upper(),
         )
     t = _decimal(p, s)
@@ -694,9 +697,9 @@ def _cast(lf: Any, node: sge.Cast, sub: Any, scope: Any) -> E:
         raise SqlUnsupported(
             f"{shown} parses a string column as Spark does, which differs from the "
             "reference's parsing ('1e3', '0x10' and '1.5' fail in Spark), and is not read in "
-            "Spark SQL yet (#866)",
+            f"Spark SQL yet (#{ISSUE})",
             hint="cast a string constant, or cast the column in Ibis",
-            issue=866,
+            issue=ISSUE,
             construct="CAST",
         )
     if a.value is None:
@@ -707,7 +710,7 @@ def _cast(lf: Any, node: sge.Cast, sub: Any, scope: Any) -> E:
         raise SqlUnsupported(
             f"{shown} raises in Spark SQL under ANSI (CAST_INVALID_INPUT or CAST_OVERFLOW, "
             "spark-cast-string)",
-            issue=866,
+            issue=ISSUE,
             construct="CAST",
         )
     return E(literal(n, t), t, n)
@@ -805,6 +808,7 @@ def spark_sql() -> Surface:
         decimal_measure=_decimal_measure,
         partial_sums=_partial_sums,
         translations=TRANSLATIONS,
+        issue=ISSUE,
         rewrites=(
             _ansi_cast,
             _count_of_nothing,

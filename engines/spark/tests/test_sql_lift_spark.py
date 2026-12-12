@@ -402,7 +402,7 @@ def test_power_of_one_is_nan_for_nan_and_raises_for_infinity() -> None:
         "SELECT 1, 1 FROM t ORDER BY `1`",
         "SELECT 1, a AS `1` FROM t ORDER BY `1`",
         # Doubles outside arithmetic, comparisons and keys: the constructs of
-        # #866's next slices.
+        # #3499's slices.
         "SELECT d IN (1e0) AS r FROM t",
         "SELECT abs(d) AS r FROM t",
         # `power` under Spark's own semantics and a two-argument `log` (the base first,
@@ -416,7 +416,7 @@ def test_power_of_one_is_nan_for_nan_and_raises_for_infinity() -> None:
         "SELECT CAST(round(f) AS BIGINT) AS r FROM t",
         "SELECT 1.5D AS r FROM t",
         # A cast to a narrower decimal scale rounds (#322); a decimal to a double waits
-        # for #866's next slice. Decimal arithmetic: the tests of #3261 below.
+        # for #3499's slices. Decimal arithmetic: the tests of #3261 below.
         "SELECT CAST(x AS DECIMAL(18,1)) AS r FROM m",
         "SELECT CAST(x AS DOUBLE) AS r FROM m",
         "SELECT CAST(d AS DECIMAL(18,2)) AS r FROM t",
@@ -440,7 +440,7 @@ def test_refused(query: str) -> None:
 )
 def test_the_context_waits_for_temporal_values(query: str, shown: str) -> None:
     """The context's reads pass the fact rules, and wait for the dates and
-    timestamps of #866's next slice; the message names the function as written."""
+    timestamps of #3499's slices; the message names the function as written."""
     with pytest.raises(
         Unsupported, match=rf"^{shown.replace('(', '[(]').replace(')', '[)]')} is a"
     ):
