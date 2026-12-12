@@ -430,6 +430,7 @@ def _lift(query: str, schemas: Any, semantics: str) -> Any:
     return lift_duckdb(query, schemas, semantics)
 
 
+#: DuckDB's plugin, registered under the entry-point group `sverify.profiles`.
 PLUGIN = ProfilePlugin(
     "duckdb",
     context_fact="duckdb-current-timestamp-per-statement",
@@ -490,3 +491,5 @@ PLUGIN = ProfilePlugin(
     window_functions=frozenset({"variance", "std_dev", "first", "last", "string_agg"}),
     guards=(RANGE_GUARD, MIN_MOD_GUARD),
 )
+
+__all__ = ["PLUGIN", "SETTINGS"]

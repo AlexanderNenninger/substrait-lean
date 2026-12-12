@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/typeCoercion/native/implicitTypeCasts.sql.out",
  "summary": {
-  "agree": 2,
+  "agree": 3,
   "disagree": 0,
-  "refused": 41,
+  "refused": 40,
   "skipped": 3
  },
  "agree_ambiguous": 0,
@@ -99,7 +99,7 @@
    "line": 106,
    "query": "d71ab800e8f8de9f",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "D PIPE",
    "issue": 866
   },
   {
@@ -110,9 +110,7 @@
   {
    "line": 122,
    "query": "3b97f5b38aa7a8f9",
-   "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 130,

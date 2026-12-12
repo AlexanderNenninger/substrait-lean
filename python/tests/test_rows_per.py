@@ -102,7 +102,7 @@ def test_grouping_by_a_key_bounds_a_group_by_one_row():
     q = ORDERS.group_by("id").aggregate(total=_.amount.sum())
     report = sv.verify(q, requires={"orders": [*BOUNDED, sv.unique("id")]})
     assert not sum_risks(report)
-    assert report._relations[0] == RelationRows("aggregate", 0, None, 1)
+    assert report._relations[0] == RelationRows("aggregate", 0, None, 1, row_bytes=16)
 
 
 def test_relations_list_the_bounds():
@@ -211,3 +211,31 @@ def test_a_new_connection_does_not_inherit_a_dead_ones_facts():
             contracted(con.table("orders"))
     finally:
         contracts._facts.pop((id(con._ibis), "orders"), None)
+
+
+def test_a_capped_numeric_output_has_a_data_size():
+    """#219, ruling 399: two BIGINT columns are 16 bytes a row, so a million
+    rows are at most 16 MB of data (`Rel.bytes_le_capped_all`)."""
+    q = ORDERS.group_by("id").aggregate(total=_.amount.sum())
+    report = sv.verify(q, requires={"orders": [*BOUNDED, sv.max_rows(10**6)]})
+    assert report._relations[0].rows == 10**6
+    assert report._relations[0].row_bytes == 16
+    assert "rows: at most 1,000,000 × 16 B = 16.0 MB of data" in report.details()
+    assert "rows: at most 1,000,000 × 16 B = 16.0 MB of data" in str(report)
+
+
+def test_a_free_text_column_has_no_data_size():
+    """A string column without a list of its values has no width: the line
+    gives the rows alone (ruling 399, B4)."""
+    report = sv.verify(per_customer(ORDERS), requires={"orders": [*BOUNDED, sv.max_rows(10**6)]})
+    assert report._relations[0].row_bytes is None
+    assert "  rows: at most 1,000,000\n" in report.details() + "\n"
+    assert "of data" not in report.details()
+
+
+def test_strings_from_a_list_have_a_width():
+    """A string column whose values come from a known list counts its slot and
+    its longest value."""
+    q = ORDERS.filter(_.region.isin(["eu", "apac"])).select("region")
+    report = sv.verify(q, requires={"orders": [sv.max_rows(1000)]})
+    assert report._relations[0].row_bytes == 16 + len("apac")

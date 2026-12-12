@@ -94,6 +94,17 @@ def _finite(strict: bool) -> Finite:
     return True if strict else "aggregates"
 
 
+def _data_size(n: int) -> str:
+    """`n` bytes in decimal units, up to TB: "24 B", "48.0 MB"."""
+    if n < 1000:
+        return f"{n} B"
+    units = ("kB", "MB", "GB", "TB")
+    size, i = n / 1000, 0
+    while size >= 1000 and i < len(units) - 1:
+        size, i = size / 1000, i + 1
+    return f"{size:,.1f} {units[i]}"
+
+
 def _transfer_failure(f: Mapping[str, Any]) -> str:
     """Why the reference's proof does not carry over to Substrait at one option."""
     where = f"{f['group']}'s {f['option']}" if f.get("group") else f["option"]
@@ -2570,11 +2581,20 @@ class Report:
             under = " under the portable semantics" if self._reference_only else ""
             lines.append(f"Known about the output{under}:")
             if self.rows is not None:
-                lines.append(f"  rows: at most {self.rows:,}")
+                lines.append(f"  {self._rows_line()}")
             lines += [f"  {name}: {value}" for name, value in self.facts.items()]
         if self._no_facts:
             lines.append(self._no_facts[0].upper() + self._no_facts[1:])
         return "\n".join(lines)
+
+    def _rows_line(self) -> str:
+        """The output's row bound, with its data size where Lean bounds a
+        row's bytes too (`Rel.bytes_le_capped_all`, #219)."""
+        line = f"rows: at most {self.rows:,}"
+        width = self._relations[0].row_bytes if self._relations else None
+        if self.rows is None or width is None:
+            return line
+        return f"{line} × {width:,} B = {_data_size(self.rows * width)} of data"
 
     def _fk_notes(self) -> list[str]:
         """The left joins the proofs read through a declared foreign key."""
@@ -2710,7 +2730,7 @@ class Report:
             under = " under the portable semantics" if self._reference_only else ""
             lines.append(f"known about the output{under}:")
             if self.rows is not None:
-                lines.append(f"  rows: at most {self.rows:,}")
+                lines.append(f"  {self._rows_line()}")
             lines += [f"  {name}: {value}" for name, value in self.facts.items()]
         if self._no_facts:
             lines.append(self._no_facts[0].upper() + self._no_facts[1:])

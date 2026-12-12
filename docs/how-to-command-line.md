@@ -194,6 +194,7 @@ contract added are not compared: the sink's record does not store them.
 - for `check`, `github`: GitHub's [workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands), which annotate the
   transform's line on a pull request in any repository and in the mobile
   app;
+- `junit`: JUnit XML, one suite per file, a case per node or transform, which fails on an error finding; `sverify.cli.junit` writes the same document for other tools;
 - `sarif`: a SARIF 2.1.0 log for code scanning
   (`github/codeql-action/upload-sarif`), one rule per code, with
   `explain`'s text. A transform's first `needs` result carries a fix: the

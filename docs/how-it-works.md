@@ -171,7 +171,7 @@ both paths at every version and through refreshes.
 
 An incremental view's state is a weighted table: its rows, each once, with
 their number of copies (`sverify._weighted`). On DuckDB, DuckDB holds it
-between refreshes (`sverify._state.DuckDBStore`, a `Resident` table in the
+between refreshes (its table store, a `Resident` table in the
 process's one DuckDB database, which the engine and every connection's Ibis
 backend share), and the view's rows are a DuckDB view of it. On Polars and
 Spark it is a list of Parquet parts that the engine writes and reads
@@ -183,7 +183,7 @@ compares them, so the merge gives the same state on every engine
 (`python/tests/test_state.py` runs it on each).
 
 On DuckDB, a refresh changes a view's state in place, at the cost of the
-change (`DuckDBStore.apply`). It looks up the state rows equal to a row of
+change (the store's `apply`). It looks up the state rows equal to a row of
 the change (a null-safe equality join on the canonical values), adds the
 change to them with the merge plan, and replaces them, for every view in one
 DuckDB transaction, so a failed commit changes no view. The state still

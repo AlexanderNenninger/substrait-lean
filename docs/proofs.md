@@ -70,6 +70,7 @@ contract's preconditions.
 | A double divided by an integer cast to a double (`x / DOUBLE(n)`) does not overflow to `±∞`: a zero `n` raises first, and `\|n\| ≥ 1` keeps the quotient at most `x` (#1787) | `eval` | `fdiv_ofInt_fin`, `Expr.mayInfBin_sound` | `FloatArith.lean`, `Safety.lean` |
 | A raise of the reference is an issue, so a plan with no reported issue meets DuckDB's side condition (`Engine.NoRaiseSide`), for a plan whose loose rows include its rows (`Rel.looseSub`). Where `Rel.looseSub` fails (an `UNNEST`, or a left join whose right side has a filter, an inner join or a `DISTINCT`), the step from a report without issues to "the reference does not raise" is not proved yet | `eval` | `Rel.hasIssue_of_raises`, `Rel.not_raises_of_assumed`, `Engine.duckdb_noRaise_of_mayIssues` | `ProfileImpl.lean`, `Engine.lean` |
 | Row caps rule out `SUM` overflow | `eval` | `Rel.issuesCapped_sound`, `Rel.capJoins_eval` | `Rows.lean` |
+| A relation's data size, the bytes of its values with each cell rounded up to its kind's slot, is at most its row bound times its row width: `rows × row_bytes` in the report (#219, ruling 399). The step from data size to memory is trusted | `Allowed`, `OrderAllowed` | `Rel.bytes_le_allowed`, `Rel.bytes_le_capped_all` | `Bytes.lean`, `IssuesAll.lean` |
 | A well-formed plan on a well-formed catalog gives rows of its declared arity | `eval` | `Rel.eval_arity` | `Rel.lean` |
 | On a catalog of doubles, every double a plan computes is a double's code, a stronger fact than an integer magnitude below the largest (ruling 248) | `eval` | `Rel.eval_dbl`, `Expr.eval_dbl`, `AggFn.apply_dbl` | `EvalDbl.lean`, `FloatDbl.lean` |
 | The checker decides well-formedness | the plan | `Rel.checkWF_iff` | `Check.lean` |
@@ -270,6 +271,7 @@ as the guard. Engines-common and the modules below import it as
 | `AssumedCheck.lean` | The check of the assumed issues as a plan whose one row is the verdict (`assumedCheck`, #2018): `Expr.assumedFlag` mirrors `Expr.issues`, `Rel.assumedSites` mirrors `Rel.HasIssue`; no theorem yet |
 | `FiniteSum.lean` | A finite double sum has finite addends, for the summation orders with a shape (`SumOrder.isFinCode`: `ANY`, `PAIRWISE`, `SEQUENTIAL`, `EXACT`); the writer's two-stage `SUM` and `AVG` reads it (ruling 212) |
 | `Rows.lean` | Row caps that rule out `SUM` overflow |
+| `Bytes.lean` | The data size of a relation, each cell rounded up to its column kind's slot (`Value.cellSize`, `Kind.slot`), and its bound from the abstract values (`AVal.cellMax_sound`, `Rel.bytes_le_allowed`; #219, ruling 399) |
 | `Keys.lean` | Derived keys and functional dependencies, in one walk, and window tie-breaking |
 | `KeysAllowed.lean` | Derived keys and functional dependencies on every result the reference allows (`Rel.keysFds_sound_allowed`), and the window keys sound there (`Rel.keyedWindows_soundAllI`) |
 | `LeftFkAllowed.lean` | The foreign-key rewrite on every result the reference allows: `Rel.fkLeft_allowed`, `contract_sound_allowed_fk` |
