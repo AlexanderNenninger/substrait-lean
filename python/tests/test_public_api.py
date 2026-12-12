@@ -209,7 +209,8 @@ def _function(member):
 def _reached(obj, unresolved: set):
     """The hints of a public function, or of a class's public fields and of
     its public methods' and properties' parameters and returns, inherited
-    from its sverify bases too."""
+    from its sverify bases too. A condition's `MACHINERY` is no user's to
+    call, so what it takes (the pipeline's `Runtime`) is not reached."""
     if inspect.isfunction(obj):
         yield from (
             h
@@ -226,7 +227,7 @@ def _reached(obj, unresolved: set):
             yield hint
         for name, member in vars(base).items():
             f = _function(member)
-            if name.startswith("_") or name in done or f is None:
+            if name.startswith("_") or name in done or name in MACHINERY or f is None:
                 continue
             done.add(name)
             yield from (

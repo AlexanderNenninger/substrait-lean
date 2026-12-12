@@ -21,7 +21,7 @@ import pyarrow as pa
 from sverify._scan import Resident, widens
 from sverify._state import arrow_of
 from sverify._unsupported import SverifyWarning
-from sverify._weighted import ChangeLog, consolidated, expanded, split, weighted
+from sverify._weighted import ChangeLog, expanded, split, weighted
 from sverify.incremental import Snapshot, SourceBatch, Stored, VersionedSource, first_line
 from sverify.io._common import (
     ConcurrentWriteError,
@@ -451,7 +451,7 @@ class Sink:
         if retired and change is not None and not change.replace:
             # The view's rows are its open buckets; the kept table has them all.
             old = weighted(before.cast(table.schema), 1)
-            table = expanded(consolidated(old, change.change)).cast(table.schema)
+            table = expanded(view.store.consolidated(old, change.change)).cast(table.schema)
         if change is None or change.replace or kept.table is None:
             kept.put(contract.epoch, table, None)
         else:

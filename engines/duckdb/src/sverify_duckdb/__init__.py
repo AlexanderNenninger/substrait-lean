@@ -34,7 +34,7 @@ from ibis.backends.sql.datatypes import DuckDBType
 
 from sverify import _meta
 
-if getattr(_meta, "PLUGIN_API", None) != 8:
+if getattr(_meta, "PLUGIN_API", None) != 9:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
         f"needs a sverify of its own build, found sverify {_meta.VERSION}: "
@@ -45,10 +45,11 @@ from sverify import _duckdb, black_box
 from sverify._scan import Resident, Scan, _q
 from sverify._store import State
 from sverify._unsupported import MIN_MOD_GUARD, RANGE_GUARD
-from sverify._weighted import WEIGHT, _same_rows
+from sverify._weighted import WEIGHT
 from sverify.profiles import Finite, Profile, ProfilePlugin, Runtime, Setting, SQLFrontEnd
 from sverify_duckdb.declared import refuse_base_table
 from sverify_duckdb.scan import duckdb_types
+from sverify_duckdb.weighted import WeightedSQL, _same_rows
 
 #: The settings DuckDB's profile assumes.
 SETTINGS: tuple[Setting, ...] = (
@@ -192,7 +193,7 @@ def _dialect() -> Any:
     return DUCKDB
 
 
-class DuckDBStore(Runtime[Any]):
+class DuckDBStore(WeightedSQL, Runtime[Any]):
     # Its handle: a table DuckDB holds (`Resident`), or an Arrow batch read in.
     """The state as a table DuckDB holds (`Resident`): merges leave their
     result in DuckDB, and the view's rows are a DuckDB view of it.

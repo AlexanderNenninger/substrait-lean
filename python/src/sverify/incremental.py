@@ -81,27 +81,22 @@ from sverify._retention import RetentionReport
 from sverify._run_schema import table_problems
 from sverify._scan import Native, Resident, Scan, ScanSnapshot
 from sverify._state import Merger, State, arrow_of, by_keys, store_for
+from sverify._store import default_runtime
 from sverify._unsupported import ROWS_ASIDE, SverifyError
 from sverify._weighted import (
     WEIGHT,
     ChangeLog,
     _call,
     concat,
-    consolidated,
     deleted_count,
-    duplicate_key_rows,
-    duplicate_keys,
     expanded,
     inserted_count,
     instants_schema,
-    matching,
-    missing,
     negated,
     negative,
     positive,
     rows_of,
     split,
-    split_matching,
     weighted,
 )
 from sverify.conditions import (
@@ -219,7 +214,7 @@ def change_table(ch: Changes, schema: pa.Schema) -> pa.Table:
 def snapshot_diff(old: pa.Table, new: pa.Table) -> pa.Table:
     """The change turning `old` into `new` (bag difference), as a weighted
     table."""
-    return consolidated(weighted(new, 1), weighted(old.cast(new.schema), -1))
+    return default_runtime().consolidated(weighted(new, 1), weighted(old.cast(new.schema), -1))
 
 
 @dataclass(kw_only=True)
@@ -859,7 +854,7 @@ class StaticSource(Pipeable):
         if since == self.version:
             return SourceBatch.unchanged(since)
         if (applied := self._log.since(since)) is not None:
-            inserts, deletes = split(consolidated(*applied))
+            inserts, deletes = split(default_runtime().consolidated(*applied))
             return SourceBatch.from_changes(
                 since,
                 self.version,
@@ -1851,6 +1846,15 @@ class Pipeline:
     change only through `refresh`.
     """
 
+    @property
+    def runtime(self) -> profiles.Runtime:
+        """The runtime of the pipeline's engine, which reads the data that
+        engine holds (ruling 403, amendment E, E-1): its views' store, or
+        with none yet, the store of the engine it runs on."""
+        if self._views:
+            return self._views[0].store
+        return store_for(self.engine or self.con.engine)
+
     def __init__(self, con: Connection, engine: Engine | None = None):
         self.con = con
         self.engine: Engine | None = engine
@@ -1932,7 +1936,7 @@ class Pipeline:
         stays as it is."""
         if not self._views:
             return
-        store = self._views[0].store
+        store = self.runtime
         for t, src in self.sources.items():
             table = self.con.get(t)
             if isinstance(table, Scan) and t not in self.inputs and not self._engines_read(table):
@@ -1996,12 +2000,12 @@ class Pipeline:
         """`rows` of source `t` as its store holds them, the columns it does
         not keep left out (`Runtime.prune`)."""
         keep = self.kept.get(t)
-        return rows if keep is None else self._views[0].store.prune(rows, keep)
+        return rows if keep is None else self.runtime.prune(rows, keep)
 
     def _expanded(self, t: str, state: State) -> pa.Table | Native:
         """Source `t`'s rows from its store, with every column of the table
         (`Runtime.widen`: a column it does not keep is NULL, `Rel.pruneRead`)."""
-        store = self._views[0].store
+        store = self.runtime
         rows = store.expanded(state)
         return rows if t not in self.kept else store.widen(rows, self.con.schema(t))
 
@@ -2147,7 +2151,7 @@ class Pipeline:
         rows = _as_arrow(self.con.get(t))
         version = self.versions.get(t, 0)
         kept, q = _quarantine.split_snapshot(
-            self.con, rows, row_conds, keys, version, old=self.seed.get(t)
+            self.con, rows, row_conds, keys, version, old=self.seed.get(t), runtime=self.runtime
         )
         self._judge(t, list(q.entries.values()))
         put_table(self.con, t, kept)
@@ -2213,13 +2217,17 @@ class Pipeline:
             table = self.con.table(t)
             for c in new:
                 if isinstance(c, Unique):
-                    if dup := duplicate_keys(self.con.get(t), c.cols):
+                    if dup := self.runtime.duplicate_keys(self.con.get(t), c.cols):
                         raise PreconditionError(
                             f"{dup} row(s) of {t} violate {label(c)}",
                             source=t,
                             condition=c,
                             rows=_rows(
-                                duplicate_key_rows, self.con.get(t), c.cols, None, ROWS_SHOWN
+                                self.runtime.duplicate_key_rows,
+                                self.con.get(t),
+                                c.cols,
+                                None,
+                                ROWS_SHOWN,
                             ),
                         )
                     self.preconditions.append(Discharged(t, label(c), ON_DATA))
@@ -2382,7 +2390,9 @@ class Pipeline:
                     self.con.drop(name)
             for c in conds:
                 if isinstance(c, TableCondition):
-                    found += filter(None, [c.check_batch(t, inserts, new_tables[t])])
+                    found += filter(
+                        None, [c.check_batch(t, inserts, new_tables[t], runtime=self.runtime)]
+                    )
         return found
 
     def apply(self, changes: Mapping[str, Changes]) -> None:
@@ -2523,11 +2533,11 @@ class Pipeline:
                         whole[t] = native.scan
                     detail = f"{batch.fallback}; Δ = snapshot v{batch.end} − state"
             else:
-                ch = consolidated(change_table(batch.changes, schema))
+                ch = self.runtime.consolidated(change_table(batch.changes, schema))
                 facts[t] = batch.facts
                 mode, detail = batch.mode, batch.assumes
                 if native is not None and not audit:
-                    if (lost := missing(current, ch)).num_rows:
+                    if (lost := self.runtime.missing(current, ch)).num_rows:
                         (row,) = arrow_rows(rows_of(lost.slice(0, 1)))
                         raise ValueError(f"cannot delete {row!r} from {t}: no such row")
                     whole[t] = native.scan
@@ -2658,7 +2668,7 @@ class Pipeline:
                 current = _apply_change(current, applying, t)
             return snapshot_diff(current, new)
         state, merge = self.inputs[t]
-        store = self._views[0].store
+        store = self.runtime
         if applying is not None:
             state = merge(
                 state, store.kept(self._pruned(t, applying).cast(merge.schema)), keep=True
@@ -2702,7 +2712,14 @@ class Pipeline:
         current = _as_arrow(self.con.get(t))
         q = self.quarantined.get(t) or Quarantined(current.schema)
         moves = _quarantine.split_batch(
-            self.con, current, q, ch.cast(weighted(current, 1).schema), row_conds, keys, version
+            self.con,
+            current,
+            q,
+            ch.cast(weighted(current, 1).schema),
+            row_conds,
+            keys,
+            version,
+            runtime=self.runtime,
         )
         self._judge(t, moves.set_aside)
         return moves
@@ -2814,7 +2831,8 @@ class Pipeline:
                 given = _apply_change(_as_arrow(self.con.get(t)), ch, t)
             if given is not None:
                 new_tables[t] = given
-        deltas: dict[str, pa.Table] = {t: consolidated(ch) for t, ch in changes.items()}
+        runtime = self.runtime
+        deltas: dict[str, pa.Table] = {t: runtime.consolidated(ch) for t, ch in changes.items()}
         stale = set(recompute or ())
         checked: list[Discharged] = []
         states: dict[str, State] = {}
@@ -2844,7 +2862,7 @@ class Pipeline:
             if t in new_tables:
                 continue
             state, merge = self.inputs[t]
-            store = self._views[0].store
+            store = self.runtime
             rows = self._pruned(t, ch).cast(merge.schema)
             if (
                 isinstance(state, Resident)
@@ -2852,7 +2870,7 @@ class Pipeline:
                 and t not in read_new
                 and not any(isinstance(c, TableCondition) for c in self.requires.get(t, []))
             ):
-                old = matching(state, rows)
+                old = store.matching(state, rows)
                 merged = arrow_of(merge(old, rows))
                 _refuse_missing(store, merged, f"cannot delete rows from {t}")
                 input_updates[t] = (state, rows, merged, old)
@@ -2898,7 +2916,7 @@ class Pipeline:
             keyed = any(map(_on_state, v.checked))
             if isinstance(v.state, Resident) and not audit and v.name not in read_new and not keyed:
                 # Only the state rows the change touches, merged with it.
-                old = matching(v.state, delta)
+                old = v.store.matching(v.state, delta)
                 merged = v._merge(old, delta)
                 if v.store.has_negative(merged):
                     raise ValueError(f"changes delete rows that are not in the inputs of {v.name}")
@@ -2982,7 +3000,7 @@ class Pipeline:
                     updates.append((state, pending.deltas[name], merged))
                     undo.append((state, pending.deltas[name], pending.before[name]))
                 # Every state in place is a `Resident`, so one store holds them all.
-                store = self._views[0].store
+                store = self.runtime
                 try:
                     store.apply(updates)
                 except BaseException:
@@ -3127,10 +3145,11 @@ def _apply_change(current: pa.Table, change: pa.Table, t: str) -> pa.Table:
     if not deletes.num_rows:
         return concat([current, expanded(inserts)])
     # Only the rows equal to a deleted row change, at the cost of the change.
-    hit, rest = split_matching(current, deletes)
-    kept = consolidated(weighted(hit, 1), deletes)
+    runtime = default_runtime()
+    hit, rest = runtime.split_matching(current, deletes)
+    kept = runtime.consolidated(weighted(hit, 1), deletes)
     missing = negative(kept)
     if missing.num_rows:
         (row,) = arrow_rows(rows_of(missing.slice(0, 1)))
         raise ValueError(f"cannot delete {row!r} from {t}: no such row")
-    return concat([rest, expanded(consolidated(kept, inserts))])
+    return concat([rest, expanded(runtime.consolidated(kept, inserts))])
