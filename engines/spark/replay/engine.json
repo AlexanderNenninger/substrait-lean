@@ -42,6 +42,14 @@
   "81": "agree",
   "93": "agree"
  },
+ "results/conditional-functions.sql.out": {
+  "108": "agree",
+  "116": "agree",
+  "54": "agree",
+  "62": "agree",
+  "81": "agree",
+  "89": "agree"
+ },
  "results/cte-command.sql.out": {
   "10": "agree",
   "26": "agree"
@@ -206,6 +214,7 @@
   "98": "agree"
  },
  "results/operators.sql.out": {
+  "122": "agree",
   "152": "agree",
   "160": "agree",
   "18": "agree",
@@ -289,6 +298,8 @@
   "126": "agree",
   "138": "agree",
   "150": "agree",
+  "173": "agree",
+  "181": "agree",
   "200": "agree"
  },
  "results/postgreSQL/comments.sql.out": {
@@ -309,6 +320,8 @@
   "456": "agree",
   "488": "agree",
   "496": "agree",
+  "504": "agree",
+  "512": "agree",
   "536": "agree"
  },
  "results/postgreSQL/join.sql.out": {
@@ -321,7 +334,10 @@
   "3292": "agree"
  },
  "results/postgreSQL/numeric.sql.out": {
-  "4919": "agree"
+  "4919": "agree",
+  "5039": "agree",
+  "5079": "agree",
+  "5087": "agree"
  },
  "results/postgreSQL/select.sql.out": {
   "370": "agree",
@@ -863,6 +879,12 @@
   "9978": "agree",
   "9986": "agree",
   "9994": "agree"
+ },
+ "results/typeCoercion/native/division.sql.out": {
+  "346": "agree",
+  "354": "agree",
+  "506": "agree",
+  "514": "agree"
  },
  "results/typeCoercion/native/ifCoercion.sql.out": {
   "346": "agree",
