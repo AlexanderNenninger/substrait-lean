@@ -114,6 +114,7 @@ trusted.
 
 | Page | Task |
 |---|---|
+| [Install](how-to-install.md) | The extras, the wheels and the nightly builds |
 | [Contracts](how-to-contracts.md) | State what a transform assumes and promises, and read the report |
 | [Runtime errors and guards](how-to-guards.md) | Division by zero, overflow and bad casts, and the guards that rule them out |
 | [Bounds, row caps and suggested preconditions](how-to-bounds.md) | Inferred bounds, row caps, non-overlapping ranges and rows per key |

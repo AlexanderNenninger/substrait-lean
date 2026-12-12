@@ -75,10 +75,15 @@ def test_check_reports_the_module_over_its_ceiling(timings, tmp_path, capsys):
 def test_the_budget_names_existing_modules(timings):
     """A renamed or deleted module leaves no stale ceiling behind."""
     budget = json.loads(timings.BUDGET.read_text())
+    spec = importlib.util.spec_from_file_location(
+        "lean_packages", ROOT / "python" / "scripts" / "lean" / "packages.py"
+    )
+    assert spec and spec.loader
+    lean_packages = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lean_packages)
+    packages = lean_packages.packages()
     for module in budget["modules"]:
         path = module.replace(".", "/") + ".lean"
-        engines = ("engines/duckdb", "engines/polars", "engines/spark", "engines/substrait")
-        packages = ("core", "analysis", "frontend", "engines", *engines)
         # The root package's libraries with a `srcDir` of their own, such as the
         # engine template under `docs/templates/engine/`.
         src_dirs = re.findall(r'srcDir := "([^"]+)"', (ROOT / "lakefile.lean").read_text())

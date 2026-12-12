@@ -21,8 +21,6 @@ import sverify as sv
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
 from sverify.testing import inline_tables, lean_rows
 
-pytestmark = pytest.mark.backend("spark")
-
 #: Each key type's edge values, no two equal in the reference's order.
 KEYS = {
     "float64": (pa.float64(), [None, -math.inf, -1.5, -0.0, 5e-324, 1.5, math.inf, math.nan]),
@@ -41,13 +39,6 @@ KEYS = {
          dt.datetime(1970, 1, 1), dt.datetime(9999, 12, 31, 23, 59, 59, 999999)],
     ),
 }  # fmt: skip
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def _agree(spark, types: dict[str, str], arrow: dict, rows: list[tuple], build) -> None:

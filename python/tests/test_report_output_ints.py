@@ -9,8 +9,7 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
-
-ENGINES = ["duckdb", "polars", "spark"]
+from _engines import PROFILED
 
 SCHEMA = {"a": "int8", "b": "int16", "c": "timestamp", "s": "string", "d": "timestamp"}
 
@@ -59,7 +58,7 @@ COMPUTED = {
 }
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 @pytest.mark.parametrize("name", COMPUTED)
 def test_a_computed_integer_is_int64_in_the_report_and_the_run(name, engine):
     t = table()
@@ -69,7 +68,7 @@ def test_a_computed_integer_is_int64_in_the_report_and_the_run(name, engine):
     assert dict(report.output) == run_types(report, engine)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_timestamps_are_microseconds_in_the_report_and_the_run(engine):
     t = table()
     report = sv.verify(t.select(c=t.c, d=t.d))
@@ -77,7 +76,7 @@ def test_timestamps_are_microseconds_in_the_report_and_the_run(engine):
     assert dict(report.output) == run_types(report, engine)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_an_explicit_integer_cast_has_the_width_it_names(engine):
     """Ruling 114 (#1772): a cast to an integer type gives that type, in the report
     and in the run, narrowing, widening below 64 bits or widening to 64."""

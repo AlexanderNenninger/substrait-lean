@@ -3,6 +3,7 @@ import Sverify.Frontend.Parse
 import Sverify.Frontend.SubstraitJson
 import Sverify.Engines.LoweringSearch
 import Sverify.Engines.LiftHint
+import Sverify.Analysis.Safety
 
 /-!
 # The lift generator, for any SQL surface (#866)

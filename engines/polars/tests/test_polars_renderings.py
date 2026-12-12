@@ -30,8 +30,6 @@ from sverify.ibis_substrait import to_substrait_json
 from sverify.incremental import arrow_rows
 from sverify.testing import inline_tables, lean_values
 
-pytestmark = pytest.mark.backend("polars")
-
 #: Doubles `lean_values` reads back (it prints six decimals).
 DOUBLES = [None, math.nan, -math.nan, 0.0, -0.0, math.inf, -math.inf, 1.0, -1.0, 2.5]
 TEXTS = [None, "", "a", "ab", "aXbX", "Ünï", "é", "👩‍💻", "日本語", "$\\", " a ", "xxax"]

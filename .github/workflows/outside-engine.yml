@@ -75,7 +75,7 @@ jobs:
         run: |
           dep="$PKG/.lake/packages/substrait-lean"
           test "$(git -C "$dep" rev-parse HEAD)" = "$GITHUB_SHA"
-          for d in .lake core/.lake analysis/.lake frontend/.lake engines/.lake engines/polars/.lake engines/spark/.lake engines/duckdb/.lake engines/substrait/.lake; do
+          for d in $(python3 python/scripts/lean/packages.py --lake-dirs); do
             # Into the directory, which `lake update` may have made already.
             if [ -d "$d" ]; then mkdir -p "$dep/$d" && cp -a "$d/." "$dep/$d/"; fi
           done

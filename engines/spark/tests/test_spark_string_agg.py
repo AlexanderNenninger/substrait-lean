@@ -4,11 +4,8 @@ order (spark-string-agg), against DuckDB's, on rows without ties."""
 
 import ibis
 import pyarrow as pa
-import pytest
 
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
-
-pytestmark = pytest.mark.backend("spark")
 
 T = ibis.table({"k": "int64", "s": "string", "o": "int64"}, name="t")
 ROWS = pa.table(
@@ -18,13 +15,6 @@ ROWS = pa.table(
         "o": [2, 1, 4, 3, 1, 1, 2, None, 1, 1],
     }
 )
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def both(spark, expr) -> tuple[list[tuple], list[tuple]]:

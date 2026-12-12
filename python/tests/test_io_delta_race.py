@@ -11,11 +11,11 @@ from deltalake import DeltaTable, write_deltalake
 from ibis import _
 
 import sverify as sv
+from _engines import DUCKDB_POLARS
 from sverify.errors import ConcurrentWriteError
 from sverify.io import DeltaSink, DeltaSource
 
 SCHEMA = pa.schema([("id", pa.int64()), ("amount", pa.int64())])
-ENGINES = ["duckdb", "polars"]
 
 
 @sv.transform(requires={"orders": [_.amount >= 0]})
@@ -59,7 +59,7 @@ def hold(monkeypatch, a, method: str, then) -> None:
     monkeypatch.setattr(DeltaSink, method, held)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_the_second_writer_of_an_epoch_skips(jobs, monkeypatch, engine):
     src, sink, a, b = jobs
     a.refresh(engine=engine)
@@ -79,7 +79,7 @@ def test_the_second_writer_of_an_epoch_skips(jobs, monkeypatch, engine):
     assert ids(sink) == [1, 2, 3, 4]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_a_commit_delta_rs_rejects(jobs, monkeypatch, engine):
     """B commits after A's last check: delta-rs's conflict check on A's
     snapshot rejects A's commit (`CommitFailedError`)."""
@@ -100,7 +100,7 @@ def test_a_commit_delta_rs_rejects(jobs, monkeypatch, engine):
     assert a.refresh(engine=engine).writes[0].mode == "skipped"
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_an_older_write_does_not_land_on_a_newer_state(jobs, monkeypatch, engine):
     src, sink, a, b = jobs
     a.refresh(engine=engine)
@@ -122,7 +122,7 @@ def test_an_older_write_does_not_land_on_a_newer_state(jobs, monkeypatch, engine
     assert ids(sink) == [1, 2, 3, 4, 5]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_two_writers_creating_the_table(jobs, monkeypatch, engine):
     _src, sink, a, b = jobs
     hold(monkeypatch, a, "contract", lambda: b.refresh(engine=engine))
@@ -136,7 +136,7 @@ def delete(src: str, i: int) -> None:
     DeltaTable(src).delete(f"id = {i}")
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_a_change_does_not_land_on_another_writers_commit(jobs, engine):
     """#963: A wrote orders@v1; B commits v2 (row 3 in); the source drops
     row 3 again (v3). A's change since v1 is empty for row 3, so written on
@@ -154,7 +154,7 @@ def test_a_change_does_not_land_on_another_writers_commit(jobs, engine):
     assert ids(sink) == [1, 2, 4]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_a_restart_does_not_write_on_a_late_commit(tmp_path, monkeypatch, engine):
     """#963, the TLA+ model's trace (docs/refresh-findings.md):
     the old process has computed v2 when a new one starts at v3 and resumes
@@ -214,7 +214,7 @@ def paid_other(other):
     return other.filter(other.amount > 1)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_another_plans_commit_at_the_same_epoch_fails_the_write(
     jobs, tmp_path, monkeypatch, engine
 ):
@@ -234,7 +234,7 @@ def test_another_plans_commit_at_the_same_epoch_fails_the_write(
     assert ids(sink) == [7, 8]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_a_writer_behind_the_record_does_not_write_over_it(jobs, monkeypatch, engine):
     """#1025: A pins orders@v2; before A reads the sink's record, B commits
     orders@v3. A is behind the record of the same table: it skips, and the

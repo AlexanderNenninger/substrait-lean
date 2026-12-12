@@ -13,7 +13,6 @@ arithmetic.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterator
 
 import ibis
 import pyarrow as pa
@@ -61,6 +60,9 @@ def report() -> sv.Report:
 
 
 # -- the tables, without a JVM -------------------------------------------------------
+
+#: The tests without a JVM stay in `core`, so `poe test` runs them.
+pytestmark = pytest.mark.backend("core")
 
 
 def test_the_profile_is_the_checkers(tables: dict) -> None:
@@ -186,13 +188,6 @@ def test_semantics_is_checked() -> None:
 
 
 # -- on Spark ---------------------------------------------------------------------
-
-
-@pytest.fixture(scope="module")
-def spark() -> Iterator:
-    from spark_session import session
-
-    yield session()
 
 
 @pytest.mark.backend("spark")

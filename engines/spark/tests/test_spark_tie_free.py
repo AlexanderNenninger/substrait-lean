@@ -4,21 +4,11 @@ the report's fact, so Spark takes a window it would refuse without it."""
 
 import ibis
 import pyarrow as pa
-import pytest
 
 import sverify as sv
 from sverify.io import StaticSource
 
-pytestmark = pytest.mark.backend("spark")
-
 ROWS = pa.table({"k": [1, 1, 2], "ts": [1, 2, 1], "v": [10, 20, 30]})
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def _prev(t):

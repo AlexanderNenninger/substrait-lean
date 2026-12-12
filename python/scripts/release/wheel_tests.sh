@@ -84,10 +84,14 @@ for pkg in duckdb polars pyspark; do
 done
 [ -z "${WHEEL_TESTS_ENGINE:-}" ] || pins+=(--with "$WHEEL_TESTS_ENGINE")
 
+# Hypothesis at the locked version too: its derandomized examples change
+# with each release, so an unpinned one moves the tests under a green main.
+pins+=(--with "hypothesis==$(locked hypothesis)")
+
 # The test dependencies the installed package doesn't bring. Add one here
 # when a test needs it, or skip the test with `pytest.importorskip`.
 uv run --isolated --no-project ${python[@]+"${python[@]}"} "${install[@]}" \
-  "${pins[@]}" --with pytest --with pytest-xdist --with hypothesis --with pyyaml --with mpmath \
+  "${pins[@]}" --with pytest --with pytest-xdist --with pyyaml --with mpmath \
   --with "pyiceberg[sql-sqlite]" \
   pytest -p no:cacheprovider -W "ignore:The 'future.infer_string' option is deprecated" \
   --rootdir "$work/python" \

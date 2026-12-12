@@ -14,8 +14,6 @@ import pytest
 from sverify._unsupported import Unsupported
 from sverify.engine import canonical, connect, plan_json, put_table, run_plan, written_plan
 
-pytestmark = pytest.mark.backend("polars")
-
 T = ibis.table({"k": "int64", "i": "int64", "x": "float64", "n": "int64", "s": "string"}, name="t")
 
 

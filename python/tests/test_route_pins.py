@@ -14,14 +14,13 @@ import json
 
 import pytest
 
+from _engines import PROFILED
 from _repo import needs_repo
 
 pytestmark = needs_repo
 
-ENGINES = ["duckdb", "polars", pytest.param("spark", marks=pytest.mark.backend("spark"))]
 
-
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_every_route_is_as_pinned(engine: str) -> None:
     from sverify import _engines
     from sverify_dev import route_pins

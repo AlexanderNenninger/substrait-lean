@@ -10,8 +10,6 @@ import pytest
 
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
 
-pytestmark = pytest.mark.backend("spark")
-
 T = ibis.table(
     {"i": "!int64", "x": "float64", "q": "int64", "ts": "timestamp", "s": "string"}, name="t"
 )
@@ -33,13 +31,6 @@ ROWS = pa.table(
 #: Rows whose results stay in years Python's datetime holds.
 INNER = T.ts.between(ibis.timestamp("0002-01-01 00:00:00"), ibis.timestamp("9998-01-01 00:00:00"))
 UROWS = pa.table({"v": ["a", "é", "\U00010000", None]})
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def both(spark, expr) -> tuple[list[tuple], list[tuple]]:
