@@ -35,7 +35,7 @@ from ibis.backends.sql.datatypes import DuckDBType
 
 from sverify import _meta
 
-if getattr(_meta, "PLUGIN_API", None) != 7:
+if getattr(_meta, "PLUGIN_API", None) != 8:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
         f"needs a sverify of its own build, found sverify {_meta.VERSION}: "
@@ -44,10 +44,10 @@ if getattr(_meta, "PLUGIN_API", None) != 7:
 
 from sverify import _duckdb, black_box
 from sverify._scan import Resident, Scan, _q
-from sverify._store import State, Store
+from sverify._store import State
 from sverify._unsupported import MIN_MOD_GUARD, RANGE_GUARD
 from sverify._weighted import WEIGHT, _same_rows
-from sverify.profiles import Finite, ProfilePlugin, Setting, SQLFrontEnd
+from sverify.profiles import Finite, Profile, ProfilePlugin, Runtime, Setting, SQLFrontEnd
 from sverify_duckdb.declared import refuse_base_table
 from sverify_duckdb.scan import duckdb_types
 
@@ -226,7 +226,7 @@ def _dialect() -> Any:
     return DUCKDB
 
 
-class DuckDBStore(Store[Any]):
+class DuckDBStore(Runtime[Any]):
     # Its handle: a table DuckDB holds (`Resident`), or an Arrow batch read in.
     """The state as a table DuckDB holds (`Resident`): merges leave their
     result in DuckDB, and the view's rows are a DuckDB view of it.
@@ -370,7 +370,7 @@ class DuckDBStore(Store[Any]):
                 raise
 
     def retire(self, view, column: str, cutoff: object) -> int:
-        """`Store.retire` in place: one DELETE in DuckDB."""
+        """`Runtime.retire` in place: one DELETE in DuckDB."""
         z = view.state
         if not isinstance(z, Resident):
             return super().retire(view, column, cutoff)
@@ -387,7 +387,7 @@ class DuckDBStore(Store[Any]):
         return int(gone)
 
     def with_keys(self, z: State, columns: Sequence[str], keys: pa.Table) -> State:
-        """`Store.with_keys` in DuckDB: a semi-join with NULLs equal."""
+        """`Runtime.with_keys` in DuckDB: a semi-join with NULLs equal."""
         if not isinstance(z, Resident):
             return super().with_keys(z, columns, keys)
         with DuckDBStore._lock:
@@ -430,30 +430,33 @@ def _lift(query: str, schemas: Any, semantics: str) -> Any:
     return lift_duckdb(query, schemas, semantics)
 
 
-PLUGIN = ProfilePlugin(
-    "duckdb",
-    context_fact="duckdb-current-timestamp-per-statement",
-    # Never NULL too, by the same fact's probe (ruling 395, W5).
-    context_native={
-        "now": ("CURRENT_TIMESTAMP", "timestamp[us, tz=UTC]"),
-        "today": ("CURRENT_DATE", "date32[day]"),
-    },
-    sql=SQLFrontEnd("duckdb", _lift, types=DuckDBType),
-    title="DuckDB",
-    store=DuckDBStore,
-    refuse_declared_types=refuse_base_table,
-    default=True,
-    translation="sverify's DuckDB lowering, proved for every plan, and its SQL writer",
-    settings=SETTINGS,
-    installed_version=_version,
-    restore=_restore,
-    runner=_run,
+class DuckDBRuntime(DuckDBStore):
+    """DuckDB's runtime: its store and its runs (`sverify.profiles.Runtime`)."""
+
+    refuse_declared_types = staticmethod(refuse_base_table)
+    version = staticmethod(_version)
+    restore = staticmethod(_restore)
+    run = staticmethod(_run)
     # The package writes DuckDB SQL without DuckDB; running plans needs it
     # (`pip install sverify[duckdb]`).
-    local=find_spec("duckdb") is not None,
-    read_settings=_read_settings,
+    local = find_spec("duckdb") is not None
+    read_settings = staticmethod(_read_settings)
+    run_tables = staticmethod(_run_tables)
+
+
+#: DuckDB's plugin, registered under the entry-point group `sverify.profiles`.
+PLUGIN = ProfilePlugin(
+    "duckdb",
+    title="DuckDB",
+    default=True,
+    profile=Profile(
+        context_fact="duckdb-current-timestamp-per-statement",
+        translation="sverify's DuckDB lowering, proved for every plan, and its SQL writer",
+        settings=SETTINGS,
+    ),
     dialect=_dialect,
-    run_tables=_run_tables,
+    sql=SQLFrontEnd("duckdb", _lift, types=DuckDBType),
+    runtime=DuckDBRuntime,
     # The functions only some engines run (#50, #53-#55, #94, #810, #812,
     # #325's black boxes), and the lift's guards (`sverify_raise`: a date of
     # columns outside the calendar, #809).
@@ -490,3 +493,5 @@ PLUGIN = ProfilePlugin(
     window_functions=frozenset({"variance", "std_dev", "first", "last", "string_agg"}),
     guards=(RANGE_GUARD, MIN_MOD_GUARD),
 )
+
+__all__ = ["PLUGIN", "SETTINGS"]

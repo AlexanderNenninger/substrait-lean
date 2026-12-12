@@ -43,9 +43,12 @@ A generated module's entries are proved only with `check_generated` on.
 The generated entries grow with functions × engines × settings: a lowering
 per engine, each proved entry by entry, for one probed minor of each engine at
 1.0 ([D70](decisions.md#d70-engine-versions-probed-in-range-out-of-range)) and
-DuckDB's default settings only. Proving once that a function whose profile
-row is the reference's needs the identity template, and generating entries
-only where a profile differs, is [#2529](https://github.com/AlexanderNenninger/sverify/issues/2529).
+DuckDB's default settings only. A function whose profile row is the
+reference's needs the identity template, proved once per profile
+(`Profile.duckdb_un_same` and its siblings): the generated lowering writes no
+entry for it, only the table's arm. Generating the lifts' entries only where
+a profile differs, and a reflective checker in place of per-entry `simp`,
+remain [#2529](https://github.com/AlexanderNenninger/sverify/issues/2529).
 
 ## The budget
 
@@ -61,7 +64,7 @@ module rebuilt unchanged never warns, and a regression shows when it is large,
 about 1.5 times on the slowest runners and more on the fast ones. RSS doesn't
 depend on the runner. The
 [Lean budget workflow](../.github/workflows/lean-budget.yml), run by hand,
-builds every module cold on GitHub's runners and on AWS for `write-budget`.
+builds every module cold three times on GitHub's runners for `write-budget`.
 
 CI's `lean` job builds
 through the timing sysroot and runs `check` on the modules it rebuilt: the

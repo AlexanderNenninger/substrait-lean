@@ -17,6 +17,8 @@ from importlib.metadata import PackageNotFoundError, version
 
 import sverify
 
+#: The version of sverify-dbt, which is sverify's too.
+__version__: str
 try:
     __version__ = version("sverify-dbt")
 except PackageNotFoundError:  # run from a source tree, not installed

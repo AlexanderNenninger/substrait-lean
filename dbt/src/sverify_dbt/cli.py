@@ -5,12 +5,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from importlib.metadata import version as _version
 from pathlib import Path
 
-from sverify._duckdb import memory_limit_error
-from sverify.cli import ExitCode
+import duckdb
+from sverify.cli import ExitCode, budget
 from sverify.errors import MemoryLimitError, UnsupportedError
 
 from sverify_dbt import formats
@@ -37,9 +38,17 @@ def _hard_stop() -> None:
     os._exit(BUDGET)
 
 
-def _timeout_asked(arg: float | None) -> bool:
-    """Whether `--timeout` or `$SVERIFY_TIMEOUT` sets a time budget."""
-    return arg is not None or bool(os.environ.get("SVERIFY_TIMEOUT", "").strip())
+def _out_of_memory(e: BaseException) -> bool:
+    """Whether `e`, or an exception it was raised from, is DuckDB running out of
+    its `memory_limit`."""
+    seen: set[int] = set()
+    cur: BaseException | None = e
+    while cur is not None and id(cur) not in seen:
+        seen.add(id(cur))
+        if isinstance(cur, duckdb.OutOfMemoryException):
+            return True
+        cur = cur.__cause__ or cur.__context__
+    return False
 
 
 def _render(result: CheckResult, fmt: str, code: int = 0) -> str:
@@ -78,9 +87,6 @@ def main(argv: list[str] | None = None) -> int:
         help="text (the default), json, or for CI: github (annotations), sarif, junit",
     )
     c.add_argument(
-        "--json", dest="format", action="store_const", const="json", help="--format json"
-    )
-    c.add_argument(
         "--selectors",
         nargs="?",
         const="selectors.yml",
@@ -100,13 +106,14 @@ def main(argv: list[str] | None = None) -> int:
         type=float,
         default=None,
         help="seconds for the whole project check (default: $SVERIFY_TIMEOUT, else no limit); "
-        "exit 4 past it",
+        f"exit {ExitCode.BUDGET.value} past it",
     )
     c.add_argument(
         "--memory-limit",
         default=None,
         help="DuckDB's memory limit, such as 2GB, past which it spills to disk "
-        "(default: $SVERIFY_MEMORY_LIMIT, else DuckDB's own); exit 4 past it",
+        "(default: $SVERIFY_MEMORY_LIMIT, else DuckDB's own); "
+        f"exit {ExitCode.BUDGET.value} past it",
     )
     c.add_argument(
         "--fail-on",
@@ -132,22 +139,23 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--selectors needs a check of the whole project: drop --select")
     if args.command == "suggest":
         return _suggest(args)
-    from sverify.cli import _limits
-
     try:
-        _limits.memory_limit_from(args.memory_limit)
         # Off unless asked for: a project check is many models, and no limit
         # existed before; `sverify check`'s 30 s is per file.
-        seconds = _limits.timeout_from(args.timeout) if _timeout_asked(args.timeout) else 0.0
-        budget = _limits.Budget(seconds, _hard_stop)
-        with budget.armed():
+        if args.memory_limit is not None:
+            if not re.fullmatch(r"\s*\d+(\.\d+)?\s*[A-Za-z]*\s*", args.memory_limit):
+                raise ValueError(
+                    f"memory limit {args.memory_limit!r}: give a size such as 512MB or 2GB"
+                )
+            os.environ["SVERIFY_MEMORY_LIMIT"] = args.memory_limit.strip()
+        with budget(args.timeout, default_timeout=0.0, on_hard_stop=_hard_stop):
             result = check(
                 args.project,
                 target_path=args.target_path,
                 select=args.select,
                 counterexamples=args.counterexamples,
             )
-    except _limits.BudgetExceeded as e:
+    except TimeoutError as e:
         return _fail(BUDGET, "timeout", e, args)
     except UnsupportedError as e:
         return _fail(REFUSED, "unsupported", e, args)
@@ -158,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
         # which describes the project's models, raises DuckDB's error.
         if isinstance(e, MemoryLimitError):
             return _fail(BUDGET, "memory", e, args)
-        if memory_limit_error(e, "run") is not None:
+        if _out_of_memory(e):
             msg = (
                 f"DuckDB ran out of memory describing the project's models ({e}): "
                 "raise SVERIFY_MEMORY_LIMIT or --memory-limit (such as 4GB)"

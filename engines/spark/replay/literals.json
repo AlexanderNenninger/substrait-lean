@@ -4,10 +4,10 @@
  "license": "Apache-2.0",
  "file": "results/literals.sql.out",
  "summary": {
-  "agree": 10,
+  "agree": 15,
   "disagree": 0,
-  "refused": 49,
-  "skipped": 2
+  "refused": 42,
+  "skipped": 4
  },
  "agree_ambiguous": 0,
  "results": [
@@ -24,58 +24,50 @@
   {
    "line": 18,
    "query": "f2e3a07dad23f482",
-   "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 26,
    "query": "0b98f7ce269b5800",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "NEGATION",
    "issue": 866
   },
   {
    "line": 34,
    "query": "2e9d2f757dfeb925",
-   "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "cls": "skipped",
+   "reason": "error: INVALID_NUMERIC_LITERAL_RANGE"
   },
   {
    "line": 59,
    "query": "04ed1a2bd7d776e7",
-   "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 67,
    "query": "b1ba9506f364444a",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "NEGATION",
    "issue": 866
   },
   {
    "line": 75,
    "query": "71c24d3fab4e965e",
-   "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "cls": "skipped",
+   "reason": "error: INVALID_NUMERIC_LITERAL_RANGE"
   },
   {
    "line": 100,
    "query": "46b06820ec436b90",
-   "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 108,
    "query": "c4f12495132ca894",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "HUGEINT",
+   "design": "a literal past the model's integers; the message says how to write it"
   },
   {
    "line": 116,
@@ -172,15 +164,13 @@
    "line": 303,
    "query": "082a95f5d94a30bb",
    "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "construct": "DUPLICATE OUTPUT COLUMN",
+   "design": "an ambiguous output name the user renames"
   },
   {
    "line": 311,
    "query": "e41f02f69e3acb20",
-   "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 319,
@@ -294,7 +284,7 @@
    "line": 532,
    "query": "114cc090ea4e7309",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "NEGATION",
    "issue": 866
   },
   {
@@ -370,9 +360,7 @@
   {
    "line": 782,
    "query": "2e0be6b8aa7a9922",
-   "cls": "refused",
-   "construct": "NEGATION",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 790,

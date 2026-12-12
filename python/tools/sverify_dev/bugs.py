@@ -1,6 +1,5 @@
-"""Upstream bugs (`docs/upstream/bugs/*.json`) and the lift's backlog of tests
-(`python/tests/lift_backlog.json`): records people and agents edit by hand,
-one entry each, checked here; and the refusals of the dbt replay's ledgers
+"""Upstream bugs (`docs/upstream/bugs/*.json`): records people and agents edit
+by hand, one entry each, checked here; and the refusals of the dbt replay's ledgers
 (`dbt/replay/`), each naming an issue or a design reason.
 
 Maintainer tooling (`sverify_dev`): not in the wheel, and not part of sverify's
@@ -8,9 +7,7 @@ API.
 
 Each upstream bug follows `docs/upstream/bug.schema.json`: the project and
 version, a status, a summary, a minimal repro, how sverify handles it, how it
-was found, and when it was last checked against which releases. The lift's
-backlog lists the tests that wait on SQL the lift does not read yet (#240),
-each with the reason it waits.
+was found, and when it was last checked against which releases.
 
 The documents are the record. `docs/upstream/REPORT.md` is generated from them:
 the entries ready to report first, then the count of each class by project.
@@ -39,10 +36,8 @@ from sverify_dev import facts
 REPO = Path(__file__).resolve().parents[3]
 ROOT = REPO / "docs" / "upstream"
 SCHEMA = ROOT / "bug.schema.json"
-BACKLOG = REPO / "python" / "tests" / "lift_backlog.json"
 #: The dbt replay's ledgers (`sverify_dbt.replay`, #859), one per source.
 DBT_REPLAY = REPO / "dbt" / "replay"
-REPORT = ROOT / "REPORT.md"
 
 
 Bug = dict[str, Any]
@@ -126,6 +121,7 @@ PROJECTS = {
     "ibis": Project("IB", "Ibis"),
     "deltalake": Project("DL", "delta-rs"),
     "pyiceberg": Project("PI", "pyiceberg"),
+    "great-docs": Project("GD", "Great Docs"),
     "datafusion": Project("DF", "DataFusion"),
     "substrait": Project("ST", "Substrait"),
 }
@@ -258,62 +254,6 @@ def render(docs: dict[Path, Bug]) -> str:
     return "\n".join(out) + "\n"
 
 
-BACKLOG_SCHEMA = {
-    "type": "object",
-    "additionalProperties": False,
-    "required": ["tests"],
-    "properties": {
-        "description": {"type": "string"},
-        "tests": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "additionalProperties": False,
-                "required": ["test", "reason"],
-                "properties": {
-                    "test": {"description": "A pytest node id from python/.", "type": "string"},
-                    "reason": {
-                        "description": "What the test waits on.",
-                        "type": "string",
-                        "minLength": 1,
-                    },
-                },
-            },
-        },
-    },
-}
-
-
-def validate_backlog(path: Path = BACKLOG) -> list[str]:
-    """What is wrong with the lift's backlog: its shape, ids that repeat, and
-    ids whose file or test function does not exist. (A parametrization is
-    only known after collection; a stale one fails the run as not listed.)"""
-    doc = json.loads(path.read_text(encoding="utf-8"))
-    where = path.name
-    errors = list(jsonschema.Draft202012Validator(BACKLOG_SCHEMA).iter_errors(doc))
-    if errors:
-        return [f"{where}: {'/'.join(map(str, e.path))}: {e.message}" for e in errors]
-    base = path.parent.parent  # node ids are relative to python/
-    problems: list[str] = []
-    seen: set[str] = set()
-    for entry in doc["tests"]:
-        node = entry["test"]
-        if node in seen:
-            problems.append(f"{where}: {node} repeats")
-        seen.add(node)
-        file, _, rest = node.partition("::")
-        names = rest.split("[", 1)[0].split("::")
-        source = base / file
-        if not rest or not source.is_file():
-            problems.append(f"{where}: {node}: no test file {file}")
-            continue
-        text = source.read_text()
-        for kind, name in zip(["class"] * (len(names) - 1) + ["def"], names, strict=True):
-            if not re.search(rf"^\s*(?:async\s+)?{kind}\s+{re.escape(name)}\b", text, re.M):
-                problems.append(f"{where}: {node}: {file} has no {kind} {name}")
-    return problems
-
-
 def validate_dbt_ledgers(folder: Path = DBT_REPLAY) -> list[str]:
     """Each refusal in the dbt replay's ledgers names what it waits on: an
     issue (`issue`, a number) or a design reason (`design`), as
@@ -334,14 +274,14 @@ def validate_dbt_ledgers(folder: Path = DBT_REPLAY) -> list[str]:
 
 def main(argv: list[str]) -> None:
     docs = load()
-    problems = validate(docs) + validate_backlog() + validate_dbt_ledgers()
+    problems = validate(docs) + validate_dbt_ledgers()
     if problems:
         sys.exit("\n".join(problems))
-    print(
-        f"{len(docs)} upstream bugs, the lift's backlog and the dbt replay's ledgers, well-formed"
-    )
+    print(f"{len(docs)} upstream bugs and the dbt replay's ledgers, well-formed")
     if "--write" in argv:
-        REPORT.write_text(render(docs))
+        from sverify_dev import generated
+
+        generated.ENTRIES["upstream-report"].write(render(docs))
     if "--stale" in argv:
         # A warning, never a failure: a thread's age is no property of a change.
         for ident in stale_threads(docs, date.today()):

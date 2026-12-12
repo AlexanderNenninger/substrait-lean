@@ -1,7 +1,7 @@
 import Lean
 import Sverify.Frontend.Parse
 import Sverify.Frontend.SubstraitJson
-import Sverify.Engines.LoweringSearch
+import Sverify.Engines.LiftProof
 import Sverify.Engines.LiftHint
 
 /-!
@@ -27,78 +27,19 @@ every argument of the function's types.
 Trusted: that the parser's output for an entry's JSON is the template the
 proof is about. The parser is `partial`, so the kernel cannot run it; the
 generator runs it (compiled, as `substrait-check` does) and records the
-result, and each generated module checks it again with a `#guard`.
+result, and each generated table's `Guards` module checks it again with a
+`#guard` per entry.
+
+An entry and its proof tactic are in `engines/Sverify/Engines/LiftProof.lean`,
+which the generated entries import: this module, with the parser, is the
+search's and the `Guards` modules' (#3392).
 -/
 
 namespace Substrait
 
-/-- A SQL surface's functions as the lift sees them: functions `Fn` over
-types `Ty`, aggregates `Agg`, and the semantics `Sem` they are read under. -/
-structure LiftSurface (Fn Ty Agg Sem : Type) where
-  /-- The function's arguments' types and its result's. -/
-  args : Fn → List Ty
-  result : Fn → Ty
-  /-- What the function gives on its arguments under a semantics. -/
-  eval : Sem → Fn → List Value → Outcome
-  /-- The values of a type, and of a list of types, one each. -/
-  Has : Ty → Value → Prop
-  HaveAll : List Ty → List Value → Prop
-  /-- An aggregate's argument type, result type, and value on a group. -/
-  aggArg : Agg → Ty
-  aggResult : Agg → Ty
-  aggEval : Sem → Agg → List Value → Value
-  /-- The semantics under which no measure of an aggregate's entry may have a
-  domain error (`AggEntry.noNan`): the engine's own. -/
-  Native : Sem → Prop
-  /-- The type's Substrait name (`i64`, `fp64`), and whether it is a double. -/
-  substrait : Ty → String
-  isDouble : Ty → Bool
-  /-- The sample values a candidate is first compared on. -/
-  samples : Ty → List Value
-
 namespace LiftSurface
 
 variable {Fn Ty Agg Sem : Type} (L : LiftSurface Fn Ty Agg Sem)
-section
-/- The black boxes the reference evaluates engine functions with, the engine's (#1189): a
-parameter of the entries, not an instance argument, so that an entry's fields read without the
-engine's scope open. -/
-variable {boxes : Boxes.Ambient}
-include boxes
-
-/-- A lift entry: the Substrait expression, as JSON over the arguments (field
-references `0`, `1`, …), what the parser reads it as, and the proof that this
-means what the surface's function means. -/
-structure Entry (s : Sem) (f : Fn) where
-  json : String
-  tmpl : Expr
-  agree : ∀ xs : List Value, L.HaveAll (L.args f) xs →
-    (tmpl.evalP Profile.reference xs).Agree (L.eval s f xs)
-
-/-- A lifted aggregate: measures over its argument (field `0`), and an
-expression over their results (fields `0`, `1`, …) that finishes it, with the
-proof that, on every group, this is what the surface's aggregate gives. -/
-structure AggEntry (s : Sem) (g : Agg) where
-  json : String
-  measures : List Measure
-  finish : Expr
-  agree : ∀ vs : List Value, (∀ v ∈ vs, L.Has (L.aggArg g) v) →
-    (finish.evalP Profile.reference (measures.map (·.eval (vs.map ([·]))))).Agree
-      (.ok (L.aggEval s g vs))
-  /-- Under the engine's own semantics no measure of the entry has a domain error on any group
-  (`AggFn.makesNan`, D37). `agree` is about values only (`Measure.eval` carries no issue), so without
-  this a plain `sum` would pass it (#341). Overflow to `±∞` and an integer `SUM` leaving its type
-  stay inferred preconditions, and the argument expression's own issues are outside the statement. -/
-  noNan : L.Native s → ∀ vs : List Value, (∀ v ∈ vs, L.Has (L.aggArg g) v) →
-    measures.all (fun m => !m.fn.makesNan (m.inputs (vs.map ([·])))) = true
-
-/-- A lift table: an entry for each function and aggregate under the
-semantics, or none. -/
-structure Table (s : Sem) where
-  entry : (f : Fn) → Option (L.Entry (boxes := boxes) s f)
-  agg : (g : Agg) → Option (L.AggEntry (boxes := boxes) s g)
-
-end
 
 variable [Boxes.Ambient]
 
@@ -471,73 +412,6 @@ def measureTerm (m : Measure) : MetaM Lean.Expr := do
     mkApp (Lean.mkConst ``Option.none [Level.zero]) (Lean.mkConst ``Substrait.Expr),
     ← mkListLit (Lean.mkConst ``SortKey) []]
 
-/-! ## The proof tactic -/
-
-/-- The lemmas a surface's proofs simplify with (`liftTac`): `ev` evaluates
-both sides, `cheap` closes the entries whose two sides compute alike, `fin`
-closes the goals left after the splits, `codes` are the special double codes'
-values, which `omega` needs for `canon`'s cases, and `has` is the types'
-membership, unfolded on the arguments. `once` runs both sides' evaluation as
-far as it can without knowing which `-0.0` or NaN an argument is, so that the
-cases below share the work; it is empty to skip the step. -/
-structure Lemmas where
-  once : Array Name := #[]
-  ev : Array Name
-  cheap : Array Name
-  fin : Array Name
-  codes : Array Name
-  has : Name
-
-set_option hygiene false in
-/-- The proof tactic: split on the arguments' kinds (dropping those outside
-their types), evaluate both sides (`once`, then in each of the doubles' cases),
-split on the comparisons, and compute. -/
-def liftTac (lem : Lemmas) (n : Nat) (extra : Array Name) : TermElabM Syntax := do
-  let ev ← simpArgs (lem.ev ++ extra)
-  let fin ← simpArgs (lem.fin ++ extra)
-  let has := mkIdent lem.has
-  -- A double is canonical, `-0.0` or the negative NaN: three cases.
-  let intro ← if n == 1 then `(tactic| (intro x hx; cases x <;> simp (config := { failIfUnchanged := false }) only [$has:ident] at hx))
-    else `(tactic| (intro x y hx hy; cases x <;> cases y <;> simp (config := { failIfUnchanged := false }) only [$has:ident] at hx hy))
-  -- A double is canonical, `-0.0` or the negative NaN: three cases each (the
-  -- names are the intro's: `hygiene` is off for this definition).
-  let split3 ← if n == 1 then `(tactic| (all_goals try rcases hx with hx | rfl | rfl))
-    else `(tactic| (all_goals try rcases hx with hx | rfl | rfl; all_goals try rcases hy with hy | rfl | rfl))
-  let cheap ← simpArgs lem.cheap
-  let onceArgs ← simpArgs lem.once
-  let once ← if lem.once.isEmpty then `(tactic| skip)
-    else `(tactic| all_goals simp (config := { failIfUnchanged := false }) only [$onceArgs,*])
-  -- The special codes' values, for `omega` alone: as rewrite rules they
-  -- would expand the constants into their numerals.
-  let codes ← lem.codes.foldlM (fun acc c => `(tactic| ($acc:tactic; have := $(mkIdent c):ident)))
-    (← `(tactic| skip))
-  `(tactic| (
-    $intro:tactic
-    $once:tactic
-    $split3:tactic
-    all_goals try (simp only [$cheap,*]; exact Outcome.agree_refl _)
-    all_goals have := FloatCode.negInf_lt_zero
-    all_goals have := FloatCode.zero_lt_posInf
-    all_goals have := FloatCode.posInf_lt_nan
-    all_goals have := FloatCode.one_lt_posInf
-    all_goals have := FloatCode.zero_lt_one
-    -- `*`: the arguments' cases discharge `canon_of_has`.
-    all_goals simp (config := { failIfUnchanged := false }) only [$ev,*, *, Int.reduceEq, Int.reduceLT,
-      Int.reduceLE, Int.reduceNeg, Int.reduceAdd, Int.reduceSub, Nat.reduceEqDiff, decide_true,
-      decide_false, Bool.not_true, Bool.not_false]
-    iterate 16
-      all_goals try
-        lowering_split_decide <;>
-          simp (config := { failIfUnchanged := false }) only [$(mkIdent `hd):ident, $ev,*, *,
-            Int.reduceEq, Int.reduceLT, Int.reduceLE, Int.reduceNeg, decide_true, decide_false,
-            Bool.not_true, Bool.not_false]
-    all_goals (repeat' split)
-    all_goals first
-      | (simp_all [$fin,*]; done)
-      | ($codes:tactic; omega)
-      | (simp_all [Outcome.Agree, Issue.isError] <;> ($codes:tactic; omega))
-      | (simp_all [$fin,*] <;> ($codes:tactic; omega))))
-
 /-! ## A surface's generator -/
 
 /-- What the generator needs of a surface beyond its meaning: the names its
@@ -590,10 +464,12 @@ structure Spec (Fn Ty Agg Sem : Type) where
   noNanTac : TermElabM Syntax
   /-- The generated module an entry of a function's constructor goes to. -/
   areaOf : Name → String
-  /-- The generated modules' text: the generator's file, the module they import, the lines
-  that open the surface's scopes, and the tactics' syntax (`lift_template`, `lift_agg`,
-  `lift_noNan`). -/
+  /-- The generated modules' text: the generator's file, the module the entries import
+  (the surface's entries and tactics, without the parser), the module their `Guards` import
+  (the search, for `parseName`), the lines that open the surface's scopes, and the tactics'
+  syntax (`lift_template`, `lift_agg`, `lift_noNan`). -/
   generator : String
+  proofModule : String
   searchModule : String
   opens : String
   templateTac : String
@@ -602,7 +478,7 @@ structure Spec (Fn Ty Agg Sem : Type) where
 
 variable {Fn Ty Agg Sem : Type} [BEq Ty] [Boxes.Ambient] (S : Spec Fn Ty Agg Sem)
 
-/-- The sink's key for an area's `#guard`s, which go after all its entries. -/
+/-- The sink's key for an area's `#guard`s, which go to the table's `Guards` module. -/
 def guardsSuffix : String := "/guards"
 
 def guardsOf (area : String) : String := area ++ guardsSuffix
@@ -662,9 +538,9 @@ def liftOne (tbl : Name) (s : Sem) (sE : Lean.Expr) (extra : Array Name)
         s!"  ⟨{repr j.compress}, {← LoweringSearch.ppSource tmpl},\n" ++
         s!"    {of} rfl {agreeName}⟩\n\n"))
       -- The parser still reads the JSON as the template the proof is about
-      -- (`sverify.sql_lift` writes the JSON): checked by the build, at the
-      -- module's end (`guardsOf`), since a `#guard` waits for every proof
-      -- before it and would check the entries one at a time.
+      -- (`sverify.sql_lift` writes the JSON): checked by the build, in the
+      -- table's `Guards` module (`guardsOf`), so that the entries' modules
+      -- import no parser and an edit to it checks no proof again (#3392).
       out.modify (·.push (guardsOf (S.areaOf k.ctor),
         s!"#guard {S.parseName} ({← LoweringSearch.ppSource fE})\n" ++
         s!"  ((Lean.Json.parse ({tbl ++ short}).json).toOption.getD Lean.Json.null) ==\n" ++
@@ -853,13 +729,23 @@ def generate (short : Name) (sStx : Term) (extra : Array Name)
     S.opens ++
     s!"local macro \"lift_tac1\" : tactic => `(tactic| {S.templateTac} 1 [{names}])\n" ++
     s!"local macro \"lift_tac2\" : tactic => `(tactic| {S.templateTac} 2 [{names}])\n\n"
-  let base := [S.searchModule] ++ deps.map toString
+  let base := [S.proofModule] ++ deps.map toString
   let areas := (chunks.toList.map (·.1)).eraseDups.filter (!·.endsWith guardsSuffix)
   IO.FS.createDirAll dir
+  let of (key : String) := String.join ((chunks.toList.filter (·.1 == key)).map (·.2))
   for area in areas do
-    let of (key : String) := String.join ((chunks.toList.filter (·.1 == key)).map (·.2))
-    let body := of area ++ of (guardsOf area)
-    IO.FS.writeFile s!"{dir}/{area}.lean" (header base s!"{tbl}: {area}" ++ body)
+    IO.FS.writeFile s!"{dir}/{area}.lean" (header base s!"{tbl}: {area}" ++ of area)
+  -- The `#guard`s, in a module of their own: it imports the search (the parser), the
+  -- entries' modules do not.
+  let guards :=
+    "\n".intercalate (([S.searchModule] ++ areas.map modOf).map (s!"import {·}")) ++ "\n\n" ++
+    s!"/-!\n# {tbl}: the parser reads each entry's JSON as its template\n\n" ++
+    s!"Generated by `generate_lift … writing` (`{S.generator}`): do not edit. To regenerate,\n" ++
+    "run `poe regen-lift` from `python/` (`docs/proofs.md`, \"Generated modules\"). The entries'\n" ++
+    "modules import no parser, so an edit to it checks these `#guard`s again and no proof.\n-/\n\n" ++
+    "open Substrait\n\n" ++ S.opens ++
+    String.join (areas.map fun area => of (guardsOf area))
+  IO.FS.writeFile s!"{dir}/Guards.lean" guards
   let alts := "\n".intercalate (results.map fun (k, _, r, _) =>
     let pats := " ".intercalate (k.args.toList.map toString)
     let rhs := match r with | .ok _ => s!"some {tbl ++ k.short}" | .error _ => "none"
@@ -880,7 +766,7 @@ def generate (short : Name) (sStx : Term) (extra : Array Name)
     "  fun f h => by\n" ++
     s!"    cases f <;> (try (rename_i a; cases a)) <;> first | rfl | simp [{S.refusedName}] at h\n"
   IO.FS.writeFile s!"{dir}/Table.lean" table
-  logInfo m!"wrote {dir}: {areas}, Table"
+  logInfo m!"wrote {dir}: {areas}, Guards, Table"
 
 end LiftGen
 end Substrait

@@ -581,10 +581,15 @@ def sql_model_schema(
     return _lift(query, tables, semantics, dialect).schema
 
 
-def _sql_model(op: Any) -> Json:
+def lifted(op: Any) -> Any:
+    """The lift of the `sverify.sql` step `op` (`SQLModel`), once per query,
+    inputs and semantics (`_lift`)."""
     tables = {n: i.schema for n, i in zip(op.names, op.inputs, strict=True)}
-    plan = _lift(op.query, tables, op.semantics or "portable", op.dialect or "duckdb").plan
-    return _splice(plan, dict(zip(op.names, op.inputs, strict=True)))
+    return _lift(op.query, tables, op.semantics or "portable", op.dialect or "duckdb")
+
+
+def _sql_model(op: Any) -> Json:
+    return _splice(lifted(op).plan, dict(zip(op.names, op.inputs, strict=True)))
 
 
 def _sql_string_view(op: Any) -> Json:

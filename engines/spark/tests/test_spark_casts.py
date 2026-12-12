@@ -8,9 +8,7 @@ import ibis
 import pyarrow as pa
 import pytest
 
-from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
-
-pytestmark = pytest.mark.backend("spark")
+from _oracle import engine_rows
 
 T = ibis.table(
     {"i": "!int64", "x": "float64", "q": "int64", "ts": "timestamp", "s": "string"}, name="t"
@@ -35,24 +33,8 @@ INNER = T.ts.between(ibis.timestamp("0002-01-01 00:00:00"), ibis.timestamp("9998
 UROWS = pa.table({"v": ["a", "é", "\U00010000", None]})
 
 
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
-
-
-def both(spark, expr) -> tuple[list[tuple], list[tuple]]:
-    con = connect()
-    put_table(con, "t", ROWS)
-    put_table(con, "u", UROWS)
-    plan = written_plan(plan_json(con, expr))
-
-    def rows(engine) -> list[tuple]:
-        out = run_plan(con, plan, engine, tie_free=False).to_pylist()
-        return sorted((tuple(r.values()) for r in out), key=repr)
-
-    return rows("duckdb"), rows(spark)
+def both(spark, expr) -> list[list[tuple]]:
+    return engine_rows({"t": ROWS, "u": UROWS}, expr, ("duckdb", spark), key=repr)
 
 
 @pytest.mark.parametrize(

@@ -32,11 +32,13 @@ other pages link to it.
 core       every value, every behaviour of every option
    │       a profile picks a refinement: one choice per option
    ▼
-profiles   reference · Substrait · DuckDB · Polars · Spark · Snowflake
+profiles   reference · Substrait · DuckDB · Polars · Spark
    │       an engine runs its profile; Engine.Refines, Engine.Sound per plan
    ▼
-engines    DuckDB · Polars · Spark · Snowflake
+engines    DuckDB · Polars · Spark
 ```
+
+Snowflake support is out of tree ([the engines](stability.md#engines)).
 
 - The core computes on the full value space. A double is an IEEE 754
   binary64 code, `-0.0` and the negative NaN included
@@ -519,10 +521,10 @@ Python reads them for four things:
 - `sverify_dev` generates the realizability table of #444's second comment
   from `CHOICES["reference"]` and `REALIZE`.
 
-The Lean tables are the source. A test dumps them as JSON (an `#eval` in
-`Examples.lean`, or `substrait-check --tables`) and compares them with the
-Python tables row by row, as `tests/test_black_box.py` does for the black
-boxes. `substrait-check --options` prints the options, the groups' options
+The Lean tables are the source. Python reads them from a committed snapshot of
+the checker's JSON exports (`python/src/sverify/_lean_tables/`, written by
+`python -m sverify_dev.lean_tables --write`), and one test fails when the
+snapshot is stale (`tests/test_functions.py`). `substrait-check --options` prints the options, the groups' options
 and the reference's choices. Decided ([D1](decisions.md#d1-where-the-tables-live)).
 
 ### The realizability table

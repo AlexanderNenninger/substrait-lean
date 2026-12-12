@@ -10,12 +10,12 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
+from _engines import DUCKDB_POLARS
 from _pipelines import recomputed, rows
 from sverify._state import arrow_of
 from sverify.io import Changes, StaticSource
 
 SCHEMA = pa.schema([("host", pa.string()), ("minute", pa.int64()), ("cpu", pa.int64())])
-ENGINES = ["duckdb", "polars"]
 
 
 def samples(rows) -> pa.Table:
@@ -63,7 +63,7 @@ def random_batches(seed, steps=40):
     return first, out
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 @pytest.mark.parametrize("seed", range(3))
 def test_count_and_sum_match_a_full_recompute(seed, engine):
     first, batches = random_batches(seed)
@@ -79,7 +79,7 @@ def test_count_and_sum_match_a_full_recompute(seed, engine):
         assert rows(node) == recomputed(node, src)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 @pytest.mark.parametrize("seed", range(3))
 def test_distinct_matches_a_full_recompute(seed, engine):
     first, batches = random_batches(seed)
@@ -281,7 +281,7 @@ def extremes(samples):
     )
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 @pytest.mark.parametrize("seed", range(3))
 def test_min_and_max_match_a_full_recompute(seed, engine):
     first, batches = random_batches(seed)
@@ -443,7 +443,7 @@ def test_a_decimal_avg_keeps_its_exact_type_and_rounds_half_away_from_zero():
     assert rows(node) == recomputed(node, src) == [("a", D("-23.796667")), ("b", None)]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_a_decimal_avg_at_the_widest_argument_finishes_and_equals_the_batch(engine):
     """The one maintenance site that adds a check to SQL a refresh runs: the
     finish's quotient (`sverify_decimal_div`), at DECIMAL(34, 2), the widest

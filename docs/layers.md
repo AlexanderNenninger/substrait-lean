@@ -11,7 +11,7 @@ holds the order (`LAYERS`) and fails on an import against it.
 
 | Layer | Modules | Job |
 |---|---|---|
-| base | `_meta`, `_duration`, `_stages`, `_cursor`, `_unsupported`, `_plan_read`, `_user_text`, `_renamed`, `_functions`, `black_box`, `_engines`, `_support`, `plan_json`, `_decimals`, `_duckdb`, `_scan`, `_proof_cache`, `_checker`, `_lean_eval`, `_keys`, `_weighted`, `_store`, `_parts`, `_hooks`, `_pipe`, `profiles` | The version and the checker protocol, durations, timings, cursors as JSON, errors, the engines the plugins name, the function tables, the plan JSON both frontends write, the names 0.9.0 renamed, the reference's decimal types, running `substrait-check`, its cache of proofs and Lean's evaluation of plans, key equality for pyarrow matches (one zero, one NaN), weighted row counts, the state store contract, with its operations on Arrow tables, and the parts of Parquet files Polars and Spark keep a state in, the hooks, `Pipeable`, the plugin interface engines register through |
+| base | `_meta`, `_duration`, `_stages`, `_cursor`, `_unsupported`, `_plan_read`, `_user_text`, `_renamed`, `_lean_tables`, `_functions`, `black_box`, `_engines`, `_support`, `plan_json`, `_decimals`, `_duckdb`, `_scan`, `_proof_cache`, `_checker`, `_lean_eval`, `_keys`, `_weighted`, `_store`, `_parts`, `_hooks`, `_pipe`, `profiles` | The version and the checker protocol, durations, timings, cursors as JSON, errors, the engines the plugins name, the snapshot of Lean's tables, the function tables, the plan JSON both frontends write, the names 0.9.0 renamed, the reference's decimal types, running `substrait-check`, its cache of proofs and Lean's evaluation of plans, key equality for pyarrow matches (one zero, one NaN), weighted row counts, the state store contract, with its operations on Arrow tables, and the parts of Parquet files Polars and Spark keep a state in, the hooks, `Pipeable`, the plugin interface engines register through |
 | frontends | `ibis_substrait`, `sql_lift` | Ibis expressions and DuckDB SQL to Substrait plans |
 | writers and engines | `sql` | The SQL dialects and the engines that run a written plan; DuckDB, Polars and Spark are packages of their own (`engines/duckdb/`, `engines/polars/`, `engines/spark/`) |
 | checker | `_context`, `engine`, `_engine_settings`, `_builtin` | The context source (D80) read for `CURRENT_TIMESTAMP` and `ibis.now()`, connections, `plan_json`, `run_plan`, delta plans, the engines' settings, sverify's own engines as plugins |
@@ -66,4 +66,6 @@ The SQL lift's arithmetic on decimals follows DuckDB (`sql_lift/core.py`,
 and `_digits` in `sql_lift/_base.py`): a product of two decimals of at most
 18 digits has at most 18, and its casts round as the engine profile says
 ([engine profiles](engine-profiles.md)). Those rules are DuckDB's
-semantics, and they stay in the lift.
+semantics, and they stay in the lift. Spark's lift types decimals as Spark
+does, in its own translations (`sverify_spark/sql.py`), and both read the
+types of `sum` and `avg` from `Surface.decimal_measure`.

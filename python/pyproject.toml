@@ -1,7 +1,7 @@
 [project]
 name = "sverify"
 version = "0.11.0.dev0"
-description = "Contracts and incremental views, proven in Lean, on DuckDB, Polars, Spark and Snowflake"
+description = "Contracts and incremental views, proved before they run, on DuckDB, Polars and Spark"
 readme = "README.md"
 # MPL-2.0 for sverify; the vendored `ibis_substrait` keeps its Apache-2.0.
 # `LICENSE` is a copy of the repository's, since license files must sit under
@@ -169,6 +169,9 @@ dev = [
     # an extra of sverify's.
     "sverify-fabric",
     "fakesnow>=0.13.0",
+    # Reads the packages' docstrings for their reference pages
+    # (`scripts/ci/docs_pages.py`); the docs group brings it through great-docs.
+    "griffe>=1.0",
     "hypothesis>=6.170.14",
     # Checks the engine facts against engines/fact.schema.json,
     # and the upstream bugs against docs/upstream/bug.schema.json.

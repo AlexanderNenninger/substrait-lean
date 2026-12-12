@@ -1,4 +1,4 @@
-# sverify-dbt
+# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo-dark.svg"><img src="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo.svg" alt="" width="40" height="40"></picture> sverify-dbt
 
 > Sverify-dbt is a working prototype, and so is sverify, which it builds on.
 > Their proofs and code still need a human audit before anyone relies on their
@@ -14,17 +14,40 @@ tests would let it prove more. A test it proves can be left out of
 `dbt build`: it rests on
 `contract_sound_profile` and `keys_sound_profile` (with their `_assumed` and
 `_reset` variants), applied to the model's
-compiled SQL as sverify's lift reads it under DuckDB's profile
+compiled SQL as sverify's lift reads it under the engine's profile
 ([the proof map](https://github.com/AlexanderNenninger/sverify/blob/main/docs/proofs.md)). Tests cover the lift, and DuckDB's match to its
 profile ([what is trusted](https://github.com/AlexanderNenninger/sverify/blob/main/docs/trusted-base.md)).
 
-It reads DuckDB projects (dbt-duckdb). The other adapters wait on sverify's
-other engines, which don't run every function DuckDB does yet.
+## Adapters
+
+Sverify-dbt reads a project whose adapter has a SQL front-end in an
+installed sverify profile (`sverify.profiles.ProfilePlugin.sql`, matched by
+the manifest's `adapter_type`); it refuses any other adapter and names the
+ones it reads. Sverify ships two:
+
+| Adapter | Read as | Verified under | Column types of a model |
+|---|---|---|---|
+| `duckdb` (dbt-duckdb) | DuckDB's SQL | DuckDB's profile (`semantics="duckdb"`) | DuckDB's, from a scratch database |
+| `spark` (dbt-spark) | Spark's SQL, through the Spark lift | Spark's profile (`semantics="spark"`) | the lift's, as Spark names them |
+
+A dbt-spark project needs Spark's front-end beside sverify-dbt
+(`pip install sverify-dbt sverify-spark`); its lift runs without a JVM.
+The Spark lift reads the SQL as Spark 4.3 does under the settings of
+[Spark's profile](https://github.com/AlexanderNenninger/sverify/blob/main/engines/spark/facts/README.md),
+and refuses a function no Spark fact covers yet ([#866](https://github.com/AlexanderNenninger/sverify/issues/866)).
+A test's own SQL (an `expression_is_true` expression, a `where`, a `check`
+constraint) on Spark is checked within columns, literals, comparisons, `AND`,
+`OR`, `NOT`, `IS`, `IN`, `BETWEEN`, `+`, `-`, `*` and `coalesce`, which read
+alike in DuckDB's SQL, the language of sverify's conditions; dbt still runs
+any other. The `databricks` adapter is refused: Databricks SQL's defaults
+are not the settings Spark's profile reads. A profile plugin from outside
+adds an adapter by registering a SQL front-end whose dialect is the
+adapter's name ([#2450](https://github.com/AlexanderNenninger/sverify/issues/2450)).
 
 ## Installation
 
 Sverify-dbt is published with sverify, at the same version, from
-[substrait-lean](https://github.com/AlexanderNenninger/sverify)'s
+[sverify](https://github.com/AlexanderNenninger/sverify)'s
 releases on:
 
 ```bash
@@ -49,7 +72,8 @@ in the YAML. A seed has types in the catalog once `dbt seed` has loaded it and
 renders each incremental model's `is_incremental()` branch, which reads
 `{{ this }}`; sverify-dbt refuses it and asks for `dbt compile --full-refresh`.
 
-On the sample project in [`examples/shop`](examples/shop):
+On the sample project in [`examples/shop`](examples/shop), five of its ten
+models:
 
 ```
 stg_orders (models/staging/stg_orders.sql)
@@ -118,15 +142,14 @@ The other options of `check`:
 | Option | What it does |
 |---|---|
 | `--select MODEL ...` | Report on these models (their upstream models are checked too); not with `--selectors`, which needs the whole project |
-| `--format text\|json\|github\|sarif\|junit` | How to print the result (default `text`): `github` is one annotation per finding on the model's file, `sarif` a code-scanning log, `junit` a suite per model; `sverify check` forwards its own |
+| `--format text\|json\|github\|sarif\|junit` | How to print the result (default `text`): `json` is the document of `sverify check --format json` ([`cli.schema.json`](../python/src/sverify/schemas/cli.schema.json)), with each model as an item and `findings`, `exit`, `status`, `adapter` and `dbt_version` beside the project's own keys; `github` is one annotation per finding on the model's file, `sarif` a code-scanning log, `junit` a suite per model. `sverify check` writes the same formats |
 | `--timeout SECONDS` | Seconds for the whole project check (default `$SVERIFY_TIMEOUT`, else no limit); exit 5 past it |
 | `--memory-limit SIZE` | DuckDB's memory limit, such as `2GB` (default `$SVERIFY_MEMORY_LIMIT`); exit 5 past it |
-| `--json` | Print the result as JSON (`--format json`): the document of `sverify check --format json` ([`cli.schema.json`](../python/src/sverify/schemas/cli.schema.json)), with each model as an item and `findings`, `exit`, `status`, `adapter` and `dbt_version` beside the project's own keys |
 | `--counterexamples N` | Small inputs to try per unproved test (default 200; 0 skips the search) |
 | `--fail-on` | Exit 1 on a contract mismatch, an unproved constraint, or a refused model with an enforced contract, whose contract sverify could not check (`contract`, the default; stderr names the refusal); `unproved`: also on any unproved test; `refused`: all of that, and exit 3 when a model was refused (sverify cannot read it); `never` |
 | `--target-path` | The target directory, if not `target` |
 
-Exit codes, as in `sverify check`: 0 holds, 1 something is not proved, 2 usage (no manifest, an unknown model, another adapter), 3 a model is refused under `--fail-on refused` or the check is unsupported, 5 past `--timeout` or `--memory-limit`, 8 an error (the checker is missing, an I/O failure) with its message on stderr. The codes run from the best to the worst (`sverify.cli.ExitCode`).
+Exit codes, as in `sverify check`: 0 holds, 1 something is not proved, 2 usage (no manifest, an unknown model, an adapter no installed profile reads), 3 a model is refused under `--fail-on refused` or the check is unsupported, 5 past `--timeout` or `--memory-limit`, 8 an error (the checker is missing, an I/O failure) with its message on stderr. The codes run from the best to the worst (`sverify.cli.ExitCode`).
 
 In GitHub Actions, the [check action](../distribution/github-action/README.md) takes a
 project's directory as a target, uploads the SARIF and lists the proved tests
@@ -150,11 +173,11 @@ The agent skill `sverify-patterns` (in `sverify/skills/`) has the SQL form of co
 ## How a project becomes contracts
 
 Each model is checked on its own, the way dbt builds it. Its compiled SQL is
-`sverify.verify`'s query, under DuckDB's semantics (`semantics="duckdb"`),
-over its `ref`s and `source`s. Their column types come from
-`target/catalog.json` when `dbt docs generate` wrote one, else from the
-`data_type`s in the YAML (a seed's `column_types` among them), and for a
-model from DuckDB's types for its SQL.
+`sverify.verify`'s query, under the engine's semantics
+([adapters](#adapters)), over its `ref`s and `source`s. Their column types
+come from `target/catalog.json` when `dbt docs generate` wrote one, else from
+the `data_type`s in the YAML (a seed's `column_types` among them), and for a
+model from the engine's types for its SQL.
 
 - The tests on what a model reads are its preconditions (`requires`).
   `dbt build` runs them first and skips the models downstream of a failure,
@@ -162,8 +185,8 @@ model from DuckDB's types for its SQL.
   thresholds (`error_if`, `fail_calc`), lets the build go on, and counts only
   once it is proved.
 - The model's own tests are its postconditions (`ensures`). A proved test
-  holds on every run whose inputs pass their tests, where DuckDB computes as
-  its profile states ([what is trusted](https://github.com/AlexanderNenninger/sverify/blob/main/docs/trusted-base.md)).
+  holds on every run whose inputs pass their tests, where the engine
+  computes as its profile states ([what is trusted](https://github.com/AlexanderNenninger/sverify/blob/main/docs/trusted-base.md)).
 - An enforced contract (`contract: {enforced: true}`) is checked too: its
   columns and types against the model's result, and its constraints
   (`not_null`, `unique`, `primary_key`, `check`) as postconditions, before

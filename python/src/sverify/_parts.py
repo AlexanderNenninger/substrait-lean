@@ -6,7 +6,7 @@ with its own lifetime (a part is deleted once no handle holds it), and the
 Arrow schema of the weighted table they hold. The table is the sum of the
 parts: their union, with the weights of equal rows added. A merge with `keep`
 writes the change as a new part and leaves the others where they are, so a
-refresh costs the change and not the state. The Lean merge plan (`Store.merge`:
+refresh costs the change and not the state. The Lean merge plan (`Runtime.merge`:
 union, group by every column, add the weights, drop zeros) adds the parts up:
 
 - when something reads the table: `view`, `attach`, `to_arrow`, `retire`, and
@@ -56,8 +56,9 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from sverify._scan import Native, _q
-from sverify._store import State, Store
+from sverify._store import State
 from sverify._weighted import WEIGHT
+from sverify.profiles import Runtime
 
 if TYPE_CHECKING:
     import duckdb
@@ -358,7 +359,7 @@ def _parts_of(z: Any, schema: pa.Schema, backend: Backend) -> tuple[Part, ...]:
     return (write_part(backend, _frame_of(z, backend), schema),)
 
 
-class PartsStore(Store[Any]):
+class PartsStore(Runtime[Any]):
     """A view's state as parts of Parquet files that the engine writes
     (`PartsState`). A weighted table that is an Arrow table (a change, the
     state per group) is handled in memory. An engine's store

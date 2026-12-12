@@ -209,6 +209,24 @@ class Dialect:
     the model's exact one does not (ruling 200 A4(2)), so only the aggregates
     keep the check. `False` writes none."""
 
+    rows: ClassVar[Literal["sequence", "multiset"]] = "sequence"
+    """What it writes for the rows (`to_sql`'s `rows`), and what a runner
+    that runs its SQL keeps: `"sequence"` carries Lean's row order in an
+    ordinal column, so two statements over one input pick the same tied
+    rows; `"multiset"` leaves ties and the rows of a `LIMIT` open, and each
+    statement picks its own."""
+
+    context_native: ClassVar[Mapping[str, tuple[str, str]]] = {}
+    """The engine's own function for each context column, at its native type,
+    as `{column: (SQL, Arrow type)}` (`{"now": ("CURRENT_TIMESTAMP",
+    "timestamp[us, tz=UTC]"), ...}`): `Report.to_sql` binds the context to
+    them (ruling 395). Set only where the engine fact `Profile.context_fact`
+    names says the value is never NULL as well, as the context's knowledge
+    does (ruling 391, M5). Empty: `to_sql` refuses a plan that reads the
+    context for this dialect, as an out-of-tree dialect does until it brings
+    its own evidence. `Profile.context_fact` alone gates the run, which binds
+    a literal."""
+
     not_yet: ClassVar[str] = OPEN_COVERAGE
     """What this dialect's refusals of what its writer does not write yet
     name: the open coverage issues, or the dialect's own."""
@@ -6788,9 +6806,8 @@ def to_sql(
     them are the engine's choice, and the result is ordered only where the
     plan's last sort orders it. `"sequence"` writes Lean's order, ties by the
     input's row order, which needs a scan order the engine may not have. The
-    default is what the engine's runner writes (`ProfilePlugin.rows`):
-    `"multiset"` for Spark and Snowflake, `"sequence"` for DuckDB and for a
-    dialect no engine provides.
+    default is the dialect's (`Dialect.rows`): `"multiset"` for Spark and
+    Snowflake, `"sequence"` for DuckDB and any other.
 
     `guards=False` leaves out the run-time checks (`Dialect.guards`). Only
     pass it for a plan whose contract report is `guard_free`, and run the
@@ -6863,12 +6880,7 @@ def to_sql(
     if isinstance(plan, str):
         plan = json.loads(plan)
     if rows is None:
-        # What the engine's runner writes (`ProfilePlugin.rows`); a dialect no
-        # plugin provides keeps Lean's row order.
-        from sverify import profiles
-
-        found = profiles.find(dialect.name)
-        rows = found.rows if found is not None else "sequence"
+        rows = dialect.rows
     if not guards:
         dialect = replace(dialect, guards=False)
     if finite is not True:

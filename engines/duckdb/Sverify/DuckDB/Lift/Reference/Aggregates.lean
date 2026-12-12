@@ -1,4 +1,4 @@
-import Sverify.DuckDB.LiftSearch
+import Sverify.DuckDB.LiftProof
 import Sverify.Core.Numeric
 import Init.Data.Option.Basic
 import Sverify.Core.Expr

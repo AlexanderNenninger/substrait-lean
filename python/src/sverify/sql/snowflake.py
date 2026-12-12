@@ -99,6 +99,8 @@ _TYPES: dict[str, str] = {
 @dataclass(frozen=True)
 class SnowflakeDialect(Dialect):
     not_yet = SNOWFLAKE_OUT_OF_TREE
+    # Snowflake tables have no row order, so ties and the rows of a `LIMIT` are open.
+    rows = "multiset"
 
     def type_name(self, kind: Kind) -> str:
         if isinstance(kind, Dec):

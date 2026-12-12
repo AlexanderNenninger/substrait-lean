@@ -7,16 +7,11 @@ as the aggregate's `FILTER (WHERE …)`, not as a NULL mask (ruling 347)."""
 
 from __future__ import annotations
 
-import json
-
 import ibis
 import pyarrow as pa
 import pytest
 
-from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
-from sverify.testing import inline_tables, lean_rows
-
-pytestmark = pytest.mark.backend("spark")
+from _oracle import reference_rows
 
 T = ibis.table({"k": "int64", "x": "string", "o": "int64"}, name="t")
 #: Group 1: NULLs before and after the first value in `o`'s order; 2: only
@@ -27,22 +22,11 @@ ROWS = [
     (3, None, 1), (3, "z", 2), (3, None, 3),
     (4, "p", 1), (4, "q", 2),
 ]  # fmt: skip
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
+TABLES = {"t": pa.table({c: [r[i] for r in ROWS] for i, c in enumerate("kxo")})}
 
 
 def lean_and_spark(spark, expr: ibis.Expr) -> tuple[list, list]:
-    con = connect()
-    put_table(con, "t", pa.table({c: [r[i] for r in ROWS] for i, c in enumerate("kxo")}))
-    plan = written_plan(plan_json(con, expr))
-    lean = lean_rows(json.dumps(inline_tables(json.loads(plan), {"t": ROWS})))
-    got = [tuple(r.values()) for r in run_plan(con, plan, spark).to_pylist()]
-    return sorted(lean, key=repr), sorted(got, key=repr)
+    return reference_rows(TABLES, expr, spark)
 
 
 @pytest.mark.parametrize(

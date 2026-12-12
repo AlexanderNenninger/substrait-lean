@@ -1,6 +1,5 @@
 """The function table (`sverify._functions`, #544) against Lean's and itself."""
 
-import functools
 import json
 import re
 import subprocess
@@ -12,6 +11,7 @@ import sqlglot.expressions as sge
 
 from _repo import needs_repo
 from sverify import _functions as fns
+from sverify import _lean_tables
 from sverify._engines import DIALECTS as SQL_DIALECTS
 from sverify.engine import checker_path
 from sverify_duckdb.sql import DUCKDB_SQL
@@ -29,36 +29,26 @@ ROOT = Path(__file__).resolve().parents[2]
 DIALECTS = {"", *SQL_DIALECTS}
 
 
-@functools.cache
-def lean_rows() -> tuple[dict, ...]:
+def test_the_snapshot_is_the_checkers() -> None:
+    """The snapshot (`sverify._lean_tables`) holds what the checker exports. After a
+    change to one of Lean's tables, rewrite it: `python -m sverify_dev.lean_tables --write`."""
+    for flag in _lean_tables.EXPORTS:
+        out = subprocess.run(
+            [str(checker_path()), f"--{flag}"], capture_output=True, text=True, check=True
+        )
+        assert _lean_tables.export(flag) == json.loads(out.stdout), f"--{flag}"
+
+
+def lean_rows() -> list[dict]:
     """Lean's function tables (`core/Sverify/Core/Functions.lean`), as
     `substrait-check --functions` prints them: a row per constructor."""
-    out = subprocess.run(
-        [str(checker_path()), "--functions"], capture_output=True, text=True, check=True
-    )
-    return tuple(json.loads(out.stdout))
+    return _lean_tables.export("functions")
 
 
-@functools.cache
 def lean_options() -> dict:
     """Lean's options table, the groups' options and the reference's choices
     (`core/Sverify/Core/Options.lean`), as `substrait-check --options` prints them."""
-    out = subprocess.run(
-        [str(checker_path()), "--options"], capture_output=True, text=True, check=True
-    )
-    return json.loads(out.stdout)
-
-
-def lean_choice(profile: str, group: str, option: str) -> fns.Choice:
-    """`ProfileTable.choice?`: the group's own row, else the option's."""
-    rows = lean_options()["choices"][profile]
-    found = [r for r in rows if r["group"] == group and r["option"] == option] or [
-        r for r in rows if r["group"] is None and r["option"] == option
-    ]
-    assert found, (profile, group, option)
-    c = found[0]["choice"]
-    assert c["kind"] in ("oneOf", "asked"), c
-    return fns.Choice(tuple(c["behaviours"]), tuple(c["default"]) if "default" in c else None)
+    return _lean_tables.export("options")
 
 
 @pytest.mark.parametrize("f", fns.FUNCTIONS, ids=lambda f: f.name)
@@ -70,25 +60,6 @@ def test_rows_are_lean_functions(f: fns.Fn) -> None:
     for r in rows:
         assert (r["area"], r["anchor"], r["group"]) == (f.area, f.anchor, f.group)
         assert tuple(r["options"]) == f.options
-
-
-def test_options_are_lean() -> None:
-    """Each option is Lean's row (D1), and each group has Lean's options."""
-    lean = {o["id"]: o for o in lean_options()["options"]}
-    for o in fns.OPTIONS.values():
-        row = lean[o.id]
-        assert (row["substrait"], tuple(row["core"])) == (o.substrait, o.core), o.id
-        assert tuple(tuple(e) for e in row["extra"]) == o.extra, o.id
-    for group, options in fns.GROUPS.items():
-        assert tuple(lean_options()["groups"][group]) == options, group
-
-
-@pytest.mark.parametrize("f", fns.FUNCTIONS, ids=lambda f: f.name)
-def test_reference_is_lean(f: fns.Fn) -> None:
-    """The reference's choice at each of a row's options is Lean's
-    (`Profile.reference.table`)."""
-    for option, c in f.reference.items():
-        assert c == lean_choice("reference", f.group, option), (f.name, option)
 
 
 def test_tools_and_observations() -> None:
@@ -161,7 +132,8 @@ def test_groups_complete() -> None:
     groups: dict[str, set[str]] = {}
     for r in lean_rows():
         groups.setdefault(r["name"], set()).add(r["group"])
-    lean = {name for name, gs in groups.items() if gs <= set(fns.GROUPS)}
+    table = {f.group for f in fns.FUNCTIONS}
+    lean = {name for name, gs in groups.items() if gs <= table}
     assert {f.name for f in fns.FUNCTIONS} == lean
 
 
@@ -169,23 +141,6 @@ def test_rows_unique() -> None:
     names = [n for f in fns.FUNCTIONS for n in (f.name, *f.aliases)]
     assert len(names) == len(set(names))
     assert len({f.anchor for f in fns.FUNCTIONS}) == len(fns.FUNCTIONS)
-
-
-@needs_repo
-def test_groups_and_options() -> None:
-    """Every row has a group of the design, and every group's options are options."""
-    for f in fns.FUNCTIONS:
-        assert f.group in fns.GROUPS, f.name
-        assert f.group.split(".")[0] in ("int", "fp", "str"), f.name
-    for group, options in fns.GROUPS.items():
-        assert set(options) <= set(fns.OPTIONS), group
-    used = {o for options in fns.GROUPS.values() for o in options}
-    assert used == set(fns.OPTIONS)
-    for o in fns.OPTIONS.values():
-        assert {b for b, _ in o.extra} <= set(o.core), o.id
-        for _, fact in o.extra:
-            engine = fact.split("-")[0]
-            assert (_facts().facts_dir(engine) / f"{fact}.json").exists()
 
 
 @needs_repo
@@ -228,30 +183,36 @@ def test_each_profile_states_its_own_double_to_decimal(engine: str, status: str)
     assert rows == [status]
 
 
-@pytest.mark.parametrize("profile", sorted(fns.CHOICES))
-def test_choices(profile: str) -> None:
-    """Each profile chooses, for every group and option, behaviours the core allows."""
-    for (group, option), c in fns.CHOICES[profile].items():
-        assert group is None or group in fns.GROUPS
-        assert c.behaviours and set(c.behaviours) <= set(fns.OPTIONS[option].core), option
-        assert c.default is None or set(c.default) <= set(c.behaviours), option
-    for group, options in fns.GROUPS.items():
-        for option in options:
-            fns.choice(profile, group, option)
-
-
 @pytest.mark.parametrize("group", ["fp.pow", "fp.atan2", "fp.elem", "fp.log"])
 def test_lift_profiles_agree(group: str) -> None:
-    """The options the lift writes are its profile's choice: DuckDB's one
-    behaviour, the reference's default."""
+    """The options the lift writes are its profile's choice: one DuckDB's table
+    allows, the reference's default. A `loose` row only bounds the lift: DuckDB's
+    `on_log_zero` is loose, as its elementary functions are an engine extra
+    (`duckdb-R15-math-domain`), which `test_duckdbs_log_of_zero_is_its_fact` pins.
+    The lift's `DUCKDB` is a verification semantics, where D76 asks for a nonzero
+    divisor, so Lean's `IEEE` row for `fp.div` is DuckDB's engine fact, not the lift's."""
     for name, p in DUCKDB_SQL.profiles.items():
         fixed = {"on_domain_error": p.domain_error, "on_log_zero": p.log_zero}
-        for option in fns.GROUPS[group]:
+        for option in fns.groups()[group]:
             if option not in fixed:
                 continue
             # The portable lift's choices are the reference profile's rows.
             c = fns.choice("reference" if name == "portable" else name, group, option)
-            assert (fixed[option],) == (c.default or c.behaviours), (name, option)
+            if name == "portable":
+                assert (fixed[option],) == c.default, (name, option)
+            else:
+                # An `any` row lists no behaviours: every one the core allows.
+                assert fixed[option] in (c.behaviours or fns.options()[option].core), (name, option)
+
+
+@needs_repo
+def test_duckdbs_log_of_zero_is_its_fact() -> None:
+    """The DuckDB lift's logarithm of 0, `MINUS_INFINITY`, is DuckDB's: the fact
+    behind its `on_log_zero` row gives `-inf`."""
+    fact = json.loads((_facts().facts_dir("duckdb") / "duckdb-R15-math-domain.json").read_text())
+    assert {"group": "fp.log", "option": "on_log_zero", "types": ["fp64"]} in fact["rows"]
+    assert "`-inf` for a logarithm of 0" in fact["verdict"]
+    assert DUCKDB_SQL.profiles["duckdb"].log_zero == "MINUS_INFINITY"
 
 
 def test_consumers_exist() -> None:

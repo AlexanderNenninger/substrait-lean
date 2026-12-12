@@ -21,6 +21,7 @@ from typing import Any
 import sqlglot as sg
 import sverify as sv
 
+from sverify_dbt.adapters import CONDITIONS
 from sverify_dbt.manifest import Test, _norm
 from sverify_dbt.mapping_tables import TABLE_LEVEL, table_level
 
@@ -118,6 +119,60 @@ def literal(v: Any, quote: bool = True) -> str:
     return "'" + s.replace("'", "''") + "'" if quote else s
 
 
+#: The SQL of a test's arguments in another adapter's dialect that sverify-dbt
+#: passes on as a condition: the nodes that read alike there and in the
+#: conditions' dialect, DuckDB's, which `sv.verify` reads.
+_PORTABLE = (
+    sg.exp.Column,
+    sg.exp.Identifier,
+    sg.exp.Literal,
+    sg.exp.Boolean,
+    sg.exp.Null,
+    sg.exp.Paren,
+    sg.exp.Tuple,
+    sg.exp.And,
+    sg.exp.Or,
+    sg.exp.Not,
+    sg.exp.EQ,
+    sg.exp.NEQ,
+    sg.exp.GT,
+    sg.exp.GTE,
+    sg.exp.LT,
+    sg.exp.LTE,
+    sg.exp.Is,
+    sg.exp.In,
+    sg.exp.Between,
+    sg.exp.Add,
+    sg.exp.Sub,
+    sg.exp.Mul,
+    sg.exp.Neg,
+    sg.exp.Coalesce,
+)
+
+
+def _fragment(sql: Any, dialect: str) -> Any:
+    """`sql`, a test's argument written in `dialect`, as condition SQL. In
+    DuckDB's it stays as written; in another it is read in its own dialect and
+    kept only within `_PORTABLE`, so it means there what it means in DuckDB.
+
+    Raises:
+        ValueError: It does not parse, or it reads something outside that set.
+    """
+    if not isinstance(sql, str) or dialect == CONDITIONS:
+        return sql
+    try:
+        tree = sg.parse_one(sql, read=dialect)
+    except sg.errors.SqlglotError as e:
+        raise ValueError(f"{sql!r} does not parse as {dialect} SQL") from e
+    other = next((n for n in tree.walk() if not isinstance(n, _PORTABLE)), None)
+    if other is not None:
+        raise ValueError(
+            f"{other.sql(dialect)} in {sql!r}: sverify-dbt reads a {dialect} test's SQL within "
+            "columns, literals, comparisons, AND, OR, NOT, IS, IN, BETWEEN, +, -, * and coalesce"
+        )
+    return tree.sql(CONDITIONS)
+
+
 def _null_passes(col: str, cond: str) -> str:
     return f"{ident(col)} IS NULL OR ({cond})"
 
@@ -199,12 +254,16 @@ def _test_conditions(
     not_null: set[str],
     siblings: Sequence[Test],
 ) -> Mapped:
-    k, kw, col = test.kind, test.kwargs, test.column
+    k, col = test.kind, test.column
     if k is None:
         return Mapped([], "a singular test: sverify-dbt reads generic tests only")
     base = k.split(".")[-1]
     ns = k.split(".")[0] if "." in k else None
-    row_filter = test.where
+    # The arguments that are SQL, as condition SQL.
+    kw = {
+        a: _fragment(v, test.dialect) if a in _SQL_ARGUMENTS else v for a, v in test.kwargs.items()
+    }
+    row_filter = _fragment(test.where, test.dialect)
     if ns == "dbt_expectations" and kw.get("row_condition"):
         row_filter = (
             f"({row_filter}) AND ({kw['row_condition']})" if row_filter else kw["row_condition"]
@@ -255,7 +314,7 @@ def _test_conditions(
         return _ranges(test, side, siblings)
     elif base in TABLE_LEVEL:
         return table_level(test, base, side, row_filter)
-    elif (made := _row_test(base, col, kw)) is not None:
+    elif (made := _row_test(base, col, kw, test.dialect)) is not None:
         if isinstance(made, Mapped):
             return made
         cond = made
@@ -264,6 +323,19 @@ def _test_conditions(
     if cond is None:
         return Mapped([], f"the {k} test has no bounds or values")
     return Mapped([_filtered(cond, row_filter)], columns=_cols(test))
+
+
+#: The arguments of a generic test that are SQL in the adapter's dialect.
+_SQL_ARGUMENTS = frozenset(
+    {
+        "expression",
+        "row_condition",
+        "min_value",
+        "max_value",
+        "lower_bound_column",
+        "upper_bound_column",
+    }
+)
 
 
 def not_null_columns(test: Test) -> set[str]:
@@ -285,17 +357,26 @@ def _as_list(v: Any) -> list[Any]:
 
 
 def _match(
-    col: str, kind: str, patterns: list[str], flags: str, match_on: str, negate: bool
+    col: str, kind: str, patterns: list[str], flags: str, match_on: str, negate: bool, dialect: str
 ) -> Any:
     """`col` matches (`kind` regex or like) any or all of `patterns`, or none of them
     (`negate`), as dbt-expectations words each test."""
     if not patterns:
         return Mapped([], f"the test names no {kind} pattern")
     if kind == "regex":
+        if dialect != CONDITIONS:
+            return Mapped(
+                [],
+                f"sverify reads regular expressions as DuckDB's, not {dialect}'s; "
+                "dbt still runs it",
+            )
         if flags:
             return Mapped([], f"sverify reads no regex flags ({flags!r}); dbt still runs it")
         atoms = [f"regexp_matches({ident(col)}, {literal(p)})" for p in patterns]
     else:
+        if dialect != CONDITIONS and any("\\" in p for p in patterns):
+            # Spark's LIKE, for one, escapes with a backslash by default; DuckDB's has no escape.
+            return Mapped([], f"a {dialect} LIKE pattern with a backslash; dbt still runs it")
         atoms = [f"{ident(col)} LIKE {literal(p)}" for p in patterns]
     if match_on not in ("any", "all"):
         return Mapped([], f"match_on: {match_on} is not any or all")
@@ -306,7 +387,7 @@ def _match(
     return _null_passes(col, f" {'AND' if match_on == 'all' else 'OR'} ".join(atoms))
 
 
-def _row_test(base: str, col: str | None, kw: dict[str, Any]) -> Any:
+def _row_test(base: str, col: str | None, kw: dict[str, Any], dialect: str) -> Any:
     """The row-level tests of dbt-utils and dbt-expectations on strings, lengths
     and pairs of columns: a condition, a `Mapped` refusal, or None when
     `base` is no such test. NULLs pass, as in dbt."""
@@ -327,7 +408,7 @@ def _row_test(base: str, col: str | None, kw: dict[str, Any]) -> Any:
         if base in regex:
             kind, negate, many = regex[base]
             key = f"{'regex' if kind == 'regex' else 'like_pattern'}{'_list' if many else ''}"
-            return _match(col, kind, _as_list(kw.get(key)), flags, match_on, negate)
+            return _match(col, kind, _as_list(kw.get(key)), flags, match_on, negate, dialect)
         if base in ("not_accepted_values", "expect_column_values_to_not_be_in_set"):
             values = _as_list(kw.get("values", kw.get("value_set")))
             quote = kw.get("quote", kw.get("quote_values", True))
@@ -464,11 +545,11 @@ def _ranges(test: Test, side: str, siblings: Sequence[Test]) -> Mapped:
             [cond, f"{ident(hi)} IS NOT NULL", f"{ident(lo)} {op} {ident(hi)}"], columns=cols
         )
     if end is not None:
-        below = sg.exp.LT(this=sg.exp.column(lo), expression=end.copy()).sql("duckdb")
+        below = sg.exp.LT(this=sg.exp.column(lo), expression=end.copy()).sql(CONDITIONS)
         if not any(below in _row_conditions(t, lo) for t in siblings):
             return Mapped(
                 [],
-                f"an open end written coalesce({hi}, {end.sql('duckdb')}) is assumed only with "
+                f"an open end written coalesce({hi}, {end.sql(CONDITIONS)}) is assumed only with "
                 f"a test that {below} on every row",
                 cols,
             )
@@ -479,7 +560,7 @@ def _parse(sql: Any) -> sg.exp.Expr | None:
     if not isinstance(sql, str):
         return None
     try:
-        tree = sg.parse_one(sql, read="duckdb")
+        tree = sg.parse_one(sql, read=CONDITIONS)
     except sg.errors.ParseError:
         return None
     return tree.unnest() if isinstance(tree, sg.exp.Paren) else tree
@@ -520,13 +601,16 @@ def _row_conditions(test: Test, col: str) -> set[str]:
             else:
                 break
         if tree is not None:
-            out.add(tree.sql("duckdb"))
+            out.add(tree.sql(CONDITIONS))
     return out
 
 
-def constraint_conditions(constraint: dict[str, Any], column: str | None) -> Mapped:
+def constraint_conditions(
+    constraint: dict[str, Any], column: str | None, dialect: str = CONDITIONS
+) -> Mapped:
     """A contract's constraint (`not_null`, `unique`, `primary_key`, `check`,
-    `foreign_key`) as the conditions it guarantees about the model's rows."""
+    `foreign_key`) as the conditions it guarantees about the model's rows; a
+    `check` is SQL in `dialect`, the adapter's."""
     kind = constraint.get("type")
     cols = tuple(_as_list(constraint.get("columns")) or ([column] if column else []))
     if not all(isinstance(c, str) and c for c in cols):
@@ -538,7 +622,11 @@ def constraint_conditions(constraint: dict[str, Any], column: str | None) -> Map
     if kind == "primary_key" and cols:
         return Mapped([*(f"{ident(c)} IS NOT NULL" for c in cols), sv.unique(*cols)], columns=cols)
     if kind == "check" and constraint.get("expression"):
-        return Mapped([f"coalesce(({constraint['expression']}), TRUE)"], columns=cols)
+        try:
+            expr = _fragment(constraint["expression"], dialect)
+        except ValueError as e:
+            return Mapped([], f"sverify cannot read it: {e}; dbt still runs it", cols)
+        return Mapped([f"coalesce(({expr}), TRUE)"], columns=cols)
     if kind == "foreign_key":
         return Mapped([], _NO_FOREIGN_KEYS, cols)
     return Mapped([], f"sverify-dbt has no mapping for a {kind} constraint; {_RUNS}", cols)
@@ -549,37 +637,6 @@ def constraint_label(constraint: dict[str, Any], column: str | None) -> str:
     expr = constraint.get("expression")
     inner = ", ".join(cols) if cols else (expr or "")
     return f"{constraint.get('type')}({inner})"
-
-
-@dataclass
-class Bound:
-    """A bound on one column, parsed from an inferred precondition."""
-
-    column: str
-    op: str
-    value: str
-
-
-def bound(sql: str) -> Bound | None:
-    """`"qty" IS NULL OR "qty" < 9000000000000000000` as a bound on `qty`."""
-    try:
-        tree = sg.parse_one(sql, read="duckdb")
-    except sg.errors.ParseError:
-        return None
-    if isinstance(tree, sg.exp.Or) and isinstance(tree.this, sg.exp.Is):
-        tree = tree.expression
-    tree = tree.unnest() if isinstance(tree, sg.exp.Paren) else tree
-    ops: dict[type, str] = {sg.exp.LT: "<", sg.exp.LTE: "<=", sg.exp.GT: ">", sg.exp.GTE: ">="}
-    op = ops.get(type(tree))
-    if op is None:
-        return None
-    left, right = tree.this, tree.expression
-    if isinstance(right, sg.exp.Column) and not isinstance(left, sg.exp.Column):
-        left, right = right, left
-        op = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}[op]
-    if not isinstance(left, sg.exp.Column):
-        return None
-    return Bound(left.name, op, right.sql("duckdb"))
 
 
 def dbt_test(column: str | None, op: str | None, value: str | None, sql: str) -> str:
@@ -595,11 +652,10 @@ def dbt_test(column: str | None, op: str | None, value: str | None, sql: str) ->
     return f'dbt_utils.expression_is_true: {{arguments: {{expression: "{expr}"}}}}'
 
 
-def as_dbt_test(sql: str) -> tuple[str | None, str]:
-    """A precondition as SQL (a suggestion of `Postcondition.needs`)
-    as a dbt test to add: the column it goes on (None for a test on the
-    table) and the test's YAML."""
-    b = bound(sql)
-    if b is None:
-        return None, dbt_test(None, None, None, sql)
-    return b.column, dbt_test(b.column, b.op, b.value, sql)
+def needed_test(n: Any) -> tuple[str | None, str]:
+    """A `Needed` precondition (`Postcondition.needs`) as a dbt test to add:
+    the column it goes on (None for a test on the table) and the test's YAML."""
+    on_column = n.op in ("<", "<=", ">", ">=", "IS NOT NULL")
+    return (n.column if on_column else None), dbt_test(
+        n.column if on_column else None, n.op, n.value, n.sql
+    )

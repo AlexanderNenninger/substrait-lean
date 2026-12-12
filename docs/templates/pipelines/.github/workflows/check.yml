@@ -39,13 +39,20 @@ jobs:
           targets: pipelines/[!_]*.py
           require-proved: "true"
           python-version: "3.12"
-          extras: delta
+          extras: delta,duckdb
           upload: ${{ env.UPLOAD }}
       # The contract on the job's summary page, comment.md for the pull
       # request and each node as a Substrait plan, also after a failed check.
       # Its proofs come from the proof cache the check filled.
       - if: success() || failure()
         run: python scripts/lake.py check --require-proved --out check.json --comment comment.md --plans plans ${{ env.UPLOAD != 'true' && '--annotate' || '' }}
+      # The Substrait plans, for a consumer that runs them itself.
+      - if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: substrait-plans
+          path: plans/
+          if-no-files-found: ignore
       - if: always() && github.event_name == 'pull_request' && hashFiles('comment.md') != ''
         # A pull request from a fork gets a read-only token: no comment there.
         continue-on-error: true

@@ -241,6 +241,13 @@ def AggFn.nanCase : AggFn → List Value → Bool
       quantileOpposite num scale vs
   | _, _ => false
 
+/-- Would IEEE make the aggregate of these values NaN, from numbers (#257)?
+`AggFn.nanCase`'s cases, and a black box that raises on them (#326), reported
+here as the same domain error. -/
+def AggFn.makesNan : AggFn → List Value → Bool
+  | .bbox n, vs => BlackBox.aggRaisesOn Boxes.Ambient.boxes n vs
+  | f, vs => f.nanCase vs
+
 def nanIssue (f : BinFn) (a b : Int) : Option Issue := if nanCase f a b then some .domain else none
 
 omit [Boxes.Ambient] in
@@ -454,5 +461,70 @@ theorem Expr.issues_eager {row : Row} {p : Issue × Expr} :
 #guard letI := Boxes.Ambient.none; (Expr.issues [.int 0] (.bin .lt (.lit (.int 1))
   (.ifThen (.un .not (.bin .eq (.field 0) (.lit (.int 0)))) (.bin .idiv (.lit (.int 10)) (.field 0))
     (.lit .null)))).isEmpty
+
+/-! ## What a row's issue is not
+
+`Issue.sumWraps` is an aggregate's and `Issue.infinite` an overflow to `±∞`
+(`infIssue`): no call's own issue is either, so neither is an expression's on
+a row. Guard elimination and the correctness of a lowered expression read
+this. -/
+
+theorem UnFn.issue_ne_sumWraps (f : UnFn) (v : Value) : f.issue v ≠ some .sumWraps := by
+  unfold UnFn.issue wrapIf rangeIssue domainIssue
+  split <;> (try split) <;> (try split) <;> simp
+
+theorem BinFn.issue_ne_sumWraps (f : BinFn) (v w : Value) : f.issue v w ≠ some .sumWraps := by
+  unfold BinFn.issue wrapNum wrapIf rangeIssue domainIssue nanIssue
+  split <;> (repeat' split) <;> simp
+
+theorem UnFn.issueAll_ne_sumWraps (f : UnFn) (v : Value) : f.issueAll v ≠ some .sumWraps := by
+  intro h
+  unfold UnFn.issueAll at h
+  cases hi : f.issue v with
+  | some k => rw [hi] at h; exact f.issue_ne_sumWraps v (hi.trans h)
+  | none => rw [hi, Option.none_or] at h; cases UnFn.infIssue_eq h
+
+theorem BinFn.issueAll_ne_sumWraps (f : BinFn) (v w : Value) : f.issueAll v w ≠ some .sumWraps := by
+  intro h
+  unfold BinFn.issueAll at h
+  cases hi : f.issue v w with
+  | some k => rw [hi] at h; exact f.issue_ne_sumWraps v w (hi.trans h)
+  | none => rw [hi, Option.none_or] at h; cases BinFn.infIssue_eq h
+
+/-- Row-level issues are never `SUM`s. -/
+theorem Expr.issues_ne_sumWraps {row : Row} :
+    ∀ {e : Expr} {p : Issue × Expr}, p ∈ e.issues row → p.1 ≠ .sumWraps
+  | .lit _, _, h | .field _, _, h => by simp [issues] at h
+  | .un f a, p, h => by
+    simp only [issues, List.mem_append, Option.mem_toList, Option.map_eq_some_iff] at h
+    rcases h with h | ⟨i, hi, rfl⟩
+    · exact issues_ne_sumWraps h
+    · rintro rfl; exact f.issueAll_ne_sumWraps _ hi
+  | .bin f a b, p, h => by
+    simp only [issues, List.mem_append, Option.mem_toList, Option.map_eq_some_iff] at h
+    rcases h with (h | h) | ⟨i, hi, rfl⟩
+    · exact issues_ne_sumWraps h
+    · exact issues_ne_sumWraps h
+    · rintro rfl; exact f.issueAll_ne_sumWraps _ _ hi
+  | .ifThen c t e, p, h => by
+    simp only [issues, List.mem_append] at h
+    rcases h with h | h
+    · exact issues_ne_sumWraps h
+    · split at h
+      · exact issues_ne_sumWraps h
+      · exact issues_ne_sumWraps h
+  | .hof _ l b, p, h => by
+    simp only [issues, List.mem_append, List.mem_flatMap] at h
+    rcases h with h | ⟨_, _, h⟩
+    · exact issues_ne_sumWraps h
+    · exact issues_ne_sumWraps h
+
+theorem UnFn.issue_ne_infinite (f : UnFn) (v : Value) : f.issue v ≠ some .infinite := by
+  unfold UnFn.issue wrapIf rangeIssue domainIssue
+  split <;> (try split) <;> (try split) <;> simp
+
+theorem BinFn.issue_ne_infinite (f : BinFn) (v w : Value) : f.issue v w ≠ some .infinite := by
+  unfold BinFn.issue wrapNum wrapIf rangeIssue domainIssue nanIssue
+  split <;> (repeat' split) <;> simp
 
 end Substrait

@@ -147,9 +147,14 @@ def test_ibis_modelled_table_is_not_refused() -> None:
 def test_engines_without_a_hook_are_not_asked() -> None:
     from sverify.profiles import plugins
 
-    unset = {e for e, p in plugins().items() if p.refuse_declared_types is None}
+    unset = {
+        e
+        for e, p in plugins().items()
+        if p.runtime is None or p.runtime.refuse_declared_types is None
+    }
     assert {"polars", "spark", "snowflake", "substrait"} <= unset
-    assert plugins()["duckdb"].refuse_declared_types is not None
+    runtime = plugins()["duckdb"].runtime
+    assert runtime is not None and runtime.refuse_declared_types is not None
 
 
 def test_dictionary_encoded_arrow_is_text_not_enum() -> None:

@@ -19,8 +19,12 @@ through `sverify`'s producer, SQL, which is DuckDB's, through its lift, then
 (Ibis's own DuckDB SQL for an expression). When the checker accepts the plan,
 it also runs Lean's written plan on Polars and DuckDB, compares their rows
 with DuckDB's own, and writes Snowflake SQL for it.
-`catalogue/status.json` holds the results; re-probe every query and rewrite it
-with
+
+`catalogue/status.json` is the catalogue's ledger, one record per query
+(`record`, #3389): the probe's status, the query as DuckDB SQL through
+`sv.sql` under each semantics (`sql_census`), and its route on each public
+engine (`route_pins.pin`). One sweep writes it; re-probe every query and
+rewrite it with
 
     uv run python -m sverify_dev.catalogue --write
 
@@ -34,7 +38,7 @@ Feature branches leave those two alone: the `Generated files` workflow
 regenerates them on `main` after every merge.
 
 `tests/test_catalogue.py` checks that the catalogue is well-formed and that
-every recorded status still holds.
+every part of every record still holds (`PARTS`).
 """
 
 from __future__ import annotations
@@ -73,6 +77,10 @@ from sverify.engine import (
 )
 from sverify.ibis_substrait import Unsupported
 
+# route_pins imports this module lazily, inside its functions: keep it so, or
+# this import becomes a cycle.
+from sverify_dev import route_pins
+
 ROOT = Path(__file__).resolve().parents[3] / "catalogue"
 
 #: The engines the catalogue runs each verified plan on: those a `Connection`
@@ -81,7 +89,7 @@ ROOT = Path(__file__).resolve().parents[3] / "catalogue"
 RUNS = tuple(sorted(_engines.LOCAL, key=lambda e: profiles.plugins()[e].default))
 #: The engines it writes each verified plan's SQL for, without running it: the
 #: dialects of engines that run no plans here.
-WRITES = tuple(e for e in _engines.DIALECTS if profiles.plugins()[e].runner is None)
+WRITES = tuple(e for e in _engines.DIALECTS if profiles.plugins()[e].runtime is None)
 #: The engines of a query's status, in the tables' order.
 ENGINES = RUNS + WRITES
 #: INDEX.md's letter for each engine a query runs on: N for DuckDB running the
@@ -371,29 +379,50 @@ def requires_hold(con: Connection, requires: dict) -> str | None:
     return None
 
 
+_REPORTS: dict[tuple[str, Profile], Any] = {}
+
+
+def report(q: Query, schemas: dict[str, Any], profile: Profile = "native") -> Any:
+    """`verify`'s report on the query, under its contract where it has one: the
+    one verification the probe's `contract` and the routes read. Kept for the
+    process, by query and profile."""
+    key = (q.id, profile)
+    if key not in _REPORTS:
+        import sverify
+
+        query = build(q, schemas, profile)
+        # SQL names its tables: `verify` needs their schemas.
+        inputs = tables(schemas, q.dataset, profile) if isinstance(query, str) else None
+        if q.requires is not None:
+            requires, ensures = contract(q, schemas, profile)
+            _REPORTS[key] = sverify.verify(
+                query, requires=requires, ensures=ensures, tables=inputs, counterexamples=0
+            )
+        else:
+            _REPORTS[key] = sverify.verify(query, tables=inputs, counterexamples=0)
+    return _REPORTS[key]
+
+
 def probe_contract(
-    con: Connection, q: Query, schemas: dict[str, Any], profile: Profile, query: ir.Table | str
+    con: Connection, q: Query, schemas: dict[str, Any], profile: Profile
 ) -> dict[str, Any]:
     """Whether `verify` proves the query's contract, whether the plan cannot
     raise (`guard_free`: `Rel.duckdb_sound` then gives `Rel.eval`'s rows on
     DuckDB's profile), and whether the synthetic tables meet the
     preconditions."""
-    import sverify
     from sverify.conditions import label
 
-    requires, ensures = contract(q, schemas, profile)
-    # SQL names its tables: `verify` needs their schemas.
-    inputs = tables(schemas, q.dataset, profile) if isinstance(query, str) else None
-    report = sverify.verify(query, requires=requires, ensures=ensures, tables=inputs)
-    out: dict[str, Any] = {"proved": report._proved, "guard_free": report._guard_free}
-    if not report._windows_total:
+    requires, _ = contract(q, schemas, profile)
+    report_ = report(q, schemas, profile)
+    out: dict[str, Any] = {"proved": report_._proved, "guard_free": report_._guard_free}
+    if not report_._windows_total:
         # Rows may tie in a window, and the engine breaks the ties its own way.
         out["deterministic"] = False
-    if unproved := [c.label for c in report.unproved]:
+    if unproved := [c.label for c in report_.unproved]:
         out["unproved"] = unproved
-    if errors := [str(i) for i in report.errors]:
+    if errors := [str(i) for i in report_.errors]:
         out["may_fail"] = errors
-    if inferred := [f"{t}: {label(c)}" for t, cs in report._inferred.items() for c in cs]:
+    if inferred := [f"{t}: {label(c)}" for t, cs in report_._inferred.items() for c in cs]:
         # Preconditions `verify` inferred (#655): the contract needs them too.
         out["inferred"] = inferred
     if (bad := requires_hold(con, requires)) is not None:
@@ -659,7 +688,7 @@ def probe_profile(
         "engines": engines,
     }
     if q.requires is not None:
-        c = result["contract"] = probe_contract(con, q, schemas, profile, query)
+        c = result["contract"] = probe_contract(con, q, schemas, profile)
         # Verified SQL (#229): every postcondition is proved, ties cannot
         # change the rows, the data meets the preconditions, and DuckDB gives
         # the rows. DuckDB then returns
@@ -690,9 +719,54 @@ def probe(con: Connection, q: Query, schemas: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+#: The parts of a query's record, each checked by a test of its own: the
+#: probe's status, the SQL census and the route on each public engine.
+PARTS: tuple[str, ...] = ("status", "sql", *route_pins.ENGINES)
+
+
+def part(con: Connection, q: Query, schemas: dict[str, Any], name: str) -> Any:
+    """One part of the query's record (`PARTS`), probed afresh."""
+    from sverify_dev import sql_census
+
+    if name == "status":
+        return probe(con, q, schemas)
+    if q.not_expressible is not None:
+        return None
+    if name == "sql":
+        return sql_census.census_query(q, schemas)
+    r = route_pins.catalogue_report(q, schemas)
+    return {"verify": r} if isinstance(r, str) else route_pins.pin(r, name)
+
+
+def recorded(entry: dict[str, Any], name: str) -> Any:
+    """The part `name` of a stored record, as `part` gives it."""
+    if name == "status":
+        return {k: v for k, v in entry.items() if k not in ("sql", "routes")}
+    if name == "sql":
+        return entry.get("sql")
+    routes = entry.get("routes", {})
+    return routes if "verify" in routes else routes.get(name)
+
+
+def record(con: Connection, q: Query, schemas: dict[str, Any]) -> dict[str, Any]:
+    """The query's record: its status, and, for a query with a form, its SQL
+    census and its routes."""
+    out = probe(con, q, schemas)
+    if q.not_expressible is not None:
+        return out
+    out["sql"] = part(con, q, schemas, "sql")
+    routes = {e: part(con, q, schemas, e) for e in route_pins.ENGINES}
+    out["routes"] = next((r for r in routes.values() if "verify" in r), routes)
+    return out
+
+
 def probe_all(queries: list[Query], schemas: dict[str, Any]) -> dict[str, dict[str, Any]]:
     con = connect()
-    return {q.id: probe(con, q, schemas) for q in queries}
+    out = {}
+    for q in queries:
+        out[q.id] = record(con, q, schemas)
+        print(q.id, out[q.id]["checker"], file=sys.stderr, flush=True)
+    return out
 
 
 # Summaries
@@ -974,18 +1048,19 @@ def stats(
     return "\n".join(out) + "\n"
 
 
-STATS_START, STATS_END = "<!-- stats:start -->", "<!-- stats:end -->"
-
-
 def with_stats(findings: str, table: str) -> str:
-    pattern = re.compile(re.escape(STATS_START) + ".*?" + re.escape(STATS_END), re.S)
-    if not pattern.search(findings):
-        raise ValueError(f"FINDINGS.md has no {STATS_START} … {STATS_END} block")
-    return pattern.sub(lambda _: f"{STATS_START}\n{table}{STATS_END}", findings)
+    """`FINDINGS.md`'s text with `table` between its `stats` markers."""
+    from sverify_dev import generated
+
+    return generated.splice(findings, "stats", table.removesuffix("\n"))
+
+
+def load_status(root: Path = ROOT) -> dict[str, Any]:
+    return json.loads((root / "status.json").read_text())
 
 
 def write(root: Path = ROOT) -> None:
-    """Probe every query and rewrite `status.json`."""
+    """Probe every query and rewrite the ledger, `status.json`."""
     queries, features, schemas = load_queries(root), load_features(root), load_schemas(root)
     problems = validate(queries, features, schemas, load_pitfalls(root))
     if problems:
@@ -999,7 +1074,7 @@ def write(root: Path = ROOT) -> None:
 def write_tables(root: Path = ROOT) -> None:
     """Rewrite INDEX.md and FINDINGS.md's tables from the TOML and `status.json`."""
     queries, features, pitfalls = load_queries(root), load_features(root), load_pitfalls(root)
-    status = json.loads((root / "status.json").read_text())
+    status = load_status(root)
     (root / "INDEX.md").write_text(index(queries, features, status))
     findings = root / "FINDINGS.md"
     if findings.exists():

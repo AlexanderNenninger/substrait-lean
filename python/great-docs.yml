@@ -21,6 +21,10 @@ logo:
 
 favicon: assets/favicon.svg
 
+# The landing page (`index.md`, from `scripts/ci/docs_pages.py`) has its own hero
+# and layout, and styles them with `assets/landing.css`.
+hero: false
+
 # A plain navbar: Great Docs ignores `navbar_color` while `navbar_style` is set.
 navbar_color:
   light: "#F6F6F2"
@@ -33,10 +37,13 @@ accent_color:
 site:
   css: assets/brand.css
 
-# Great Docs' theme (Bootswatch's Flatly) imports Lato from Google; this step
-# turns that import off before Quarto compiles the theme (and `poe docs-build`
-# drops the Font Awesome link from the built pages).
-pre_render: scripts/ci/docs_no_web_fonts.py
+# Scripts Quarto runs in the build directory before it renders. Great Docs' theme
+# (Bootswatch's Flatly) imports Lato from Google, and the first turns that import
+# off before Quarto compiles the theme (`poe docs-build` drops the Font Awesome link
+# from the built pages). The second groups the navbar's sections into menus.
+pre_render:
+  - scripts/ci/docs_no_web_fonts.py
+  - scripts/ci/docs_navbar.py
 
 # Quarto already titles pages "<page> – sverify"; the default template would
 # append the site name again ("sverify | sverify" on the home page).
@@ -248,6 +255,10 @@ reference:
       - cli.Discovery
       - cli.Checked
       - cli.ExitCode
+      - cli.budget
+      - cli.github
+      - cli.sarif
+      - cli.junit
 
   - title: Standards
     desc: >
@@ -273,7 +284,22 @@ reference:
       - openlineage.Events
       - openlineage.Upstream
       - openlineage.Assertion
+      - openlineage.Query
       - openlineage.LineageWarning
+
+  - title: Plugin API
+    desc: >
+      Engines from outside (`sverify.profiles`): a package registers a
+      `ProfilePlugin` under the entry-point group `sverify.profiles`, and
+      sverify finds its profile, runtime and dialect there. Outside the 1.x
+      promise; a plugin checks `PLUGIN_API`.
+    contents:
+      - profiles.ProfilePlugin
+      - profiles.Profile
+      - profiles.Runtime
+      - profiles.Setting
+      - profiles.SQLFrontEnd
+      - profiles.plugins
 
   - title: Errors
     desc: >
@@ -331,7 +357,8 @@ skill:
 
 # Pages beyond the API reference, written before each build by
 # `scripts/ci/docs_pages.py` (`poe docs-build` runs it) into directories git ignores:
-# the on-ramp (`docs/getting-started.md`, at `examples/examples.html`); the reference pages (what a plan
+# the on-ramp (`docs/getting-started.md`, at `examples/examples.html`) and after it the
+# how-to pages `docs/tasks.md` lists, so each version's site shows its own; the reference pages (what a plan
 # means, what 1.x keeps) and the design pages of `docs/`, by the kinds
 # `docs/README.md` maps, without the pages for contributors; and the ledgers, rendered from their
 # JSON (`docs/upstream/bugs/`, `engines/<engine>/facts/`,
@@ -340,9 +367,17 @@ skill:
 sections:
   - title: Getting started
     dir: examples
+  - title: Engines
+    dir: engines
+  - title: CI and containers
+    dir: ci
   - title: Semantics
     dir: semantics
   - title: Design
     dir: design
+  - title: dbt
+    dir: dbt
+  - title: Packages
+    dir: packages
   - title: Ledgers
     dir: ledgers

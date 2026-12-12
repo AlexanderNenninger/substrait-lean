@@ -17,16 +17,11 @@ PUBLIC = (
     "sverify.cli",
     "sverify.odcs",
     "sverify.openlineage",
+    "sverify.profiles",
 )
-#: What it still takes from outside the public API, each recorded in
-#: API-NOTES.md ("sverify-dbt reads sverify's finding codes and budgets from
-#: `sverify.cli`") until sverify exports it. The list only shrinks.
-PRIVATE = {
-    ("sverify._duckdb", "memory_limit_error"),
-    ("sverify.cli", "_limits"),
-    ("sverify.cli", "_explain"),
-    ("ibis.backends.sql.datatypes", "DuckDBType"),
-}
+#: What it still takes from outside the public API. It takes none; a name
+#: added here needs an entry in API-NOTES.md.
+PRIVATE: set[tuple[str, str]] = set()
 
 
 def _used() -> set[tuple[str, str]]:

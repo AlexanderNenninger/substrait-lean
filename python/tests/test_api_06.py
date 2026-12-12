@@ -12,6 +12,7 @@ import pytest
 from ibis import _
 
 import sverify as sv
+from _engines import DUCKDB_POLARS
 from _pipelines import doubled, make_orders, paid
 from sverify import routes
 from sverify.engines.plan import to_sql
@@ -269,7 +270,6 @@ def test_connection_datafusion_is_removed() -> None:
 
 # -- #1540: run checks the data against the schema the plan was verified for ---
 
-ENGINES = ["duckdb", "polars"]
 NON_NULL = pa.schema([pa.field("a", pa.int64(), nullable=False), pa.field("g", pa.int64())])
 
 
@@ -280,7 +280,7 @@ def _con(engine: str, data: dict[str, pa.Table]) -> Any:
     return c
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 @pytest.mark.parametrize(
     "query",
     [
@@ -295,7 +295,7 @@ def test_run_refuses_a_null_in_a_non_null_column(engine: str, query: str) -> Non
         report.run(_con(engine, {"t": data}), engine=engine)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_run_refuses_a_null_in_an_ibis_non_null_column(engine: str) -> None:
     t = ibis.table({"a": "!int64"}, name="t")
     report = sv.verify(t.select(y=t.a + 0), ensures=[_.y.notnull()])
@@ -305,7 +305,7 @@ def test_run_refuses_a_null_in_an_ibis_non_null_column(engine: str) -> None:
         )
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 @pytest.mark.parametrize(
     "build",
     [
@@ -321,7 +321,7 @@ def test_run_refuses_a_double_in_an_integer_column(engine: str, build) -> None:
         report.run(_con(engine, {"t": pa.table({"a": [0.4, 2.0]})}), engine=engine)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_run_accepts_a_matching_table_with_narrower_integers_and_a_nullable_column(
     engine: str,
 ) -> None:
@@ -334,7 +334,7 @@ def test_run_accepts_a_matching_table_with_narrower_integers_and_a_nullable_colu
     ]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_run_refuses_an_integer_outside_its_declared_width(engine: str) -> None:
     """D46: a physical type wider than the declared one gets one range check,
     on the engine; the refusal names the column, the type and a value."""
@@ -363,7 +363,7 @@ def test_run_checks_no_range_when_the_physical_type_fits(monkeypatch) -> None:
     assert seen == []
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_run_refuses_a_string_in_a_date_column(engine: str) -> None:
     t = ibis.table({"d": "date"}, name="t")
     report = sv.verify(t.select(y=t.d))
@@ -376,7 +376,7 @@ def _int32_report() -> sv.Report:
     return sv.verify(t.select(y=t.a))
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_run_checks_the_schema_without_check_requires(engine: str) -> None:
     wide = pa.table({"a": pa.array([1, 2**40], pa.int64())})
     with pytest.raises(sv.errors.PreconditionError, match=r"column .a. is declared int32"):
@@ -392,7 +392,7 @@ def test_run_range_checks_a_resident_table() -> None:
         _int32_report().run(con)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 @pytest.mark.parametrize(
     ("declared", "physical", "value"),
     [("int32", pa.uint32(), 2**31), ("int64", pa.uint64(), 2**63 + 5)],
@@ -430,7 +430,7 @@ def test_run_checks_every_read_of_a_table() -> None:
     assert [d.int_key for [d] in schemas] == ["i64", "i32"]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 def test_run_adds_at_the_edge_of_a_narrower_physical_width(engine: str) -> None:
     """Probe (Fable): `int16` held, `int64` declared: `a + a` at 32767."""
     t = ibis.table({"a": "int64"}, name="t")

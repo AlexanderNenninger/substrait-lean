@@ -162,6 +162,9 @@ supplies. -/
 structure Scalar where
   /-- The engine's name, and the extension function's. -/
   name : String
+  /-- The engine's SQL for it, with `{0}`, `{1}`, … for the arguments: what the
+  SQL writers and the lift read (`--black-boxes`). -/
+  sql : String
   args : List Ty
   result : Ty
   /-- NULL in, NULL out. -/
@@ -182,6 +185,8 @@ may raise does so on some groups of values, which the function decides
 (`raises?`): `verify` reports a domain error (`AggFn.makesNan`). -/
 structure Aggregate where
   name : String
+  /-- The engine's SQL for it, with `{0}` for the column of its values. -/
+  sql : String
   arg : Ty
   result : Ty
   raises : Raises := .never

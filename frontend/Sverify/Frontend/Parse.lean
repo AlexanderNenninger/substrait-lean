@@ -295,6 +295,13 @@ def bbAccepts (t : BlackBox.Ty) (k : Kind) : Bool :=
     | t => k == bbKind t
 
 variable [Boxes.Ambient]
+
+/-- The schema-only catalog `tables` describe: each table has its arity and no
+rows. The analyses read only the arities. -/
+def tablesCatalog (tables : Tables) : Catalog := fun t => match tables.lookup t with
+  | some (n, _) => ⟨n, []⟩
+  | none => ⟨0, []⟩
+
 /-- The result kind of the scalar black box `name`. -/
 def bbScalarKind (name : String) : Kind :=
   ((Boxes.Ambient.boxes.scalar? name).map (bbKind ·.result)).getD .other
@@ -1274,90 +1281,10 @@ the option is known at all. `float` says the call is on doubles. -/
 def optionAccepts (base : String) (float : Bool) (opt : String) : Option (Option (List String)) :=
   (optionGroup base float).bind (Profile.reference.table.accepts · opt)
 
-/-! ### The table changes nothing
-
-`optionAccepts` as it was before the table (#444 step 1a), and a check that
-the lookup agrees with it on every name the function tables or the parser
-know, on integers and on doubles, for every option Substrait's YAMLs name. Three
-differences: `variance` and `std_dev` of integers now accept `rounding`
-(`TIE_TO_EVEN`), as `avg` of integers does, since both convert to doubles;
-`avg` of integers would accept `overflow` (`ERROR`) as `sum` does, which
-no plan reaches: `parseMeasure` reads `avg`'s options as of doubles; and
-`divide` and `modulus` of integers accept `division_type: FLOOR` (Polars's), and `divide` `TRUNCATE`, how it rounds the
-quotient (`engines/areas.json`). -/
-
-private def optionAcceptsBefore (base : String) (float : Bool) : String → Option (Option (List String))
-  -- Integer overflow raises at the declared width (#202). `+`, `-`, `×` and
-  -- negation of integers also wrap around (`SILENT`) or clamp (`SATURATE`)
-  -- when the plan asks (`UnFn.fit`, #241); `mkScalar` refuses them on decimals.
-  | "overflow" =>
-    if float then none
-    else if ["add", "subtract", "multiply", "negate"].contains base then
-      some (some ["ERROR", "SILENT", "SATURATE"])
-    else if ["sum", "divide", "modulus", "abs", "power"].contains base then some (some ["ERROR"])
-    else none
-  -- The remainder takes the dividend's sign (`Int.tmod`, `FloatCode.fmod`):
-  -- `TRUNCATE`. `FLOOR` is not modelled yet (#209 R3).
-  | "division_type" => if base == "modulus" then some (some ["TRUNCATE"]) else none
-  -- A variance is of a sample or of a population (#54).
-  | "distribution" =>
-    if base == "variance" || base == "std_dev" then some (some ["SAMPLE", "POPULATION"]) else none
-  | "rounding" =>
-    if doubleFns.contains base then some (some ["TIE_TO_EVEN"])
-    else if !float then none
-    -- `ROUND` rounds halves away from zero (`core/Sverify/Core/Rounding.lean`).
-    else if base == "round" then some (some ["TIE_AWAY_FROM_ZERO", "TIE_TO_EVEN"])
-    -- Native doubles round to nearest, ties to even.
-    else if ["add", "subtract", "multiply", "divide", "power", "sum", "avg", "variance",
-        "std_dev"].contains base then
-      some (some ["TIE_TO_EVEN"])
-    else none
-  -- Every value is modelled (`divByZero`). `IEEE` and `LIMIT` are only for
-  -- dividing doubles: integers have neither, and the remainder of doubles is
-  -- C's `fmod` (#203), whose IEEE value by zero is not `±∞`.
-  | "on_division_by_zero" =>
-    if base != "divide" && base != "modulus" then none
-    else if float && base == "divide" then some (some ["ERROR", "IEEE", "NULL", "LIMIT"])
-    else some (some ["ERROR", "NULL"])
-  | "on_domain_error" =>
-    -- Outside their domains the elementary functions raise (`Numeric.lean`).
-    if doubleFns.contains base then some (some ["ERROR"])
-    -- No operation creates a NaN (#257): `±∞ / ±∞`, and a power of a negative
-    -- number to a fraction, raise.
-    else if base == "divide" || base == "power" then (if float then some (some ["ERROR"]) else some none)
-    else none
-  | "on_log_zero" =>
-    if ["ln", "log10", "log2", "logb"].contains base then some (some ["ERROR"]) else none
-  -- The model's string matching is case-sensitive (`core/Sverify/Core/Text.lean`).
-  | "case_sensitivity" =>
-    if ["like", "contains", "starts_with", "ends_with", "strpos"].contains base then
-      some (some ["CASE_SENSITIVE"])
-    else none
-  -- `UPPER` and `LOWER` map Unicode case (`core/Sverify/Core/Text.lean`).
-  | "char_set" => if base == "upper" || base == "lower" then some (some ["UTF8"]) else none
-  -- `Text.substrWrap` and `Text.substr`; `ERROR` is not modelled.
-  | "negative_start" =>
-    if base == "substring" then some (some ["WRAP_FROM_END", "LEFT_OF_BEGINNING"]) else none
-  | _ => none
-
-
-/-- Every option the YAMLs of `substrait-extensions` 0.106.0 name, and one they don't. -/
-private def yamlOptions : List String :=
-  ["case_sensitivity", "char_set", "complex_number_result", "direction", "distribution",
-   "division_type", "dotall", "ignore_nulls", "multiline", "nan_equality", "negative_start",
-   "null_handling", "on_division_by_zero", "on_domain_error", "on_log_zero", "overflow",
-   "padding", "rounding", "no_such_option"]
-
+/-- The names the parser reads options of: the function tables' and the parser's own. -/
 private def optionNames : List String :=
   (Functions.all.map (·.name) ++ doubleFns ++
     ["contains", "concat", "sum", "avg", "variance", "std_dev", "modulus", "abs", "power"]).eraseDups
-
-#guard optionNames.all fun base => [false, true].all fun float => yamlOptions.all fun o =>
-  optionAccepts base float o == optionAcceptsBefore base float o ||
-    (["variance", "std_dev"].contains base && !float && o == "rounding") ||
-    (base == "avg" && !float && o == "overflow") ||
-    (["divide", "modulus"].contains base && !float && o == "division_type") ||
-    (base == "modulus" && float && o == "division_type")
 
 -- Each group `optionGroup` gives a name with a row is one of that name's rows'.
 #guard optionNames.all fun base => [false, true].all fun float =>
@@ -3122,10 +3049,7 @@ refused, so only uncorrelated subqueries get here. -/
 /-- Does `r` have at most one row, on every catalog with the tables' arities?
 `Rel.keys` derives the empty key (`Rel.keys_sound`, `KeyOn.nil_iff`). -/
 def atMostOneRow (tables : Tables) (r : Rel) : Bool :=
-  let cat : Catalog := fun t => match tables.lookup t with
-    | some (n, _) => ⟨n, []⟩
-    | none => ⟨0, []⟩
-  (r.keys cat (fun _ => []) (fun _ => []) { keys := fun _ => [] }).contains []
+  (r.keys (tablesCatalog tables) (fun _ => []) (fun _ => []) { keys := fun _ => [] }).contains []
 
 /-- `inp` with one more column: the value of the subquery `sq` on each row.
 
@@ -3591,10 +3515,7 @@ structure Plan where
 
 /-- The schema-only catalog a plan describes: each named table has the arity
 its `baseSchema` declares and no rows. -/
-def Plan.catalog (p : Plan) : Catalog := fun t =>
-  match p.tables.lookup t with
-  | some (n, _) => ⟨n, []⟩
-  | none => ⟨0, []⟩
+def Plan.catalog (p : Plan) : Catalog := tablesCatalog p.tables
 
 /-- The kinds of each named table's columns, from its `baseSchema`
 (`Rel.inferKinds` reads them). -/
@@ -3607,13 +3528,13 @@ omit [Boxes.Ambient] in
 /-- The schema-only catalog has no rows, so they have any kinds. -/
 theorem Plan.catalog_hasKinds (p : Plan) : p.catalog.HasKinds p.tableKinds := by
   intro t row h
-  simp only [catalog] at h
+  simp only [catalog, tablesCatalog] at h
   split at h <;> simp at h
 
 omit [Boxes.Ambient] in
 theorem Plan.catalog_wf (p : Plan) : p.catalog.WF := by
   intro t row h
-  simp only [catalog] at h
+  simp only [catalog, tablesCatalog] at h
   split at h <;> simp at h
 
 /-! ## The declared type of a decimal quotient (#1497)

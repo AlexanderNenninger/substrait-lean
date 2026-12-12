@@ -150,10 +150,11 @@ def duckdb_rows(plan_json: str, tables: Mapping[str, pa.Table] | None = None) ->
     from sverify.engine import writer_plan
 
     plugin = profiles.find("duckdb")
-    if plugin is None or plugin.run_tables is None:
+    run = plugin.runtime.run_tables if plugin is not None and plugin.runtime else None
+    if plugin is None or run is None:
         raise ImportError("DuckDB is not installed: pip install sverify")
     dialect = plugin.dialect() if plugin.dialect is not None else None
-    return arrow_rows(plugin.run_tables(writer_plan(plan_json, dialect), tables or {}))
+    return arrow_rows(run(writer_plan(plan_json, dialect), tables or {}))
 
 
 def _one_zero(v: Any) -> Any:
@@ -767,15 +768,17 @@ def cases(node: Node, *, max_rows: int = 5) -> SearchStrategy[dict[str, pa.Table
 
     @st.composite
     def admissible(draw: st.DrawFn) -> dict[str, pa.Table]:
-        drawn = {t: repair(t, draw(rows)) for t, rows in tables.items()}
+        raw = {t: draw(rows) for t, rows in tables.items()}
+        drawn = {t: repair(t, rows) for t, rows in raw.items()}
         # A foreign key that matches nothing takes all its parts from one
-        # referenced row (then the row is repaired again); what still matches
-        # nothing is dropped.
+        # referenced row, before the row conditions drop what breaks them, so
+        # a row whose key broke a condition can still be kept; then the table
+        # is repaired again, and what still matches nothing is dropped.
         for t, cols, other, other_cols in foreign:
             present = [tuple(r[i] for i in other_cols) for r in drawn[other]]
             known = {_norm(p) for p in present}
             fixed = []
-            for r in drawn[t]:
+            for r in raw[t]:
                 p = parts(r, cols)
                 if p is not None and _norm(p) not in known and present:
                     row = list(r)
@@ -783,6 +786,7 @@ def cases(node: Node, *, max_rows: int = 5) -> SearchStrategy[dict[str, pa.Table
                         row[i] = v
                     r = tuple(row)
                 fixed.append(r)
+            raw[t] = fixed
             drawn[t] = repair(t, fixed)
         changed = True
         while changed:

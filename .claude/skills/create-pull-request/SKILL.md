@@ -33,6 +33,10 @@ Never use a plain `uv run`: after a `pyproject.toml` or `uv.lock` change it rebu
 
 - **Lean changes:** build with `lake build --wfail` through the drivers
   (`local-run --slots 2`) or on homelab, never bare on the laptop.
+- **Regens and ledger re-recordings:** on a GitHub runner
+  (`gh workflow run regen.yml -f branch=<branch> -f task=<task>`, on the
+  pushed branch: it commits the result there, and its push starts CI) or on
+  homelab (`homelab-run --detach`), whichever is free.
 - **Tests:** run the tests of the files you changed through `local-run`, one slot. The full suite runs in CI.
 - **Resolved conflicts:** after a merge with conflicts, run the tests of every file you resolved, not only your own change's.
 
@@ -43,12 +47,12 @@ Never use a plain `uv run`: after a `pyproject.toml` or `uv.lock` change it rebu
 - **Improvement:** one line for performance and one for code quality, each with a number before and after (CLAUDE.md, "Every PR leaves its area faster and simpler"). A PR with nothing measurable says so.
 - **Not verified:** what you did not run, such as engines, homelab or the full suite.
 - **Changelog:** a change a user notices adds one file to `docs/changelog.d/` (its README). Never edit `docs/CHANGELOG.md`.
-- **Generated files:** generated tables (README coverage, catalogue stats, realizability, `docs/upstream/REPORT.md`) are not committed on a feature branch. Generated Lean modules are committed after `poe regen-*`.
+- **Generated files:** the generated tables are not committed on a feature branch; generated Lean modules are committed after `poe regen-*` ([development.md, Generated files](../../../docs/development.md#generated-files) lists both).
 - **Closing line:** end with the attribution line the session's instructions give.
 
 ## 4. Push and open
 
-- **Push once:** push finished work in one push. Every push queues a full CI run, and the repository has 20 runner slots.
+- **Push once:** push finished work in one push. Every push queues a CI run, and runs wait on each other for runner slots ([development.md, How CI picks jobs](../../../docs/development.md#how-ci-picks-jobs)).
 - **Open as ready:** open the PR ready for review, not as a draft (`gh pr create --base main`).
 - **Watch for the first failure:** follow the run with `gh pr checks <N> --watch --fail-fast` in the background. It returns when the first job fails, a median 9 min before `qa` turns red (`docs/build-performance.md`, "CI's wall time"), so the fix starts while the rest of the run finishes. Read that job's log, fix every failure the run shows by its end, and push once.
 - **Main merges:** merge `main` into the branch only when it conflicts, when mergeq refuses it as stale (base older than 6 h), or when the coordinator asks.

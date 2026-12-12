@@ -33,15 +33,18 @@ Names are verb-object, grouped by their first word:
 
 | Group | Tasks | Cost | Where |
 |---|---|---|---|
-| `check-*` | `check-proofs`, `check-float-bounds`, `check-facts`, `check-decisions`, `check-bugs`, `check-ulp` | Proofs: a full `lake build`, about four minutes cold ([build-performance.md](build-performance.md)); the ledgers: seconds | Laptop, `check-proofs` with two slots |
+| `check-*` | `check-proofs`, `check-float-bounds`, `check-facts`, `check-decisions`, `check-bugs`, `check-ulp` | Proofs: a full `lake build`, about four minutes cold ([build-performance.md](build-performance.md)); the ledgers: seconds | `check-proofs` in CI, or on a GitHub runner (`regen.yml`, task `check-proofs`) or homelab, never on the laptop; the ledgers on the laptop |
 | `build-*` | `build-checker` | An incremental `lake build substrait-check` | Laptop, two slots |
-| `test*` | `test`, `test-all`, `test-cov`, `test-core`, `test-duckdb`, `test-polars`, `test-snowflake`, `test-spark`, `test-golden`, `test-notebooks`, `test-wheel`, `test-chaos` | `test`: the fast set on 2 workers; `test-all` takes every core with full Hypothesis counts | `test` and `test-golden` on the laptop; the rest in CI, `test-chaos` on homelab |
+| `test*` | `test`, `test-all`, `test-cov`, `test-core`, `test-duckdb`, `test-polars`, `test-snowflake`, `test-spark`, `test-golden`, `test-notebooks`, `test-wheel`, `test-chaos` | `test`: the fast set on 2 workers, without the `slow` tests and with a tenth of the Hypothesis examples (the `dev` profile, `python/tests/conftest.py`); `test-all` takes every core with full Hypothesis counts, as CI runs them, `core` in three shards | `test` and `test-golden` on the laptop; the rest in CI, `test-chaos` on homelab |
 | `lint`, `fmt`, `typecheck` | ruff and pyrefly over python/, the notebooks and the engine packages | Seconds | Laptop, before every push |
-| `regen-*` | `regen-lowering`, `regen-lift`, `regen-trusted-base`, `regen-tables` | The lowering and lift searches cap Lean at 8 GB | `regen-lowering` and `regen-lift` on a GitHub runner ([Generated files](#generated-files)); `regen-trusted-base` and `regen-tables` on homelab (`homelab-run --detach`) |
+| `regen-*` | `regen-lowering`, `regen-lift`, `regen-trusted-base`, `regen-tables` | The lowering and lift searches cap Lean at 8 GB | `regen-lowering` and `regen-lift` on a GitHub runner ([Generated files](#generated-files)) or on homelab (`homelab-run --detach`), whichever is free; `regen-trusted-base` and `regen-tables` on homelab |
 | `bench*` | `bench NAME`, `bench-lean`, `bench-checker`, `bench-memory` | Minutes to hours | Homelab, `--exclusive` |
-| `replay-*`, `fuzz-*` | `replay-duckdb`, `replay-spark`, `replay-ibis`, `replay-substrait`, `fuzz-queries`, `fuzz-duckdb` | Many checker calls, whose memory grows past the laptop's | CI or homelab |
-| `docs-*` | `docs-pages`, `docs-build`, `docs-preview` | Needs [Quarto](https://quarto.org) and `uv sync --group docs` | Laptop |
+| `replay-*`, `fuzz-*` | `replay-duckdb`, `replay-polars`, `replay-spark`, `replay-ibis`, `replay-substrait`, `fuzz-queries`, `fuzz-duckdb` | Many checker calls, whose memory grows past the laptop's | CI or homelab; the ledgers' re-recordings also on a GitHub runner ([Generated files](#generated-files)) |
+| `docs-*` | `docs-pages`, `docs-navbar`, `docs-build`, `docs-build-versions`, `docs-preview` | Needs [Quarto](https://quarto.org) and `uv sync --group docs` | Laptop |
 | `release-*` | `release-set-version`, `release-pin-links`, `release-notebooks`, `release-wheel-notebooks`, `release-check-packages`, `release-check-wheel` | Seconds | The release branch ([the release skill](../.claude/skills/release-sverify/SKILL.md)) |
+| `doctor`, `report-*` | `doctor` checks the setup (elan and Lean, uv and `.venv`, Java, the checker); `report-coverage` summarises `test-cov`'s report as CI does | Seconds | Laptop |
+| `ci-*`, `lean-*` | `ci-changes`: the CI jobs a pull request from this branch runs ([How CI picks jobs](#how-ci-picks-jobs)); `lean-packages`: the Lean packages the root lakefile requires | Seconds | Laptop |
+| `start-*`, `stop-*` | `start-marquez`, `stop-marquez`: a Marquez server for the OpenLineage tests | Needs podman or Docker | Laptop |
 | `qa` | `check-proofs`, `build-checker`, `lint`, `typecheck`, `test-golden`, `test-all`, `test-notebooks` in order | All of the above | Homelab (`qa-homelab BRANCH`) or CI |
 
 The laptop has two slots and homelab three. The drivers in
@@ -83,7 +86,9 @@ On a pull request, the `changes` job of [ci.yml](../.github/workflows/ci.yml)
 reads the changed files and runs the jobs that can read one of them. One job
 builds `substrait-check` and the others download it. The generated proofs are
 checked only when a Lean input changes. A pull request that changes only
-docs, facts, probes or `docs/upstream/` runs `static` and a `ledger` job. A merge
+docs runs `static`, unless it changes a page whose examples
+`tests/test_readme.py` runs; one that changes only the ledgers (facts, probes,
+`docs/upstream/`, plus docs) runs `static` and a `ledger` job. A merge
 batch (`batch/*`), main and the release branches run everything. A pull request
 into another branch (a stack) runs `static` only. The header of `ci.yml` has
 the paths of each job.
@@ -94,22 +99,68 @@ branch only when it conflicts.
 
 ## Generated files
 
-The `Generated files` workflow rewrites these on main after every merge, so a
-feature branch never commits them (`poe regen-tables` writes them locally):
-the coverage table in [coverage.md](coverage.md), the catalogue's stats
-tables, [realizability.md](realizability.md), `docs/upstream/REPORT.md`,
-[ledger.md](ledger.md) and the replay summaries of DuckDB and Polars.
+This is the one list of the files a command writes. Edit their sources: a
+coverage case's `CASES` in
+`python/tools/sverify_dev/coverage_cases/<area>.py`, the catalogue's TOML, the
+ledgers' JSON.
 
-The generated Lean modules (the DuckDB, Polars and Spark lowerings, and the
-lifts from DuckDB and Spark SQL) are committed, and a build only checks them.
-When a build fails there, `poe regen-lowering` or `poe regen-lift` writes
-them again. A local `lake build` takes their proofs as given;
-`poe check-proofs`, CI and the wheels check them
-([proofs.md, Generated modules](proofs.md#generated-modules)).
+### Tables main keeps
 
-The `Regenerate Lean` workflow
-([`regen.yml`](../.github/workflows/regen.yml)) runs either search, or the
-full checked build, on a GitHub runner for a pushed branch:
+The `Generated files` workflow
+([`generated.yml`](../.github/workflows/generated.yml)) rewrites these on main
+after every merge, with `poe regen-tables`. A feature branch never commits
+them: it would only conflict with other pull requests. After writing one
+locally, `git checkout` its file again.
+`python -m sverify_dev.generated --write NAME` writes one,
+`--check NAME` exits 1 when it is stale, and `--list` names every entry
+([`generated.py`](../python/tools/sverify_dev/generated.py), the registry).
+
+| Name | File |
+|---|---|
+| `catalogue-index` | `catalogue/INDEX.md` |
+| `catalogue-stats` | `catalogue/FINDINGS.md`, its stats table |
+| `coverage` | [coverage.md](coverage.md), the coverage table |
+| `realizability` | [realizability.md](realizability.md) |
+| `duckdb-shims` | [engine-duckdb.md](engine-duckdb.md), the shim paragraph and table |
+| `polars-shims` | [engine-polars.md](engine-polars.md), the shim paragraph and table |
+| `spark-shims` | [engine-spark.md](engine-spark.md), the shim paragraph and table |
+| `upstream-report` | `docs/upstream/REPORT.md`, the upstream bugs to report and the count of each class |
+| `ledger` | [ledger.md](ledger.md), the decisions in force by scope |
+| `duckdb-replay` | `engines/duckdb/facts/README.md`, the replay totals and table |
+| `polars-replay` | `engines/polars/facts/README.md`, the replay totals and table |
+| `spark-replay` | `engines/spark/facts/README.md`, the replay totals and table |
+
+A test ([`test_development_doc.py`](../python/tests/test_development_doc.py))
+keeps this table equal to the registry's `TABLES`.
+
+### Sources a pull request regenerates
+
+These are committed: a pull request that changes what they are generated from
+writes them again and commits the result.
+
+| Files | Written by | After a change to |
+|---|---|---|
+| The lowerings and the SQL lifts, Lean modules with their proofs | `poe regen-lowering`, `poe regen-lift` | what [proofs.md, Generated modules](proofs.md#generated-modules) lists for each module; also when a build fails in them or their golden test changes |
+| `core/Sverify/Core/CaseTable.lean` and `python/src/sverify/_case_tables.py` | `python -m sverify_dev.case_mapping --write` | the probed case tables (`engines/case-differences.json`) |
+| `python/src/sverify/_lean_tables.json`, the snapshot of Lean's tables Python reads | `python -m sverify_dev.lean_tables --write` | the options, the profiles' choices, the function rows or the black boxes in Lean |
+| The axioms column of [trusted-base.md](trusted-base.md) | `poe regen-trusted-base`, after a checked build | a theorem's axioms |
+| `catalogue/status.json`, the results `tests/test_catalogue.py` expects | `python -m sverify_dev.catalogue --write` | a catalogue query or the coverage |
+| The replay ledgers | the `Regenerate` workflow, below | the replays' outcomes |
+
+The Lean regenerations cap Lean at 8 GB (`-M 8192`; the lowering's search
+peaks near 7.4 GB), so they run on a GitHub runner or on homelab. A build
+only checks the generated modules, and checks their proofs only with the
+lakefile's `check_generated` option on (`engines/Sverify/Engines/Generated.lean`;
+`lake -R -Kcheck_generated=true build`): `poe check-proofs`, CI, the Wheels
+workflow and the wheel's build hook turn it on. A change to a generated
+module, `Profile.duckdb` or the generators' tactics needs that checked build:
+CI runs it, and so does the `Regenerate` workflow's `check-proofs` task. Lake
+keeps the setting of the last `-R`, so after one of those, `lake -R build` is
+quick again.
+
+The `Regenerate` workflow
+([`regen.yml`](../.github/workflows/regen.yml)) runs the jobs that write
+files back into a branch on a GitHub runner, for a pushed branch:
 
 ```bash
 # skip: starts a workflow run on GitHub
@@ -118,15 +169,31 @@ gh run list --workflow regen.yml --json databaseId,displayTitle \
   --jq '.[] | select(.displayTitle == "regen-lift on claude/my-branch") | .databaseId'
 ```
 
-`task` is `regen-lowering`, `regen-lift` or `check-proofs`, and each run is named after its task and branch, so `gh run watch` takes the id the second command prints. The run restores
-CI's Lean cache, runs the poe task of that name, and commits what changed to
-the branch in one commit; when nothing changed it pushes nothing. It refuses
-main and `release/*`. GitHub starts no CI for the workflow's own push, so the
-pull request's checks run again on your next push. One branch runs one regen
-at a time.
+| `task` | Runs |
+|---|---|
+| `regen-lowering`, `regen-lift` | The poe task of that name |
+| `check-proofs` | The full checked build, `lake -R -Kcheck_generated=true build --wfail`; it writes nothing |
+| `spark-ledgers` | `poe replay-spark --write`, then `poe replay-spark --engine --write` on Spark |
+| `polars-ledgers` | `python -m sverify_dev.polars_tests --write` |
+| `duckdb-ledgers` | `python -m sverify_dev.slt` |
 
-Benchmarks, and anything that reads private evidence (Snowflake, Fabric),
-stay on homelab (`homelab-run --detach`).
+`-f args=…` passes files, modules or areas to a ledger task; without it the
+task re-records everything. Each run is named after its task and branch, so
+`gh run watch` takes the id the second command prints. The run commits what
+changed to the branch in one commit, with `git diff --stat` in the run's
+summary, and pushes nothing when nothing changed. It leaves out the facts
+READMEs' tables the `Generated files` workflow writes. It refuses main,
+`release/*`, `published` and `docs-versions`, and one branch runs one task at a time.
+
+The push uses a GitHub App's token, so the pull request's CI starts on it.
+The App's client id and private key are the repository secrets
+`REGEN_APP_CLIENT_ID` and `REGEN_APP_PRIVATE_KEY`, and the App needs write
+access to contents. Without them the run pushes with `GITHUB_TOKEN`, which
+starts no CI, and warns: the checks then run on your next push.
+
+Homelab runs the same jobs (`homelab-run --detach`); pick whichever is free.
+Benchmarks, probes, long fuzzing, checker runs and anything that reads
+private evidence (Snowflake, Fabric) stay on homelab.
 
 ## Lean rules
 
@@ -134,12 +201,14 @@ stay on homelab (`homelab-run --detach`).
 - `#print axioms` of a changed theorem stays as it was, or the pull request
   says why.
 - A theorem is never weakened to pass. A false statement is reported with
-  the corrected one, its side condition named as a predicate.
-- The reference semantics (`Rel.eval`, `Rel.Allowed`) changes only through a
-  recorded decision ([decisions.md](decisions.md)).
-- Where the reference leaves a choice open, prove membership in `Allowed`.
+  the corrected one, its side condition named as a predicate, as [#899](https://github.com/AlexanderNenninger/sverify/issues/899) did.
+- The reference semantics (`Rel.eval`, `Rel.Allowed`,
+  [core-semantics.md](core-semantics.md)) changes only through a recorded
+  decision ([decisions.md](decisions.md)).
+- Where the reference leaves a choice open (tie order, float sums), prove
+  membership in `Allowed`.
 - CI builds with `--wfail`, so a warning fails it. A new module gets its line
-  in [proofs.md](proofs.md).
+  in [proofs.md](proofs.md) (`tests/test_proof_map.py`).
 
 [core-semantics.md](core-semantics.md) says what belongs in the core and what
 in a profile, and [the prove-lean skill](../.claude/skills/prove-lean/SKILL.md)
@@ -177,6 +246,32 @@ To run your own scripts with the package available, from the project root:
 ```bash
 # skip: runs the reader's pipeline
 uv run --project python python my_pipeline.py
+```
+
+## The docs site
+
+`poe docs-build` builds the docs site of the current tree with
+[Great Docs](https://posit-dev.github.io/great-docs/) into
+`python/great-docs/_site`. The [Docs workflow](../.github/workflows/docs.yml)
+builds the published site, which has a version per minor release (its newest
+patch) and one for `main`, "dev", with the latest release at the root and a
+selector in the navbar. `python/scripts/ci/docs_versions.py` builds each
+version from its own tag, with the brand of the current tree, and puts the
+versions together (`poe docs-build-versions` runs it locally). Great Docs
+would build every version from the current tree
+([GD-1](upstream/bugs/GD-1.json)).
+
+The built versions are kept on the `docs-versions` branch, so a run builds
+only what the branch lacks: "dev" on a pull request or a push to `main`, the
+new release on a `v*` tag. Only the workflow's deploy job writes the branch,
+one commit per deploy (a tag, or a run started by hand), and never
+force-pushes it. Never edit it by hand. A run started by hand with
+`rebuild: true` builds every version again, for a change to the brand or to
+the build itself:
+
+```bash
+# skip: starts a workflow run on GitHub
+gh workflow run docs.yml -f rebuild=true
 ```
 
 ## Troubleshooting

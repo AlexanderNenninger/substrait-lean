@@ -6,13 +6,12 @@ checker writes the `nulls` shim's skip into the plan as `null_handling: IGNORE_N
 
 from __future__ import annotations
 
-import json
-
 import pyarrow as pa
 import pytest
 
-from sverify.engine import connect, engine_plan, plan_json, put_table, run_plan, written_plan
-from sverify.testing import inline_tables, lean_rows
+import _oracle
+from _oracle import reference_rows
+from sverify.engine import engine_plan
 
 #: Partition 1: NULLs before and after the first value in `o`'s order; 2: only
 #: NULLs; 3: one value among NULLs; 4: no NULL.
@@ -22,22 +21,16 @@ ROWS = [
     (3, None, 1), (3, "z", 2), (3, None, 3),
     (4, "p", 1), (4, "q", 2),
 ]  # fmt: skip
+TABLES = {"t": pa.table({c: [r[i] for r in ROWS] for i, c in enumerate("kxo")})}
 WHOLE = "ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING"
 
 
 def written(query: str) -> str:
-    con = connect("duckdb")
-    put_table(con, "t", pa.table({c: [r[i] for r in ROWS] for i, c in enumerate("kxo")}))
-    return written_plan(plan_json(con, query))
+    return _oracle.written(TABLES, query)[1]
 
 
 def lean_and_duckdb(query: str) -> tuple[list, list]:
-    con = connect("duckdb")
-    put_table(con, "t", pa.table({c: [r[i] for r in ROWS] for i, c in enumerate("kxo")}))
-    plan = written_plan(plan_json(con, query))
-    lean = lean_rows(json.dumps(inline_tables(json.loads(plan), {"t": ROWS})))
-    duck = [tuple(r.values()) for r in run_plan(con, plan, "duckdb").to_pylist()]
-    return sorted(lean, key=repr), sorted(duck, key=repr)
+    return reference_rows(TABLES, query, "duckdb")
 
 
 @pytest.mark.parametrize(

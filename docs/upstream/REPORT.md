@@ -2,7 +2,7 @@
 
 <!-- Generated from `bugs/*.json` by `python -m sverify_dev.bugs --write`. -->
 
-Sverify's upstream ledger holds 146 entries ([README](README.md)). 32 are bugs to report: each reproduces on the version named, and no upstream issue reports it. Each entry has the repro, what was searched and how sverify handles it. The `upstream-report` skill drafts the issue.
+Sverify's upstream ledger holds 147 entries ([README](README.md)). 32 are bugs to report: each reproduces on the version named, and no upstream issue reports it. Each entry has the repro, what was searched and how sverify handles it. The `upstream-report` skill drafts the issue.
 
 ## To report
 
@@ -61,6 +61,7 @@ An open upstream issue covers these; the case is worth a comment there.
 | [IB-13](bugs/IB-13.json) | Ibis | [ibis-project/ibis#11311](https://github.com/ibis-project/ibis/pull/11311) |
 | [DL-2](bugs/DL-2.json) | delta-rs | [delta-io/delta-rs#5167](https://github.com/delta-io/delta-rs/issues/5167) |
 | [DL-4](bugs/DL-4.json) | delta-rs | [delta-io/delta-rs#4991](https://github.com/delta-io/delta-rs/issues/4991) |
+| [GD-1](bugs/GD-1.json) | Great Docs | [posit-dev/great-docs#774](https://github.com/posit-dev/great-docs/issues/774) |
 | [DF-13](bugs/DF-13.json) | DataFusion | [apache/datafusion#26138](https://github.com/apache/datafusion/issues/26138) |
 | [DF-14](bugs/DF-14.json) | DataFusion | [apache/datafusion#3520](https://github.com/apache/datafusion/issues/3520) |
 | [DF-16](bugs/DF-16.json) | DataFusion | [apache/datafusion#26222](https://github.com/apache/datafusion/issues/26222) |
@@ -128,9 +129,10 @@ What was reported upstream and where it stands, with how sverify handles each.
 | Ibis | 9 | 0 | 0 | 5 | 0 | 0 | 2 | 16 |
 | delta-rs | 1 | 0 | 2 | 2 | 0 | 0 | 1 | 6 |
 | pyiceberg | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 2 |
+| Great Docs | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 |
 | DataFusion | 3 | 5 | 7 | 4 | 5 | 0 | 1 | 25 |
 | Substrait | 0 | 3 | 0 | 1 | 0 | 15 | 0 | 19 |
-| total | 32 | 21 | 30 | 19 | 12 | 15 | 17 | 146 |
+| total | 32 | 21 | 30 | 20 | 12 | 15 | 17 | 147 |
 
 The classes:
 

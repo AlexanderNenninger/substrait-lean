@@ -1,6 +1,7 @@
 """Polars as a Substrait consumer, for the plans Lean writes.
 
-Internal: not part of sverify's public API (`docs/stability.md`); it may
+Internal except `RuntimeIssue`, the error a run raises where a check fires:
+the rest is not part of sverify's public API (`docs/stability.md`) and may
 change in any release.
 
 `to_lazy` translates a Substrait JSON plan into a Polars `LazyFrame`. It reads
@@ -4081,3 +4082,6 @@ def run(
     `to_lazy`). The columns are named by `RelRoot.names`, repeats included."""
     lf, names = _translate(plan, tables, guards, rows)
     return collect(lf).to_arrow().rename_columns(names)
+
+
+__all__ = ["RuntimeIssue"]

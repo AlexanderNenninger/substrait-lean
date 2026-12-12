@@ -97,5 +97,8 @@ for _area in AREAS:
     importlib.import_module(f"{__name__}.{_area}")
 
 # Re-exported for a dialect's translations (`Surface.translations`): `%` with
-# or without the raise at `MIN % -1`.
-from sverify.sql_lift.core import modulus  # noqa: E402, F401
+# or without the raise at `MIN % -1`, a number as DuckDB types it, and the
+# options of exact arithmetic and an elementary function as the generated
+# table lifts it.
+from sverify.sql_lift._base import _option, _overflow, read_once  # noqa: E402, F401
+from sverify.sql_lift.core import _number, generated_elementary, modulus  # noqa: E402, F401

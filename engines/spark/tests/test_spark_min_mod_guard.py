@@ -9,8 +9,6 @@ from sverify.engine import connect, put_table, substrait_json, written_plan
 from sverify.sql import to_sql
 from sverify_spark.dialect import SPARK
 
-pytestmark = pytest.mark.backend("spark")
-
 
 @pytest.mark.parametrize("width", [pa.int64(), pa.int32()], ids=str)
 def test_the_lens_remainder_guard_raises_on_spark(width):

@@ -8,6 +8,6 @@ runs on no engine and writes no SQL.
 
 from __future__ import annotations
 
-from sverify.profiles import ProfilePlugin
+from sverify.profiles import Profile, ProfilePlugin
 
-PLUGIN = ProfilePlugin("substrait", title="Substrait", profile=True)
+PLUGIN = ProfilePlugin("substrait", title="Substrait", profile=Profile())

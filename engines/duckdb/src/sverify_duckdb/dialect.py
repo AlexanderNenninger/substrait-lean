@@ -33,7 +33,7 @@ timestamp 2⁶³ - 1 µs is DuckDB's `infinity` (and its range starts in 290309
 BC), which `date_trunc` leaves as it is.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import ClassVar
@@ -68,6 +68,12 @@ class DuckDBDialect(Dialect):
     quantile_zero_rep: ClassVar[bool] = True
     # NaN equals NaN and sorts above `+inf` (duckdb-nan-order).
     nan_orders: ClassVar[bool] = True
+    # Never NULL too, by duckdb-current-timestamp-per-statement's probe (ruling
+    # 395, W5).
+    context_native: ClassVar[Mapping[str, tuple[str, str]]] = {
+        "now": ("CURRENT_TIMESTAMP", "timestamp[us, tz=UTC]"),
+        "today": ("CURRENT_DATE", "date32[day]"),
+    }
     orders_text: bool = True
     # Measured on homelab (ruling 212 C6, #1608 item 7): 10M rows, 4 threads,
     # 3.5× on a table, 2.0× behind a join, 1.9× with many groups, and 0.98× where
@@ -511,10 +517,10 @@ class DuckDBDialect(Dialect):
 
     def black_box(self, row: BlackBox, args: list[str]) -> str:
         # DuckDB's own function: the black box is pinned to it (#325).
-        return row.duckdb.format(*args)
+        return row.sql.format(*args)
 
     def black_box_agg(self, row: BlackBox, v: str) -> str:
-        return row.duckdb.format(v)
+        return row.sql.format(v)
 
     def date_part(self, part: str, ts: str) -> str:
         return self.cast(f"date_part({self.str_lit(part)}, {ts})", "int")
@@ -565,4 +571,7 @@ class DuckDBDialect(Dialect):
         return self.cast(f"({x} + to_months({self.int_lit(months)}))", kind)
 
 
+#: The DuckDB dialect `Node.to_sql` and `Report.to_sql` write.
 DUCKDB: Dialect = DuckDBDialect("duckdb")
+
+__all__ = ["DUCKDB"]

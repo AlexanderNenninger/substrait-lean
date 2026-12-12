@@ -15,29 +15,29 @@
    "line": 10,
    "query": "4ca1db912b1b25ed",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "ADD",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 18,
    "query": "11e3be830e0b8b70",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "ADD",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 26,
    "query": "c2e70463d1690961",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "ADD",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 34,
    "query": "3d3ac354e50a2e88",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "ADD",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 42,
@@ -99,29 +99,29 @@
    "line": 188,
    "query": "e3675af0c49e131a",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "SUBTRACT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 196,
    "query": "3af834e9a9211b0c",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "SUBTRACT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 204,
    "query": "66632fcbab12eaba",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "SUBTRACT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 212,
    "query": "8478579ecf9192ea",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "SUBTRACT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 220,
@@ -183,29 +183,29 @@
    "line": 366,
    "query": "663e57a24772002f",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "MULTIPLY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 374,
    "query": "da3d40f1fb5f1938",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "MULTIPLY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 382,
    "query": "c1aad036afbe3e10",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "MULTIPLY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 390,
    "query": "1a098552e4abe7c9",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "MULTIPLY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 398,
@@ -267,29 +267,29 @@
    "line": 542,
    "query": "58838370433cdaf3",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 550,
    "query": "f18cf17073da637a",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 558,
    "query": "1838150f95211e1f",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 566,
    "query": "a8d75f2641d0f177",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 574,
@@ -310,7 +310,7 @@
    "query": "2d897e475b8c46ca",
    "cls": "refused",
    "construct": "DIVISION",
-   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
+   "issue": 27
   },
   {
    "line": 598,
@@ -351,29 +351,29 @@
    "line": 718,
    "query": "bc2db72507403aac",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function %",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 726,
    "query": "241e95356e411ea3",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function %",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 734,
    "query": "00c81974a5fd718b",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function %",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 742,
    "query": "a5c9952da236e727",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function %",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 750,
@@ -519,29 +519,29 @@
    "line": 1070,
    "query": "0cdd8b11a34f18b7",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "ADD",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1078,
    "query": "d5ebe731ed4a4da9",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "ADD",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1086,
    "query": "1cc2a7dc11e7d31b",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "ADD",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1094,
    "query": "044b38ed7ba8642e",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "ADD",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1102,
@@ -596,29 +596,29 @@
    "line": 1224,
    "query": "597bd75989cb1277",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "SUBTRACT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1232,
    "query": "915ef634a6cb15cf",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "SUBTRACT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1240,
    "query": "5cef55895d90882b",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "SUBTRACT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1248,
    "query": "22bfa0c82dfb2491",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "SUBTRACT",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1256,
@@ -673,29 +673,29 @@
    "line": 1378,
    "query": "f7ccf5792745094d",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "MULTIPLY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1386,
    "query": "8a512c4009408d7b",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "MULTIPLY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1394,
    "query": "464c5c4fb54f9412",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "MULTIPLY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1402,
    "query": "20c4a0cc81fee34b",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "MULTIPLY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1410,
@@ -750,29 +750,29 @@
    "line": 1530,
    "query": "8ca31549be5b6576",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1538,
    "query": "7d9aba2d90ae2dc1",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1546,
    "query": "9eabeda73c402078",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1554,
    "query": "0f8711fda78bb13b",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "DIVISION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1562,
@@ -793,7 +793,7 @@
    "query": "9564d32770d943a0",
    "cls": "refused",
    "construct": "DIVISION",
-   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
+   "issue": 27
   },
   {
    "line": 1586,
@@ -827,29 +827,29 @@
    "line": 1682,
    "query": "fa8907d87c3288cf",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function %",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1690,
    "query": "77bb7439c03b2ef9",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function %",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1698,
    "query": "051c2582d3bbd783",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function %",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1706,
    "query": "80e79099fa29ff7b",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function %",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1714,
@@ -981,29 +981,29 @@
    "line": 1986,
    "query": "0e752df1aee3192f",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 1994,
    "query": "fc5b9536e642bf42",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2002,
    "query": "a208600bf2b5c28e",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2010,
    "query": "22b17f701bab058d",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2018,
@@ -1063,29 +1063,29 @@
    "line": 2116,
    "query": "a2f514d3cb10d998",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2124,
    "query": "7c642fc4f20a3a85",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2132,
    "query": "d9c271797440d68b",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2140,
    "query": "00e731940f1680ca",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2148,
@@ -1140,29 +1140,29 @@
    "line": 2238,
    "query": "80ab3d3371b79336",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "IS DISTINCT FROM",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2246,
    "query": "1b27de1556a9dafc",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "IS DISTINCT FROM",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2254,
    "query": "f3b785f5f4ca6ad3",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "IS DISTINCT FROM",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2262,
    "query": "25d1ae2e16c7268f",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "IS DISTINCT FROM",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2270,
@@ -1222,29 +1222,29 @@
    "line": 2368,
    "query": "ce9a40e8a0584c16",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "IS DISTINCT FROM",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2376,
    "query": "ddbc188de6ac578d",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "IS DISTINCT FROM",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2384,
    "query": "e8df1c69e5f8073a",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "IS DISTINCT FROM",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2392,
    "query": "38e7bee0a77170d3",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "IS DISTINCT FROM",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 2400,
@@ -1299,28 +1299,28 @@
    "line": 2490,
    "query": "aabae4fda0881e49",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LT",
    "issue": 866
   },
   {
    "line": 2498,
    "query": "e77b7a8b5cd62960",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LT",
    "issue": 866
   },
   {
    "line": 2506,
    "query": "f941f4f8bc51d575",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LT",
    "issue": 866
   },
   {
    "line": 2514,
    "query": "d0b7679639ffe5f6",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LT",
    "issue": 866
   },
   {
@@ -1383,28 +1383,28 @@
    "line": 2620,
    "query": "96469122c72d7efc",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LTE",
    "issue": 866
   },
   {
    "line": 2628,
    "query": "4787fdd42fc4c776",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LTE",
    "issue": 866
   },
   {
    "line": 2636,
    "query": "8c997dee5b6380b8",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LTE",
    "issue": 866
   },
   {
    "line": 2644,
    "query": "be1f3e461ef0f7e4",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LTE",
    "issue": 866
   },
   {
@@ -1467,28 +1467,28 @@
    "line": 2750,
    "query": "25691e502f63084b",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GT",
    "issue": 866
   },
   {
    "line": 2758,
    "query": "857cb12810b6895e",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GT",
    "issue": 866
   },
   {
    "line": 2766,
    "query": "6f1e57d3dfe3a486",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GT",
    "issue": 866
   },
   {
    "line": 2774,
    "query": "087f7beaac717c11",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GT",
    "issue": 866
   },
   {
@@ -1551,28 +1551,28 @@
    "line": 2880,
    "query": "90b627af48e39eae",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GTE",
    "issue": 866
   },
   {
    "line": 2888,
    "query": "92e2fb6a0088d9d5",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GTE",
    "issue": 866
   },
   {
    "line": 2896,
    "query": "1a0637409b6875f3",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GTE",
    "issue": 866
   },
   {
    "line": 2904,
    "query": "96acc0a615f0e6eb",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GTE",
    "issue": 866
   },
   {
@@ -1635,29 +1635,29 @@
    "line": 3010,
    "query": "31a14f1eb566db94",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function not_equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3018,
    "query": "e791bdb282a056b7",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function not_equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3026,
    "query": "8c7e3a98f8191770",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function not_equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3034,
    "query": "4f493327de8d56a5",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function not_equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3042,
@@ -1717,28 +1717,28 @@
    "line": 3140,
    "query": "9c6330d1087fa6e5",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LT",
    "issue": 866
   },
   {
    "line": 3148,
    "query": "7a72796ab12913ef",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LT",
    "issue": 866
   },
   {
    "line": 3156,
    "query": "b50d483e1e1c24dd",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LT",
    "issue": 866
   },
   {
    "line": 3164,
    "query": "dd54d0c75031f9a2",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LT",
    "issue": 866
   },
   {
@@ -1801,28 +1801,28 @@
    "line": 3270,
    "query": "590e491b4a764029",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LTE",
    "issue": 866
   },
   {
    "line": 3278,
    "query": "62686a997ce540cf",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LTE",
    "issue": 866
   },
   {
    "line": 3286,
    "query": "2931c639675ce2d3",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LTE",
    "issue": 866
   },
   {
    "line": 3294,
    "query": "fbe98ed6e4fd55f5",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "LTE",
    "issue": 866
   },
   {
@@ -1885,28 +1885,28 @@
    "line": 3400,
    "query": "4562bf83a3ccbe6f",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GT",
    "issue": 866
   },
   {
    "line": 3408,
    "query": "f229c722933e20f7",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GT",
    "issue": 866
   },
   {
    "line": 3416,
    "query": "57fe1cbe234cb81d",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GT",
    "issue": 866
   },
   {
    "line": 3424,
    "query": "7ed27203cea5207e",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GT",
    "issue": 866
   },
   {
@@ -1969,28 +1969,28 @@
    "line": 3530,
    "query": "9638962251f24ac0",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GTE",
    "issue": 866
   },
   {
    "line": 3538,
    "query": "ab0a81b33d6b41ac",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GTE",
    "issue": 866
   },
   {
    "line": 3546,
    "query": "f79f5251610c1f99",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GTE",
    "issue": 866
   },
   {
    "line": 3554,
    "query": "524645eb0f489b54",
    "cls": "refused",
-   "construct": "function cast",
+   "construct": "GTE",
    "issue": 866
   },
   {
@@ -2053,29 +2053,29 @@
    "line": 3660,
    "query": "df94b609e6faf771",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function not_equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3668,
    "query": "1ec108332d704618",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function not_equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3676,
    "query": "d66367d1fa828864",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function not_equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3684,
    "query": "b6c5c982388ec0d2",
    "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "construct": "function not_equal",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 3692,

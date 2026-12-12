@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/postgreSQL/union.sql.out",
  "summary": {
-  "agree": 7,
+  "agree": 8,
   "disagree": 0,
-  "refused": 29,
+  "refused": 28,
   "skipped": 32
  },
  "agree_ambiguous": 0,
@@ -49,64 +49,62 @@
   {
    "line": 102,
    "query": "3b1c702008a7ef66",
-   "cls": "refused",
-   "construct": "LITERAL",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 111,
    "query": "774cd2a0cc65b3c2",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "UNION",
    "issue": 866
   },
   {
    "line": 120,
    "query": "84c8540220b5798b",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "UNION",
    "issue": 866
   },
   {
    "line": 129,
    "query": "240d9c4b26b80b33",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "function cast",
    "issue": 866
   },
   {
    "line": 137,
    "query": "69bca50eb5092d9d",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "UNION",
    "issue": 866
   },
   {
    "line": 146,
    "query": "0807c6cde23e84cc",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "function cast",
    "issue": 866
   },
   {
    "line": 155,
    "query": "e4feb980a527ad0a",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "UNION",
    "issue": 866
   },
   {
    "line": 165,
    "query": "604c7c3f631eb8c9",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "function cast",
    "issue": 866
   },
   {
    "line": 174,
    "query": "75c00d8c4c1439df",
    "cls": "refused",
-   "construct": "LITERAL",
+   "construct": "UNION",
    "issue": 866
   },
   {

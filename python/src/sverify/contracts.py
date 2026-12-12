@@ -72,6 +72,7 @@ import json
 import math
 import os
 import re
+import sys
 import warnings
 import weakref
 from collections.abc import Callable, Collection, Container, Iterator, Mapping, Sequence
@@ -176,6 +177,7 @@ if TYPE_CHECKING:
     from sverify.conditions import Discharged, Postcondition
     from sverify.counterexample import Counterexample
     from sverify.observation import Lenses
+    from sverify.openlineage import Query
     from sverify.report import ColumnFacts, Issue, Needed, Report, VerificationError
 
 type Policies = dict[str, dict[str, set[Policy | None]]]
@@ -397,10 +399,12 @@ def _refuse_round_digits(plan: Any) -> None:
 def _profile_requests() -> frozenset[str]:
     """The profiles the checker is asked for by name (`"profile"` in a
     `--contract` request): every installed engine's that has one
-    (`ProfilePlugin.profile`)."""
+    (`ProfilePlugin.profile`) but the ones read through a lift (`_LIFTED`)."""
     from sverify import profiles
 
-    return frozenset(e for e, p in profiles.plugins().items() if p.verifiable)
+    return frozenset(
+        e for e, p in profiles.plugins().items() if p.profile is not None and e not in _LIFTED
+    )
 
 
 def semantics_names() -> tuple[str, ...]:
@@ -411,6 +415,9 @@ def semantics_names() -> tuple[str, ...]:
 
 def _checked_semantics(semantics: str) -> Semantics:
     if semantics not in semantics_names():
+        from sverify import profiles
+
+        profiles.plugins().get(semantics)  # an engine two records claim raises here
         from sverify.report_json import RENAMED
 
         named = ", ".join(map(repr, semantics_names()))
@@ -552,8 +559,10 @@ def _suggested(
     bound: dict | None, schemas: Mapping[str, ibis.Schema], assumable: Container[str]
 ) -> dict[str, list[Condition]]:
     """The preconditions Lean suggests for an unproved postcondition, on the
-    tables whose `requires` the caller states; none for a split or a why."""
-    if bound is None or bound["why"] is not None or bound["split"]:
+    tables whose `requires` the caller states; none for a why. A split (one
+    choice among several, `x * y >= 0` with both factors `>= 0`) is
+    suggested too: `_confirm_suggestions` keeps only what a proof confirms."""
+    if bound is None or bound["why"] is not None:
         return {}
     proposal = INFER.propose(Obligation("precondition", schemas, {"needs": bound["needs"]}))
     conds = {} if proposal is None else proposal.value
@@ -732,7 +741,7 @@ def default_counterexamples() -> int:
 
 
 def verify(
-    query: Transform,
+    query: Transform | Query,
     /,
     *,
     requires: Mapping[str, Sequence[Condition]] | Sequence[Condition] | None = None,
@@ -770,8 +779,10 @@ def verify(
     when a postcondition is unproved: it returns the report.
 
     Args:
-        transform: The transformation, as an Ibis table expression or a SQL
-            query.
+        transform: The transformation, as an Ibis table expression, a SQL
+            query, or a `sverify.openlineage.Query` read from the events of
+            a dbt or Airflow job (its `schema` facets are the tables, and its
+            dialect picks the lift).
         requires: Preconditions, as a mapping from input table name to its
             conditions (Ibis expressions, SQL snippets, `unique` or
             `references`), or, for a transformation with one input, a list
@@ -864,6 +875,13 @@ def verify(
         str(report.facts["total"])  # 'an integer ≥ 1'
         ```
     """
+    # A `Query` exists only once `sverify.openlineage` is imported.
+    lineage = sys.modules.get("sverify.openlineage")
+    if lineage is not None and isinstance(query, lineage.Query):
+        # Its inputs' schema facets are the tables.
+        if tables is not None:
+            raise TypeError("a Query brings its own tables from the events; give no tables=")
+        query, tables = query._for_verify(semantics)
     transform = query
     on_inferred = _checked_on_inferred(on_inferred)
     bound: list[str] = []
@@ -1210,7 +1228,13 @@ def _infer_bounds(
             again = _verify_once(transform, widened, [cond], tables, 0, params, inputs, semantics)
             return all(e.proved for e in again[0].ensures)
 
-        report = _confirm_suggestions(report, requires, once)
+        def proved(reqs, conds: Sequence[Condition]) -> list[bool]:
+            again = _verify_once(
+                transform, reqs, conds, tables, 0, params, inputs, semantics, observed
+            )
+            return [e.proved for e in again[0].ensures]
+
+        report = _confirm_suggestions(report, requires, ensures, proved)
         report = _key_reasons(transform, report, requires, ensures, schemas, inputs, once)
         report = _null_reasons(transform, report, ensures, proves)
         return _confirm_hints(report, requires, once)
@@ -1493,28 +1517,38 @@ def _null_reasons(
     return replace(report, ensures=ensured)
 
 
-def _confirm_suggestions(report: Report, requires, once) -> Report:
+def _confirm_suggestions(
+    report: Report,
+    requires,
+    ensures: Sequence[Condition],
+    proved: Callable[[Mapping[str, list[Condition]], Sequence[Condition]], list[bool]],
+) -> Report:
     """`report` with only the suggestions a proof confirms: each unproved
     postcondition's suggested preconditions are added to `requires` (and to
-    what was inferred), and kept if the postcondition is then proved."""
-    # The postconditions each suggestion set proves: postconditions that
-    # share a suggestion share its proof.
-    # Each by position: two postconditions may share a label (#3087).
-    proved_with: dict[tuple[str, ...], list[bool]] = {}
-    ensures = []
-    for k, c in enumerate(report.ensures):
+    what was inferred), and kept if the postcondition is then proved.
+    `proved(requires, conditions)` proves only the postconditions given, so
+    each suggestion's proof is of the postconditions that share it."""
+    pairs = _paired(ensures, report)
+    # Postconditions that share a suggestion share its proof, which proves
+    # only them. Each by position: two postconditions may share a label (#3087).
+    sharing: dict[tuple[str, ...], list[int]] = {}
+    for k, (_, c) in enumerate(pairs):
         if c.needs:
-            key = tuple(sorted(f"{n.table}.{n.label}" for n in c.needs))
-            if key not in proved_with:
-                widened = {t: list(cs) for t, cs in requires.items()}
-                _merge(widened, report._inferred)
-                _merge(widened, _by_table(c.needs))
-                again = once(widened, 0)[0]
-                proved_with[key] = [e.proved for e in again.ensures]
-            if not proved_with[key][k]:
-                c = replace(c, needs=())
-        ensures.append(c)
-    return replace(report, ensures=ensures)
+            sharing.setdefault(tuple(sorted(f"{n.table}.{n.label}" for n in c.needs)), []).append(k)
+    confirmed: set[int] = set()
+    for ks in sharing.values():
+        widened = {t: list(cs) for t, cs in requires.items()}
+        _merge(widened, report._inferred)
+        _merge(widened, _by_table(report.ensures[ks[0]].needs))
+        conds = [pairs[k][0] for k in ks]
+        confirmed |= {k for k, ok in zip(ks, proved(widened, conds), strict=True) if ok}
+    return replace(
+        report,
+        ensures=[
+            c if not c.needs or k in confirmed else replace(c, needs=())
+            for k, c in enumerate(report.ensures)
+        ],
+    )
 
 
 def _output_types(transform: Transform, schemas: Mapping[str, ibis.Schema]) -> list[Any] | None:
@@ -1967,6 +2001,7 @@ def _prove_once(
             guess=lambda e: _guess_bounds(e, schemas, assumable, dialect),
             dialect=dialect,
             finite=lambda e: _finite_bounds(e, schemas, assumable, dialect),
+            partial=_partial_sums_of(transform),
         )
         + (
             _own_raises(out, semantics, dialect == "sql", transform_plan)
@@ -1992,7 +2027,7 @@ def _prove_once(
         from sverify import profiles
 
         plugin = profiles.plugins().get(semantics)
-        if plugin is None or not plugin.floor_division:
+        if plugin is None or plugin.profile is None or not plugin.profile.floor_division:
             # An engine whose `//` and `%` floor computes them as the plan states.
             report._hints += division_hints(transform)
     report._hints += contradictions(requires, schemas)
@@ -2000,6 +2035,63 @@ def _prove_once(
     if not isinstance(transform, str):
         report._sql_front_ends = _sql_front_ends(transform)
     return report, out["inferred"], schemas
+
+
+#: The partial sums of a plan's SQL steps, by the width they raise past:
+#: (aggregate, engine, fact) for each (`sql_lift.Lifted.partial_sums`).
+PartialSums = Mapping[str, tuple[tuple[str, str, str], ...]]
+
+
+def _partial_sums_of(transform: Any) -> PartialSums:
+    """The partial sums the lifts of `transform`'s `sv.sql` steps state, read
+    from each step's lift (cached, the plan's own), so that a `sum` the user
+    wrote of positive values alone is not named as one (ruling 400)."""
+    if isinstance(transform, str):
+        return {}
+    from sverify.ibis_substrait.relations import SQLModel, lifted
+
+    out: dict[str, dict[tuple[str, str, str], None]] = {}
+    for op in transform.op().find(SQLModel):
+        for width, found in getattr(lifted(op), "partial_sums", {}).items():
+            out.setdefault(width, {}).update(dict.fromkeys(found))
+    return {w: tuple(found) for w, found in out.items()}
+
+
+#: A partial sum the lift adds (`sql_lift._partial_sums`), in Lean's notation:
+#: the positive or the negative values of `x`, cast to the accumulator, which
+#: a decimal one names (`DECIMAL_p_s`).
+_ZERO = r"(?:0|DECIMAL_\d+_\d+\(0\))"
+_PARTIAL = re.compile(
+    rf"(?:DECIMAL_(?P<p>\d+)_\d+\()?IF \((?:{_ZERO} < (?P<x>.+)|(?P<y>.+) < {_ZERO})\) "
+    r"THEN (?:DECIMAL_\d+_\d+\()?(?P<v>.+?)\)? ELSE NULL\)?"
+)
+
+
+def _partial_sum(expr: str, partial: PartialSums, shown: Any) -> str | None:
+    """How a report names the issue of a partial sum a lift added
+    (`partial`): the positive (or negative) values of `x`, a partial sum of
+    `sum(x)` that Spark raises at past 64 bits (or `p` digits) in some order of
+    the rows, with its fact. None for any other expression."""
+    if not partial or (m := _PARTIAL.fullmatch(expr)) is None:
+        return None
+    x = m["x"] or m["y"]
+    if m["v"] != x:
+        return None
+    width = "64 bits" if m["p"] is None else f"{m['p']} digits"
+    if not (found := partial.get(width)):
+        return None
+    sign = "positive" if m["x"] else "negative"
+    # A bare column the aggregate sums is named by its measure, `sum(x)`.
+    name = shown(x) or x
+    if inner := re.fullmatch(r"(?:sum|avg|mean)\((.+)\)", name):
+        name = inner[1]
+    fns = " or ".join(dict.fromkeys(f"{fn}({name})" for fn, _, _ in found))
+    engines = " and ".join(dict.fromkeys(engine for _, engine, _ in found))
+    facts = ", ".join(dict.fromkeys(fact for _, _, fact in found))
+    return (
+        f"the {sign} values of {name} (a partial sum of {fns}, which {engines} "
+        f"raises at past {width} in some order of the rows, {facts})"
+    )
 
 
 def _sql_front_ends(transform: Any) -> tuple[str, ...]:
@@ -2125,12 +2217,14 @@ def _issues(
     guess: Callable[[str], dict[str, list[Condition]]] = lambda e: {},
     dialect: str = "ibis",
     finite: Callable[[str], dict[str, list[Condition]]] = lambda e: {},
+    partial: PartialSums | None = None,
 ) -> list[Issue]:
     """The checker's issues, one per expression the user wrote and kind
     (#687): the sub-expressions of an expression that may overflow, and the
     branches of the reference's form of a floor division (`_user_text.fold`),
     are reported as the expression, with the bounds that rule out all of
-    them."""
+    them. A partial sum the lift added for `partial`'s engine is named by
+    its cause (`_partial_sum`)."""
     from sverify._user_text import fold
 
     groups: dict[tuple[str, str], list[dict]] = {}
@@ -2166,6 +2260,8 @@ def _issues(
             if found := next((x for i in raw if (x := outer.search(i["expr"]))), None):
                 named_as = found[0]
         user = shown(named_as, kind in ("SUM overflow", INFINITE))
+        if kind == "SUM overflow" and (cause := _partial_sum(expr, partial or {}, shown)):
+            user = cause
         fallback = None
         # The inference does not reach the columns (a window's value, a cast):
         # bounds on the columns the expression names, if a proof confirms

@@ -241,11 +241,12 @@ def test_to_sql_refuses_a_dialect_without_the_one_value_fact(
     from sverify import profiles
 
     found = profiles.plugins()
-    monkeypatch.setattr(
-        profiles,
-        "plugins",
-        lambda: {**found, "duckdb": dataclasses.replace(found["duckdb"], context_fact="")},
+    ours = found["duckdb"].profile
+    assert ours is not None
+    without = dataclasses.replace(
+        found["duckdb"], profile=dataclasses.replace(ours, context_fact="")
     )
+    monkeypatch.setattr(profiles, "plugins", lambda: {**found, "duckdb": without})
     with pytest.raises(ValueError, match="no engine fact that gives them one value per statement"):
         _bind("select 1")
 
@@ -253,16 +254,10 @@ def test_to_sql_refuses_a_dialect_without_the_one_value_fact(
 def test_to_sql_refuses_a_fact_that_does_not_say_never_null(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import dataclasses
 
-    from sverify import profiles
+    from sverify_duckdb.dialect import DuckDBDialect
 
-    found = profiles.plugins()
-    monkeypatch.setattr(
-        profiles,
-        "plugins",
-        lambda: {**found, "duckdb": dataclasses.replace(found["duckdb"], context_native={})},
-    )
+    monkeypatch.setattr(DuckDBDialect, "context_native", {})
     with pytest.raises(ValueError, match="does not say that they are never NULL"):
         _bind("select 1")
 
@@ -292,18 +287,19 @@ def test_to_sql_refuses_a_context_type_that_is_not_the_functions() -> None:
 
 @needs_repo
 def test_each_plugins_never_null_row_matches_its_fact() -> None:
-    """The plugin's `context_native` is the fact's statement that the functions
-    are never NULL, at the types the lift reads: the two cannot drift."""
+    """The dialect's `context_native` is the fact's statement that the
+    functions are never NULL, at the types the lift reads: the two cannot
+    drift."""
     from sverify import profiles
 
     for name, plugin in profiles.plugins().items():
-        if not plugin.context_native:
+        native = plugin.dialect().context_native if plugin.dialect else {}
+        if not native:
             continue
-        assert plugin.context_fact, name
+        assert plugin.profile is not None and plugin.profile.context_fact, name
+        fact_id = plugin.profile.context_fact
         fact = json.loads(
-            next(
-                (ROOT / "engines" / name / "facts").glob(f"{plugin.context_fact}.json")
-            ).read_text()
+            next((ROOT / "engines" / name / "facts").glob(f"{fact_id}.json")).read_text()
         )
         probes = [
             e
@@ -312,9 +308,9 @@ def test_each_plugins_never_null_row_matches_its_fact() -> None:
             for e in p["evidence"]
             if "IS NULL" in e.get("sql", "") and "typeof" not in e["sql"]
         ]
-        assert probes, f"{plugin.context_fact} has no never-NULL probe"
+        assert probes, f"{fact_id} has no never-NULL probe"
         assert all(e["observed"].startswith("false") for e in probes), name
-        assert set(plugin.context_native) == {"now", "today"}, name
+        assert set(native) == {"now", "today"}, name
 
 
 def test_the_native_types_are_the_ones_the_sql_lift_reads() -> None:
@@ -323,7 +319,7 @@ def test_the_native_types_are_the_ones_the_sql_lift_reads() -> None:
 
     assert DUCKDB_SQL.context is not None
     read = _context.schema(DUCKDB_SQL.context).to_pyarrow()
-    native = profiles.plugins()["duckdb"].context_native
+    native = profiles.plugins()["duckdb"].dialect().context_native  # type: ignore[misc]
     assert {f.name: str(f.type) for f in read} == {c: t for c, (_, t) in native.items()}
 
 
@@ -510,7 +506,7 @@ def _surfaces() -> dict[str, tuple[Any, Any]]:
 @needs_repo
 def test_each_context_fact_is_its_surface_s() -> None:
     """K4: an engine reads the context with a fact, named once on its plugin
-    (`ProfilePlugin.context_fact`). Its SQL surface reads the context exactly
+    (`Profile.context_fact`). Its SQL surface reads the context exactly
     where the plugin names one, and cites that fact."""
     import inspect
 
@@ -519,12 +515,13 @@ def test_each_context_fact_is_its_surface_s() -> None:
     surfaces = _surfaces()
     assert set(surfaces) >= _engines.CONTEXT
     for engine, (surface, module) in surfaces.items():
-        fact = profiles.plugins()[engine].context_fact
+        profile = profiles.plugins()[engine].profile
+        fact = profile.context_fact if profile else ""
         assert (surface.context is not None) == bool(fact), engine
         if fact:
             assert (ROOT / "engines" / engine / "facts" / f"{fact}.json").is_file(), fact
             assert fact in inspect.getsource(module), (engine, fact)
-        refused = profiles.plugins()[engine].context_refused
+        refused = profile.context_refused if profile else ""
         assert not (fact and refused), engine
         if refused:
             assert (ROOT / "engines" / engine / "facts" / f"{refused}.json").is_file(), refused

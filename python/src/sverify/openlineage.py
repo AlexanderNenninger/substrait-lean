@@ -29,7 +29,9 @@ Emitting is off unless a refresh gets `lineage=` (or the command line
   `sverify_contract` (`FACET_SCHEMA_URL`, format `FACET_FORMAT`): the contract, each
   postcondition's status, the route and class, quarantined rows, and the
   verified plan exported to Substrait, from which a downstream job proves
-  the contract again.
+  the contract again. The run carries the standard `test` facet as well, one
+  test per postcondition: proved passes, checked follows the run, and
+  neither is skipped.
 * `read` reads events from a JSON lines file (the file transport's), a
   list of events, or a Marquez server (`marquez`). An upstream dataset's
   `requires` holds the postconditions of its `sverify_contract` facet that
@@ -69,13 +71,14 @@ if TYPE_CHECKING:
     import ibis
 
     from sverify.nodes import Node, StageRefresh
-    from sverify.report import Condition, Report
+    from sverify.report import Condition, Report, Semantics
 
 __all__ = [
     "Assertion",
     "Events",
     "Lineage",
     "LineageWarning",
+    "Query",
     "Upstream",
     "marquez",
     "read",
@@ -112,6 +115,7 @@ _FACET_URLS = {
     "jobType": f"{_FACETS}/2-0-4/JobTypeJobFacet.json#/$defs/JobTypeJobFacet",
     "processing_engine": f"{_FACETS}/1-1-1/ProcessingEngineRunFacet.json"
     "#/$defs/ProcessingEngineRunFacet",
+    "test": f"{_FACETS}/1-0-1/TestRunFacet.json#/$defs/TestRunFacet",
 }
 _FACET = "sverify_contract"
 
@@ -391,6 +395,46 @@ def contract_facet(
         if export is not None:
             facet["substrait"] = export
     return facet if entry is None else _with_refresh(facet, entry)
+
+
+#: How each postcondition's status reads as a `test` facet's description.
+_HOW = {
+    "proved": "proved by sverify for every input that meets the preconditions",
+    "checked": "checked by sverify on the run's rows",
+    "not_proved": "neither proved nor checked by sverify",
+}
+
+
+def _test_facet(contract: Mapping[str, Any], ok: bool) -> dict[str, Any] | None:
+    """The standard `test` run facet of a contract facet's postconditions, one
+    test each, for a run that completed (`ok`) or was held: a proved one
+    passes, a checked one passes or fails with the run, and one neither
+    proved nor checked is skipped. None for a contract without
+    postconditions."""
+    tests = []
+    for e in contract["ensures"]:
+        status = e["status"]
+        t: dict[str, Any] = {
+            "name": e["label"],
+            "status": "pass"
+            if status == "proved"
+            else ("pass" if ok else "fail")
+            if status == "checked"
+            else "skip",
+            "severity": "error",
+            "description": _HOW[status],
+        }
+        if "unique" in e:
+            t["type"] = "unique"
+            t["params"] = {"columns": e["unique"]}
+        elif "max_rows" in e:
+            t["type"] = "row_count"
+            t["expected"] = f"<= {e['max_rows']}"
+        elif "sql" in e:
+            t["type"] = "custom_sql"
+            t["content"], t["contentType"] = e["sql"], "sql"
+        tests.append(t)
+    return _facet("test", tests=tests) if tests else None
 
 
 def _with_refresh(facet: Mapping[str, Any], entry: StageRefresh) -> dict[str, Any]:
@@ -681,6 +725,7 @@ class _Runs:
                 }
             inputs.append(d)
         outputs = []
+        run_facets: dict[str, Any] = {}
         if out is not None:
             facets = {
                 "schema": _schema_facet(n.schema),
@@ -704,6 +749,9 @@ class _Runs:
                 )
             if parts["contract"] is not None:
                 facets[_FACET] = _with_refresh(parts["contract"], entry)
+                tests = _test_facet(parts["contract"], entry.held is None)
+                if tests is not None:
+                    run_facets["test"] = tests
             d = {"namespace": out[0], "name": out[1], "facets": facets}
             if w is not None and w.mode != "skipped":
                 d["outputFacets"] = {
@@ -711,9 +759,10 @@ class _Runs:
                 }
             outputs.append(d)
         if entry.held is not None:
-            event = self._event("FAIL", n, {"errorMessage": self._error(f"held: {entry.held}")})
+            run_facets["errorMessage"] = self._error(f"held: {entry.held}")
+            event = self._event("FAIL", n, run_facets)
         else:
-            event = self._event("COMPLETE", n)
+            event = self._event("COMPLETE", n, run_facets)
         event["inputs"], event["outputs"] = inputs, outputs
         self.lineage.emit(event)
 
@@ -1048,6 +1097,117 @@ def _scalar(t: str) -> Any:
         return dt.unknown
 
 
+@dataclass(frozen=True)
+class Query:
+    """A SQL query a job ran, with the datasets it read (`Events.queries`).
+
+    Attributes:
+        job: The job that owns the datasets, as `namespace/name`: a dbt model,
+            or an Airflow task.
+        run: Its run id.
+        sql: The statement the `sql` facet carries.
+        select: The query in it: the statement itself, or the select a
+            `create table as` or `create view as` wraps.
+        dialect: The facet's `dialect`, else the scheme of its input
+            datasets' namespace (`duckdb://shop.duckdb` is `duckdb`); None
+            where neither names one.
+        inputs: The input datasets the query reads, with their `schema`
+            facets.
+        output: The dataset the job wrote, or None.
+
+    `sverify.verify` takes a `Query` as it takes a SQL string: the inputs'
+    `schema` facets are its tables, and the dialect picks the lift.
+    """
+
+    job: str
+    run: str
+    sql: str
+    select: str
+    dialect: str | None
+    inputs: list[Upstream]
+    output: Upstream | None
+
+    def _for_verify(self, semantics: Semantics | None) -> tuple[Any, dict[str, ibis.Schema]]:
+        """What `sverify.verify` proves of the query: the query as that
+        function takes it, and its input tables, the `schema` facets by
+        dataset name.
+
+        Raises:
+            UnsupportedError: No installed package lifts the query's dialect
+                (the message names it and the dialects that are), the events
+                name no dialect, or an input has no `schema` facet.
+        """
+        from sverify._unsupported import UnsupportedError
+        from sverify.profiles import sql_front_ends
+
+        known = sorted(sql_front_ends())
+        if self.dialect not in known:
+            shown = "names no dialect" if self.dialect is None else f"is {self.dialect!r} SQL"
+            raise UnsupportedError(
+                f"{self.job}'s query {shown}; sverify lifts {', '.join(map(repr, known))}",
+                construct=f"dialect {self.dialect}",
+            )
+        schemas = {}
+        for up in self.inputs:
+            if not up.fields:
+                raise UnsupportedError(
+                    f"{self.job} reads {up.name}, which the events give no schema facet "
+                    "(dbt-ol writes it where `dbt docs generate` made catalog.json)",
+                    construct="schema facet",
+                )
+            schemas[up.name] = up.schema
+        if self.dialect == "duckdb":
+            return self.select, schemas
+        import ibis
+
+        from sverify.sql_model import sql
+
+        tables = {n: ibis.table(sc, name=n) for n, sc in schemas.items()}
+        target = sql(
+            self.select, dialect=self.dialect, semantics=semantics or "portable", tables=tables
+        )
+        return target, schemas
+
+
+def _select(sql: str, dialect: str | None) -> tuple[str, list[str]] | None:
+    """The query in a statement, and the tables it reads (as named, CTEs
+    left out), or None for a statement that holds none (`BEGIN`, `alter view`,
+    `COPY`) or that SQLGlot cannot read."""
+    import sqlglot as sg
+    import sqlglot.expressions as sge
+    from sqlglot.dialects.dialect import Dialect
+
+    if not re.search(r"\b(select|with)\b", sql, re.IGNORECASE):
+        return None  # `BEGIN`, `COPY`, `alter view`: no parse, no warning
+    try:
+        read = Dialect.get_or_raise(dialect)
+    except ValueError:  # a dialect SQLGlot does not name: its default reads it
+        read = Dialect.get_or_raise(None)
+    try:
+        tree = sg.parse_one(sql, read=read)
+    except sg.errors.SqlglotError:
+        return None
+    body = tree.expression if isinstance(tree, sge.Create) else tree
+    while isinstance(body, sge.Subquery):
+        body = body.this
+    if not isinstance(body, sge.Query):
+        return None
+    ctes = {c.alias_or_name.lower() for c in body.find_all(sge.CTE)}
+    names = []
+    for t in body.find_all(sge.Table):
+        parts = [p.name for p in (t.args.get("catalog"), t.args.get("db"), t.this) if p]
+        if parts and (len(parts) > 1 or parts[0].lower() not in ctes):
+            names.append(".".join(parts))
+    return (sql if body is tree else body.sql(dialect=read)), names
+
+
+def _reads(table: str, dataset: str) -> bool:
+    """Whether a query's name for a table is the dataset's: equal, or a
+    suffix of it from a dot (`main.orders` of `shop.main.orders`), ignoring case."""
+    t, d = table.lower(), dataset.lower()
+    return d == t or d.endswith("." + t)
+
+
 class Events:
     """OpenLineage events, as `read` gives them.
 
@@ -1060,6 +1220,80 @@ class Events:
 
     def __len__(self) -> int:
         return len(self.events)
+
+    def queries(self) -> list[Query]:
+        """The SQL queries jobs ran that read a dataset: each `sql` facet
+        whose statement holds a select over one of its job's input datasets.
+        dbt-ol puts the facet on child jobs of the model's job and the
+        datasets on the model's, so a facet takes the datasets of its own
+        run or of its parent's run. Only the latest COMPLETE run of a job
+        counts: the statements of an older run, and of a newer run that only
+        started or failed, are left out, as are statements that hold no
+        query (`BEGIN`, `COPY`, `alter view`) and queries that read none of
+        the inputs (a catalog lookup).
+
+        Returns:
+            The `Query`s, in the order read, each once.
+        """
+
+        def key(job: Mapping[str, Any], run: Any) -> tuple[Any, Any, Any]:
+            return job.get("namespace"), job.get("name"), run
+
+        # Each job's latest COMPLETE run owns the datasets; an older run's
+        # statements, and a newer run that only started or failed, own none.
+        latest = {}
+        for e in self.events:
+            if e.get("eventType") == "COMPLETE" and (e.get("inputs") or e.get("outputs")):
+                job = e.get("job") or {}
+                latest[(job.get("namespace"), job.get("name"))] = e
+        owners = {
+            key(e.get("job") or {}, (e.get("run") or {}).get("runId")): e for e in latest.values()
+        }
+        found: list[Query] = []
+        seen = set()
+        for e in self.events:
+            job = e.get("job") or {}
+            facet = (job.get("facets") or {}).get("sql") or {}
+            sql = facet.get("query")
+            if not isinstance(sql, str):
+                continue
+            run = (e.get("run") or {}).get("runId")
+            parent = ((e.get("run") or {}).get("facets") or {}).get("parent") or {}
+            owner = owners.get(key(job, run)) or owners.get(
+                key(parent.get("job") or {}, (parent.get("run") or {}).get("runId"))
+            )
+            if owner is None or (key(job, run), sql) in seen:
+                continue
+            seen.add((key(job, run), sql))
+            dialect = facet.get("dialect")
+            ins = owner.get("inputs") or []
+            if dialect is None and ins:
+                dialect = str(ins[0].get("namespace", "")).partition("://")[0].lower() or None
+            read = _select(sql, dialect)
+            if read is None:
+                continue
+            select, names = read
+            inputs = [
+                self.dataset(d["namespace"], d["name"])
+                for d in ins
+                if any(_reads(n, d["name"]) for n in names)
+            ]
+            if not inputs:
+                continue
+            outs = owner.get("outputs") or []
+            owner_job = owner.get("job") or {}
+            found.append(
+                Query(
+                    f"{owner_job.get('namespace')}/{owner_job.get('name')}",
+                    str((owner.get("run") or {}).get("runId", "")),
+                    sql,
+                    select,
+                    dialect,
+                    inputs,
+                    self.dataset(outs[0]["namespace"], outs[0]["name"]) if outs else None,
+                )
+            )
+        return found
 
     def dataset(self, dataset: Any, name: str | None = None) -> Upstream:
         """What the events say of a dataset: the last COMPLETE run that
@@ -1113,17 +1347,30 @@ class Events:
         return up
 
 
-def read(source: str | Path | Iterable[Mapping[str, Any]]) -> Events:
+def read(
+    source: str | Path | Iterable[Mapping[str, Any]],
+    *,
+    api_key: str | Secret | None = None,
+    timeout: float = 10.0,
+) -> Events:
     """Read OpenLineage events: a JSON lines file (one event per line, as
     the file transport and `Lineage(path)` write them), a JSON file holding
-    one event or a list, or the events themselves.
+    one event or a list, the events themselves, or the events a Marquez
+    server (or another with Marquez's API) has received, from its URL.
 
     Args:
-        source: The file, or the events as dicts.
+        source: The file, an `http://` or `https://` URL, or the events as
+            dicts.
+        api_key: With a URL, the bearer token, or a `sverify.io.Secret`
+            naming it. Default: `OPENLINEAGE_API_KEY`.
+        timeout: With a URL, seconds per request. Default 10.
 
     Returns:
-        The `Events`.
+        The `Events`; for a URL, the newest 10000 events, oldest first (a
+        `LineageWarning` where more exist).
     """
+    if isinstance(source, str) and source.startswith(("http://", "https://")):
+        return _marquez_events(source, _api_key(api_key), timeout)
     if isinstance(source, str | Path):
         text = Path(source).read_text(encoding="utf-8")
         if text.lstrip().startswith(("[", "{")):
@@ -1142,6 +1389,19 @@ def read(source: str | Path | Iterable[Mapping[str, Any]]) -> Events:
                 events.append(json.loads(line))
         return Events(events)
     return Events(source)
+
+
+def _api_key(api_key: str | Secret | None) -> str | None:
+    key = api_key.value() if isinstance(api_key, Secret) else api_key
+    return key or os.environ.get("OPENLINEAGE_API_KEY")
+
+
+def _marquez_get(url: str, path: str, key: str | None, timeout: float) -> Any:
+    req = urllib.request.Request(url.rstrip("/") + path)  # noqa: S310
+    if key:
+        req.add_header("Authorization", f"Bearer {key}")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
+        return json.loads(resp.read())
 
 
 def marquez(
@@ -1167,15 +1427,10 @@ def marquez(
     Returns:
         An `Upstream`, verified on demand like one from events.
     """
-    key = api_key.value() if isinstance(api_key, Secret) else api_key
-    key = key or os.environ.get("OPENLINEAGE_API_KEY")
+    key = _api_key(api_key)
 
     def get(path: str) -> Any:
-        req = urllib.request.Request(url.rstrip("/") + path)  # noqa: S310
-        if key:
-            req.add_header("Authorization", f"Bearer {key}")
-        with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
-            return json.loads(resp.read())
+        return _marquez_get(url, path, key, timeout)
 
     q = urllib.parse.quote
     base = f"/api/v1/namespaces/{q(namespace, safe='')}/datasets/{q(name, safe='')}"
@@ -1210,3 +1465,27 @@ def marquez(
             )
         )
     return up
+
+
+#: The most events `read` takes from a Marquez server.
+_MARQUEZ_CAP = 10_000
+
+
+def _marquez_events(url: str, key: str | None, timeout: float) -> Events:
+    """The newest events Marquez's `/api/v1/events/lineage` lists, oldest
+    first as a file has them. It reads newest first, so a busy server's current
+    runs come before its old ones; at the cap it warns."""
+    events: list[Mapping[str, Any]] = []
+    while len(events) < _MARQUEZ_CAP:
+        path = f"/api/v1/events/lineage?sortDirection=desc&limit=100&offset={len(events)}"
+        page = _marquez_get(url, path, key, timeout).get("events")
+        if not page:
+            break
+        events += page
+    else:
+        warnings.warn(
+            f"{url}: read its newest {_MARQUEZ_CAP} events and stopped; older runs are missing",
+            LineageWarning,
+            stacklevel=3,
+        )
+    return Events(events[::-1])

@@ -22,6 +22,7 @@ from hypothesis import strategies as st
 from ibis import _ as col
 
 import sverify as sv
+from _engines import PROFILED
 from _pipelines import rows
 from sverify import _exact_sum
 from sverify.counterexample import evaluate
@@ -127,15 +128,13 @@ def _limbs(engine: str, kind: str, ks, xs, ys, ws, key_type: str = "int64") -> d
 
 
 # Spark runs the limbs too: the split needs no POWER or LOG2 (#1873).
-SPARK = pytest.mark.backend("spark")
-ENGINES = ["duckdb", "polars", pytest.param("spark", marks=SPARK)]
 KINDS = ["fsum", "var", "cov", "corr"]
 # A plan on a local Spark session costs seconds, so Spark runs one pinned case
 # of each claim: `corr`'s limbs, whose plan writes every slot the other kinds
 # write (`Σx`, `Σy`, `Σx²`, `Σxy`, `Σy²`, the classes of a pair).
 LIMB_CASES = [
     *[(e, k) for e in ("duckdb", "polars") for k in KINDS],
-    pytest.param("spark", "corr", marks=SPARK),
+    ("spark", "corr"),
 ]
 
 
@@ -146,7 +145,7 @@ def _frexp(x: float) -> tuple[int, int]:
     return e + 1022, int(Fraction(x) * 2 ** (52 - e))
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_the_split_is_frexp(engine):
     """The engine's split of a double into mantissa and grid position is
     `frexp`'s: every `2^k` and `2^k - ulp` (so every literal and every step of
@@ -416,7 +415,7 @@ def _check(node, live, names=("s", "a")) -> None:
         *[(e, s, 25) for e in ("duckdb", "polars") for s in range(2)],
         # Spark: one short run. Seed 6 inserts 14 rows and deletes 5, and
         # leaves 9 rows in 5 groups for the delete of every row at the end.
-        pytest.param("spark", 6, 5, marks=SPARK),
+        ("spark", 6, 5),
     ],
 )
 def test_a_maintained_double_sum_is_exact(engine, seed, batches):

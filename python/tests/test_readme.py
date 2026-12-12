@@ -33,6 +33,8 @@ READMES = [
     ROOT / "docs" / "how-to-nodes.md",
     ROOT / "docs" / "how-to-quarantine.md",
     ROOT / "docs" / "how-to-table-formats.md",
+    ROOT / "docs" / "how-to-dbt.md",
+    ROOT / "docs" / "how-to-engine-from-outside.md",
     ROOT / "docs" / "how-to-credentials.md",
     ROOT / "docs" / "how-to-openlineage.md",
     ROOT / "docs" / "how-to-time-buckets.md",
@@ -47,6 +49,12 @@ READMES = [
     ROOT / "docs" / "report.md",
     ROOT / "dbt" / "README.md",
     ROOT / "docs" / "engines.md",
+    ROOT / "docs" / "action-check.md",
+    ROOT / "docs" / "image.md",
+    ROOT / "docs" / "action-pipelines.md",
+    ROOT / "docs" / "engine-duckdb.md",
+    ROOT / "docs" / "engine-polars.md",
+    ROOT / "docs" / "engine-spark.md",
     ROOT / "docs" / "coverage-targets.md",
     ROOT / "docs" / "build-performance.md",
     ROOT / "docs" / "development.md",
@@ -60,6 +68,10 @@ EXEMPT = {
     "docs/CHANGELOG.md": "the release notes quote old versions of the API",
     "dbt/API-NOTES.md": "notes on the API for contributors: fragments with their own setup",
     "docs/upgrading.md": "migration notes quote old APIs; the test_breaking_* files run them",
+    "docs/landing.md": "the site's landing page: its snippets are excerpts, and its example "
+    "is landing_example.py, which test_docs_pages runs",
+    "docs/dbt-measurements.md": "its commands clone and build public dbt projects, on homelab "
+    "or a GitHub runner (dbt/scripts/real_projects.py)",
 }
 
 

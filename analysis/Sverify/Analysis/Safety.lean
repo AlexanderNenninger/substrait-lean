@@ -1940,13 +1940,6 @@ theorem Rel.loose_wf {cat : Catalog} : ∀ {r : Rel}, r.WF cat → r.loose.WF ca
   | .unnest r _, h => ⟨⟨loose_wf (r := r) h.1, by rw [loose_arity]; exact h.2⟩, loose_wf (r := r) h.1,
       by simp [arity, loose_arity]⟩
 
-/-- Would IEEE make the aggregate of these values NaN, from numbers (#257)?
-`AggFn.nanCase`'s cases, and a black box that raises on them (#326), reported
-here as the same domain error. -/
-def AggFn.makesNan : AggFn → List Value → Bool
-  | .bbox n, vs => BlackBox.aggRaisesOn Boxes.Ambient.boxes n vs
-  | f, vs => f.nanCase vs
-
 /-- May `makesNan` hold of values that `a` describes? -/
 def AggFn.mayNan : AggFn → AVal → Bool
   | .fsum, a | .avg, a => a.has FloatCode.posInf && a.has FloatCode.negInf

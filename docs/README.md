@@ -20,7 +20,8 @@ resolve and that no page names the old place of the engine facts.
 
 | Page | For | Site |
 |---|---|---|
-| [python/README.md](../python/README.md) | users: what sverify does, install, a first contract | landing page |
+| [landing.md](landing.md) | everyone: what sverify checks in one example, the three ways in, the engines, install | landing page |
+| [python/README.md](../python/README.md) | users: what sverify does, install, a first contract | PyPI page |
 | [README.md](../README.md) | contributors: the parts, the Lean project, development | |
 | [dbt/README.md](../dbt/README.md) | analytics engineers: sverify-dbt | |
 | [templates/pipelines/README.md](templates/pipelines/README.md) | platform teams: the pipelines template | |
@@ -50,21 +51,23 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 
 | Page | Job | Site |
 |---|---|---|
-| [tasks.md](tasks.md) | The index of the how-to pages, with the setup their examples share | |
-| [how-to-contracts.md](how-to-contracts.md) | State what a transform assumes and promises, and read the report | |
-| [how-to-guards.md](how-to-guards.md) | Runtime errors and the guards that rule them out | |
-| [how-to-bounds.md](how-to-bounds.md) | Inferred bounds, row caps, non-overlapping ranges, rows per key and suggested preconditions | |
-| [how-to-command-line.md](how-to-command-line.md) | Checking without running, `sverify check`, its formats and exit codes, the environment variables | |
-| [how-to-nodes.md](how-to-nodes.md) | Nodes, composing contracts, refresh | |
-| [how-to-quarantine.md](how-to-quarantine.md) | What a refresh does with rows that break a precondition | |
-| [how-to-table-formats.md](how-to-table-formats.md) | A complete job in outline, and Delta Lake and Iceberg sources and sinks | |
-| [how-to-credentials.md](how-to-credentials.md) | Named secrets and what each node uses | |
-| [how-to-openlineage.md](how-to-openlineage.md) | Lineage events with the contract | |
-| [how-to-time-buckets.md](how-to-time-buckets.md) | Bounded state for late-arriving streams | |
-| [how-to-engines-and-sql.md](how-to-engines-and-sql.md) | Running a proved plan on an engine, its SQL, routes, classes and profiles | |
-| [how-to-export.md](how-to-export.md) | Exporting a contract to Substrait and ODCS | |
-| [how-to-production.md](how-to-production.md) | Reproducible sinks, engine settings and versions, sharding, testing with pytest | |
-| [how-to-install.md](how-to-install.md) | The extras, the wheels and the nightly builds | |
+| [tasks.md](tasks.md) | The index of the how-to pages, with the setup their examples share | Getting started |
+| [how-to-contracts.md](how-to-contracts.md) | State what a transform assumes and promises, and read the report | Getting started |
+| [how-to-guards.md](how-to-guards.md) | Runtime errors and the guards that rule them out | Getting started |
+| [how-to-bounds.md](how-to-bounds.md) | Inferred bounds, row caps, non-overlapping ranges, rows per key and suggested preconditions | Getting started |
+| [how-to-command-line.md](how-to-command-line.md) | Checking without running, `sverify check`, its formats and exit codes, the environment variables | Getting started |
+| [how-to-nodes.md](how-to-nodes.md) | Nodes, composing contracts, refresh | Getting started |
+| [how-to-quarantine.md](how-to-quarantine.md) | What a refresh does with rows that break a precondition | Getting started |
+| [how-to-table-formats.md](how-to-table-formats.md) | A complete job in outline, and Delta Lake and Iceberg sources and sinks | Getting started |
+| [how-to-dbt.md](how-to-dbt.md) | Checking a dbt project's tests and contracts with sverify-dbt, and skipping the proved tests | dbt |
+| [how-to-engine-from-outside.md](how-to-engine-from-outside.md) | Adding an engine from a package outside the repository: the entry point, the plugin, the profile and the checks | design |
+| [how-to-credentials.md](how-to-credentials.md) | Named secrets and what each node uses | Getting started |
+| [how-to-openlineage.md](how-to-openlineage.md) | Lineage events with the contract | Getting started |
+| [how-to-time-buckets.md](how-to-time-buckets.md) | Bounded state for late-arriving streams | Getting started |
+| [how-to-engines-and-sql.md](how-to-engines-and-sql.md) | Running a proved plan on an engine, its SQL, routes, classes and profiles | Getting started |
+| [how-to-export.md](how-to-export.md) | Exporting a contract to Substrait and ODCS | Getting started |
+| [how-to-production.md](how-to-production.md) | Reproducible sinks, engine settings and versions, sharding, testing with pytest | Getting started |
+| [how-to-install.md](how-to-install.md) | The extras, the wheels and the nightly builds | Getting started |
 | [examples.md](examples.md) | Moved: a list of links to the steps of getting-started.md | |
 
 ## Reference
@@ -75,6 +78,12 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [reference-semantics.md](reference-semantics.md) | What a plan means, row by row: the open choices, every option's value, the Ibis frontend and how the model holds a plan | Semantics |
 | [stability.md](stability.md) | What 1.x keeps: the formats, the proofs, the API, the engines | Semantics |
 | [upgrading.md](upgrading.md) | Upgrading from 0.9 to 0.10 and from 0.8 to 0.9: a migration note with an example for each breaking change, and the evidence of each soundness fix | Semantics |
+| [engine-duckdb.md](engine-duckdb.md) | DuckDB: when you need it, install and version, what is proved, shims, known differences, settings, limits | Engines |
+| [engine-polars.md](engine-polars.md) | Polars, on its streaming engine: the same entries | Engines |
+| [engine-spark.md](engine-spark.md) | Spark 4: the same entries | Engines |
+| [action-check.md](action-check.md) | The check action: a workflow, inputs and outputs from `action.yml`, SARIF, pinning, permissions | CI and containers |
+| [image.md](image.md) | The container image: contents, build, running `check` | CI and containers |
+| [action-pipelines.md](action-pipelines.md) | The pipelines template's `setup` and `store` actions | CI and containers |
 | [realizability.md](realizability.md) | Each engine's class on every option, generated | Ledgers |
 | The ledgers | Upstream bugs, spec gaps, engine facts, the checklist's coverage | Ledgers |
 
@@ -110,12 +119,13 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [decisions.md](decisions.md) | The decision log: each choice of the reference, the core and the profiles, with when and why |
 | [ledger.md](ledger.md) | Every project decision in one list, by scope, with who decided and what is in force, generated from [`decisions/`](decisions/) |
 | [proofs.md](proofs.md) | Each guarantee with its theorem, what is trusted, one line per Lean module |
+| [review-guide.md](review-guide.md) | The outside review of the statements (#1090): what to read, each statement's hypotheses and axioms, the trusted base, where to look first |
 | [coverage-targets.md](coverage-targets.md) | The constructs 1.0 covers, by area, with where each stands |
 | [coverage.md](coverage.md) | The Ibis operations that reach the checker and the engines that run their plans, generated on `main` |
 | [layers.md](layers.md) | The layers of the Python package |
 | [teaching.md](teaching.md) | How each feature is taught: its sentence, first contact, notebook and theorem; every refusal with its exit |
 | [build-performance.md](build-performance.md) | The Lean build's time and memory per module, how they are measured, and the budget CI checks |
-| [dbt-measurements.md](dbt-measurements.md) | sverify-dbt on jaffle_shop and Cal-ITP's warehouse: models read, tests proved, test queries skipped |
+| [dbt-measurements.md](dbt-measurements.md) | sverify-dbt on public dbt projects: models read, tests proved, refusals by cause, time and memory, test queries skipped |
 | [release-notes-1.0.0rc1.md](release-notes-1.0.0rc1.md) | A draft of 1.0.0rc1's notes: what an upgrade from 0.8.0 changes, from the changelog fragments |
 | [CHANGELOG.md](CHANGELOG.md) | What each release changed; the release folds [changelog.d/](changelog.d/README.md)'s fragments into it |
 

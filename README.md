@@ -1,12 +1,11 @@
-# Substrait-Lean
+# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo-dark.svg"><img src="https://raw.githubusercontent.com/AlexanderNenninger/sverify/main/python/assets/logo.svg" alt="" width="40" height="40"></picture> sverify
 
-A formal model of [Substrait](https://substrait.io) relational plans in
-[Lean 4](https://lean-lang.org), and `sverify`, a Python package built on it.
-This README is for people working on the project. Users start at
+Sverify proves a data pipeline's contracts before it runs. This README is for
+people working on the project; users start at
 [python/README.md](python/README.md), which is also sverify's PyPI page.
 
-Sverify proves a data pipeline's contracts before it runs, gets the same
-result on DuckDB, Polars and Spark up to the plan's stated tolerance, and keeps
+Sverify gets the same result on DuckDB, Polars and Spark up to the plan's
+stated tolerance, and keeps
 it up to date from Delta Lake and Iceberg change feeds. It proves that
 agreement against a model of each engine's scalar functions where the
 checker's report allows it (`check_proved_on`). The plan has no open measures
@@ -128,6 +127,8 @@ the refresh protocol, specified and proved in Lean, in [docs/refresh-findings.md
 
 ## The Lean project
 
+Sverify's core is a formal model of [Substrait](https://substrait.io)
+relational plans in [Lean 4](https://lean-lang.org).
 `lake build` checks the hand-written proofs and builds `substrait-check`.
 `lake -R -Kcheck_generated=true build` also checks the generated lowering and
 lift entries, as CI does
