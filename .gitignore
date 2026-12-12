@@ -1,13 +1,5 @@
-/.lake
-/core/.lake
-/analysis/.lake
-/frontend/.lake
-/engines/.lake
-/engines/polars/.lake
-/engines/spark/.lake
-/engines/duckdb/.lake
-/engines/substrait/.lake
-/float-bounds/.lake
+# Every Lean package's build.
+.lake/
 # The uv workspace's environment (the root pyproject.toml).
 /.venv
 .hypothesis/

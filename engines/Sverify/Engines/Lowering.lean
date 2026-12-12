@@ -1,4 +1,4 @@
-import Sverify.Analysis.ProfileImpl
+import Sverify.Core.Profile
 import Sverify.Core.EvalDbl
 
 /-!
@@ -21,6 +21,12 @@ and checked by the kernel like any declaration. This file proves, once for
 every table, that lowering an expression with it is correct
 (`Lowering.lower_correct`, `Lowering.lower_exact`), and lowering a plan
 (`Lowering.lowerRel_sound`), by `Rel.evalI_mapExprs`.
+
+This module imports the core only. The generated entries import it, and they
+are the slowest proofs to check, so an analysis it imported would recheck
+them at every edit there (#3392). What needs an analysis, dropping the guards
+of issues a plan never meets (`Lowering.lowerRelWith_sound`), is in
+`LoweringRaises.lean`.
 -/
 
 namespace Substrait
@@ -1247,143 +1253,6 @@ theorem Lowering.lowerRel?_total {p : Profile} {L : Lowering p} (hL : L.Total) (
       (.project (.read "t") [.field 1]) with
   | .error _ => false
   | .ok r => r == .project (.read "t") [.field 1]
-
-/-! ## Dropping guards in a plan -/
-
-/-- `Rel.evalI_mapExprs` where `f` is exact only on rows whose issues satisfy
-`P`: when every issue the plan meets (`Rel.HasIssue`, on the rows of
-`Rel.loose`) satisfies `P`, and the mapped plan does not raise, it computes
-`Rel.eval`. -/
-theorem Rel.evalI_mapExprs_of {p : Profile} {f : Expr → Expr} {P : Issue → Prop}
-    (hx : ∀ e row, (∀ q ∈ e.issues row, P q.1) → Expr.ExactAt p (f e) e row)
-    (hf : ∀ i, f (.field i) = .field i) {cat : Catalog} :
-    ∀ {u : Bool} {r : Rel}, r.looseSub = true → (∀ q, r.HasIssue cat u q → P q.1) →
-      ¬(r.mapExprs f).Raises p cat → (r.mapExprs f).eval cat p.impl = r.eval cat
-  | _, .read _, _, _, _ | _, .values _ _, _, _, _ => rfl
-  | _, .unnest _ _, hs, _, _ => by simp [looseSub] at hs
-  | _, .filter r c, hs, hP, h => by
-    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
-    have ih := evalI_mapExprs_of hx hf (u := true) (r := r) hs (fun q hq => hP q (.inl hq)) h.1
-    have h2 := h.2; rw [ih] at h2
-    simp only [mapExprs, eval, ih]
-    exact List.filter_congr fun row hr => by
-      rw [(hx c row fun q hq => hP q (.inr ⟨row, mem_loose (r := r) hs row hr, hq⟩)).eq (h2 row hr)]
-  | u, .project r es, hs, hP, h => by
-    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
-    have ih := evalI_mapExprs_of hx hf (u := u) (r := r) hs (fun q hq => hP q (.inl hq)) h.1
-    have h2 := h.2; rw [ih] at h2
-    simp only [mapExprs, eval, ih, List.map_map]
-    exact List.map_congr_left fun row hr => congrArg (row ++ ·) (List.map_congr_left fun e he =>
-      (hx e row fun q hq => hP q (.inr ⟨row, mem_loose_if (r := r) hs u hr, e, he, hq⟩)).eq
-        (h2 row hr (f e) (List.mem_map_of_mem he)))
-  | u, .emit r _, hs, hP, h | u, .orderBy r _, hs, hP, h | u, .distinct r, hs, hP, h => by
-    simp only [mapExprs, Raises] at h
-    simp only [mapExprs, eval, evalI_mapExprs_of hx hf (u := u) (r := r) hs hP h]
-  | u, .window r _ _ _, hs, hP, h => by
-    simp only [looseSub] at hs
-    simp only [mapExprs, Raises] at h
-    simp only [mapExprs, eval, evalI_mapExprs_of hx hf (u := u) (r := r) hs (fun q hq => hP q (.inl hq)) h]
-  | u, .fetch r _ cnt, hs, hP, h => by
-    simp only [looseSub] at hs
-    simp only [mapExprs, Raises] at h
-    have ih := evalI_mapExprs_of hx hf (u := u) (r := r) hs hP h
-    cases cnt <;> simp only [mapExprs, eval, ih]
-  | u, .cross a b, hs, hP, h | u, .unionAll a b, hs, hP, h => by
-    simp only [looseSub, Bool.and_eq_true] at hs
-    simp only [mapExprs, Raises, not_or] at h
-    simp only [mapExprs, eval,
-      evalI_mapExprs_of hx hf (u := u) (r := a) hs.1 (fun q hq => hP q (.inl hq)) h.1,
-      evalI_mapExprs_of hx hf (u := u) (r := b) hs.2 (fun q hq => hP q (.inr hq)) h.2]
-  | _, .join a b .inner on, hs, hP, h => by
-    simp only [looseSub, Bool.and_eq_true] at hs
-    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
-    have iha := evalI_mapExprs_of hx hf (u := true) (r := a) hs.1 (fun q hq => hP q (.inl hq)) h.1
-    have ihb := evalI_mapExprs_of hx hf (u := true) (r := b) hs.2
-      (fun q hq => hP q (.inr (.inl hq))) h.2.1
-    have h2 := h.2.2; rw [iha, ihb] at h2
-    simp only [mapExprs, eval, iha, ihb]
-    exact List.filter_congr fun row hr => by
-      obtain ⟨x, hx', y, hy, rfl⟩ := mem_crossRows.mp hr
-      rw [(hx on (x ++ y) fun q hq => hP q (.inr (.inr
-        ⟨x, mem_loose hs.1 x hx', y, mem_loose hs.2 y hy, hq⟩))).eq (h2 x hx' y hy)]
-  | _, .join a b .left on, hs, hP, h => by
-    simp only [looseSub, Bool.and_eq_true] at hs
-    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
-    have iha := evalI_mapExprs_of hx hf (u := true) (r := a) hs.1 (fun q hq => hP q (.inl hq)) h.1
-    have ihb := evalI_mapExprs_of hx hf (u := true) (r := b) (looseExact_sub hs.2)
-      (fun q hq => hP q (.inr (.inl hq))) h.2.1
-    have h2 := h.2.2; rw [iha, ihb] at h2
-    simp only [mapExprs, eval, iha, ihb, arity_mapExprs]
-    exact flatMap_congr fun x hx' => leftJoinRowI_map fun y hy =>
-      (hx on (x ++ y) fun q hq => hP q (.inr (.inr
-        ⟨x, mem_loose hs.1 x hx', y, (looseExact_mem hs.2 y).mpr hy, hq⟩))).eq (h2 x hx' y hy)
-  | _, .semi a b _ on, hs, hP, h => by
-    simp only [looseSub, Bool.and_eq_true] at hs
-    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
-    have iha := evalI_mapExprs_of hx hf (u := true) (r := a) hs.1 (fun q hq => hP q (.inl hq)) h.1
-    have ihb := evalI_mapExprs_of hx hf (u := true) (r := b) hs.2
-      (fun q hq => hP q (.inr (.inl hq))) h.2.1
-    have h2 := h.2.2; rw [iha, ihb] at h2
-    simp only [mapExprs, eval, iha, ihb]
-    exact List.filter_congr fun x hx' => by
-      rw [hasMatchI_map fun y hy => (hx on (x ++ y) fun q hq => hP q (.inr (.inr
-        ⟨x, mem_loose hs.1 x hx', y, mem_loose hs.2 y hy, hq⟩))).eq (h2 x hx' y hy)]
-  | u, .aggregate r gs ms, hs, hP, h => by
-    simp only [looseSub] at hs
-    simp only [mapExprs, Raises, not_or, not_exists, not_and] at h
-    have ih := evalI_mapExprs_of hx hf (u := u) (r := r) hs (fun q hq => hP q (.inl hq)) h.1
-    have h2 := h.2; rw [ih] at h2
-    simp only [mapExprs, eval, ih]
-    refine aggregateEvalI_map fun row hr e he => ?_
-    have hPe : ∀ q ∈ e.issues row, P q.1 := fun q hq =>
-      hP q (.inr (.inl ⟨row, mem_loose_if (r := r) hs u hr, e, he, hq⟩))
-    have hmem : ∀ e' ∈ gs.map f ++ (ms.map (Measure.mapExpr f)).flatMap Measure.exprs,
-        ¬e'.RaisesOn p row := h2 row hr
-    simp only [List.mem_append, List.mem_flatMap] at he
-    rcases he with he | ⟨m, hm, he⟩
-    · exact (hx e row hPe).eq (hmem _ (List.mem_append_left _ (List.mem_map_of_mem he)))
-    · have hin : ∀ e' ∈ (m.mapExpr f).exprs, ¬e'.RaisesOn p row := fun e' he' =>
-        hmem e' (List.mem_append_right _ (List.mem_flatMap.mpr ⟨_, List.mem_map_of_mem hm, he'⟩))
-      rw [Measure.mapExpr_exprs] at hin
-      simp only [Measure.exprs, List.mem_cons, List.mem_append, List.mem_map] at he
-      rcases he with (rfl | he) | ⟨k, _, rfl⟩
-      · exact (hx _ row hPe).eq (hin _ (List.mem_cons_self ..))
-      · exact (hx e row hPe).eq
-          (hin _ (List.mem_cons_of_mem _ (List.mem_append_left _ (List.mem_map_of_mem he))))
-      · rw [hf]; rfl
-
-/-- **Dropping the guards of issues a plan never meets is sound.** Where
-every issue the plan meets (`Rel.HasIssue`) is assumed or has its guard kept,
-and the lowered plan does not raise, the engine's functions give `Rel.eval`'s
-rows, on every catalog. With the guards of the issues the checker cannot rule
-out kept, data that breaks a precondition makes the run raise, as the
-reference does, rather than return the engine's own value. -/
-theorem Lowering.lowerRelWith_sound {p : Profile} {L : Lowering p} (hL : L.Total)
-    (hX : L.AllExact) (hN : L.NoneOnDbl)
-    {keep : String → Bool} (hG : L.GuardsFor keep) {cat : Catalog} {r : Rel}
-    (hs : r.looseSub = true)
-    (hk : ∀ q, r.HasIssue cat false q → q.1.assumed = true ∨ keep q.1.name = true)
-    (h : ¬(L.lowerRelWith keep r).Raises p cat) :
-    (L.lowerRelWith keep r).eval cat p.impl = r.eval cat :=
-  Rel.evalI_mapExprs_of (P := fun i => i.assumed = true ∨ keep i.name = true)
-    (fun e row he => lowerEWith_exactAt hL hG e row he (exactOn_of_allExact hX e)
-      (.inl (dblFree_of_noneOnDbl hN e))) (fun _ => rfl) hs hk h
-
-/-- **`Lowering.lowerRelWith_sound` from the checker's report**, in the shape of
-`Rel.guardFree_sound`: on a catalog that satisfies the preconditions, a guard
-may be dropped for every issue `Rel.mayIssues` does not report. -/
-theorem Lowering.lowerRelWith_mayIssues_sound {p : Profile} {L : Lowering p} (hL : L.Total)
-    (hX : L.AllExact) (hN : L.NoneOnDbl) {keep : String → Bool} (hG : L.GuardsFor keep) {cat : Catalog} (hcat : cat.WF)
-    {A : String → List AVal} {F : String → List Fact}
-    (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
-    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {T : WindowKeys} (hT : T.SoundAll cat)
-    {r : Rel} (hwf : r.WF cat) (hsmall : r.Small cat) (hs : r.looseSub = true)
-    (hm : (r.mayIssues cat A F T false).all (fun q => q.1.assumed || keep q.1.name) = true)
-    (h : ¬(L.lowerRelWith keep r).Raises p cat) :
-    (L.lowerRelWith keep r).eval cat p.impl = r.eval cat :=
-  lowerRelWith_sound hL hX hN hG hs (fun q hq => by
-    have := List.all_eq_true.mp hm q (Rel.mayIssues_sound hcat hA hF hT hwf hsmall q hq)
-    simpa only [Bool.or_eq_true] using this) h
 
 /-! ## `sverify_split_first`'s entry (ruling 286, ruling 290)
 

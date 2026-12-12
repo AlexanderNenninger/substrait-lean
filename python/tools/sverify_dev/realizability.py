@@ -29,7 +29,6 @@ from typing import Any
 from sverify import _engines
 
 ROOT = Path(__file__).resolve().parents[3]
-DOC = ROOT / "docs" / "realizability.md"
 
 
 #: The summary's column for a case.
@@ -275,17 +274,12 @@ def render(t: dict[str, Any]) -> str:
 
 
 def main(argv: list[str]) -> int:
-    text = render(table())
-    if "--write" in argv:
-        DOC.write_text(text)
-        return 0
-    if "--check" in argv:
-        if not DOC.exists() or DOC.read_text() != text:
-            fix = "python -m sverify_dev.realizability --write"
-            print(f"{DOC.relative_to(ROOT)} is stale: run {fix}")
-            return 1
-        return 0
-    print(text, end="")
+    from sverify_dev import generated
+
+    if "--write" in argv or "--check" in argv:
+        mode = "--write" if "--write" in argv else "--check"
+        return generated.main([mode, "realizability"])
+    print(render(table()), end="")
     return 0
 
 

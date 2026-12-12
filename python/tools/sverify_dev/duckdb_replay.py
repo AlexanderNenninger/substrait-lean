@@ -34,7 +34,7 @@ from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
-from sverify_dev import slt
+from sverify_dev import replay_ledger, slt
 
 #: The benchmark queries' stages (`lift.STAGES`) when last written.
 BENCHMARKS = slt.REPLAY_DIR / "benchmarks.json"
@@ -92,13 +92,14 @@ def compare(
     before: Mapping[str, str], after: Mapping[str, str], what: Iterable[str]
 ) -> tuple[list[str], list[str]]:
     """Regressions and improvements from `before` to `after` (classes or
-    stages by query), over the queries `what`."""
+    stages by query), over the queries `what`: the gate's rule
+    (`replay_ledger.fails`), and a benchmark that now fails in `eval`."""
     worse, better = [], []
     for q in what:
         b, a = before.get(q), after.get(q)
         if a == b or a is None:
             continue
-        if b == "agree" or a == "disagree" or a == "eval":
+        if replay_ledger.fails(b, a) or a == "eval":
             worse.append(f"{q}: {b} -> {a}")
         elif a == "agree":
             better.append(f"{q}: {b} -> {a}")

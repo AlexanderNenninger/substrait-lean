@@ -42,7 +42,6 @@ SCHEMA = ROOT / "bug.schema.json"
 BACKLOG = REPO / "python" / "tests" / "lift_backlog.json"
 #: The dbt replay's ledgers (`sverify_dbt.replay`, #859), one per source.
 DBT_REPLAY = REPO / "dbt" / "replay"
-REPORT = ROOT / "REPORT.md"
 
 
 Bug = dict[str, Any]
@@ -342,7 +341,9 @@ def main(argv: list[str]) -> None:
         f"{len(docs)} upstream bugs, the lift's backlog and the dbt replay's ledgers, well-formed"
     )
     if "--write" in argv:
-        REPORT.write_text(render(docs))
+        from sverify_dev import generated
+
+        generated.ENTRIES["upstream-report"].write(render(docs))
     if "--stale" in argv:
         # A warning, never a failure: a thread's age is no property of a change.
         for ident in stale_threads(docs, date.today()):

@@ -41,7 +41,6 @@ REPO = Path(__file__).resolve().parents[3]
 ROOT = REPO / "docs" / "decisions"
 PRIVATE = "private"
 SCHEMA = ROOT / "decision.schema.json"
-PAGE = REPO / "docs" / "ledger.md"
 DECISIONS = REPO / "docs" / "decisions.md"
 ISSUES = "https://github.com/AlexanderNenninger/sverify/issues/"
 
@@ -246,7 +245,9 @@ def main(argv: list[str]) -> None:
         sys.exit("\n".join(problems))
     print(f"{len(docs)} decisions, well-formed")
     if "--write" in argv:
-        PAGE.write_text(render(public(docs)))
+        from sverify_dev import generated
+
+        generated.ENTRIES["ledger"].write(render(public(docs)))
 
 
 if __name__ == "__main__":
