@@ -9,6 +9,9 @@
     3261,
     27
   ],
+  "amended_by": [
+    "F400"
+  ],
   "source": "fable-ruling-397-3261-spark-decimal-lift.md",
   "note": "Conditions A1-A5, C2 and D1-D3; C1 (decimal `avg` on `SUM_PRECISION`) is withdrawn by ruling 400, and decimal `avg` lifts with #3260. CASE, COALESCE, GREATEST, LEAST and NULLIF of decimals stay refused and may join under D1 without a new ruling. No D-number."
 }

@@ -260,8 +260,9 @@ def main() -> None:
     elif which == "duckdb":
         check({"duckdb"}, absent=("polars", "pyspark", "sverify_polars", "sverify_spark"))
     elif which == "polars":
-        # Polars alone: its connection holds Arrow tables and DuckDB is not installed.
-        check({"polars"}, absent=("pyspark", "duckdb"), local="polars")
+        # Polars's run extra brings sverify-duckdb[run] for DuckDB's ops and
+        # reads (ruling 403, C-3); its connection still holds Arrow tables.
+        check({"duckdb", "polars"}, absent=("pyspark",), local="polars")
     elif which == "spark":
         check({"duckdb", "spark"}, absent=("polars",))
     elif which == "spark-light":

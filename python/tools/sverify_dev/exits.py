@@ -24,11 +24,12 @@ from __future__ import annotations
 import ast
 import collections
 import functools
-import json
 import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+from sverify_dev.generated import write_or_check
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "sverify"
 BASELINE = Path(__file__).resolve().parents[2] / "tests" / "exits_baseline.json"
@@ -239,8 +240,8 @@ def main() -> None:
             if s.tier == "unnamed":
                 print(f"{s.file}:{s.line} {s.cls}: {s.message}")
     if "--write-baseline" in sys.argv:
-        CONSTRUCT_BASELINE.write_text(json.dumps(missing_construct_by_file(found), indent=2) + "\n")
-        BASELINE.write_text(json.dumps(unnamed_by_file(found), indent=2) + "\n")
+        write_or_check(CONSTRUCT_BASELINE, missing_construct_by_file(found))
+        write_or_check(BASELINE, unnamed_by_file(found))
 
 
 if __name__ == "__main__":

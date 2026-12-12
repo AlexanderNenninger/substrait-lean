@@ -1,0 +1,18 @@
+{
+  "id": "F403",
+  "date": "2026-12-11",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "A profile plugin has four parts: `Profile` (verification under the engine's semantics), `SQLFrontEnd` (the SQL it reads), its SQL writer, and `Runtime` (running plans and holding pipeline state, a superset of the state store). A field goes to the part that reads it. Installing an engine never changes a reference verdict, and the core stands without any engine installed.",
+  "issues": [
+    3396,
+    3408
+  ],
+  "prs": [
+    3408,
+    3493
+  ],
+  "source": "fable-ruling-403-3396-plugin-four-parts.md",
+  "note": "Replaces ruling 402, which was on hold and re-ruled on the revised design; rests on U-2026-12-11-core-stands-without-engines. Conditions C1–C4, R1–R6 and Q3, and amendments:\n- A: `Setting` stays; `Profile.refuse(plan)`.\n- B: a duplicate engine record warns at load, keeps neither and raises on use.\n- C: `Runtime`'s operations that group or match rows are abstract, with DuckDB's SQL moved unchanged; the pyarrow defaults stay; an incremental view with no engine raises `EngineMissing`.\n- D: callers without a view take the runtime as a parameter; quarantine's queries become `key_counts` and `key_indices`.\n- E: the runtime follows who holds the data: the pipeline's runtime for pipeline code, `default_runtime()` for sources.\n- F: the core imports no `sverify_*`: `Scan.attach` moves to DuckDB's package, `Scan.to_arrow` goes through `Runtime.read`, an optional sink writer and `Runtime.ibis()`.\n- G: the engines import only the `__all__` of the public modules, `profiles`, `sql_lift` and `sql.core`, under a shrinking allow-list.\nNo D-number."
+}

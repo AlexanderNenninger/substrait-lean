@@ -1,0 +1,16 @@
+{
+  "id": "F406",
+  "date": "2026-12-12",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "A reading, with no semantic change: the six terms PR #3501 adds to core-semantics.md's \"Terminology\" (raise set, refusal, shim, guard, route, portable) state meanings already in force, with five sentences made precise. The raise set's cases are each ruled out by a precondition or a change to the plan. A refusal covers every class that declines before the plan meets data, and is contrasted with a raise. A shim's lemma holds under the engine's profile. Guard elimination drops guards whose failure the bounds rule out. Portable is the default only where neither the call nor its SQL steps name another semantics.",
+  "issues": [
+    3385
+  ],
+  "prs": [
+    3501
+  ],
+  "source": "fable-ruling-406-3501-terminology.md",
+  "note": "Asked for #3385 item 4 by the #3346 session. Applied verbatim at 5f8320068 and checked. Recorded because CLAUDE.md gives every theory advisor ruling an entry; it decides nothing new. Side note: `_unsupported.py`'s header calls `UnsupportedError` the base of every refusal, which `RouteError` and `ExportError` contradict."
+}

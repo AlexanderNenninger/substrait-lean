@@ -126,6 +126,7 @@ def Profile.duckdb.obs : ObsTable := [
   -- (ruling 227). Decimals are as the printer writes them (`Profile.duckdb`
   -- states that SQL, not DuckDB's own functions): tested, not proved.
   (some "int.pow", "overflow", (ObsRow.shimmed "integer power as checked products"
+      "integer power as checked products"
     ["duckdb-int-pow"]).tracking 1985),
   (some "dec.arith", "overflow", (ObsRow.native ["duckdb-decimal-arith"]).tracking 1985),
   -- Rescaling rounds half away from zero, the reference's (duckdb-decimal-arith):
@@ -146,6 +147,7 @@ def Profile.duckdb.obs : ObsTable := [
   (none, "on_domain_error", (ObsRow.native ["duckdb-R15-double-arith", "duckdb-int-div-domain",
     "duckdb-R15-math-domain", "duckdb-R15-atan2"]).proved "Lowering.duckdb_exact"),
   (some "int.pow", "on_domain_error", (ObsRow.shimmed "integer power as checked products"
+      "integer power as checked products"
     ["duckdb-int-pow"]).tracking 1985),
   -- DuckDB's `log(b, x)` is `ln x / ln b`, NaN or `±inf` outside the domain with
   -- `ieee_floating_point_ops` on (duckdb-R15-math-domain). `Profile.duckdb` has no
@@ -153,12 +155,14 @@ def Profile.duckdb.obs : ObsTable := [
   -- from the writer's guard (`float_logb` under `domain`), tested. #1985 states
   -- DuckDB's quotient in the profile and generates the guard.
   (some "fp.log", "on_domain_error", (ObsRow.shimmed "log(b, x) domain guard"
+      "log(b, x) domain guard"
     ["duckdb-R15-math-domain"]).tracking 1985),
   -- `//`, `%` and `%` of doubles truncate (duckdb-R2, duckdb-int-div-domain,
   -- duckdb-R3, duckdb-R15-double-modulus), as `Profile.duckdb` states them.
   (none, "division_type", (ObsRow.native ["duckdb-R2", "duckdb-int-div-domain", "duckdb-R3",
     "duckdb-R15-double-modulus"]).proved "Lowering.duckdb_exact"),
-  (none, "min_mod_neg_one", (ObsRow.shimmed "MIN % -1 written out" ["duckdb-R15-int-modulus"]).proved "Lowering.duckdb_exact"),
+  (none, "min_mod_neg_one", (ObsRow.shimmed "MIN % -1 written out"
+      "MIN % -1 written out" ["duckdb-R15-int-modulus"]).proved "Lowering.duckdb_exact"),
   (none, "rounding", (ObsRow.native ["duckdb-float-ieee", "duckdb-ieee-arith-macos-arm64", "duckdb-ieee-arith-linux-x86-64"]).tracking 1985),
   (none, "nan_creation", (ObsRow.native ["duckdb-R15-double-arith", "duckdb-R15-double-modulus",
     "duckdb-nonfinite-aggregates"]).proved "Rel.duckdb_shim_sound"),
@@ -181,7 +185,8 @@ def Profile.duckdb.obs : ObsTable := [
   -- `<` of lists is NULL where a NULL element decides it, which DuckDB gives as FALSE or TRUE:
   -- the written `list_lt` finds the first distinct position (`Dialect.list_lt`). MIN and MAX
   -- of lists order a NULL element greatest, as the reference does at `agg.order`.
-  (none, "list_null_order", (ObsRow.shimmed "list_lt" ["duckdb-R11"]).tracking 1985),
+  (none, "list_null_order", (ObsRow.shimmed "list_lt"
+      "list comparisons written element by element" ["duckdb-R11"]).tracking 1985),
   (some "agg.order", "list_null_order", (ObsRow.native ["duckdb-R11"]).tracking 1985),
   -- Partials merged in finishing order are trees the reference allows, but a
   -- constant vector's `fl(k · x)` is not known to be one (#633): within #85's
@@ -198,15 +203,18 @@ def Profile.duckdb.obs : ObsTable := [
   -- The writer's `int_avg`, `SUM // COUNT` over a HUGEINT sum (ruling 329, R3'):
   -- DuckDB's own `avg` of integers is a `DOUBLE` (duckdb-avg-int).
   (none, "avg_int_result",
-    (ObsRow.shimmed "int_avg" ["duckdb-avg-int",
+    (ObsRow.shimmed "int_avg"
+        "the mean of integers written as an exact sum divided by the count" ["duckdb-avg-int",
       "../engines/duckdb/tests/test_duckdb_int_avg.py::test_the_integer_mean_is_the_references"]).proved
       "Shim.avg_trunc"),
   (none, "empty_group_aggregates", (ObsRow.native ["duckdb-sum-double", "duckdb-avg-int"]).tracking 1985),
   -- The printer writes every key's placement (`NULLS FIRST`/`LAST`).
-  (none, "null_order", (ObsRow.shimmed "null_order" ["duckdb-F2"]).proved "Shim.null_order"),
+  (none, "null_order", (ObsRow.shimmed "null_order"
+      "NULLs sorted as the reference sorts them" ["duckdb-F2"]).proved "Shim.null_order"),
   -- The written `ORDER BY` is the model's sort, which `SortAllowed` allows for
   -- a clustered key (`Rel.duckdb_refines`; `test_realizability.py` runs it).
-  (none, "clustered", (ObsRow.shimmed "ORDER BY the keys" []).proved "Rel.duckdb_refines"),
+  (none, "clustered", (ObsRow.shimmed "ORDER BY the keys"
+      "ORDER BY the keys" []).proved "Rel.duckdb_refines"),
   -- Ties come in the order threads read the rows.
   -- `ORDER BY`, `row_number`, `ntile`, `lag` and `list` without a total order:
   -- ties, and a list's elements, come in a different order run to run.
@@ -219,7 +227,8 @@ def Profile.duckdb.obs : ObsTable := [
   -- it as `null_handling: IGNORE_NULLS` (`Write.windowSkip?`, ruling 353), which the
   -- writer renders as `FIRST_VALUE(v IGNORE NULLS)`, and only from it.
   (some "agg.first", "agg_nulls",
-    (ObsRow.shimmed "agg_nulls" ["duckdb-list-functions-nulls",
+    (ObsRow.shimmed "agg_nulls"
+        "FIRST and LAST written to skip NULLs" ["duckdb-list-functions-nulls",
       "../engines/duckdb/tests/test_duckdb_first_nulls.py::test_first_and_last_skip_nulls",
       "../engines/duckdb/tests/test_duckdb_window_first_nulls.py::test_first_and_last_skip_nulls"]).proved
       "Rel.AllowedI.aggShims"),
@@ -229,7 +238,8 @@ def Profile.duckdb.obs : ObsTable := [
   -- has a windowed `array_agg` (`parseWindow`; ruling 354, pinned by
   -- `test_no_plan_reaches_a_window_list`).
   (some "agg.list", "agg_nulls",
-    (ObsRow.shimmed "collect_nulls_empty" ["duckdb-list-functions-nulls",
+    (ObsRow.shimmed "collect_nulls_empty"
+        "an array_agg written without NULLs, and NULL for no values" ["duckdb-list-functions-nulls",
       "../engines/duckdb/tests/test_duckdb_first_nulls.py::test_filtered_measures_and_lists_skip_nulls"]).proved
       "Rel.AllowedI.aggShims"),
   (none, "tie_pick", ({ ObsRow.native ["duckdb-mode-ties", "duckdb-arg-min-nulls"] with
@@ -243,7 +253,8 @@ def Profile.duckdb.obs : ObsTable := [
     note := "round(x, d) holds at 2.0.0 only: at 2.0.1 and 1 <= d <= 22 the exact product decides a midpoint (duckdb-round-digits-3). The writer writes round(x * 10^d) / 10^d there, a rendering tested against the reference (Lowering.duckdbRenderings, docs/trusted-base.md), and semantics='duckdb' refuses those digits (#2825)." }).proved "Lowering.duckdb_exact"),
   -- A double or decimal to integer cast: DuckDB's `CAST` rounds, so the
   -- lowering writes `trunc` first (duckdb-R9, ruling 273).
-  (some "cast.num", "float_to_int", (ObsRow.shimmed "trunc before the cast" ["duckdb-R9"]).proved
+  (some "cast.num", "float_to_int", (ObsRow.shimmed "trunc before the cast"
+      "trunc before the cast" ["duckdb-R9"]).proved
     "Lowering.duckdb_exact"),
   (none, "float_overflow", (ObsRow.native ["duckdb-R15-double-arith"]).tracking 1985),
   -- A variance or covariance whose correctly rounded value overflows is `+inf`
@@ -275,7 +286,7 @@ def Profile.duckdb.obs : ObsTable := [
   -- NaN among the values. `core_var_chan` covers finite values, the guard
   -- the rest (`Stat.nanGuard_varStat`).
   (some "agg.var", "stat_algo", ({ ObsRow.approxWithin "plan" ["duckdb-var-stddev", "duckdb-var-pop-one-value"] with
-    shim := some "nan_through",
+    shim := some "nan_through", shimText := "nan through",
     rerun := some { floats := .within "plan" },
     note := "Welford with Chan's merge meets StatProps on finite values (FloatBounds.StdModel.core_var_chan); DuckDB's VAR_POP and STDDEV_POP of one value are 0 even for NaN (DD-3), so the written plan returns NaN where a value is NaN (nan_through), which meets StatProps everywhere without an infinity (Stat.nanGuard_varStat); an infinity raises first (#257)." }).proved
     "Stat.nanGuard_varStat"),
@@ -283,7 +294,8 @@ def Profile.duckdb.obs : ObsTable := [
   -- position, an ulp past them where the lower neighbour is first (findings A
   -- and B, #900). The written plan guards both (`Dialect.quantile`, #1502), which
   -- the shim names, and meets `BETWEEN`.
-  (none, "quantile_interp", ({ ObsRow.shimmed "quantile_guard" ["duckdb-quantile-cont-interpolation", "tests/test_duckdb_quantile_900.py::test_the_whole_positions_the_double_misses_give_the_model_value", "tests/test_duckdb_quantile_900.py::test_a_random_group_stays_between_the_neighbours"] with
+  (none, "quantile_interp", ({ ObsRow.shimmed "quantile_guard"
+      "a continuous quantile written from its exact neighbours" ["duckdb-quantile-cont-interpolation", "tests/test_duckdb_quantile_900.py::test_the_whole_positions_the_double_misses_give_the_model_value", "tests/test_duckdb_quantile_900.py::test_a_random_group_stays_between_the_neighbours"] with
     precondition := "(COUNT(x) − 1)·10^scale < 2^52 for the decimal fraction's scale, checked on the data (the written plan raises past it)",
     note := "`LINEAR` states DuckDB's own `quantile_cont`, which leaves the model's neighbours at a whole exact position its double misses and where the lower neighbour is first; the written plan takes `quantile_disc` at a whole exact position and bounds the first lower neighbour by the second smallest value (python/tests/test_duckdb_quantile_900.py)." }).tracking 1985)]
 

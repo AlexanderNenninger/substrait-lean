@@ -60,6 +60,7 @@ SINGLE = [
     ),
     ("dbt/.gitignore", "code dbt dbtreplay"),
     ("docs/development.md", "code"),
+    ("docs/how-to-dbt.md", "code dbt"),
     ("docs/notebooks/01_duplicate_payments.py", "code notebooks"),
     ("docs/notebooks/08_dbt.py", "code dbt notebooks"),
     ("docs/templates/engine/outside/lakefile.lean", "code notebooks polars replay spark"),

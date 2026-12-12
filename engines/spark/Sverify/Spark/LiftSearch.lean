@@ -55,7 +55,7 @@ unsafe def evalSparkAggImpl (e : Lean.Expr) : TermElabM SparkAgg :=
 check in parallel, each in a process of its own. -/
 def areaOf (c : Name) : String :=
   match c.componentsRev.head!.toString with
-  | "elementary" => "Math"
+  | "elementary" | "sign" => "Math"
   | "castBigintDouble" | "castDoubleBigint" => "Casts"
   | _ => "Arith"
 

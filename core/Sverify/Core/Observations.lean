@@ -208,6 +208,9 @@ structure ObsRow where
   q : Obs := Obs.exact
   /-- The shim that makes it so, if any: a written argument, a rewrite, a guard. -/
   shim : Option String := none
+  /-- What the shim does, as a route line says it ("integer division rewritten
+  to truncate"); a verdict's shims print it beside `shim`. -/
+  shimText : String := ""
   evidence : Evidence := .none
   /-- What may differ between two runs of the engine on the same input (D20):
 `some Obs.exact` where every run gives the same result, `none` where that is

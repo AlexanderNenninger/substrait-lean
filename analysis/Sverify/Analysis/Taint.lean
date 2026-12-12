@@ -45,6 +45,30 @@ def Expr.ctors : Expr → List Ctor
   | .ifThen c t e => c.ctors ++ t.ctors ++ e.ctors
   | .hof _ l b => l.ctors ++ b.ctors
 
+/-- `e.ctors ++ acc` (`Expr.ctorsAppend_eq`), which copies no list: `ctors`
+appends each left operand's list, so on a chain of `OR`s nested on the left
+(`x IN (...)`) it copied the chain's again at every level (#1902). -/
+def Expr.ctorsAppend : Expr → List Ctor → List Ctor
+  | .lit _, acc | .field _, acc => acc
+  | .un f a, acc => .un f :: a.ctorsAppend acc
+  | .bin f a b, acc => .bin f :: a.ctorsAppend (b.ctorsAppend acc)
+  | .ifThen c t e, acc => c.ctorsAppend (t.ctorsAppend (e.ctorsAppend acc))
+  | .hof _ l b, acc => l.ctorsAppend (b.ctorsAppend acc)
+
+theorem Expr.ctorsAppend_eq : ∀ (e : Expr) (acc : List Ctor), e.ctorsAppend acc = e.ctors ++ acc
+  | .lit _, _ | .field _, _ => rfl
+  | .un _ a, acc => by simp [ctorsAppend, ctors, Expr.ctorsAppend_eq a]
+  | .bin _ a b, acc => by simp [ctorsAppend, ctors, Expr.ctorsAppend_eq a, Expr.ctorsAppend_eq b]
+  | .ifThen c t e, acc => by
+    simp [ctorsAppend, ctors, Expr.ctorsAppend_eq c, Expr.ctorsAppend_eq t, Expr.ctorsAppend_eq e]
+  | .hof _ l b, acc => by simp [ctorsAppend, ctors, Expr.ctorsAppend_eq l, Expr.ctorsAppend_eq b]
+
+/-- `Expr.ctors`, as compiled code runs it (`Expr.ctors_csimp`). -/
+def Expr.ctorsFast (e : Expr) : List Ctor := e.ctorsAppend []
+
+@[csimp] theorem Expr.ctors_csimp : @Expr.ctors = @Expr.ctorsFast := by
+  funext e; simp [Expr.ctorsFast, Expr.ctorsAppend_eq]
+
 /-- Where values may differ: a call, a measure, a sort, a window's sliding
 sum. -/
 structure TaintSources where

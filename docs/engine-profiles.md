@@ -10,12 +10,11 @@ the classes of an engine's functions and which plans run on an engine are in
 
 ## The reference profile
 
-`verify` proves things about `Rel.eval`, the reference semantics, the
-core under the reference profile. It is
-not a model of any engine, DuckDB included. Its principles, the decided
-defaults (overflow and division by zero are errors, errors mean "may raise",
-rewrites are refinements) and every row of its behaviour, with its status on
-`main`, are in [the reference semantics](reference-semantics.md).
+`verify` proves things about `Rel.eval`, the core under the reference
+profile ([Terminology](core-semantics.md#terminology)). It is not a model of
+any engine, DuckDB included. [The reference semantics](reference-semantics.md)
+holds its principles, its decided defaults and every row of its behaviour,
+with its status on `main`.
 
 An engine runs a plan correctly when, on every input, it gives a result
 the reference allows, or raises only where the reference may raise; resource
@@ -26,32 +25,28 @@ and for a plan proved to never raise the two agree (`Rel.duckdb_sound`).
 
 The size hypothesis. Integers have their declared widths, and so do
 lengths, positions and ranks. The reference assumes, as every engine's memory
-guarantees, that every string has fewer than `2³²` characters, every
-relation a window reads fewer than `2⁶²` rows, and every relation an aggregate
-reads fewer than `2⁶³`. It is trusted and stated where
-it is used: `Text.sizeCap` caps `CHARACTER_LENGTH`, `strpos`, `levenshtein`
-and `ascii` at `2³²` (a cap no real string reaches), and `Rel.Small` is a
-hypothesis of `Rel.mayIssues_sound`, `Rel.guardFree_sound` and
-`Rel.duckdb_sound`. With it, and with input columns bounded by their types,
-the range analysis proves that `ROW_NUMBER() - 1`, Ibis's `find`
-(`strpos - 1`) and sverify's floor division do not overflow. It infers no
-bound from the hypothesis for arithmetic the plan does on its own values
-(`amount * 2`); that needs a precondition, which sverify infers.
+guarantees, the bounds of [Overrides](reference-semantics.md#overrides) on
+strings, windows and aggregates. It is trusted and stated where it is used:
+`Text.sizeCap` caps `CHARACTER_LENGTH`, `strpos`, `levenshtein` and `ascii`
+at `2³²` (a cap no real string reaches), and `Rel.Small` is a hypothesis of
+`Rel.mayIssues_sound`, `Rel.guardFree_sound` and `Rel.duckdb_sound`. With it,
+and with input columns bounded by their types, the range analysis proves
+that `ROW_NUMBER() - 1`, Ibis's `find` (`strpos - 1`) and sverify's floor
+division do not overflow. Arithmetic the plan does on its own values
+(`amount * 2`) needs a precondition, which sverify infers.
 
 ## An engine profile and its diff
 
-An engine's profile refines the loose core, and its row of the realizability
-table is its diff against the reference
-([the realizability table](core-semantics.md#the-realizability-table)). The
-characterization records only where the engine differs from the
-reference: which options it implements natively and which need a shim, its
-settings (such as DuckDB's `error_on_division_by_zero`), the widths of its
-accumulators, and its frontend quirks. Translating a plan for the engine
-means applying that diff: writing each function in a form the engine
-evaluates to the reference result, or refusing it where no shim exists.
-Where the reference raises (overflow, NaN creation, a domain error), a plan
-proved to never raise needs no shim, only the guard of a precondition
-checked on the data ([What strictness buys](core-semantics.md#what-strictness-buys)).
+An engine's profile is its diff against the reference, its row of
+[the realizability table](core-semantics.md#the-realizability-table): the
+options it implements natively and those that need a shim, its settings
+(such as DuckDB's `error_on_division_by_zero`), the widths of its
+accumulators and its frontend quirks. Translating a plan applies that diff:
+it writes each function in a form the engine evaluates to the reference
+result, or refuses it where no shim exists. Where the reference raises
+(overflow, NaN creation, a domain error), a plan proved to never raise needs
+no shim, only the guard of a precondition checked on the data
+([What strictness buys](core-semantics.md#what-strictness-buys)).
 `Rel.duckdb_sound` below proves this for DuckDB.
 
 DuckDB is the first engine characterized this way:
@@ -623,8 +618,7 @@ A `Profile` has a `checker` (a `substrait-check` built over `builtinEntries`
 and this profile), the `versions` its facts were probed at (empty where the
 checker carries them, as for sverify's own), the `settings` it assumes
 (`Setting`, checked before a routed run), its `translation` from the
-reference and what each of its shims does (`shim_text`), as a route line
-names them, the `guard_free_theorem` that covers a run without the checks a
+reference, as a route line names it, the `guard_free_theorem` that covers a run without the checks a
 `guard_free` contract report discharged, whether the engine's integer `//`
 and `%` floor (`floor_division`), and the facts on `CURRENT_TIMESTAMP`
 (`context_fact`, `context_refused`).

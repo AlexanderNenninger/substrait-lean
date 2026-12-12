@@ -1,18 +1,14 @@
-"""The generated lowering to DuckDB, as SQL (#241).
+"""The generated lowerings, as SQL (#241).
 
-For each function DuckDB does not compute as the reference does, the Lean
+For each function an engine does not compute as the reference does, the Lean
 build generates a template and proves it gives the reference's outcome under
-DuckDB's profile (`engines/duckdb/Sverify/DuckDB/Lowering.lean`, `Lowering.duckdb_exact`).
-`substrait-check --lowering-table` exports those templates, and this module
-writes one as SQL: its fields are the arguments' SQL, its calls DuckDB's own
-operators, its `CASE`s SQL's. The DuckDB printer (`sverify_duckdb.dialect`) asks
-it first (`Dialect.lowered`), so the guards in DuckDB's SQL are the proved
-ones rather than hand-written.
-
-The table is for DuckDB's default settings, `error_on_division_by_zero` and
-`ieee_floating_point_ops` on, which sverify runs DuckDB with. Under other
-settings DuckDB computes other values, and there is no proved table for them
-(#241): run the SQL with the defaults.
+the engine's profile (DuckDB's in `engines/duckdb/Sverify/DuckDB/Lowering.lean`,
+`Lowering.duckdb_exact`). `substrait-check --lowering-table` exports those
+templates by engine, and this module writes one as SQL: its fields are the
+arguments' SQL, its calls the engine's operators, its `CASE`s SQL's. A SQL
+dialect asks it first (`Dialect.lowered`, DuckDB's and Spark's), so the
+guards in the SQL are the proved ones rather than hand-written. Each table
+is for the settings its engine's profile assumes.
 
 This interpreter is trusted, as the printer is: keep it small.
 """
@@ -29,9 +25,6 @@ from sverify._checker import checker_path, decode_double, run_checker
 
 Json = Any
 
-#: `error_on_division_by_zero`, which the table is for: DuckDB's default, the only one.
-SETTING = "on"
-
 _EXPORT: list[Mapping[str, Json]] = []
 
 
@@ -46,10 +39,12 @@ def _export() -> Mapping[str, Json]:
 
 
 @functools.cache
-def table(engine: str = SETTING) -> Mapping[str, Json]:
-    """The templates by function (`"fdiv"`, `"fmath:sqrt"`, `"fit:silent:64"`,
-    `"bit:bitwise_shift_left"`): DuckDB's at its `SETTING`, `"polars"`'s
-    (`sverify_polars.lowering`) or `"spark"`'s."""
+def table(engine: str) -> Mapping[str, Json]:
+    """An engine's templates by function (`"fdiv"`, `"fmath:sqrt"`,
+    `"fit:silent:64"`, `"bit:bitwise_shift_left"`), by the export's key:
+    DuckDB's at its `error_on_division_by_zero` setting (`"on"`,
+    `sverify_duckdb.dialect`), `"polars"`'s (`sverify_polars.lowering`) or
+    `"spark"`'s."""
     return {e["fn"]: e["template"] for e in _export()[engine]}
 
 
@@ -174,17 +169,17 @@ def render(
     guards: bool = True,
     consts: Sequence[float | int | None] = (),
     *,
-    engine: str = SETTING,
+    engine: str,
     call: Callable[[str, list[str]], str | None] | None = None,
     date_lit: Callable[[int], str] | None = None,
 ) -> str | None:
     """`fn` of the arguments' SQL as its template writes it, or None where
-    DuckDB's own function is the reference's (no template). `raise_` writes
+    the engine's own function is the reference's (no template). `raise_` writes
     an error with its message and the value it depends on. Without `guards`
     (`to_sql(..., guards=False)`, for plans proved not to raise) the arms of
     a `CASE` that raise are left out: they would never be taken. That the
     templates without them still give the reference's rows is
-    `Rel.duckdb_guardFree_sound` (`engines/duckdb/Sverify/DuckDB/Lowering.lean`).
+    proved per engine (DuckDB's `Rel.duckdb_guardFree_sound`).
     `consts` gives the value of each argument that is a literal, else None: an
     arm of a `CASE` whose condition is false for those values is left out, and
     a true one ends the `CASE` (`reduce`).
@@ -197,27 +192,6 @@ def render(
         return None
     return render_template(
         tmpl, args, raise_, float_lit, int_lit, guards, consts, call=call, date_lit=date_lit
-    )
-
-
-def render_dtrunc(x: str, width: str = "HUGEINT") -> str:
-    """DuckDB's decimal cast to an integer as its entry writes it at every scale
-    (`Lowering.dtruncEntry`, through `--entry`): `dtrunc k (x − x % 10ᵏ)`, the cast as a
-    HUGEINT, which never raises on 38 digits, or as a BIGINT where the caller has the bound
-    that it cannot fail (`width`). The template has one shape at every scale, so it is read
-    at 0."""
-    assert width in ("HUGEINT", "BIGINT"), width
-    tmpl = entry("duckdb", "Substrait.UnFn.dtrunc", k=0)
-    assert tmpl is not None, "DuckDB's table has a dtrunc entry at every scale"
-    return render_template(
-        tmpl,
-        [x],
-        _no_raise,
-        _no_float,
-        str,
-        call=lambda name, xs: (
-            f"CAST({xs[0]} AS {width})" if name == "Substrait.UnFn.dtrunc" else None
-        ),
     )
 
 
@@ -242,14 +216,6 @@ def rendered(engine: str, construct: str) -> range | None:
     return None
 
 
-def _no_raise(message: str, dep: str) -> str:
-    raise ValueError(f"lowering table: an entry raises where none should ({message})")
-
-
-def _no_float(v: float) -> str:
-    raise ValueError(f"lowering table: a double literal where none should be ({v})")
-
-
 def render_template(
     tmpl: Json,
     args: Sequence[str],
@@ -263,7 +229,7 @@ def render_template(
     date_lit: Callable[[int], str] | None = None,
 ) -> str:
     """A template of the export's form as SQL (`render`'s walk), for an entry the table
-    does not list by name (`entry`: `render_dtrunc`)."""
+    does not list by name (`entry`: DuckDB's `dtrunc`, `sverify_duckdb.dialect`)."""
 
     def go(t: Json) -> str:
         if "field" in t:

@@ -1,0 +1,13 @@
+{
+  "id": "F398",
+  "date": "2026-12-11",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "`io.Source` without its held table (#1945) is designed now and built after 1.0: every `io.Source` seals into the store at `put` (pruned to its readers' columns and consolidated), keeping only its cursor, a change log of changes and a digest; `snapshot` leaves the steady path; `StaticSource` keeps reading the user's table in place.",
+  "issues": [
+    1945
+  ],
+  "source": "fable-ruling-398-1945-io-source-held-table.md",
+  "note": "The user placed #1945 After 1.0 (U-2026-11-20). The design moves the check of a source's deletes from its own table to the store, which changes the stated basis of U-2026-11-30: the user decides that when the work is picked up. F333 stands until #1945 lands. Holding only a restricted set of sources (option B) is option A for fewer sources, so A is the one path."
+}

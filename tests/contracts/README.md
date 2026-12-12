@@ -1,8 +1,8 @@
 # `--contract` goldens
 
 Each `<name>.json` is a `--contract` request as `sverify.verify` sends it, and
-`<name>.expected` is the checker's answer through `--serve` (`tests/run.sh`;
-`tests/run.sh --update` re-records). They cover a projection, an integer
+`<name>.expected` is the checker's answer through `--serve` (`python/tests/test_golden.py`;
+`SVERIFY_UPDATE_SNAPSHOTS=1 poe test-golden` re-records). They cover a projection, an integer
 division, an unbounded integer `SUM`, a capped double `SUM`, an overflow to
 `±∞`, keys over a sort, the Polars and Substrait profiles, and SQL.
 

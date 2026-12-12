@@ -1,0 +1,13 @@
+{
+  "id": "F399",
+  "date": "2026-12-11",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "A relation's proved byte bound (#219, slice 1) is defined once in Lean, beside the row bound it multiplies: every cell counts its column kind's slot, NULLs included (`bool` 1, `date` 4, 8-byte kinds 8, `dec` 16, `str` 16 plus its UTF-8 bytes, `list` 16 plus its elements, `struct` the sum of its fields, other kinds unbounded); the checker writes `row_bytes` and Python never computes a width.",
+  "issues": [
+    219
+  ],
+  "source": "fable-ruling-399-219-byte-bound.md",
+  "note": "A NULL at 0 or a string counted by its payload alone would break the one trusted step, memory ≤ a constant × data, since all-NULL or all-empty columns would have no data. A corollary composes the bound with the proved row bound, so rows × bytes is one theorem, with standard axioms. \"Data size\" in the report and docs means this measure. #219 is After 1.0; its scheduling is the coordinator's. No D-number."
+}

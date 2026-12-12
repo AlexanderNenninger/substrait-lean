@@ -1,0 +1,16 @@
+{
+  "id": "F400",
+  "date": "2026-12-11",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "Spark's SQL lift reads `sum` as its positive and negative parts, each summed with the reference's `SUM` at Spark's accumulator width (integers as `BIGINT`; a decimal sum's parts as `DECIMAL(38, s)` and the total as `DECIMAL(min(38, p + 10), s)`; a decimal `avg`'s sum at `min(38, p + 10)`), each part `COALESCE`d to 0 and an all-NULL group NULL: the total is exact where no order raises, and the plan raises exactly where some order of Spark's partial sums does.",
+  "issues": [
+    3260
+  ],
+  "amends": [
+    "F397"
+  ],
+  "source": "fable-ruling-400-3260-spark-partial-sums.md",
+  "note": "No stated row limit: the trusted row bounds are only the size hypothesis's, and 2^32 rows per group is reachable, so the condition is proved from bounds or inferred and checked on the data, as a double `SUM`'s overflow is. One condition covers every width: the sum of the positives and the magnitude of the sum of the negatives each fit the accumulator. The report names the partial-sum cause. It withdraws F397's condition C1, and decimal `avg` lifts with #3260. Side note: `Spark.partial_sums_fit` takes fewer than 10^18 values against `Rel.Small`'s 2^63. No D-number."
+}

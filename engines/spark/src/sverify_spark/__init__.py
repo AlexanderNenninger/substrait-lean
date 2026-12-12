@@ -242,10 +242,6 @@ PLUGIN = ProfilePlugin(
         "reference, proved against Spark's facts (Rel.spark_sound) and tested against "
         "the reference",
         settings=SETTINGS,
-        shim_text={
-            "null_order": "NULLs sorted as the reference sorts them",
-            "agg_nulls": "FIRST and LAST written to skip NULLs",
-        },
     ),
     dialect=_dialect,
     sql=SQLFrontEnd("spark", _lift, assumes=ASSUMES, types=PySparkType),

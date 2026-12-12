@@ -135,11 +135,15 @@ def Profile.polars.obs : ObsTable := [
   (none, "on_domain_error", (ObsRow.native ["polars-double-divide"]).proved "Rel.polars_sound"),
   -- The truncating `//` and `%` are the generated lowering's templates
   -- (`Polars.idivTemplate`, `Polars.imodTemplate`, #271).
-  (none, "division_type", (ObsRow.shimmed "int_mod_trunc" ["polars-int-modulus"]).proved "Lowering.polars_exact"),
-  (some "int.div", "division_type", (ObsRow.shimmed "int_div_trunc" ["polars-int-divide"]).proved "Lowering.polars_exact"),
-  (some "int.mod", "division_type", (ObsRow.shimmed "int_mod_trunc" ["polars-int-modulus"]).proved "Lowering.polars_exact"),
+  (none, "division_type", (ObsRow.shimmed "int_mod_trunc"
+      "integer remainder rewritten to truncate" ["polars-int-modulus"]).proved "Lowering.polars_exact"),
+  (some "int.div", "division_type", (ObsRow.shimmed "int_div_trunc"
+      "integer division rewritten to truncate" ["polars-int-divide"]).proved "Lowering.polars_exact"),
+  (some "int.mod", "division_type", (ObsRow.shimmed "int_mod_trunc"
+      "integer remainder rewritten to truncate" ["polars-int-modulus"]).proved "Lowering.polars_exact"),
   -- Decimal `%`: Polars's floored `%` made truncating (`Polars.dmodTemplate`, D62).
-  (some "dec.mod", "division_type", (ObsRow.shimmed "int_mod_trunc" ["polars-decimal-modulus"]).proved "Lowering.polars_exact"),
+  (some "dec.mod", "division_type", (ObsRow.shimmed "int_mod_trunc"
+      "integer remainder rewritten to truncate" ["polars-decimal-modulus"]).proved "Lowering.polars_exact"),
   (some "dec.mod", "on_division_by_zero", (ObsRow.native ["polars-decimal-modulus"]).proved "Rel.polars_sound"),
   (none, "min_mod_neg_one", (ObsRow.native ["polars-int-modulus"]).proved "Rel.polars_sound"),
   -- `rounding`, `pow_one_inf`, `negative_start` and `case_sensitivity`: Polars's
@@ -194,7 +198,7 @@ def Profile.polars.obs : ObsTable := [
   -- (`Polars.covGuard_covStat`). `stat_degenerate` is outside the slice, so the shim sits
   -- on this row and `reruns` states that value exact.
   (none, "stat_algo", ({ ObsRow.approxWithin "plan" ["polars-var-std-streaming", "polars-cov", "polars-corr-2", "polars-var-bound", "polars-corr-degenerate-ungrouped"] with
-    shim := some "corr_degenerate_null",
+    shim := some "corr_degenerate_null", shimText := "corr degenerate null",
     rerun := some { floats := .within "plan" },
     note := "COVAR_* and CORR: Polars's cov and corr meet StatProps on finite values (FloatBounds.StdModel.core_cov_polars, core_corr_polars; ruling 271). The run writes the NULL and NaN cases itself (Polars.corr_degenerate_null, Polars.covGuard_covStat; ruling 374)." }).proved "FloatBounds.StdModel.core_cov_polars"),
   -- Two-pass blocks, Welford's update and Schubert and Gertz's merge in any
@@ -215,7 +219,8 @@ def Profile.polars.obs : ObsTable := [
     { ObsRow.quantGuard "Polars's" "polars-quantile" with engine := some "in-memory" }),
   -- `max` is NaN where the group holds one; `min`, which skips NaN, agrees
   -- with NaN as the greatest double (`Polars.min_ignore_nan`).
-  (some "agg.order", "nan_order", ({ ObsRow.shimmed "max_nan_greatest" ["polars-min-max-nan"] with
+  (some "agg.order", "nan_order", ({ ObsRow.shimmed "max_nan_greatest"
+      "MAX written as NaN where the group holds one" ["polars-min-max-nan"] with
     note := "MIN and MAX. Over a window, the fold skips NaN and `shims.min_ignore_nan` reads NaN where every value of the frame is NaN (`Polars.min_ignore_nan`); MAX reads `shims.max_nan_greatest` of the frame." }).proved
     "Polars.max_nan_greatest"),
   -- A NULL element sorts least in Polars's sorts and in `min` and `max` of lists and structs
@@ -233,21 +238,26 @@ def Profile.polars.obs : ObsTable := [
     ["polars-zero-order", "polars-min-max-zero"] with
     rerun := some { zeros := .canon }
     note := "Over a window the fold keeps either zero of a frame's two." }).proved "Polars.min_ignore_nan"),
-  (none, "avg_int_result", (ObsRow.shimmed "avg_int_declared" ["polars-avg-int", "polars-avg-int-rendering"]).proved "Polars.avg_int_declared"),
+  (none, "avg_int_result", (ObsRow.shimmed "avg_int_declared"
+      "the mean of integers cast to its declared type" ["polars-avg-int", "polars-avg-int-rendering"]).proved "Polars.avg_int_declared"),
   -- Written into the plan by the checker (`Rel.aggShims`, `--write-engine`):
   -- a `SUM` or `AVG` with its `COUNT` beside it, NULL where that is 0.
-  (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null" ["polars-sum-int"]).proved "Rel.AllowedI.aggShims"),
+  (none, "empty_group_aggregates", (ObsRow.shimmed "sum_empty_null"
+      "a SUM of no rows written as NULL" ["polars-sum-int"]).proved "Rel.AllowedI.aggShims"),
   -- A list of no values is `[]`, as the global `ZERO` says: the checker writes NULL through
   -- a `COUNT` (`AggShimKind.collect`, rulings 316, 330).
   (some "agg.list", "empty_group_aggregates", (ObsRow.shimmed "collect_nulls_empty"
+      "an array_agg written without NULLs, and NULL for no values"
     ["polars-collect-empty"]).proved "Rel.AllowedI.aggShims"),
   -- Every stated placement is native, by `nulls_last`; where a key leaves it
   -- open, Polars's default (first) is not the reference's (last), which the
   -- choices say (`transferB`), so the translation writes `nulls_last` on every
   -- key, a written argument. `Shim.null_order`: with it, Polars orders as
   -- `sortLe`.
-  (none, "null_order", (ObsRow.shimmed "null_order" ["polars-null-order"]).proved "Shim.null_order"),
-  (none, "clustered", (ObsRow.shimmed "sort on the keys" ["polars-clustered"]).tracking 2539),
+  (none, "null_order", (ObsRow.shimmed "null_order"
+      "NULLs sorted as the reference sorts them" ["polars-null-order"]).proved "Shim.null_order"),
+  (none, "clustered", (ObsRow.shimmed "sort on the keys"
+      "sort on the keys" ["polars-clustered"]).tracking 2539),
   -- A streaming sort of a large input does not keep ties in input order.
   (none, "tie_order", ({ ObsRow.native ["polars-sort-stability-streaming", "polars-first-last"] with
     rerun := some { rows := .tiesPermuted } }).proved "Polars.tie_order"),
@@ -256,10 +266,13 @@ def Profile.polars.obs : ObsTable := [
   -- Written into the plan by the checker (`Rel.aggShims`, `AggShimKind.nulls`):
   -- the measure again with `AND NOT v IS NULL` in its filter.
   (some "agg.first", "agg_nulls",
-    (ObsRow.shimmed "agg_nulls" ["polars-first-last"]).proved "Rel.AllowedI.aggShims"),
+    (ObsRow.shimmed "agg_nulls"
+        "FIRST and LAST written to skip NULLs" ["polars-first-last"]).proved "Rel.AllowedI.aggShims"),
   (some "agg.list", "agg_nulls",
-    (ObsRow.shimmed "collect_nulls_empty" ["polars-collect-empty"]).proved "Rel.AllowedI.aggShims"),
-  (some "fp.round", "rounding", (ObsRow.shimmed "round_half_away" ["polars-round"]).proved "Polars.round_half_away"),
+    (ObsRow.shimmed "collect_nulls_empty"
+        "an array_agg written without NULLs, and NULL for no values" ["polars-collect-empty"]).proved "Rel.AllowedI.aggShims"),
+  (some "fp.round", "rounding", (ObsRow.shimmed "round_half_away"
+      "rounding rewritten to round half away from zero" ["polars-round"]).proved "Polars.round_half_away"),
   -- A double or decimal to integer cast truncates natively
   -- (polars-cast-double-to-int, ruling 273).
   (some "cast.num", "float_to_int", (ObsRow.native ["polars-cast-double-to-int"]).proved
@@ -300,10 +313,12 @@ def Profile.polars.obs : ObsTable := [
   (none, "negative_start", (ObsRow.native ["polars-substring"]).proved "Lowering.polars_exact"),
   (none, "case_sensitivity", (ObsRow.native ["polars-match-functions"]).proved "Lowering.polars_exact"),
   -- `substring` from Polars's `str.slice`, code points from 0 (ruling 286 B).
-  (some "str.sub", "string_positions", (ObsRow.shimmed "substring from the slice" ["polars-substring"]).proved
+  (some "str.sub", "string_positions", (ObsRow.shimmed "substring from the slice"
+      "substring positions rewritten as the reference reads them" ["polars-substring"]).proved
     "Polars.substrWrap_agree"),
   -- `strpos` from the split, without `str.find`'s 0-based positions (ruling 286, ruling 332).
   (some "str.match", "string_positions", (ObsRow.shimmed "strpos from the split"
+      "string positions counted in characters"
     ["polars-strpos-2", "polars-split-first"]).proved "Polars.strpos_agree"),
   (none, "null_join_keys", (ObsRow.native ["polars-null-keys"]).tracking 2539),
   -- Past 38 digits, where the reference raises past the result's precision,
@@ -314,10 +329,12 @@ def Profile.polars.obs : ObsTable := [
   -- (`decimal_round_half_away`). A double's cast rounds its double product half away
   -- (`round_half_away`, in the `UnFn.ftod` rendering `double_to_decimal`).
   (none, "decimal_rescale", (ObsRow.shimmed "decimal_round_half_away"
+      "decimal rounding rewritten to round half away from zero"
     ["polars-decimal-arith", "polars-decimal-casts"]).proved "Polars.decimal_round_half_away"),
   -- `AVG` of decimals and `sverify_decimal_div`: Polars's `mean` is a
   -- `Float64`, its `/` rounds half to even.
   (some "dec.div", "decimal_rescale", (ObsRow.shimmed "decimal_div_half_away"
+      "decimal division rewritten to round half away from zero"
     ["polars-decimal-arith"]).proved "Polars.decimal_div_half_away")]
 
 /-- What reruns give at the options a plan may read without an observation row here
