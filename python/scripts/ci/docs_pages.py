@@ -1063,6 +1063,16 @@ DOC_SECTIONS: dict[str, list[tuple[str, str, str]]] = {
             "Checking a dbt project",
             "sverify-dbt: the tests and contracts it proves, its options and its limits",
         ),
+        (
+            "docs/dbt-reference.md",
+            "What sverify-dbt reads",
+            "Its adapters, the dbt tests it reads, materializations and the replay of dbt's suites",
+        ),
+        (
+            "docs/dbt-measurements.md",
+            "Measurements",
+            "sverify-dbt on public dbt projects: tests proved and test queries skipped",
+        ),
     ],
 }
 
