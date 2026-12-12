@@ -70,6 +70,8 @@ EXEMPT = {
     "docs/upgrading.md": "migration notes quote old APIs; the test_breaking_* files run them",
     "docs/landing.md": "the site's landing page: its snippets are excerpts, and its example "
     "is landing_example.py, which test_docs_pages runs",
+    "docs/dbt-measurements.md": "its commands clone and build public dbt projects, on homelab "
+    "or a GitHub runner (dbt/scripts/real_projects.py)",
 }
 
 
