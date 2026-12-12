@@ -583,6 +583,10 @@ def not_installed(name: object) -> ImportError | None:
     return ImportError(f"engine {name!r} is not installed: pip install 'sverify[{name.lower()}]'")
 
 
+#: The dialect of a SQL string sverify reads: DuckDB's SQL (#3396 Q1, ruling 405).
+SQL_DIALECT = "duckdb"
+
+
 def sql_front_ends() -> dict[str, tuple[ProfilePlugin, SQLFrontEnd]]:
     """The installed SQL front-ends by dialect name (`SQLFrontEnd.read`)."""
     return {p.sql.read: (p, p.sql) for p in plugins().values() if p.sql is not None}
@@ -592,13 +596,14 @@ def sql_front_end(dialect: str) -> tuple[ProfilePlugin, SQLFrontEnd]:
     """The plugin and front-end of `dialect`.
 
     Raises:
+        ImportError: `dialect` is an engine's whose extra is not installed.
         ValueError: No installed package reads it; the message lists those that do.
     """
     plugins().get(dialect)  # an engine two records claim raises here
     found = sql_front_ends()
     if dialect not in found:
         names = ", ".join(repr(n) for n in sorted(found)) or "none installed"
-        raise ValueError(f"dialect must be {names}, not {dialect!r}")
+        raise not_installed(dialect) or ValueError(f"dialect must be {names}, not {dialect!r}")
     return found[dialect]
 
 

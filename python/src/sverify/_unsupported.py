@@ -1,5 +1,5 @@
 """`SverifyError`, the base of every exception sverify raises on purpose,
-`UnsupportedError`, the one class every refusal of sverify derives from,
+`UnsupportedError`, the class of every refusal of an input,
 and `SverifyWarning`, the base of every warning sverify issues.
 
 Internal module (a leaf, so that every module can import it); the public

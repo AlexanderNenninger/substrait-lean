@@ -103,3 +103,23 @@ def test_an_installed_engine_is_not_missing() -> None:
         ):
             assert _engines.not_installed(engine) is None, engine
     assert "spark" in _engines._engine_extras() and "all" not in _engines._engine_extras()
+
+
+def test_a_sql_step_names_the_missing_extra_of_its_engine() -> None:
+    """A SQL step whose semantics or dialect is an engine that is not
+    installed names that engine's extra, with DuckDB's SQL front-end there
+    (ruling 405)."""
+    calls = {
+        "semantics": "sv.sql('select a from t', semantics='polars')",
+        "dialect": "sv.sql('select a from t', dialect='spark')",
+    }
+    missing = ["polars", "sverify_polars", "pyspark", "sverify_spark"]
+    code = textwrap.dedent(SCRIPT).format(missing=missing, calls=calls)
+    run = subprocess.run(
+        [sys.executable, "-W", "ignore", "-c", code], capture_output=True, text=True, check=True
+    )
+    got = json.loads(run.stdout.strip().splitlines()[-1])
+    assert got["semantics"].startswith("ImportError: ")
+    assert "pip install 'sverify[polars]'" in got["semantics"]
+    assert got["dialect"].startswith("ImportError: ")
+    assert "pip install 'sverify[spark]'" in got["dialect"]
