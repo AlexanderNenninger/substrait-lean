@@ -554,8 +554,10 @@ def _suggested(
     bound: dict | None, schemas: Mapping[str, ibis.Schema], assumable: Container[str]
 ) -> dict[str, list[Condition]]:
     """The preconditions Lean suggests for an unproved postcondition, on the
-    tables whose `requires` the caller states; none for a split or a why."""
-    if bound is None or bound["why"] is not None or bound["split"]:
+    tables whose `requires` the caller states; none for a why. A split (one
+    choice among several, `x * y >= 0` with both factors `>= 0`) is
+    suggested too: `_confirm_suggestions` keeps only what a proof confirms."""
+    if bound is None or bound["why"] is not None:
         return {}
     proposal = INFER.propose(Obligation("precondition", schemas, {"needs": bound["needs"]}))
     conds = {} if proposal is None else proposal.value
@@ -1221,7 +1223,13 @@ def _infer_bounds(
             again = _verify_once(transform, widened, [cond], tables, 0, params, inputs, semantics)
             return all(e.proved for e in again[0].ensures)
 
-        report = _confirm_suggestions(report, requires, once)
+        def proved(reqs, conds: Sequence[Condition]) -> list[bool]:
+            again = _verify_once(
+                transform, reqs, conds, tables, 0, params, inputs, semantics, observed
+            )
+            return [e.proved for e in again[0].ensures]
+
+        report = _confirm_suggestions(report, requires, ensures, proved)
         report = _key_reasons(transform, report, requires, ensures, schemas, inputs, once)
         report = _null_reasons(transform, report, ensures, proves)
         return _confirm_hints(report, requires, once)
@@ -1504,28 +1512,38 @@ def _null_reasons(
     return replace(report, ensures=ensured)
 
 
-def _confirm_suggestions(report: Report, requires, once) -> Report:
+def _confirm_suggestions(
+    report: Report,
+    requires,
+    ensures: Sequence[Condition],
+    proved: Callable[[Mapping[str, list[Condition]], Sequence[Condition]], list[bool]],
+) -> Report:
     """`report` with only the suggestions a proof confirms: each unproved
     postcondition's suggested preconditions are added to `requires` (and to
-    what was inferred), and kept if the postcondition is then proved."""
-    # The postconditions each suggestion set proves: postconditions that
-    # share a suggestion share its proof.
-    # Each by position: two postconditions may share a label (#3087).
-    proved_with: dict[tuple[str, ...], list[bool]] = {}
-    ensures = []
-    for k, c in enumerate(report.ensures):
+    what was inferred), and kept if the postcondition is then proved.
+    `proved(requires, conditions)` proves only the postconditions given, so
+    each suggestion's proof is of the postconditions that share it."""
+    pairs = _paired(ensures, report)
+    # Postconditions that share a suggestion share its proof, which proves
+    # only them. Each by position: two postconditions may share a label (#3087).
+    sharing: dict[tuple[str, ...], list[int]] = {}
+    for k, (_, c) in enumerate(pairs):
         if c.needs:
-            key = tuple(sorted(f"{n.table}.{n.label}" for n in c.needs))
-            if key not in proved_with:
-                widened = {t: list(cs) for t, cs in requires.items()}
-                _merge(widened, report._inferred)
-                _merge(widened, _by_table(c.needs))
-                again = once(widened, 0)[0]
-                proved_with[key] = [e.proved for e in again.ensures]
-            if not proved_with[key][k]:
-                c = replace(c, needs=())
-        ensures.append(c)
-    return replace(report, ensures=ensures)
+            sharing.setdefault(tuple(sorted(f"{n.table}.{n.label}" for n in c.needs)), []).append(k)
+    confirmed: set[int] = set()
+    for ks in sharing.values():
+        widened = {t: list(cs) for t, cs in requires.items()}
+        _merge(widened, report._inferred)
+        _merge(widened, _by_table(report.ensures[ks[0]].needs))
+        conds = [pairs[k][0] for k in ks]
+        confirmed |= {k for k, ok in zip(ks, proved(widened, conds), strict=True) if ok}
+    return replace(
+        report,
+        ensures=[
+            c if not c.needs or k in confirmed else replace(c, needs=())
+            for k, c in enumerate(report.ensures)
+        ],
+    )
 
 
 def _output_types(transform: Transform, schemas: Mapping[str, ibis.Schema]) -> list[Any] | None:

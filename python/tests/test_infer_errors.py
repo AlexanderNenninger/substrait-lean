@@ -5,6 +5,7 @@ precision and date arithmetic. Like #244's bounds, Lean proposes them
 checked on the data."""
 
 import functools
+from dataclasses import replace
 
 import ibis
 import pyarrow as pa
@@ -90,13 +91,32 @@ def test_choices_are_suggested_not_assumed(expr, hint):
     assert any(i.hint and i.hint.startswith(hint) for i in report.errors), report.errors
 
 
+def test_a_split_hint_is_confirmed():
+    """The candidate for `big + big` on DECIMAL(38, 2) splits the range
+    rounding inwards (#663), so `-10**36` is out of it and a proof confirms
+    it (#688): with it stated, the overflow is ruled out."""
+    expr = T.select(r=T.big + T.big)
+    [issue] = verify(expr, counterexamples=0).errors
+    assert issue.hint is not None and issue.suggested_requires
+    again = verify(expr, requires=issue.suggested_requires, counterexamples=0)
+    assert again.errors == []
+
+
 def test_a_hint_no_proof_confirms_is_dropped():
-    """#688: the inference's candidate for `big + big` on DECIMAL(38, 2),
-    `big >= -5 * 10**35`, still overflows at the bound (`-10**36` does not
-    fit), so the report shows no hint."""
-    report = verify(T.select(r=T.big + T.big), counterexamples=0)
+    """#688: a candidate under which the error remains is not shown."""
+    from sverify import contracts
+
+    expr = T.select(r=T.big + T.big)
+    report = verify(expr, counterexamples=0)
     [issue] = report.errors
-    assert issue.hint is None
+    weak = replace(issue, suggested_requires={"t": [_.big >= 0]})
+    report = replace(report, issues=[weak if i is issue else i for i in report.issues])
+
+    def once(requires, n):
+        return contracts._verify_once(expr, requires, [], None, n, [], None, "portable")
+
+    [dropped] = [i for i in contracts._confirm_hints(report, {}, once).issues if i.error]
+    assert dropped.suggested_requires == {} and dropped.hint == weak.unconfirmed
 
 
 G = T.group_by("s")
