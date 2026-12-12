@@ -19,9 +19,9 @@ from ibis import _
 
 import sverify as sv
 from sverify.engine import connect, substrait_json
-from sverify.errors import UnsupportedError
 from sverify.incremental import IncrementalView
 from sverify.io import Changes
+from sverify.plan_json import Unsupported as LiftRefused
 from sverify.testing import canonical, duckdb_sql, inline_tables, lean_values
 
 T = ibis.schema({"a": "int64", "b": "int64"})
@@ -32,7 +32,7 @@ t_rows = st.lists(st.tuples(small, small), max_size=7)
 u_rows = st.lists(st.tuples(small, st.sampled_from(["x", "y", None])), max_size=5)
 
 FULL_OUTER = pytest.mark.xfail(
-    raises=UnsupportedError, strict=True, reason="#240: the lift refuses two output columns named a"
+    raises=LiftRefused, strict=True, reason="#240: the lift refuses two output columns named a"
 )
 
 BAGS = [

@@ -22,7 +22,7 @@ import pytest
 
 import sverify as sv
 from sverify.engine import connect, put_table, read_tables, substrait_json, written_plan
-from sverify.errors import UnsupportedError
+from sverify.plan_json import Unsupported as LiftRefused
 from sverify_duckdb import engine as duckdb_engine
 from sverify_polars import engine as polars_engine
 
@@ -287,7 +287,7 @@ FAITHFUL = [
     pytest.param(
         "SELECT s, s LIKE 'a\\b', s LIKE 'a\\\\b' FROM ss",
         marks=pytest.mark.xfail(
-            raises=UnsupportedError,
+            raises=LiftRefused,
             strict=True,
             reason="#240: the lift refuses a backslash in a LIKE pattern",
         ),
@@ -340,7 +340,7 @@ def test_a_remainder_of_doubles_runs_on_duckdb_and_is_refused_on_polars(con, sql
 
 
 REGEXP_MATCH = pytest.mark.xfail(
-    raises=UnsupportedError, strict=True, reason="#240: the lift has no regexp_match"
+    raises=LiftRefused, strict=True, reason="#240: the lift has no regexp_match"
 )
 
 

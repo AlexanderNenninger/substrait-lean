@@ -26,9 +26,10 @@ from sverify.engine import (
 )
 from sverify.engine import substrait_json as lift_json
 from sverify.engines import ENGINES
-from sverify.errors import PreconditionError, RouteError, UnsupportedError
+from sverify.errors import PreconditionError, RouteError
 from sverify.ibis_substrait import to_substrait_json
 from sverify.incremental import arrow_rows
+from sverify.plan_json import Unsupported as LiftRefused
 from sverify.testing import duckdb_sql, inline_tables, lean_values
 from sverify_duckdb.sql import lift_duckdb as lift
 
@@ -606,7 +607,7 @@ def test_integer_avg_with_a_double_result_is_the_mean():
 F32_SINGLE = float(pa.scalar(2e38, pa.float32()).as_py())
 #: The cases that wait on FLOAT columns in the model and the producers (#208).
 FLOAT = pytest.mark.xfail(
-    raises=UnsupportedError, strict=True, reason="#208: the lift refuses arithmetic on FLOAT"
+    raises=LiftRefused, strict=True, reason="#208: the lift refuses arithmetic on FLOAT"
 )
 
 
