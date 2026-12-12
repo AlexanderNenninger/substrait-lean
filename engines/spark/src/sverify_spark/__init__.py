@@ -232,6 +232,7 @@ def _assumed(s: Setting) -> str:
 #: What Spark's SQL is read as (C1): the version and every setting the profile assumes.
 ASSUMES = "Spark 4.3.0 SQL under " + ", ".join(_assumed(s) for s in SETTINGS)
 
+#: Spark's plugin, registered under the entry-point group `sverify.profiles`.
 PLUGIN = ProfilePlugin(
     "spark",
     context_fact="spark-current-timestamp-per-query",
@@ -300,3 +301,5 @@ PLUGIN = ProfilePlugin(
         "agg_nulls": "FIRST and LAST written to skip NULLs",
     },
 )
+
+__all__ = ["PLUGIN", "SETTINGS"]
