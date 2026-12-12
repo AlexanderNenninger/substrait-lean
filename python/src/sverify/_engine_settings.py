@@ -83,13 +83,8 @@ def restore(engine: str, setting: Setting) -> str:
 def describe(engine: str, setting: Setting, value: Any) -> str:
     """How a check names a setting that differs."""
     want = " or ".join(repr(v) for v in setting.expected)
-    facts = (
-        f" ({', '.join(setting.facts[:3])}{', …' if len(setting.facts) > 3 else ''})"
-        if setting.facts
-        else ""
-    )
     return (
         f"{engine}'s {setting.name} is {value!r}, and the facts of "
-        f'semantics="{engine}" hold under '
-        f"{want}{facts}: it changes {setting.affects}"
+        f'semantics="{engine}" hold under {want} (the facts in '
+        f"engines/{engine}/facts that name {setting.name}): it changes {setting.affects}"
     )
