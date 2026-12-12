@@ -186,7 +186,9 @@ jobs:
       actions: read
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Later jobs repeat this step as `*checkout`.
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
@@ -242,10 +244,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/setup-lean
       # The build budget (docs/build-performance.md): the builds below run
       # `lean` through a sysroot that records each module's CPU time and peak
@@ -312,10 +311,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - run: tests/run.sh
 
@@ -326,10 +322,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/setup-uv
       - run: uv sync --locked --project python --no-install-project
       - run: uv run --no-sync --project python poe -e simple lint
@@ -350,10 +343,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       - env:
@@ -431,10 +421,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: coverage-*
@@ -462,10 +449,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       - run: bash python/scripts/ci/marquez.sh start | tee -a "$GITHUB_ENV"
@@ -488,10 +472,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
         with:
@@ -516,10 +497,7 @@ jobs:
             source: -e ./engines/duckdb -e ./python
             dbt-source: -e ./engines/duckdb -e ./python -e ./dbt
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - if: matrix.leg == 'branch'
         uses: ./.github/actions/checker
       - name: A proved pipeline exits 0
@@ -646,10 +624,7 @@ jobs:
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.python == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
         with:
@@ -681,10 +656,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       # DuckDB's test/sql at the version uv.lock pins (`slt.fetch`).
@@ -712,10 +684,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       # The suite at the Polars release uv.lock pins (8 MB of sources), cached by its tag.
@@ -750,10 +719,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       - run: uv run --locked --project python poe test-notebooks
@@ -766,10 +732,7 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       - working-directory: python
@@ -864,10 +827,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       # The validator's build, pinned: its commit, the Rust toolchain, maturin
@@ -1011,10 +971,7 @@ jobs:
       run:
         working-directory: dbt
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       # sverify-dbt and its dev group from the workspace's one lock, which
@@ -1093,10 +1050,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       # actionlint is the release's binary, checked against the release's
@@ -1150,10 +1104,7 @@ jobs:
     if: needs.changes.outputs.floats == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/setup-lean
         with:
           cache: "false"
