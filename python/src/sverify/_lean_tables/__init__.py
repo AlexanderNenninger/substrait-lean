@@ -1,5 +1,6 @@
 """Lean's tables as the checker exports them, from the committed snapshot: one
-file per export (`options.json`, `functions.json`, `black-boxes.json`), written by
+file per export (`options.json`, `functions.json`, `black-boxes.json`,
+`issues.json`), written by
 `python -m sverify_dev.lean_tables --write`, so no module calls the checker to
 read them and each reads only the export it needs (#3381).
 
@@ -15,7 +16,7 @@ from importlib import resources
 from typing import Any
 
 #: The checker's export flags the snapshot holds, one file each.
-EXPORTS = ("options", "functions", "black-boxes")
+EXPORTS = ("options", "functions", "black-boxes", "issues")
 
 
 @functools.cache
@@ -23,3 +24,9 @@ def export(flag: str) -> Any:
     """The checker's `--<flag>` export, one of `EXPORTS`."""
     text = resources.files(__name__).joinpath(f"{flag}.json").read_text("utf-8")
     return json.loads(text)
+
+
+def issue_name(ctor: str) -> str:
+    """The kind of Lean's issue `ctor` (`Issue.name` of `Issue.<ctor>`), as a
+    report names it: `issue_name("sumWraps")` is `"SUM overflow"`."""
+    return next(i["name"] for i in export("issues") if i["ctor"] == ctor)

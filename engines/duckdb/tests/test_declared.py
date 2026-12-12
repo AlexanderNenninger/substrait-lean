@@ -13,8 +13,6 @@ from sverify.errors import UnsupportedError
 from sverify_dev.slt import Replay  # noqa: F401  (the replay's check is this one)
 from sverify_duckdb.declared import refuse_unmodelled
 
-pytestmark = pytest.mark.backend("duckdb")
-
 UUIDS = [
     "ffffffff-0000-0000-0000-000000000000",
     "00000000-0000-0000-0000-000000000001",

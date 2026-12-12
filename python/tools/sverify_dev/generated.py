@@ -14,16 +14,19 @@ written by hand when `Profile.substrait` or the reference changes.
     python -m sverify_dev.generated --list
 
 The tools that own a table keep their own command lines, which write through
-here.
+here. The tools that record one JSON ledger write or check it with
+`write_or_check`.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from sverify import _engines
 
@@ -61,6 +64,22 @@ def write_block(path: Path, marker: str, lines: Sequence[str], *, create: bool =
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     path.write_text(splice(text, marker, "\n".join(lines), create=create), encoding="utf-8")
     return path
+
+
+def write_or_check(path: Path, data: Any, *, check: bool = False, **dumps: Any) -> int:
+    """Write `data` to `path` as JSON (indented by 2, non-ASCII kept, a final
+    newline; `dumps` overrides `json.dumps`'s arguments), or with `check` only
+    compare: 1, and a line saying so, if `path` holds something else."""
+    options: dict[str, Any] = {"indent": 2, "ensure_ascii": False, **dumps}
+    text = json.dumps(data, **options) + "\n"
+    if not check:
+        path.write_text(text, encoding="utf-8")
+        return 0
+    if path.exists() and path.read_text(encoding="utf-8") == text:
+        return 0
+    where = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+    print(f"{where} is stale: rewrite it with --write", file=sys.stderr)
+    return 1
 
 
 @dataclass(frozen=True)

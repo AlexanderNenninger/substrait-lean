@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import functools
 import json
-import threading
 from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Literal, overload
 
@@ -56,27 +55,12 @@ def _sql(
     )
 
 
-_DB: duckdb.DuckDBPyConnection | None = None
-_LOCK = threading.Lock()
-
-
-def _forget_cursor() -> None:
-    global _DB
-    _DB = None
-
-
-_duckdb.on_reset(_forget_cursor)
-
-
 def setting(name: str) -> object:
     """The value of DuckDB setting `name` on the engine's cursor, which
     every `run` uses: a session's `SET GLOBAL` shows here, a `SET` on
     another cursor does not."""
-    global _DB
-    with _LOCK:
-        if _DB is None:
-            _DB = _duckdb.cursor()
-        rows = _DB.execute("SELECT current_setting(?)", [name]).fetchall()
+    with _duckdb.shared_cursor("sverify_duckdb.engine") as db:
+        rows = db.execute("SELECT current_setting(?)", [name]).fetchall()
     return rows[0][0] if rows else None
 
 
@@ -85,12 +69,9 @@ def settings(names: Sequence[str]) -> dict[str, object]:
     `setting` reads each, in one query."""
     if not names:
         return {}
-    global _DB
-    with _LOCK:
-        if _DB is None:
-            _DB = _duckdb.cursor()
+    with _duckdb.shared_cursor("sverify_duckdb.engine") as db:
         sql = "SELECT " + ", ".join(["current_setting(?)"] * len(names))
-        (row,) = _DB.execute(sql, list(names)).fetchall()
+        (row,) = db.execute(sql, list(names)).fetchall()
     return dict(zip(names, row, strict=True))
 
 
@@ -162,7 +143,6 @@ def run(
     `guards=False`, `finite=False`, `asof`, `unchecked`, `rows` and
     `deterministic`: see `sverify.sql.to_sql`; without the ordinal of
     `rows="sequence"`, an input needs no copy to number its rows."""
-    global _DB
     sql = (
         _sql(plan, guards, finite, json.dumps(asof), json.dumps(unchecked), rows, deterministic)
         if isinstance(plan, str)
@@ -179,11 +159,7 @@ def run(
     )
     # `to_sql` numbers a table's rows with `rowid` where the plan needs their order.
     ordered = DUCKDB.row_ordinal() in sql
-    with _LOCK:
-        if _DB is None:
-            _DB = _duckdb.cursor()
-        db = _DB
-        _duckdb.collect(db)
+    with _duckdb.shared_cursor("sverify_duckdb.engine", sweep=True) as db:
         drops: list[Callable[[], None]] = []
         try:
             for name, table in tables.items():

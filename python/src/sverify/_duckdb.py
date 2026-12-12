@@ -22,7 +22,8 @@ from __future__ import annotations
 import os
 import tempfile
 import threading
-from collections.abc import Callable
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
 from sverify._unsupported import MemoryLimitError
@@ -36,8 +37,20 @@ _LOCK = threading.RLock()
 # collector may call inside `cursor` or `collect` while this thread holds
 # the lock; a plain Lock deadlocks the process there.
 _GONE: list[tuple[str, str]] = []
-#: What forgets a cursor of the database kept elsewhere (`on_reset`).
-_FORGET: list[Callable[[], None]] = []
+
+
+class _Owner:
+    """One owner's cursor (`shared_cursor`), None until its first use, and
+    the lock it is used under."""
+
+    __slots__ = ("db", "lock")
+
+    def __init__(self) -> None:
+        self.db: duckdb.DuckDBPyConnection | None = None
+        self.lock = threading.Lock()
+
+
+_OWNERS: dict[str, _Owner] = {}
 
 
 def module() -> Any:
@@ -139,10 +152,25 @@ def apply_limits() -> None:
                 _DB.execute(f"SET {name} = '{value}'")
 
 
-def on_reset(forget_cursor: Callable[[], None]) -> None:
-    """Have `reset` call `forget_cursor`: a module that keeps a cursor of the
-    database drops it there."""
-    _FORGET.append(forget_cursor)
+@contextmanager
+def shared_cursor(owner: str, *, sweep: bool = False) -> Iterator[duckdb.DuckDBPyConnection]:
+    """`owner`'s cursor of the process's database, used under `owner`'s lock
+    for the length of the `with` block: made at the first use, kept across
+    calls (a cursor costs a connection's setup) and dropped by `reset`. Each
+    owner has a cursor of its own, so one owner's calls never wait on
+    another's. With `sweep`, the residents nothing refers to any more are
+    dropped first (`collect`)."""
+    own = _OWNERS.get(owner)
+    if own is None:
+        with _LOCK:
+            own = _OWNERS.setdefault(owner, _Owner())
+    with own.lock:
+        db = own.db
+        if db is None:
+            db = own.db = cursor()
+        if sweep:
+            collect(db)
+        yield db
 
 
 def reset() -> None:
@@ -151,8 +179,8 @@ def reset() -> None:
     invalidates a database for good, and every later query on it fails."""
     global _DB
     with _LOCK:
-        for f in _FORGET:
-            f()
+        for own in _OWNERS.values():
+            own.db = None
         if _DB is not None:
             _DB.close()
         _DB = None

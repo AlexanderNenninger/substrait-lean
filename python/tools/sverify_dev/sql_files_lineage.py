@@ -26,8 +26,9 @@ An entry with `bug` records an outcome that is wrong, and the issue to file;
 the test pins it, so a fix shows as a changed ledger.
 
 `python -m sverify_dev.sql_files_lineage` prints the totals; `--write`
-rewrites the ledger `python/tests/sql_files_lineage.json`;
-`tests/test_sql_files_lineage.py` compares a fresh run with it.
+rewrites the ledger `python/tests/sql_files_lineage.json` and `--check` exits
+1 if it is stale; `tests/test_sql_files_lineage.py` compares a fresh run with
+it.
 """
 
 from __future__ import annotations
@@ -45,6 +46,8 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from sverify_dev.generated import write_or_check
 
 ROOT = Path(__file__).resolve().parents[3]
 SQL_DIR = ROOT / "python" / "tests" / "sql_files"
@@ -650,12 +653,14 @@ def ledger() -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--write", action="store_true", help="rewrite the ledger")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true", help="rewrite the ledger")
+    mode.add_argument("--check", action="store_true", help="exit 1 if the ledger is stale")
     args = ap.parse_args(argv)
     fresh = ledger()
     print(json.dumps(fresh["summary"], indent=1))
-    if args.write:
-        LEDGER.write_text(json.dumps(fresh, indent=2, ensure_ascii=False) + "\n")
+    if args.write or args.check:
+        return write_or_check(LEDGER, fresh, check=args.check)
     return 0
 
 
