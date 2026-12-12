@@ -56,7 +56,7 @@ PUBLIC = (
 #: its `__all__` is the ceiling, this is the use.
 TOOLKIT_USE = {
     "sverify.sql_lift": 7,
-    "sverify.sql.core": 9,
+    "sverify.sql.core": 11,
     "sverify.engines.plan": 3,
     "sverify.engines.parts": 5,
 }
@@ -99,6 +99,7 @@ PRIVATE = frozenset(
         ("sverify.sql", "to_sql"),
         ("sverify.sql.core", "_timestamp_text"),
         ("sverify.sql.lowering", "round_digits"),
+        ("sverify.sql.lowering", "rendered"),
         ("sverify.sql_lift", "E"),
         ("sverify.sql_lift", "IS_PREDICATES"),
         ("sverify.sql_lift", "RULES"),
