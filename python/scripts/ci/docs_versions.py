@@ -61,6 +61,13 @@ VERSION_MAP = re.compile(r"""<meta name="gd-version-map" content=("[^"]*"|'[^']*
 OLD_SITE = re.compile(r"https://alexandernenninger\.github\.io/substrait-lean/", re.IGNORECASE)
 #: The built files that can name the site's address.
 TEXT_FILES = (".html", ".xml", ".txt", ".md", ".json")
+# Great Docs gives an older version's pages a script that adds their canonical link, the
+# latest version's address, by cutting `/v/<tag>/` off the front of the page's path; on a
+# project site the path starts with the project's name, so the link named it twice.
+CANONICAL_SCRIPT = re.compile(
+    r'<script>document\.addEventListener\("DOMContentLoaded",function\(\)\{var base="[^"]*";'
+    r'[^<]*?link\.rel="canonical";[^<]*</script>'
+)
 #: A page's links to its icons, whose address gets the icon's hash (`bust_icons`).
 ICON_LINK = re.compile(
     r'(<link rel="(?:icon|shortcut icon|apple-touch-icon)"[^>]*? href=")([^"?]*)(")'
@@ -202,7 +209,8 @@ def assemble(
 
     Every page gets the full version map and its icons' hashes (`bust_icons`), and with
     `site`, the site's address, every built file names `site` in place of `OLD_SITE`, except
-    the schemas: an archived schema is served byte for byte, its `$id` included.
+    the schemas: an archived schema is served byte for byte, its `$id` included. An older
+    version's page gets a canonical link in place of Great Docs' script (`canonical`).
     """
     if out.exists():
         shutil.rmtree(out)
@@ -226,6 +234,9 @@ def assemble(
         new = OLD_SITE.sub(site, text) if site else text
         if page.suffix == ".html":
             new = bust_icons(rewrite_version_map(new, manifest), icons)
+            if site:
+                link = f'<link rel="canonical" href="{canonical(out, page, site)}">'
+                new = CANONICAL_SCRIPT.sub(lambda _, link=link: link, new)
         if new != text:
             page.write_text(new, encoding="utf-8")
             changed += 1
@@ -235,6 +246,16 @@ def assemble(
         (out / "v" / alias / "index.html").write_text(_redirect("../../"), encoding="utf-8")
     publish_schemas(out)
     return changed
+
+
+def canonical(out: Path, page: Path, site: str) -> str:
+    """The canonical address of `page`, a page of the site in `out`: the latest version's
+    page at the same path if there is one, else the page's own, `site` in front."""
+    rel = page.relative_to(out).parts
+    if rel[:1] == ("v",) and len(rel) > 2 and out.joinpath(*rel[2:]).is_file():
+        rel = rel[2:]
+    path = "/".join(rel)
+    return site + (path[: -len("index.html")] if rel[-1] == "index.html" else path)
 
 
 # -- schemas -------------------------------------------------------------------
@@ -318,6 +339,9 @@ def prepare(tree: Path, config: list[dict[str, Any]]) -> None:
         if key in ours:
             cfg[key] = ours[key]
     cfg["site_url"] = urls["Documentation"]
+    # The address of the canonical links, the sitemap and robots.txt; without it Great Docs
+    # spells the host after the repository's owner, with capitals.
+    cfg.setdefault("seo", {}).setdefault("canonical", {})["base_url"] = urls["Documentation"]
     cfg["versions"] = config
     (py / "great-docs.yml").write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
     shutil.copytree(REPO / "python" / "assets", py / "assets", dirs_exist_ok=True)

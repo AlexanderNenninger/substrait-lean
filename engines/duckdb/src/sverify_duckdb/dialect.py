@@ -511,10 +511,10 @@ class DuckDBDialect(Dialect):
 
     def black_box(self, row: BlackBox, args: list[str]) -> str:
         # DuckDB's own function: the black box is pinned to it (#325).
-        return row.duckdb.format(*args)
+        return row.sql.format(*args)
 
     def black_box_agg(self, row: BlackBox, v: str) -> str:
-        return row.duckdb.format(v)
+        return row.sql.format(v)
 
     def date_part(self, part: str, ts: str) -> str:
         return self.cast(f"date_part({self.str_lit(part)}, {ts})", "int")

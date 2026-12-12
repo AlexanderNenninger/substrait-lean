@@ -1,4 +1,4 @@
-import Sverify.DuckDB.LiftSearch
+import Sverify.DuckDB.LiftProof
 import Sverify.Core.Numeric
 import Init.Data.Option.Basic
 import Sverify.Core.Expr
@@ -98,24 +98,4 @@ abbrev Substrait.liftReference.castRoundedBigint_ceil : Substrait.LiftEntry Subs
   ⟨"{\"cast\":{\"failureBehavior\":\"FAILURE_BEHAVIOR_THROW_EXCEPTION\",\"input\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}}],\"functionReference\":48,\"options\":[],\"outputType\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"type\":{\"i64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}", Substrait.Expr.un Substrait.UnFn.ftoi
   (Substrait.Expr.un Substrait.UnFn.fceil (Substrait.Expr.field 0)),
     Substrait.LiftEntry.of₁ rfl Substrait.liftReference.castRoundedBigint_ceil_agree⟩
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.castDoubleBigint)
-  ((Lean.Json.parse (Substrait.liftReference.castDoubleBigint).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftReference.castDoubleBigint).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.castBigintDouble)
-  ((Lean.Json.parse (Substrait.liftReference.castBigintDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftReference.castBigintDouble).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.castRoundedBigint Substrait.IntRound.round)
-  ((Lean.Json.parse (Substrait.liftReference.castRoundedBigint_round).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftReference.castRoundedBigint_round).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.castRoundedBigint Substrait.IntRound.floor)
-  ((Lean.Json.parse (Substrait.liftReference.castRoundedBigint_floor).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftReference.castRoundedBigint_floor).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.castRoundedBigint Substrait.IntRound.ceil)
-  ((Lean.Json.parse (Substrait.liftReference.castRoundedBigint_ceil).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftReference.castRoundedBigint_ceil).tmpl
 

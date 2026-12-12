@@ -226,6 +226,19 @@ def test_every_package_configuration_is_a_lean_input(changes, path):
     assert changes.outputs("pull_request", "main", "feature", [path])["proofs"] == "true"
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        ".github/actions/setup-lean/action.yml",
+        ".github/actions/build-checker/action.yml",
+        "python/scripts/lean/packages.py",
+    ],
+)
+def test_a_new_cache_definition_warms_main_caches(changes, path):
+    """A changed cache path or key starts the cache afresh, so main's push must build it."""
+    assert changes.cache_inputs([path]) == [path]
+
+
 def test_float_bounds_still_warms_main_caches(changes):
     assert changes.cache_inputs(["float-bounds/FloatBounds.lean", "README.md"]) == [
         "float-bounds/FloatBounds.lean"

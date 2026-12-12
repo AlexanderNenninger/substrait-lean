@@ -91,9 +91,7 @@ permissions:
 # workflow on it (`workflow_dispatch`), which runs everything on its merge
 # with main.
 #
-# Jobs run on GitHub's runners (`ubuntu-latest`). The checker and cache
-# steps still handle an ARM runner, from the first self-hosted plan; on x86
-# those branches never run.
+# Jobs run on GitHub's runners (`ubuntu-latest`).
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -259,8 +257,9 @@ jobs:
       # analysis no engine, the frontend neither engines-common nor an engine,
       # engines-common no single engine, an engine's package (DuckDB,
       # Polars, Spark) no other engine. In the root
-      # workspace such an import would resolve. The root build below reuses
-      # each package's .lake.
+      # workspace such an import would resolve. Each builds with
+      # `check_generated` on, as the root build below does, so the root build
+      # reuses every package's .lake and builds no generated module twice.
       - name: Each package alone
         env: &lean-timings
           LAKE_OVERRIDE_LEAN: "true"
@@ -269,7 +268,7 @@ jobs:
         run: |
           for d in $(python3 python/scripts/lean/packages.py); do
             echo "::group::$d"
-            (cd "$d" && lake build --wfail)
+            (cd "$d" && lake -R -Kcheck_generated=true build --wfail)
             echo "::endgroup::"
           done
       # The core, the analysis and engines-common are parametric in the
@@ -523,23 +522,8 @@ jobs:
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
       - if: matrix.leg == 'branch'
         uses: ./.github/actions/checker
-      # The release leg installs sverify from PyPI, and the action and the hook need
-      # 0.10.0 (several targets in one `sverify check`): it is skipped until PyPI has it.
-      - name: The release leg waits for sverify 0.10.0 on PyPI
-        id: leg
-        env:
-          LEG: ${{ matrix.leg }}
-        run: |
-          latest=$(curl -fsSL https://pypi.org/pypi/sverify/json | python -c 'import json, sys; print(json.load(sys.stdin)["info"]["version"])')
-          if [ "$LEG" = branch ] || [ "$(printf '%s\n' 0.10.0 "$latest" | sort -V | head -1)" = 0.10.0 ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::the release leg is skipped until PyPI has sverify 0.10.0 (it has $latest)"
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          fi
       - name: A proved pipeline exits 0
         id: proved
-        if: steps.leg.outputs.run == 'true'
         uses: ./distribution/github-action
         with:
           targets: distribution/github-action/example/orders.py
@@ -548,7 +532,6 @@ jobs:
           sarif-file: proved.sarif
       - name: An unproved one exits 1, beside the proved one, in one SARIF
         id: unproved
-        if: steps.leg.outputs.run == 'true'
         continue-on-error: true
         uses: ./distribution/github-action
         with:
@@ -560,7 +543,6 @@ jobs:
           sarif-file: both.sarif
       - name: require-proved passes a proved pipeline
         id: required
-        if: steps.leg.outputs.run == 'true'
         uses: ./distribution/github-action
         with:
           targets: distribution/github-action/example/orders.py
@@ -570,7 +552,6 @@ jobs:
           sarif-file: required.sarif
       - name: A dbt project, compiled and checked by sverify-dbt, beside a pipeline
         id: dbt
-        if: steps.leg.outputs.run == 'true'
         # The sample's primary_key on customer_revenue_by_category is a reads gap
         # under DuckDB's own profile (#3086, ruling 376), so its contract gate fails.
         continue-on-error: true
@@ -588,7 +569,6 @@ jobs:
       # the template, with the sverify the steps above installed: it passes on the
       # template's pipelines, skips their `_` helpers, and fails beside an unproved one.
       - name: The pre-commit hook on the template
-        if: steps.leg.outputs.run == 'true'
         run: |
           # pre-commit as tested locally; the template's other dependencies at uv.lock's
           # versions (its requirements.txt would replace the sverify installed above).
@@ -616,7 +596,6 @@ jobs:
           upload: "false"
           sarif-file: older.sarif
       - name: Read the results
-        if: steps.leg.outputs.run == 'true'
         env:
           OLDER: ${{ steps.older.outputs.exit-code }}
           OLDER_OUTCOME: ${{ steps.older.outcome }}
@@ -971,14 +950,7 @@ jobs:
         run: |
           f=python/tools/sverify_dev/ibis_replay.py
           echo "key=$(sed -n 's/^IBIS_TAG = "\(.*\)"$/\1/p' $f)-$(sed -n 's/^DATA_COMMIT = "\(.*\)"$/\1/p' $f)" >> "$GITHUB_OUTPUT"
-      # 233 MB: an ARM (Hetzner) run restores it only (setup-lean says why).
-      - if: runner.arch == 'X64'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/sverify/ibis-replay
-          key: ibis-replay-${{ steps.ibis.outputs.key }}-${{ runner.environment }}
-      - if: runner.arch != 'X64'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/sverify/ibis-replay
           key: ibis-replay-${{ steps.ibis.outputs.key }}-${{ runner.environment }}
