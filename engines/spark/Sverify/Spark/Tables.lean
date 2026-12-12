@@ -104,7 +104,7 @@ def Profile.spark.obs : ObsTable := [
   -- A `BIGINT` partial sum raises by the order of the rows; the writer sums
   -- exact `DECIMAL(38,0)` values (`Spark.partial_sums_fit`).
   (some "agg.isum", "overflow", (ObsRow.shimmed "int_sum_decimal"
-      "int sum decimal" ["spark-sum-int", "spark-exec-parallel"]).proved
+      "an integer SUM written over exact decimals" ["spark-sum-int", "spark-exec-parallel"]).proved
     "Shim.sum_empty_null"),
   (some "int.div", "overflow", (ObsRow.native ["spark-int-divide"]).proved "Rel.spark_sound"),
   (none, "on_division_by_zero", (ObsRow.native ["spark-int-divide", "spark-int-modulus"]).proved
@@ -187,7 +187,8 @@ def Profile.spark.obs : ObsTable := [
     ["spark-double-arith", "spark-sum-double", "spark-avg-double"]
     "Each addition is the JVM's, rounded to nearest, ties to even (spark-double-arith); the sum is plain additions in an order the partitioning sets (spark-sum-double), a FLOAT column summed in DOUBLE, and AVG divides it once by the count (spark-avg-double): StdModel.TreeSum and fl(s / n), which epsilon_sum_cr and epsilon_avg_cr bound for any rounding to nearest."),
   (none, "avg_int_result", (ObsRow.shimmed "int_avg_decimal"
-      "int avg decimal" ["spark-avg-int"]).proved "Shim.avg_trunc"),
+      "the mean of integers written over exact decimals" ["spark-avg-int"]).proved
+      "Shim.avg_trunc"),
   (none, "empty_group_aggregates", (ObsRow.native ["spark-sum-int", "spark-sum-double"]).tracking 2539),
   -- `[]` for no values: the checker writes NULL through a `COUNT` (`AggShimKind.collect`,
   -- ruling 316).
@@ -219,12 +220,14 @@ def Profile.spark.obs : ObsTable := [
   -- With an order, `first`, `last` and `array_agg` take the ends or the values of the
   -- group's rows sorted by `array_sort` with the writer's comparator (`_sorted`), which
   -- no lowering entry covers: a named exception (ruling 358, #2824). The ties stay open.
-  (some "agg.first", "tie_pick", ({ ObsRow.shimmed "writer_sort" "writer sort"
+  (some "agg.first", "tie_pick", ({ ObsRow.shimmed "writer_sort"
+      "the group's rows sorted by the writer"
       ["spark-first-last", "spark-sorted-pick-rendering"] with
     rerun := some { rows := .tiesPermuted },
     rerunEvidence := .probed ["spark-first-last", "spark-exec-parallel"],
     note := ObsRow.writerSortNote }).tracking 2539),
-  (some "agg.list", "tie_order", ({ ObsRow.shimmed "writer_sort" "writer sort"
+  (some "agg.list", "tie_order", ({ ObsRow.shimmed "writer_sort"
+      "the group's rows sorted by the writer"
       ["spark-sort-stability", "spark-window-values", "spark-sorted-pick-rendering"] with
     rerun := some { rows := .tiesPermuted, elements := .multiset },
     rerunEvidence := .probed ["spark-sort-stability", "spark-exec-parallel"],
@@ -255,12 +258,14 @@ def Profile.spark.obs : ObsTable := [
   -- (spark-double-to-decimal), so the writer rounds the double product half away
   -- from zero (`SparkDialect.decimal_cast`); a decimal to a smaller scale is
   -- native, `ROUND_HALF_UP` (spark-decimal-arith).
-  (some "cast.dec", "decimal_rescale", (ObsRow.shimmed "decimal_cast" "decimal cast"
+  (some "cast.dec", "decimal_rescale", (ObsRow.shimmed "decimal_cast"
+    "a double cast to a decimal rounded half away from zero"
     ["spark-double-to-decimal", "spark-decimal-arith"]).tracking 2544),
   -- `-x` and `abs` round past 34 digits (SP-1); the writer's `0 - x` is exact
   -- where its type keeps the scale, and a type past 38 digits at a scale
   -- above 6, which Spark would round, is refused.
-  (some "dec.arith", "overflow", (ObsRow.shimmed "decimal_negate_sub" "decimal negate sub"
+  (some "dec.arith", "overflow", (ObsRow.shimmed "decimal_negate_sub"
+    "a decimal negation written as 0 - x"
     ["spark-decimal-negate", "spark-decimal-arith"]).proved "Spark.decimal_negate_sub")]
 
 /-- What reruns give at the options a plan may read without an observation row here
