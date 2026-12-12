@@ -59,6 +59,11 @@ structure FnRow where
   /-- How `Pretty.lean` renders the constructor, where it has no parameters
   (`""` for a constructor whose rendering shows them). -/
   pretty : String := ""
+  /-- Other names the parser reads as this function. -/
+  aliases : List String := []
+  /-- The positions of its arguments that are integers, for a function of
+  strings: the parser checks the others are strings (`Parse.stringFns`). -/
+  ints : List Nat := []
   deriving Repr, DecidableEq
 
 /-- The constructor of the row that stands for `c`: the parameters an anchor
@@ -228,11 +233,11 @@ def strings : List FnRow := [
   { name := "lower", anchor := 21, group := "str.case", ctor := some (.un .lower),
     reads := .plain, pretty := "LOWER" },
   { name := "character_length", anchor := 22, group := "str.plain", ctor := some (.un .length),
-    reads := .plain, pretty := "LENGTH" },
+    reads := .plain, pretty := "LENGTH", aliases := ["char_length", "length"] },
   { name := "regexp_match", anchor := 23, group := "str.ascii",
     ctor := some (.un (.regexMatch "")) },
   { name := "str_concat", anchor := 27, group := "str.concat", ctor := some (.bin .concat),
-    reads := .plain, pretty := "||" },
+    reads := .plain, pretty := "||", aliases := ["concat"] },
   { name := "strpos", anchor := 28, group := "str.match", ctor := some (.bin .strpos),
     reads := .plain, pretty := "STRPOS" },
   { name := "starts_with", anchor := 29, group := "str.match", ctor := some (.bin .startsWith),
@@ -241,7 +246,8 @@ def strings : List FnRow := [
     reads := .plain, pretty := "ENDS_WITH" },
   { name := "like", anchor := 31, group := "str.match", ctor := some (.bin .like),
     reads := .plain, pretty := "LIKE" },
-  { name := "substring", anchor := 32, group := "str.sub", ctor := some (.bin (.substr none true)) },
+  { name := "substring", anchor := 32, group := "str.sub", ctor := some (.bin (.substr none true)),
+    ints := [1, 2] },
   { name := "btrim", anchor := 33, group := "str.plain", ctor := some (.bin (.trim true true)),
     reads := .plain, pretty := "BTRIM" },
   { name := "ltrim", anchor := 34, group := "str.plain", ctor := some (.bin (.trim true false)),
@@ -254,14 +260,14 @@ def strings : List FnRow := [
     reads := .plain, pretty := "ASCII" },
   { name := "replace", anchor := 202, group := "str.match", ctor := some (.un (.replace "" "")) },
   { name := "repeat", anchor := 203, group := "str.plain", ctor := some (.bin .strRepeat),
-    reads := .plain, pretty := "REPEAT" },
+    reads := .plain, pretty := "REPEAT", ints := [1] },
   { name := "ilike", anchor := 204, group := "str.ascii", ctor := some (.bin .ilike),
     reads := .plain, pretty := "ILIKE" },
   { name := "levenshtein", anchor := 205, group := "str.ascii", ctor := some (.bin .levenshtein),
     reads := .plain, pretty := "LEVENSHTEIN" },
   -- Regular expressions with a constant pattern, and digests (#50).
   { name := "regexp_extract", anchor := 206, group := "str.ascii",
-    ctor := some (.un (.regexExtract "" 0)) },
+    ctor := some (.un (.regexExtract "" 0)), ints := [2] },
   { name := "regexp_replace", anchor := 207, group := "str.ascii",
     ctor := some (.un (.regexReplace "" "" false)) },
   { name := "md5", anchor := 208, group := "str.opaque", ctor := some (.un .md5), reads := .plain,

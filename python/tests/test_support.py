@@ -1,31 +1,20 @@
 """The table of which engines run each function (`sverify._support`, #271)."""
 
 import re
-from pathlib import Path
 
 import pytest
 
-from _repo import needs_repo
-from sverify import _support, _unsupported, black_box
+from sverify import _lean_tables, _support, _unsupported, black_box
 from sverify.sql import Unsupported
 
-FUNCTIONS_LEAN = (
-    Path(__file__).resolve().parents[2] / "core" / "Sverify" / "Core" / "Functions.lean"
-)
 
-
-def lean_functions() -> set[str]:
-    """The function names Lean's written plans declare (`Functions.lean`'s tables)."""
-    return set(re.findall(r'name := "([a-z0-9_]+)"', FUNCTIONS_LEAN.read_text()))
-
-
-@needs_repo
 def test_rows_are_functions_lean_writes() -> None:
     """Each function a plugin lists (`ProfilePlugin.functions`, `refuses`) is
-    one Lean writes, and every restricted one runs on DuckDB."""
+    one Lean writes (`Functions.lean`'s tables, from the snapshot), and every
+    restricted one runs on DuckDB."""
     from sverify import profiles
 
-    known = lean_functions() | black_box.NAMES
+    known = {r["name"] for r in _lean_tables.export("functions")} | black_box.NAMES
     listed = {n for p in profiles.plugins().values() for n in (*p.functions, *p.refuses)}
     assert listed <= known, listed - known
     for name in _support._restricted("functions"):
