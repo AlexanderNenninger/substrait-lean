@@ -63,7 +63,7 @@ How to keep them:
 - `#print axioms` of the changed theorems is as on main, or the PR says why,
   and a new module has its line in `docs/proofs.md`, in its layer
   ([the rules](../../../docs/development.md#lean-rules)).
-- The goldens pass (`tests/run.sh`), and the Python mirror still agrees
+- The goldens pass (`poe test-golden`), and the Python mirror still agrees
   (`substrait-check --functions` against `tests/test_functions.py`) when you
   touched function tables.
 - The PR's Improvement section measures something before and after: build

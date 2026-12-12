@@ -154,3 +154,33 @@ def test_sql_preconditions_are_checked_on_the_data():
     node = per_customer(orders)  # "amount > 0" on the source itself
     with pytest.raises(PreconditionError, match="amount > 0"):
         node.refresh()
+
+
+@pytest.mark.parametrize("semantics", ["duckdb", "portable"])
+def test_a_transform_takes_the_semantics_its_sql_names(semantics):
+    """Ruling 405 Q2: `transform`'s default semantics is `verify`'s, inferred
+    from the body's `sv.sql` steps, so a body whose SQL is all DuckDB's is
+    verified under DuckDB's semantics, as `sv.verify` of the same expression."""
+    query = "SELECT id, amount / 2.0 AS half FROM orders"
+
+    @sv.transform(ensures=["half IS NOT NULL"])
+    def halves(orders):
+        return sv.sql(query, tables={"orders": orders}, semantics=semantics)
+
+    report = halves.verify(orders=_ibis_table(ORDERS).schema())
+    expr = sv.sql(query, tables={"orders": _ibis_table(ORDERS)}, semantics=semantics)
+    assert report.semantics == sv.verify(expr).semantics == semantics
+
+
+def test_steps_that_name_different_semantics_are_portable():
+    """Where the steps disagree, the default stays `"portable"` (#1288)."""
+    t = _ibis_table(ORDERS)
+    a = sv.sql("SELECT id, amount FROM t", tables={"t": t}, semantics="duckdb")
+    b = sv.sql("SELECT id, amount FROM t", tables={"t": t})
+    assert sv.verify(a.union(b)).semantics == "portable"
+
+
+def _ibis_table(schema: pa.Schema):
+    import ibis
+
+    return ibis.table(ibis.Schema.from_pyarrow(schema), name="orders")

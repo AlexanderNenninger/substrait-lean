@@ -623,8 +623,7 @@ A `Profile` has a `checker` (a `substrait-check` built over `builtinEntries`
 and this profile), the `versions` its facts were probed at (empty where the
 checker carries them, as for sverify's own), the `settings` it assumes
 (`Setting`, checked before a routed run), its `translation` from the
-reference and what each of its shims does (`shim_text`), as a route line
-names them, the `guard_free_theorem` that covers a run without the checks a
+reference, as a route line names it, the `guard_free_theorem` that covers a run without the checks a
 `guard_free` contract report discharged, whether the engine's integer `//`
 and `%` floor (`floor_division`), and the facts on `CURRENT_TIMESTAMP`
 (`context_fact`, `context_refused`).

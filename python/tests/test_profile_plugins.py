@@ -44,7 +44,6 @@ DUMMY = ProfilePlugin(
         versions=("1.2.0",),
         translation="the dummy writer, proved (DummyEngine.dummy_sound)",
         settings=(Setting("dummy_mode", ("strict",), "refuse", affects="every value"),),
-        shim_text={"dummy_shim": "a dummy rewrite"},
     ),
 )
 
@@ -95,7 +94,6 @@ def test_the_routes_take_it_in(installed: None) -> None:
     assert routes.profiles()["dummy"].versions == ("1.2.0",)
     assert DUMMY.profile is not None
     assert routes.translations()["dummy"] == DUMMY.profile.translation
-    assert routes.shim_text("dummy_shim") == "a dummy rewrite"
     assert routes.installed_version("dummy") == "1.2.3"
     assert routes.check_version("dummy", "1.2.0") is None
     with pytest.raises(EngineVersionError, match="probed at 1.2.0"):
@@ -153,8 +151,10 @@ def test_a_dialect_from_outside_is_lifted_through_the_seam(sql_dialects: None) -
     t = ibis.table({"a": "int64"}, name="t")
     via_toy = sv.sql("SELECT a + 1 AS b FROM t", dialect="toy", semantics="toy", tables={"t": t})  # type: ignore[call-overload]
     via_duckdb = sv.sql("SELECT a + 1 AS b FROM t", tables={"t": t})
+    # An expression whose every step names "toy" is verified under it by
+    # default (ruling 405), and the checker has no toy profile: name one.
     assert (
-        sv.verify(via_toy, on_inferred="off").verdict
+        sv.verify(via_toy, on_inferred="off", semantics="portable").verdict
         == sv.verify(via_duckdb, on_inferred="off").verdict
     )
     op: Any = via_toy.op()

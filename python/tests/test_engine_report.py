@@ -33,7 +33,7 @@ def test_an_integer_plan_is_proved_under_the_engine_s_profile(engine: str) -> No
     pytest.importorskip(f"sverify_{engine}")
     t = ibis.table(SCHEMA, name="t")
     r = _verify(t.select(y=t.i + t.k), engine, ensures=[_.y <= 109])
-    assert r.meaning is not None and r.meaning.profile == engine, str(r)
+    assert r.meaning is not None and r.meaning.semantics == engine, str(r)
     assert r.meaning.proved and not r.meaning.open, r.meaning
     assert not r.meaning.with_checks, r.meaning
     assert r.semantics == "portable"

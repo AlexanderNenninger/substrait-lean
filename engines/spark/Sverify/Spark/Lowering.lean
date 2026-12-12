@@ -164,7 +164,7 @@ def Lowering.sparkRenderings : List Rendering :=
     -- rank, which a plan's reads cannot label without demoting the group's `MIN` and `MAX`.
     { construct := "quantile_disc", hook := "quantile", exception := true,
       facts := ["spark-quantile", "spark-nan-order"],
-      test := "engines/spark/tests/test_spark_quantile_mode.py" } ]
+      test := "python/tests/test_quantile_mode.py" } ]
 
 #guard Rendering.onNative Lowering.sparkRenderings sparkOn.coverage
 

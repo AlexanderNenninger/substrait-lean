@@ -100,7 +100,7 @@ def test_a_polars_request_reports_its_meaning_under_polars() -> None:
         t.select(q=t.i // t.j), requires={"t": [_.i >= LOW, _.j != 0]}, semantics="polars"
     )
     assert r.verdict == sv.Verdict.PROVED and r.semantics == "portable"
-    assert r.meaning is not None and r.meaning.profile == "polars"
+    assert r.meaning is not None and r.meaning.semantics == "polars"
     assert r.meaning.line(True).startswith("under polars's own profile")
 
 

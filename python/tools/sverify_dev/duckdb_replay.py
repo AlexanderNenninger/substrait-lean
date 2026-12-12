@@ -35,6 +35,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
 from sverify_dev import replay_ledger, slt
+from sverify_dev.generated import write_or_check
 
 #: The benchmark queries' stages (`lift.STAGES`) when last written.
 BENCHMARKS = slt.REPLAY_DIR / "benchmarks.json"
@@ -115,7 +116,7 @@ def check_benchmarks(write: bool) -> tuple[list[str], list[str]]:
     print(f"benchmarks: {agree} of {len(stages)} agree")
     if write:
         BENCHMARKS.parent.mkdir(parents=True, exist_ok=True)
-        BENCHMARKS.write_text(json.dumps(stages, indent=1, sort_keys=True) + "\n")
+        write_or_check(BENCHMARKS, stages, indent=1, sort_keys=True)
         return [], []
     before = json.loads(BENCHMARKS.read_text()) if BENCHMARKS.exists() else {}
     return compare(before, stages, sorted(stages))

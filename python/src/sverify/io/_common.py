@@ -683,7 +683,7 @@ def drift(committed: Contract, node: Any) -> Drift:
         if text in fresh or text in why:
             continue
         try:
-            got = verify(expr, requires=vc.requires, ensures=[text], semantics=vc.profile)
+            got = verify(expr, requires=vc.requires, ensures=[text], semantics=vc.semantics)
         except MemoryLimitError:
             raise  # a budget, which the CLI reports as one (exit 5)
         except Exception as e:  # noqa: BLE001 - unreadable now: weakened, with why
@@ -702,8 +702,8 @@ def drift(committed: Contract, node: Any) -> Drift:
         "checks": [t for t in checks.values() if t not in committed.checks.values()],
         "unique": [u for u in unique if u not in committed.unique],
     }
-    plan = plan_digest(node.internal_plan, profile=vc.profile)
-    return Drift(weakened, added, plan != committed.plan, (committed.semantics, vc.profile), why)
+    plan = plan_digest(node.internal_plan, semantics=vc.semantics)
+    return Drift(weakened, added, plan != committed.plan, (committed.semantics, vc.semantics), why)
 
 
 def view_contract_record(view: IncrementalView) -> Contract:
@@ -721,7 +721,7 @@ def view_contract_record(view: IncrementalView) -> Contract:
     )
     return Contract(
         node=view.name,
-        plan=plan_digest(view.plan, profile=view.profile),
+        plan=plan_digest(view.plan, semantics=view.semantics),
         sources=versions,
         epoch=sum(versions.values()),
         not_null=not_null,
@@ -731,7 +731,7 @@ def view_contract_record(view: IncrementalView) -> Contract:
         cursors=_cursors(view, versions),
         table_ids=_table_ids(view, versions),
         fingerprints=_fingerprints(view, versions),
-        semantics=view.profile,
+        semantics=view.semantics,
         engine=(rt := profiles.runtime(view.engine))["engine"],
         engine_version=rt["engine_version"],
         sverify=rt["sverify"],
