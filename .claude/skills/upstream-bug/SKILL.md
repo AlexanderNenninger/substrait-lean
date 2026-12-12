@@ -27,5 +27,5 @@ how Substrait could express it and what each engine does (its facts).
 `docs/upstream/bugs/ST-*.json` holds the complete list (the docs site's Ledgers
 page renders it).
 
-`python -m sverify_dev.bugs` checks the documents and the lift's backlog
-`python/tests/lift_backlog.json` (`tests/test_bugs.py` does too).
+`python -m sverify_dev.bugs` checks the documents (`tests/test_bugs.py` does
+too).
