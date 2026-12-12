@@ -185,7 +185,8 @@ def Profile.duckdb.obs : ObsTable := [
   -- `<` of lists is NULL where a NULL element decides it, which DuckDB gives as FALSE or TRUE:
   -- the written `list_lt` finds the first distinct position (`Dialect.list_lt`). MIN and MAX
   -- of lists order a NULL element greatest, as the reference does at `agg.order`.
-  (none, "list_null_order", (ObsRow.shimmed "list_lt" "list lt" ["duckdb-R11"]).tracking 1985),
+  (none, "list_null_order", (ObsRow.shimmed "list_lt"
+      "list comparisons written element by element" ["duckdb-R11"]).tracking 1985),
   (some "agg.order", "list_null_order", (ObsRow.native ["duckdb-R11"]).tracking 1985),
   -- Partials merged in finishing order are trees the reference allows, but a
   -- constant vector's `fl(k · x)` is not known to be one (#633): within #85's
@@ -202,7 +203,8 @@ def Profile.duckdb.obs : ObsTable := [
   -- The writer's `int_avg`, `SUM // COUNT` over a HUGEINT sum (ruling 329, R3'):
   -- DuckDB's own `avg` of integers is a `DOUBLE` (duckdb-avg-int).
   (none, "avg_int_result",
-    (ObsRow.shimmed "int_avg" "int avg" ["duckdb-avg-int",
+    (ObsRow.shimmed "int_avg"
+        "the mean of integers written as an exact sum divided by the count" ["duckdb-avg-int",
       "../engines/duckdb/tests/test_duckdb_int_avg.py::test_the_integer_mean_is_the_references"]).proved
       "Shim.avg_trunc"),
   (none, "empty_group_aggregates", (ObsRow.native ["duckdb-sum-double", "duckdb-avg-int"]).tracking 1985),
@@ -293,7 +295,7 @@ def Profile.duckdb.obs : ObsTable := [
   -- and B, #900). The written plan guards both (`Dialect.quantile`, #1502), which
   -- the shim names, and meets `BETWEEN`.
   (none, "quantile_interp", ({ ObsRow.shimmed "quantile_guard"
-      "quantile guard" ["duckdb-quantile-cont-interpolation", "tests/test_duckdb_quantile_900.py::test_the_whole_positions_the_double_misses_give_the_model_value", "tests/test_duckdb_quantile_900.py::test_a_random_group_stays_between_the_neighbours"] with
+      "a continuous quantile written from its exact neighbours" ["duckdb-quantile-cont-interpolation", "tests/test_duckdb_quantile_900.py::test_the_whole_positions_the_double_misses_give_the_model_value", "tests/test_duckdb_quantile_900.py::test_a_random_group_stays_between_the_neighbours"] with
     precondition := "(COUNT(x) − 1)·10^scale < 2^52 for the decimal fraction's scale, checked on the data (the written plan raises past it)",
     note := "`LINEAR` states DuckDB's own `quantile_cont`, which leaves the model's neighbours at a whole exact position its double misses and where the lower neighbour is first; the written plan takes `quantile_disc` at a whole exact position and bounds the first lower neighbour by the second smallest value (python/tests/test_duckdb_quantile_900.py)." }).tracking 1985)]
 
