@@ -230,9 +230,11 @@ How each Substrait option is answered on Spark 4.3.0, native or by a shim, is
 the Spark section of the generated
 [realizability table](../../../docs/realizability.md#spark-430), with the
 facts each row rests on. A fact's `description` holds what Spark does, under
-ANSI mode and with it off, and how sverify writes around it. Where the table
-shows an option as not characterized, the fact that settles it lists the
-option in its `options`.
+ANSI mode and with it off, and how sverify writes around it. The table marks 17
+options "not characterized": they are outside the prototype slice, and the
+profile allows every core behaviour there, as the DuckDB and Polars profiles
+do for the same options. A current Spark fact lists each of them in its
+`options`, except `distribution`, which no Spark fact lists.
 
 ## Evidence, fact by fact
 
