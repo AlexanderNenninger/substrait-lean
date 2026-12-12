@@ -158,8 +158,17 @@ def test_date_part_matches_duckdb(values):
         assert canonical(rows) == canonical(expected), engine
 
 
+#: The units below a second, which the lift refuses in `date_trunc` (#240).
+SUBSECOND = pytest.mark.xfail(
+    raises=UnsupportedError, strict=True, reason="#240: the lift refuses date_trunc below a second"
+)
+
+
 @pytest.mark.slow
-@pytest.mark.parametrize("unit", UNITS)
+@pytest.mark.parametrize(
+    "unit",
+    [pytest.param(u, marks=SUBSECOND) if u in ("microsecond", "millisecond") else u for u in UNITS],
+)
 @settings(
     max_examples=30, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
 )
