@@ -1,5 +1,5 @@
 """`SverifyError`, the base of every exception sverify raises on purpose,
-`UnsupportedError`, the one class every refusal of sverify derives from,
+`UnsupportedError`, the class of every refusal of an input,
 and `SverifyWarning`, the base of every warning sverify issues.
 
 Internal module (a leaf, so that every module can import it); the public
@@ -179,6 +179,15 @@ class MemoryLimitError(SverifyError, MemoryError):
         self.setting = setting
         """The setting that raises the limit: `SVERIFY_MEMORY_LIMIT` (the data's
         engine) or `SVERIFY_CHECKER_MEMORY_MB` (the checker)."""
+
+
+class EngineMissingError(SverifyError, ImportError):
+    """An engine a call names, as the engine to run on, the dialect to read
+    or the semantics to verify under, is an extra that is not installed
+    (ruling 405): the message names `pip install 'sverify[<engine>]'`.
+    An `ImportError`."""
+
+    code = "engine_missing"
 
 
 class SverifyWarning(UserWarning):

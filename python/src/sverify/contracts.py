@@ -132,6 +132,7 @@ from sverify.engine import (
     plan_and_differences,
     run_checker,
 )
+from sverify.plan_json import NATIVE_VERDICT
 from sverify.proposers import (
     _EPOCH,
     INFER,
@@ -187,14 +188,9 @@ states the condition (None: unset)."""
 
 
 #: The semantics a plan is verified under besides the installed profiles:
-#: portable (the reference profile, `Profile.reference`), and DuckDB's,
-#: whose SQL is lifted with DuckDB's meaning and whose verdict is the one
-#: under DuckDB's own profile (`_own_verdict`).
-_LIFTED = ("portable", "duckdb")
-
-#: The semantics whose verdict is the checker's under that engine's own
-#: profile, which its run (`native`) realizes (ruling 375 S1).
-_OWN_VERDICT = ("duckdb",)
+#: portable (the reference profile, `Profile.reference`), and those whose
+#: verdict a native run realizes (`NATIVE_VERDICT`, `_own_verdict`).
+_LIFTED = ("portable", *NATIVE_VERDICT)
 
 
 #: The behaviours that raise, as `Engine.refRaisesAt` lists them
@@ -1823,7 +1819,7 @@ def _prove_once(
             f'the checker in use has no profile "{semantics}": install the package that '
             "registers it (sverify.profiles), or set SVERIFY_CHECKER to a checker built with it"
         )
-    elif semantics in _OWN_VERDICT:
+    elif semantics in NATIVE_VERDICT:
         out = _own_verdict(out, semantics)
     result = _result_schema(transform, schemas, semantics)
     dtypes = _checker_decimals(dict(result.items()), out.get("outputKinds"))
@@ -1978,7 +1974,7 @@ def _prove_once(
         )
         + (
             _own_raises(out, semantics, dialect == "sql", transform_plan)
-            if semantics in _OWN_VERDICT
+            if semantics in NATIVE_VERDICT
             else []
         ),
         _params=bound,
