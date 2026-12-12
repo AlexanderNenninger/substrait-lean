@@ -17,7 +17,9 @@ file; touch the shared `_base.py` only for what the area files say lives there.
   `aggregates`, `windows`), one per constructor it is modelled by, with the
   next free anchor in that area's range (100s core, 200s strings, 300s
   temporal, 400s nested, 500s aggregates, 600s windows), its group from
-  `docs/core-semantics.md`, its constructor and how the parser reads it.
+  `docs/core-semantics.md`, its constructor and how the parser reads it. A
+  string function's other names go in its `aliases`, and the positions of its
+  integer arguments in its `ints` (the parser's `stringFns` reads both).
   `Write.lean`'s anchors (`UnFn`/`BinFn`/`AggFn.anchor`, `fn "name"`) and
   `Pretty.lean` read the row. `lake build` rejects duplicate anchors or
   names, out-of-range anchors, a constructor with two rows and a group the
@@ -33,16 +35,17 @@ file; touch the shared `_base.py` only for what the area files say lives there.
   `mkTemporalCall?` or `mkNestedCall?`, before its last arm, which reads the
   table. Doubles go in `mkFloatCall`, decimals in `decimalCall`, constant folding in
   `foldCoreCall`/`foldTemporalCall`, aggregates in `parseMeasure`'s
-  `match name, k`, windows in `parseWindow`'s `match baseName name, args`. A
-  string function's integer arguments go in `stringFns`; an option's functions
-  in that option's arm of `optionAccepts`.
+  `match name, k`, windows in `parseWindow`'s `match baseName name, args`. An
+  option's functions go in that option's arm of `optionAccepts`.
 - **Function table** (`python/src/sverify/_functions.py`, #544): a scalar
-  function of strings, math or bitwise operations is a row: its anchor, area
-  and group (`docs/core-semantics.md`), its kinds, the writer's operation, the
-  SQL of each dialect, and the SQLGlot nodes and Ibis operations that read as
-  it. A row whose `call`, `expr`, `lift` or `ibis` covers the function needs
-  no case in the places below; `tests/test_functions.py` checks the rows
-  against `Functions.lean` (`substrait-check --functions`).
+  function of strings, math or bitwise operations is a row: its kinds, the
+  writer's operation, the SQL of each dialect, and the SQLGlot nodes and Ibis
+  operations that read as it. Its area and group are its `Functions.lean`
+  row's, read from the snapshot (`python -m sverify_dev.lean_tables --write`
+  after the Lean change). A row whose `call`, `expr`, `lift` or `ibis` covers
+  the function needs no case in the places below;
+  `tests/test_functions.py::test_rows_complete` fails while a string function,
+  or one in the table's groups, has no row.
 - **SQL writer** (`python/src/sverify/sql/core/<area>.py`, `strings`,
   `temporal`, `nested`): the function's case in the area's `call` (`mkCall`),
   its SQL in the area's `expr`, and its result kind in the area's `UN_KINDS` or
