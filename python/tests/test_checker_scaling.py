@@ -40,7 +40,7 @@ LONG = textwrap.dedent(
 
 
 def test_a_list_of_5000_literals_verifies():
-    """The written plan keeps `x IN (...)` one flat `singularOrList`. As a
+    """The written plan keeps `x IN (...)` one flat `or` of equalities. As a
     chain of `OR`s it nested four JSON levels per literal, and from about
     3,000 literals Python's JSON decoder raised `RecursionError` (#3370);
     the checker's time grew with the square of the list's length (#1902)."""

@@ -10,5 +10,5 @@ verdicts are the same
 
 From 3,000 values `verify` raised `RecursionError`: the checker wrote the list
 back as a chain of `OR`s nested a level per value, deeper than Python decodes.
-It now writes the one flat `singularOrList` it read, and the Polars engine
-reads it ([#3370](https://github.com/AlexanderNenninger/sverify/issues/3370)).
+It now writes the list as one `or` of its equalities, which stays flat however
+long the list is ([#3370](https://github.com/AlexanderNenninger/sverify/issues/3370)).

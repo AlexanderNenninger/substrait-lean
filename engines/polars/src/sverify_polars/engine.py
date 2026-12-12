@@ -1209,8 +1209,6 @@ class Exprs:
             return self.cast(j["cast"])
         if "ifThen" in j:
             return self.if_then(j["ifThen"])
-        if "singularOrList" in j:
-            return self.in_list(j["singularOrList"])
         if "scalarFunction" in j:
             f = j["scalarFunction"]
             name = self.function(f.get("functionReference"))
@@ -1704,36 +1702,23 @@ class Exprs:
         wraps = issue(shims.div_overflows(x, y), Overflow, "division leaves 64 bits")
         return Val(x // y, pl.Int64, (*issues(a, b), wraps, by_zero))
 
-    def in_list(self, s: dict) -> Val:
-        """`v IN (o₁, …)`: `v = o₁ OR v = o₂ OR …`, as the parser reads it, with
-        the `OR`s paired up so that a long list stays a shallow expression
-        (#3370). `OR` is associative, NULLs included."""
-        v = self(s["value"])
-
-        def equal(o: dict) -> Val:
-            args = [v, self(o)]
-            if any(is_decimal(a.dtype) for a in args):
-                return self.decimal_call("equal", args, None)
-            return self.call("equal", args)
-
-        vals = [equal(o) for o in s.get("options", [])]
-        if not vals:
-            return Val(pl.lit(False), pl.Boolean)
-        while len(vals) > 1:
-            vals = [self.call("or", vals[i : i + 2]) for i in range(0, len(vals), 2)]
-        return vals[0]
-
     def call(self, name: str, args: list[Val]) -> Val:
         types = [v.dtype for v in args]
         if name in ("and", "or") and args:
             if any(t not in (pl.Boolean, pl.Null) for t in types):
                 raise Unsupported(f"{name} of {types}")
             op = and3 if name == "and" else or3
-            acc = args[0].expr
-            for v in args[1:]:
-                acc = op(acc, v.expr)
-            # Both sides are evaluated, so all their issues count.
-            return Val(acc, pl.Boolean, issues(*args))
+            # Paired up, so that a long `x IN (...)`, written as one `or`,
+            # stays a shallow expression (#3370): both are associative,
+            # NULLs included.
+            exprs = [v.expr for v in args]
+            while len(exprs) > 1:
+                exprs = [
+                    op(*exprs[i : i + 2]) if i + 1 < len(exprs) else exprs[i]
+                    for i in range(0, len(exprs), 2)
+                ]
+            # Every argument is evaluated, so all their issues count.
+            return Val(exprs[0], pl.Boolean, issues(*args))
         if len(args) == 1:
             return self.unary(name, args[0])
         if len(args) == 2:

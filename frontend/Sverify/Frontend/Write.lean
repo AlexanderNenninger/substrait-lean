@@ -480,7 +480,7 @@ def caseChain (c t e : Json) : Json :=
     | _, _ => obj [("ifThen", obj [("ifs", Json.arr #[first]), ("else", e)])]
   | _ => obj [("ifThen", obj [("ifs", Json.arr #[first]), ("else", e)])]
 
-/-- The options of `v IN (o₁, …, oₙ)` as `Parse` reads a `singularOrList`,
+/-- The options of `v IN (o₁, …, oₙ)` as `Parse` reads it,
 `((v = o₁ OR v = o₂) OR …) OR v = oₙ`, from the chain's left operand `e`
 down, with the options above it in `acc`; `none` for any other expression. -/
 def inOptions (v : Expr) (acc : List Value) : Expr → Option (List Value)
@@ -777,9 +777,12 @@ def writeExpr (cols : List WKind) (ctx : WKind) : Expr → Json
       | _, _ =>
         let (ka, kb) := if isConst a && isConst b then (ctx, ctx) else (ka, kb)
         call (BinFn.anchor f) [writeExpr cols ka a, writeExpr cols kb b]
-    -- `v IN (o₁, …)` as the one `singularOrList` the parser read it from:
-    -- flat, where the chain of `OR`s nests a level per option, and written
-    -- once, where each level would ask the kind of the chain below it (#3370).
+    -- `v IN (o₁, …)` as one `or` of its equalities, which `Parse` reads back
+    -- as the same chain: flat, where the chain of `OR`s nests a level per
+    -- option (#3370), and `v` written once, where each level would ask the
+    -- kind of the chain below it (#1902). Each equality is the one the
+    -- chain's own level writes. A `singularOrList` would need its options'
+    -- nullability to match `v`'s, which the writer does not know.
     | .or =>
       let dflt := fun (_ : Unit) => call (BinFn.anchor f) [writeExpr cols ka a, writeExpr cols kb b]
       match b with
@@ -787,8 +790,9 @@ def writeExpr (cols : List WKind) (ctx : WKind) : Expr → Json
         let chain := if isConst v || v matches .un (.dkind _ _) _ then none else inOptions v [o] a
         match chain with
         | some os =>
-          obj [("singularOrList", obj [("value", writeExpr cols (wkind cols v) v),
-            ("options", Json.arr (os.map (writeLit (wkind cols v))).toArray)])]
+          let k := wkind cols v
+          let wv := writeExpr cols k v
+          call (BinFn.anchor .or) (os.map fun o => call (BinFn.anchor .eq) [wv, writeLit k o])
         | none => dflt ()
       | _ => dflt ()
     | _ => call (BinFn.anchor f) [writeExpr cols ka a, writeExpr cols kb b]
