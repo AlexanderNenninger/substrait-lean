@@ -57,7 +57,8 @@
   },
   "description": [
     "Spark's `power` casts both arguments to `DOUBLE` and returns a `DOUBLE` (`StrictMath.pow`) for every integer width, so there is no integer power: `power(2, 63)` is 9.223372036854776E18, `power(2, 64)` 1.8446744073709552E19, `power(-2, 1024)` +inf, `power(0, -1)` +inf, `power(2, -1)` 0.5. Neither overflow nor a negative exponent raises, under ANSI or without it.",
-    "The writer's rendering of the integer power (`Dialect.int_pow`, `int_pow_var`, `SparkDialect.int_product`) multiplies with Spark's checked `*`, so it raises just where the result leaves 64 bits or the exponent is negative."
+    "The writer's rendering of the integer power (`Dialect.int_pow`, `int_pow_var`, `SparkDialect.int_product`) multiplies with Spark's checked `*`, so it raises just where the result leaves 64 bits or the exponent is negative.",
+    "Spark's SQL query tests at tag v4.3.0 hold no case that settles this: its `power` cases take doubles only."
   ],
   "reference": "`power` on integers returns the integer type, with `overflow: ERROR`; a negative exponent raises (`negExponent` in `Safety.lean`), and `on_domain_error` never applies (ST-11). An integer power on Spark needs a cast of the double back, exact only below 2⁵³, or a refusal.",
   "status": "open",
@@ -119,7 +120,10 @@
       "method": "probe",
       "checked_by": "session quantile-2983 (#2824, ruling 314)",
       "evidence": [
-        {"file": "engines/spark/tests/test_spark_renderings.py", "note": "test_an_integer_power_is_exact_and_raises_past_64_bits: bases up to 2^31 in magnitude by exponents up to 200 equal the reference where the result fits, and both raise past it and at a negative exponent."}
+        {
+          "file": "engines/spark/tests/test_spark_renderings.py",
+          "note": "test_an_integer_power_is_exact_and_raises_past_64_bits: bases up to 2^31 in magnitude by exponents up to 200 equal the reference where the result fits, and both raise past it and at a negative exponent."
+        }
       ]
     }
   ],

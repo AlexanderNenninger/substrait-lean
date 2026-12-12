@@ -45,7 +45,6 @@ pytestmark = pytest.mark.backend("snowflake")
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures"
 SNAPSHOTS = Path(__file__).parent / "sql_snapshots"
-UPDATE = os.environ.get("SVERIFY_UPDATE_SNAPSHOTS") == "1"
 
 # The SQL view test of test_incremental.py, next to the Ibis pipelines.
 SQL_QUERY = "select o.id, c.city from orders o, customers c where o.amount > 20"
@@ -200,30 +199,25 @@ def snowflake_sql(plan: dict, tie_free: bool = False) -> str:
         return f"-- Unsupported: {e}"
 
 
-def check_snapshot(name: str, sql: str, dialect: str = "snowflake") -> None:
-    path = SNAPSHOTS / f"{name}.{dialect}.sql"
-    if UPDATE:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(sql + "\n")
-    assert path.exists(), f"no snapshot {path.name}; run with SVERIFY_UPDATE_SNAPSHOTS=1"
-    assert sql + "\n" == path.read_text()
+def check_snapshot(snapshot: Callable, name: str, sql: str, dialect: str = "snowflake") -> None:
+    snapshot(SNAPSHOTS / f"{name}.{dialect}.sql", sql + "\n")
     if not sql.startswith("-- Unsupported"):
         sqlglot.parse_one(sql, read=dialect)
 
 
 @pytest.mark.parametrize("path", accepted_fixtures(), ids=lambda p: p.stem)
-def test_fixture_snapshot(path: Path):
-    check_snapshot(path.stem, snowflake_sql(fixture_plan(path)))
+def test_fixture_snapshot(path: Path, snapshot):
+    check_snapshot(snapshot, path.stem, snowflake_sql(fixture_plan(path)))
 
 
 ALL_PLANS = {**PLANS, **DELTA_PLANS, **ORDERED_PLANS, **TIE_FREE}
 
 
 @pytest.mark.parametrize("name", sorted(ALL_PLANS))
-def test_pipeline_snapshot(name: str):
+def test_pipeline_snapshot(name: str, snapshot):
     sql = snowflake_sql(ALL_PLANS[name], tie_free=name in TIE_FREE)
     assert not sql.startswith("-- Unsupported"), sql  # the incremental fragment all maps
-    check_snapshot(f"pipeline_{name}", sql)
+    check_snapshot(snapshot, f"pipeline_{name}", sql)
 
 
 @needs_repo

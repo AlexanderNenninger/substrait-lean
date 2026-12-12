@@ -37,7 +37,8 @@
     ]
   },
   "description": [
-    "Spark passes a NaN's bits through: `-x` flips the sign bit of NaN, `x * -1.0` keeps the sign of the NaN operand, `abs` clears it. A NaN that arithmetic creates (`inf - inf`, `inf * 0`, `sqrt(-1)`) has the sign bit set on the probes' x86-64 JVM, as the x86 default NaN does; on aarch64 the default NaN is positive. `CAST(x AS STRING)` prints `NaN` for both. Grouping, joins and `DISTINCT` replace every NaN by the canonical one (spark-nan-equality)."
+    "Spark passes a NaN's bits through: `-x` flips the sign bit of NaN, `x * -1.0` keeps the sign of the NaN operand, `abs` clears it. A NaN that arithmetic creates (`inf - inf`, `inf * 0`, `sqrt(-1)`) has the sign bit set on the probes' x86-64 JVM, as the x86 default NaN does; on aarch64 the default NaN is positive. `CAST(x AS STRING)` prints `NaN` for both. Grouping, joins and `DISTINCT` replace every NaN by the canonical one (spark-nan-equality).",
+    "Spark's SQL query tests at tag v4.3.0 hold no case that settles this: no case looks at a NaN's sign bit."
   ],
   "reference": "One NaN (`nan_kind: ONE_NAN`). A writer canonicalises NaN where a result's bits are observed (a `CAST` to binary, a Parquet sink).",
   "status": "open",

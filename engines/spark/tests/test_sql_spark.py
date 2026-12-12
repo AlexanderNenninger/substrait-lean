@@ -56,15 +56,15 @@ def spark_sql(plan: dict, tie_free: bool = False) -> str:
 
 
 @pytest.mark.parametrize("path", accepted_fixtures(), ids=lambda p: p.stem)
-def test_fixture_snapshot(path: Path):
-    check_snapshot(path.stem, spark_sql(fixture_plan(path)), "spark")
+def test_fixture_snapshot(path: Path, snapshot):
+    check_snapshot(snapshot, path.stem, spark_sql(fixture_plan(path)), "spark")
 
 
 @pytest.mark.parametrize("name", sorted(ALL_PLANS))
-def test_pipeline_snapshot(name: str):
+def test_pipeline_snapshot(name: str, snapshot):
     sql = spark_sql(ALL_PLANS[name], tie_free=name in TIE_FREE)
     assert not sql.startswith("-- Unsupported"), sql
-    check_snapshot(f"pipeline_{name}", sql, "spark")
+    check_snapshot(snapshot, f"pipeline_{name}", sql, "spark")
 
 
 # ------------------------------------------------------------ hooks on their own

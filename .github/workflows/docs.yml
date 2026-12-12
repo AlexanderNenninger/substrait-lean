@@ -7,9 +7,10 @@ name: Docs
 # to main builds it. A pull request that changes only Lean, tests, notebooks,
 # dbt/ or the template skips it and leaves runner slots to CI. The
 # site is deployed to GitHub Pages only for a release tag (`v*`, the same tags
-# that publish the wheels) or by hand, so it matches the version on PyPI. To
-# deploy on every push to main instead, add `github.ref == 'refs/heads/main'`
-# to the deploy job's condition.
+# that publish the wheels) or by hand, so it matches the version on PyPI: a
+# push to main builds and never deploys, and a change to the live site between
+# releases needs `gh workflow run docs.yml`. To deploy on every push to main
+# instead, add `github.ref == 'refs/heads/main'` to the deploy job's condition.
 #
 # The site has a page per minor release and one for main ("dev"), the latest
 # release at its root (#2605). `python/scripts/ci/docs_versions.py` builds each
@@ -52,8 +53,10 @@ on:
         type: boolean
         default: false
 
+# A new run cancels the one before it of the same kind on the same ref, so a
+# merge's push never cancels a rebuild started by hand on main.
 concurrency:
-  group: docs-${{ github.ref }}
+  group: docs-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

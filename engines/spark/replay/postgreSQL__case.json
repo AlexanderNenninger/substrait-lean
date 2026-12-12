@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/postgreSQL/case.sql.out",
  "summary": {
-  "agree": 6,
+  "agree": 8,
   "disagree": 0,
-  "refused": 2,
+  "refused": 0,
   "skipped": 13
  },
  "agree_ambiguous": 0,
@@ -45,16 +45,12 @@
   {
    "line": 173,
    "query": "a00f0cd7de4d7e16",
-   "cls": "refused",
-   "construct": "function case",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 181,
    "query": "4240ce01ab8efb93",
-   "cls": "refused",
-   "construct": "function case",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 189,

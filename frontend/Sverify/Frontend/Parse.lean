@@ -1109,15 +1109,10 @@ def comparisonFns : List String :=
   ["equal", "not_equal", "lt", "gt", "lte", "gte", "is_distinct_from", "is_not_distinct_from",
    "list_lt"]
 
-/-- Functions on strings, with the positions of their arguments that are
-integers (`substring`'s start and length). -/
+/-- Functions on strings, by each of their names, with the positions of their
+arguments that are integers (`substring`'s start and length): `Functions.strings`. -/
 def stringFns : List (String × List Nat) :=
-  [("upper", []), ("lower", []), ("character_length", []), ("char_length", []), ("length", []),
-   ("str_concat", []), ("concat", []), ("strpos", []), ("starts_with", []), ("ends_with", []),
-   ("like", []), ("substring", [1, 2]), ("btrim", []), ("ltrim", []), ("rtrim", []),
-   ("reverse", []), ("ascii", []), ("replace", []), ("repeat", [1]), ("ilike", []),
-   ("levenshtein", []), ("regexp_extract", [2]), ("regexp_replace", []), ("md5", []),
-   ("sha256", [])]
+  Functions.strings.flatMap fun r => (r.name :: r.aliases).map (·, r.ints)
 
 /-- Functions on booleans. -/
 def booleanFns : List String := ["and", "or", "not", "xor"]
