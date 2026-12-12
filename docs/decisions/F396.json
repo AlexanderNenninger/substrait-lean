@@ -1,0 +1,13 @@
+{
+  "id": "F396",
+  "date": "2026-12-11",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "The T-SQL lift reads `IF object_id(N'<schema>.<table>') IS NOT NULL BEGIN SET @v = (<subquery over that table>) END` as its `SET`, with no assumption about the table's existence, where the `SET`'s value at an empty table equals `@v`'s value before the `IF` (decided over literals, `MAX`/`MIN` of no rows and `COALESCE`); every other `IF` is refused, naming why.",
+  "issues": [
+    3016
+  ],
+  "source": "fable-ruling-396-3016-tsql-object-id-guard.md",
+  "note": "An absent table leaves `@v` at its declared value, the same state as an empty table, so one plan covers both branches and the verdict does not depend on the catalog. Assuming the table absent is declined: the item's first run creates it. Amendment A1 lifts the `SET` as a scalar subquery: an aggregate over the table alone with no `GROUP BY`, `HAVING` or `WHERE`, every column inside one `MAX` or `MIN`, and an assignment conversion that is the identity or a raise-free widening. The table must be in the catalog; the fact `fabric-object-id-guard` records `OBJECT_ID`'s behaviour. No D-number."
+}

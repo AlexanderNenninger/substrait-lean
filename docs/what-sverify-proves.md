@@ -50,8 +50,8 @@ every possible input, or says why it can't
 By default sverify checks a plan against the reference semantics, written
 in Lean, whose four principles and choices are in
 [The reference semantics](reference-semantics.md#principles).
-The reference raises where engines disagree on an answer, so a proved plan
-runs alike on each: an operation on finite doubles that overflows to `±∞`,
+The reference raises where engines disagree on an answer
+([the raise set](rejections.md)), so a proved plan runs alike on each: an operation on finite doubles that overflows to `±∞`,
 `power(-inf, 0.5)`, a `MEDIAN` between `-inf` and `+inf`, a constant
 subexpression that raises. `AND` and `OR` evaluate both operands, as DuckDB
 and Polars do. A plan proved under the reference creates no NaN and no
@@ -66,6 +66,9 @@ and Snowflake SQL. [Engines](stability.md#engines)
 says which are in the 1.x promise, with their profiles and translations.
 
 Polars refuses a few things DuckDB runs, among them `md5`, `sha256` and the
-black boxes; [`SUPPORT` and `WINDOW_SUPPORT`](../python/src/sverify/_support.py)
-list the functions. Each message names its reason or links the
+black boxes. Its plugin's `refuses`
+([`sverify_polars`](../engines/polars/src/sverify_polars/__init__.py)) gives
+each refusal's reason, and a function another engine's plugin lists under
+`functions` runs only on the engines that list it
+([`_support.py`](../python/src/sverify/_support.py)). Each message names its reason or links the
 [open coverage issues](https://github.com/AlexanderNenninger/sverify/issues?q=is%3Aopen+label%3Acoverage).

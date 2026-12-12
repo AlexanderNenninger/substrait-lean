@@ -1,6 +1,6 @@
 # sverify-dbt on public dbt projects
 
-Sverify measured [sverify-dbt](../dbt/README.md) on public dbt projects for the 1.0 evidence gate ([#1487](https://github.com/AlexanderNenninger/sverify/issues/1487)): two with `measure.py` in November 2026, and [nine with `real_projects.py`](#nine-projects-with-real_projectspy) on 2026-12-12. Each `measure.py` run reports the models sverify-dbt reads, the declared tests it proves, and the test queries `sverify_proved` leaves out of a run.
+Sverify measured [sverify-dbt](how-to-dbt.md) on public dbt projects for the 1.0 evidence gate ([#1487](https://github.com/AlexanderNenninger/sverify/issues/1487)): two with `measure.py` in November 2026, and [nine with `real_projects.py`](#nine-projects-with-real_projectspy) on 2026-12-12. Each `measure.py` run reports the models sverify-dbt reads, the declared tests it proves, and the test queries `sverify_proved` leaves out of a run.
 
 The projects are fetched at a pinned commit into a temporary directory and never vendored. [`dbt/scripts/measure.py`](../dbt/scripts/measure.py) does the work, on homelab (`homelab-run --detach`), because Cal-ITP's project is large:
 
@@ -14,7 +14,7 @@ uv run python scripts/measure.py jaffle_shop --overlay scripts/measure_overlays/
 uv run python scripts/measure.py calitp --types scripts/measure_types/calitp.yml --origins catalog declared --transpile
 ```
 
-dbt 1.12.6 and the DuckDB adapter ran every measurement. Sverify-dbt reads DuckDB projects only, so a project written for another warehouse is parsed as DuckDB SQL.
+dbt 1.12.6 and the DuckDB adapter ran every measurement. A project written for another warehouse was parsed as DuckDB SQL.
 
 ## The projects
 

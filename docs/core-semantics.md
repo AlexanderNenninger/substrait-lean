@@ -13,7 +13,7 @@ differ, gives the tables that hold each profile's choices, says which values
 the core needs, and states when a translation between two profiles is sound.
 The approach is CASL's loose semantics and WebAssembly's profiles, applied to
 Substrait, with refinement as CompCert and Alive2 state it
-([Prior work](#prior-work)). Wave 3 of #544 built the function tables in this
+([Prior work](prior-work.md#the-loose-cores-design)). Wave 3 of #544 built the function tables in this
 shape. Each engine's profile and shims are in
 [Engine profiles](engine-profiles.md).
 
@@ -22,11 +22,11 @@ The choices the design left open were decided in its review
 #185, #202, #209, #257, #336, #427 and #444; [Reference semantics](reference-semantics.md)
 records them.
 
-## Core, profiles and engines
+## Terminology
 
 Sverify has one core that does a superset of operations, and profiles refine
-it (the maintainer, 2026-11-08). The layering is stated once, here, and the
-other pages link to it.
+it (the maintainer, 2026-11-08). The layering and its terms are stated once,
+here, and the other pages link to them.
 
 ```text
 core       every value, every behaviour of every option
@@ -40,32 +40,59 @@ engines    DuckDB · Polars · Spark
 
 Snowflake support is out of tree ([the engines](stability.md#engines)).
 
-- The core computes on the full value space. A double is an IEEE 754
-  binary64 code, `-0.0` and the negative NaN included
-  ([The value domain](#the-value-domain)); `+ − × ÷` are the exact result
-  rounded once ([D31](decisions.md#d31-double-arithmetic-is-exact-rounded-once)), and so
+- The core is the loosest semantics, a specification layer. It admits every
+  engine's behaviour ([D3](decisions.md#d3-behaviours-outside-the-yaml)), every profile
+  refines it, and it is where profiles are stated and related: a profile is
+  the core with its choices narrowed, and a translation from the reference
+  to an engine is a refinement between two profiles
+  ([Translations](#translations-between-profiles)).
+  Every point where engines or Substrait differ is an open option, which
+  holds all of its behaviours ([The option catalogue](#the-option-catalogue)).
+  The core computes on the full value space, at least as fine as
+  Substrait's (`fp32` later): a double is an IEEE 754 binary64 code, `-0.0`
+  and the negative NaN included ([The value domain](#the-value-domain));
+  `+ − × ÷` are the exact result rounded once
+  ([D31](decisions.md#d31-double-arithmetic-is-exact-rounded-once)), and so
   are double sums and statistical moments
   ([D25](decisions.md#d25-float-aggregates-are-correctly-rounded-exact-sums),
   [D30](decisions.md#d30-statistical-aggregates-are-correctly-rounded-exact-moments)).
-  Every option holds all of its behaviours
-  ([The option catalogue](#the-option-catalogue)). One evaluator serves every
-  weight type, bags and Z-sets among them (`Rel.evalK`,
-  [#905](https://github.com/AlexanderNenninger/sverify/issues/905)).
+  One evaluator serves every weight type, bags and Z-sets among them
+  (`Rel.evalK`, [#905](https://github.com/AlexanderNenninger/sverify/issues/905)).
+  Sverify runs no plan under the core. A proof under it would hold under
+  every profile, but few plans verify there: the core allows every engine's
+  raises and NaNs at once.
 - A profile is a refinement of the core: for each option it picks the
   behaviours it allows, such as `zero_sign`, `nan_kind`, `nan_equality`,
   `nan_order`, `stat_algo` and `sum_order` ([The options table](#the-options-table)).
   `Rel.AllowedP_mono` proves that every result a profile allows the core
-  allows. The reference profile (`Profile.reference`) makes the usual SQL
-  choices: `ONE_ZERO`, `ONE_NAN`, `NAN_IS_NAN` and NaN `GREATEST`, and
-  raises on the edge cases where engines disagree. For each option it picks
-  a behaviour every 1.0 engine has natively or reaches with a cheap shim in
-  the writers, such as a stated
-  `NULLS LAST` ([principle 3](reference-semantics.md#principles)). Substrait's profile
-  (`Profile.substrait`) is strict IEEE: two zeros, signed NaNs, and NaN
-  unequal to itself in comparisons. Each engine has a profile of its own, from its facts. The
-  profiles are siblings ([Terminology](#terminology)).
+  allows.
+- The reference profile (`Profile.reference`, "the reference") is what plans
+  are proved under. It is strict, stricter than every engine in most
+  options. It makes the usual SQL choices (`ONE_ZERO`, `ONE_NAN`,
+  `NAN_IS_NAN` and NaN `GREATEST`), and where engines disagree on an edge
+  case (integer overflow, NaN creation, double overflow to `±∞` (#575),
+  domain errors, division by zero, out-of-range casts and dates), it
+  raises. Where it
+  picks a value, it picks one every 1.0 engine has natively or reaches with
+  a cheap shim in the writers, such as a stated `NULLS LAST`
+  ([principle 3](reference-semantics.md#principles)).
+  The reference may choose a behaviour some engine needs a shim for,
+  where that keeps the profile practical for users (the NULL order, rounding
+  ties). Each such choice
+  costs a shim on every engine that differs, so these choices are few and
+  deliberate: the reference prefers raising, proved absent for a proved
+  plan, or a choice every engine gives natively.
+- Engine profiles say what each engine does, from
+  `engines/<engine>/facts/`, and refine the core. They are
+  siblings: no engine profile refines another, or the reference.
+  `Profile.substrait` is a sibling of the same kind: the YAMLs' own
+  looseness, over IEEE values and comparisons: two zeros, signed NaNs, and
+  NaN unequal to itself. The reference overrides Substrait in places
+  ([Overrides](reference-semantics.md#overrides)), so neither of the two
+  refines the other.
 - An engine runs its profile. A plan proved under the reference reaches
-  the engine through the engine's translation; per plan, `Engine.Refines`
+  the engine through the engine's translation, shimmed only on the
+  reference's value choices; per plan, `Engine.Refines`
   names the observation rows the run relies on, and `Engine.Sound` proves
   that the rows the engine's model computes are a result the reference
   allows ([#1132](https://github.com/AlexanderNenninger/sverify/pull/1132),
@@ -77,6 +104,91 @@ Snowflake support is out of tree ([the engines](stability.md#engines)).
   [#929](https://github.com/AlexanderNenninger/sverify/issues/929)).
   DuckDB is the default oracle, and no test takes another engine as a reference or
   an oracle ([#1139](https://github.com/AlexanderNenninger/sverify/pull/1139)).
+
+A plan is verified when its verdict is one of the proved values and it is
+determined up to its profile's observation `o`: every result the reference
+allows is equal, up to `o`, to `Rel.eval`'s (`Rel.DeterminedUpTo`). A sound
+engine's model then gives that one observed answer (`Engine.Sound.equiv_eval`),
+and two sound engines agree on it (`Engine.sound_agree`). The proof outcome
+(`Report.verdict`) and the determinism (`Report.deterministic`) are two
+attributes of a report, and "verified" is the term read off both
+([#1285](https://github.com/AlexanderNenninger/sverify/issues/1285)).
+
+Black boxes are rows of a black-box catalogue (`Boxes`,
+`core/Sverify/Core/BlackBox.lean`) that engine packages supply: DuckDB's is
+`Boxes.duckdb` (`engines/duckdb/Sverify/DuckDB/Boxes.lean`). The core holds the
+mechanism and no rows, and the reference is parametric in the catalogue
+(`Rel.Allowed B cat`). A proof uses only a row's laws, and they hold by
+construction: the model's value is the row's function where that keeps the
+laws and the row's sample elsewhere, and the catalogue's well-formedness
+(`Boxes.WF`, each sample keeps its laws) is proved by the engine package. A
+black box's value under the reference is any value keeping its row's laws;
+the catalogue's evaluator is one such value, and that an engine's function
+keeps the laws is a fact of that engine, with evidence in its package.
+
+The terms a report and its routes use:
+
+- A profile's raise set is where it may raise. The reference's is
+  `verify`'s error issues (`Rel.mayIssues`), a short list of cases, each
+  ruled out by a precondition or a change to the plan;
+  [the raise set](rejections.md) lists each case and what rules it out.
+- A refusal is sverify declining an input or a step it cannot vouch for,
+  before the plan meets any data: a construct the SQL lift, the Ibis
+  producer, the checker or a writer cannot read or write
+  (`UnsupportedError`), a run no route reaches (`RouteError`), or an engine
+  version or setting its profile was not probed at. Its message names what
+  it declined and why. A refusal is not a raise: a raise is the plan's
+  evaluation failing on data, at a point in the profile's raise set.
+- A shim is a compensation a writer adds where an engine's value differs
+  from the reference's value choice, such as integer division rewritten to
+  truncate on Polars. Each shim has a lemma that, under the engine's
+  profile, it gives the reference's value
+  ([Translations](#translations-between-profiles)).
+- A guard is a check the written plan runs on the data, for a precondition
+  only checked there, such as a `SUM`'s overflow bound; it raises
+  (`raised by a guard`) where the precondition fails. Guard elimination
+  (#83) drops each guard whose failure the inferred bounds rule out.
+- A route says how a proof reaches the engine that runs the plan:
+  `native`, `translated`, `transfer` or `recheck`, with its class
+  ([Routes, classes and profiles](how-to-engines-and-sql.md#routes-classes-and-profiles)).
+- Portable, `semantics="portable"`, the default where neither the call nor
+  its SQL steps name another, verifies a plan under the reference profile;
+  it reaches each engine through that engine's translation
+  ([Verifying](verifying.md)).
+
+### What strictness buys
+
+A plan proved under the reference never raises: its preconditions,
+stated or inferred, are proved to exclude the reference's
+[raise set](rejections.md), or
+checked on the data. The inputs where engines disagree on errors are in that
+raise set, so a proved plan never reaches them, and it creates no new NaN
+(`nan_creation` raises in the reference). In the classes of
+[#568](https://github.com/AlexanderNenninger/sverify/issues/568),
+each call of such a plan is `exact` on every engine on the domain `D`, the
+reference's non-raising domain at that call, and the proof keeps the plan's
+inputs inside `D`.
+
+So the options split in three, and a proved plan needs a shim only for the
+second:
+
+| Kind | Reference | Options | A proved plan on an engine |
+|---|---|---|---|
+| Error side | raises | `overflow` (`ERROR`), `on_division_by_zero`, `on_domain_error`, `on_log_zero`, `nan_creation`, double overflow to `±∞` (#575), `shift_range`, `substring_range`, `date_range`, `cast_failure` (`UNSPECIFIED`), `stat_degenerate` for `±∞` | no shim: the engine's behaviour there (a wrap, NULL, NaN, `±∞`, a panic) is never reached |
+| Value side | picks one value | `null_order`, `rounding` of `round`, `division_type`, floor or truncating division of negatives, `float_to_int`, `decimal_rescale`, `avg_int_result`, an empty `SUM`, string and list positions, `zero_sign`, `nan_kind`, `nan_order`, `list_null_order`, `stat_degenerate` for `CORR`, result types | native where the engine picks the same value; a shim otherwise |
+| Open | allows several | `quantile_interp`, `tie_pick`, `tie_order` | native where the engine's pick is one the reference allows; `observed` within the plan's tolerance `ε` (#568, D22) otherwise |
+
+`sum_order` and `stat_algo` are options of the core and choices of the engines,
+and the reference's value for both is `EXACT` ([D25](decisions.md#d25-float-aggregates-are-correctly-rounded-exact-sums),
+[D30](decisions.md#d30-statistical-aggregates-are-correctly-rounded-exact-moments)):
+a double `SUM` or a variance is one value, and an engine's result is `observed`
+within the plan's tolerance `ε` of it.
+
+An option the plan states itself (`overflow: SILENT`) is a value choice too.
+A precondition only checked on the data, such as a `SUM`'s overflow bound
+(#316), needs its run-time check, the guard, on every engine; guard
+elimination (#83) drops the guards the inferred bounds rule out.
+[The Polars example](engine-profiles.md#the-polars-example) counts the shims for one engine.
 
 ## Principles the code follows
 
@@ -111,98 +223,6 @@ The decisions below apply them; they add no semantics of their own.
   `Rel.Allowed` ([Translations between profiles](#translations-between-profiles)),
   and a package can add one without changing sverify
   ([engine profiles from outside](engine-profiles.md#engine-profiles-from-outside)).
-
-## Terminology
-
-Three kinds of semantics, each with one job.
-
-- The core is the loosest semantics, a specification layer. It admits every
-  engine's behaviour ([D3](decisions.md#d3-behaviours-outside-the-yaml)), every profile
-  refines it, and it is where profiles are stated and related: a profile is
-  the core with its choices narrowed, and a translation from the reference
-  to an engine is a refinement between two profiles
-  ([Translations](#translations-between-profiles)).
-  Every point where engines or Substrait differ is an open option, and its
-  values are at least as fine as Substrait's (`-0.0`, signed NaNs, `fp32`
-  later; [The value domain](#the-value-domain)). Sverify runs no plan under
-  the core. A proof under it would hold under every profile, but few plans
-  verify there: the core allows every engine's raises and NaNs at once.
-- The reference profile (`Profile.reference`, "the reference") is what plans
-  are proved under. It is strict, stricter than every engine in most
-  options. Where engines disagree on an edge case (integer overflow, NaN
-  creation, double overflow to `±∞` (#575), domain errors, division by zero,
-  out-of-range casts and dates), it raises. Where it picks a value, it picks
-  one every engine can produce
-  ([principle 3](reference-semantics.md#principles)).
-  The reference may still choose a behaviour some engine needs a shim for,
-  where that keeps the profile practical for users (the NULL order, rounding
-  ties). Each such choice costs a shim on every engine that differs, so these
-  choices are few and deliberate: the reference prefers raising, proved
-  absent for a proved plan, or a choice every engine gives natively.
-- Engine profiles say what each engine does, from
-  `engines/<engine>/facts/`, and refine the core. They are
-  siblings: no engine profile refines another, or the reference. A plan
-  proved under the reference reaches an engine through a translation,
-  shimmed only on the reference's value choices
-  ([Which plans run on an engine](#which-plans-run-on-an-engine)).
-  `Profile.substrait` (step 2) is a sibling of the same kind: the YAMLs'
-  own looseness, with IEEE's two zeros and signed NaNs. The reference
-  overrides Substrait in places ([Overrides](reference-semantics.md#overrides)),
-  so neither of the two refines the other.
-
-A plan is verified when its verdict is one of the proved values and it is
-determined up to its profile's observation `o`: every result the reference
-allows is equal, up to `o`, to `Rel.eval`'s (`Rel.DeterminedUpTo`). A sound
-engine's model then gives that one observed answer (`Engine.Sound.equiv_eval`),
-and two sound engines agree on it (`Engine.sound_agree`). The proof outcome
-(`Report.verdict`) and the determinism (`Report.deterministic`) are two
-attributes of a report, and "verified" is the term read off both
-([#1285](https://github.com/AlexanderNenninger/sverify/issues/1285)).
-
-Black boxes are rows of a black-box catalogue (`Boxes`,
-`core/Sverify/Core/BlackBox.lean`) that engine packages supply: DuckDB's is
-`Boxes.duckdb` (`engines/duckdb/Sverify/DuckDB/Boxes.lean`). The core holds the
-mechanism and no rows, and the reference is parametric in the catalogue
-(`Rel.Allowed B cat`). A proof uses only a row's laws, and they hold by
-construction: the model's value is the row's function where that keeps the
-laws and the row's sample elsewhere, and the catalogue's well-formedness
-(`Boxes.WF`, each sample keeps its laws) is proved by the engine package. A
-black box's value under the reference is any value keeping its row's laws;
-the catalogue's evaluator is one such value, and that an engine's function
-keeps the laws is a fact of that engine, with evidence in its package.
-
-### What strictness buys
-
-A plan proved under the reference never raises: its preconditions,
-stated or inferred, are proved to exclude the reference's raise set, or
-checked on the data. The inputs where engines disagree on errors are in that
-raise set, so a proved plan never reaches them, and it creates no new NaN
-(`nan_creation` raises in the reference). In the classes of
-[#568](https://github.com/AlexanderNenninger/sverify/issues/568),
-each call of such a plan is `exact` on every engine on the domain `D`, the
-reference's non-raising domain at that call, and the proof keeps the plan's
-inputs inside `D`.
-
-So the options split in three, and a proved plan needs a shim only for the
-second:
-
-| Kind | Reference | Options | A proved plan on an engine |
-|---|---|---|---|
-| Error side | raises | `overflow` (`ERROR`), `on_division_by_zero`, `on_domain_error`, `on_log_zero`, `nan_creation`, double overflow to `±∞` (#575), `shift_range`, `substring_range`, `date_range`, `cast_failure` (`UNSPECIFIED`), `stat_degenerate` for `±∞` | no shim: the engine's behaviour there (a wrap, NULL, NaN, `±∞`, a panic) is never reached |
-| Value side | picks one value | `null_order`, `rounding` of `round`, `division_type`, floor or truncating division of negatives, `float_to_int`, `decimal_rescale`, `avg_int_result`, an empty `SUM`, string and list positions, `zero_sign`, `nan_kind`, `nan_order`, `list_null_order`, `stat_degenerate` for `CORR`, result types | native where the engine picks the same value; a shim otherwise |
-| Open | allows several | `quantile_interp`, `tie_pick`, `tie_order` | native where the engine's pick is one the reference allows; `observed` within the plan's tolerance `ε` (#568, D22) otherwise |
-
-`sum_order` and `stat_algo` are options of the core and choices of the engines,
-and the reference's value for both is `EXACT` ([D25](decisions.md#d25-float-aggregates-are-correctly-rounded-exact-sums),
-[D30](decisions.md#d30-statistical-aggregates-are-correctly-rounded-exact-moments)):
-a double `SUM` or a variance is one value, and an engine's result is `observed`
-within the plan's tolerance `ε` of it.
-
-An option the plan states itself (`overflow: SILENT`) is a value choice too.
-A precondition only checked on the data, such as a `SUM`'s overflow bound
-(#316), needs its run-time check, the guard, on every engine; guard
-elimination (#83) drops the guards the inferred bounds rule out.
-[The Polars example](engine-profiles.md#the-polars-example) counts the shims for one engine.
 
 ## The shape
 
@@ -243,7 +263,7 @@ preference, and refuses the plan where it supports none (as
 The core, as a specification, allows raising anywhere: a profile states
 where it may raise, its raise set, a constraint like any other, and `verify`'s error issues
 (`Rel.mayIssues`, `analysis/Sverify/Analysis/Safety.lean`) are the reference's raise
-set. A theorem that a plan cannot raise is then a theorem about one profile's
+set ([the list](rejections.md)). A theorem that a plan cannot raise is then a theorem about one profile's
 raise set, and holds on every profile whose raise set is smaller. This keeps
 principle 4 (an error means "may raise", so rewrites stay refinements) and
 lets DuckDB's extra raises (`MIN % -1`, `<<` of a negative number) stay
@@ -861,7 +881,7 @@ about the middle, and both ends are covered by it.
 
 `⊑` is reflexive and transitive, because both of its parts are inclusions.
 So the identity is a sound translation, and sound translations compose, as
-CompCert's passes do ([Prior work](#refinement-of-programs)): if
+CompCert's passes do ([Prior work](prior-work.md#refinement-of-programs)): if
 `T : P → Q` and `U : Q → R` are sound, so is `U ∘ T : P → R`. Sverify uses
 composition along one path, from the reference to an engine: a lift, the
 checked plan, then the engine's translation, each step sound on its own. The
@@ -1000,7 +1020,7 @@ Two ways to know a translation is sound:
   as another producer's Substrait plan of the same query, or an engine's own
   optimized plan.
 
-Both are established ([Prior work](#translation-validation)): CompCert proves
+Both are established ([Prior work](prior-work.md#translation-validation)): CompCert proves
 most passes and validates register allocation per run, and Alive2 validates
 LLVM per function. Sverify proves translators once, entry by entry, as today,
 and checks single plans only for translations it does not own
@@ -1122,195 +1142,3 @@ shims for one engine, and Polars and Spark as profiles
 ([Polars](engine-profiles.md#polars-as-a-profile),
 [Spark](engine-profiles.md#spark-as-a-profile)) are in
 [Engine profiles](engine-profiles.md).
-
-## The steps of #444
-
-The steps of [#444](https://github.com/AlexanderNenninger/sverify/issues/444)
-have landed, and the issue keeps their record: the tables (step 0, 1a), the
-signed zero and NaN codes (1b), `Rel.AllowedP` and the core table (1c), the
-Substrait profile (2, [The Substrait profile](#the-substrait-profile)), the
-DuckDB profile (3a), the obligations and the realizability table (3b,
-[Realizability](realizability.md)), the option dependency report and the
-transfer check (3c), Substrait's test cases in CI (4,
-[Substrait's test cases](#substraits-test-cases)), and one query checked
-under the reference and run on DuckDB and Polars (5,
-`tests/test_profiles_e2e.py`).
-
-## Prior work
-
-The design follows five lines of work, and departs from each where SQL
-engines need it. Full references are at the end of this section.
-
-### Loose specifications and profiles
-
-In CASL, a specification denotes the class of all its models, kept as large
-as possible to leave room for implementations [CASL, §3.1], and a refinement
-is correct when every model of the refined specification is a model of the
-original [MST04, §3]. The core is such a loose specification, a profile adds
-constraints, and `Allowed_P ⊆ Allowed_core` is model-class inclusion. The
-models here are the results of one evaluator per input, so the inclusion is
-a check over finite choice tables (`decide`), with no general theorem
-proving.
-
-WebAssembly's spec is the closest precedent for profiles of one language
-[Wasm, Profiles]. Its full profile holds every behaviour, a NaN result is any
-element of a set the spec defines (`nans_N`), and Wasm's deterministic profile
-removes the rules that allow more than one, so that every NaN an operation
-creates is the positive canonical one; every profile is a subset of the full
-one. The core is the full profile. The reference fixes the values Wasm's
-deterministic profile fixes, NaNs among them, and leaves the order of ties
-open; sverify proves a plan's result determined where no order is left open
-([D24](decisions.md#d24-tie-order-is-open-and-determinism-is-proved)), up to
-the member of each class of doubles ([D48](decisions.md#d48-a-result-is-determined-up-to-the-classes-its-observation-reads)). The
-reference goes further on zeros: Wasm keeps `-0` and `+0` apart, and its
-`fmin(-0, +0)` is `-0`, while the reference has one zero (#89). D4's NaN
-codes by sign follow Wasm's treatment of the sign as a choice; IEEE 754 does
-not interpret a NaN's sign and only recommends that payloads propagate
-[IEEE754, 6.3, 6.2.3].
-
-### Refinement of programs
-
-CompCert proves that every behaviour of the compiled program is one of the
-source's (backward simulation), for sources that cannot go wrong, and that
-correct passes compose [Leroy09, Defs. 2–3, Thm. 2]. `⊑` is the same
-inclusion, input by input, and composes for the same reason. LLVM's
-refinement allows a transformation to remove non-determinism and never to
-add it [Alive2, §1], which is how a profile narrows the core.
-
-Sverify departs in what an error allows. In CompCert a source that goes wrong
-constrains the target not at all, and in LLVM undefined behaviour allows any
-result [Leroy09, §2.1; Alive2, §5.1]. In sverify an error means "may raise":
-where `P` may raise, a translated plan may raise or return a result `P`
-allows, and nothing else, and it may raise only where `P` may. This is
-Alive2's check that the target has undefined behaviour only where the source
-does [Alive2, §5.3], read for raises. Poison and
-`undef` [Lee17, §2–4] have no counterpart: the core's open choices are sets
-of defined values.
-
-### Translation validation
-
-Pnueli, Siegel and Singerman validate each run of a translator, so that the
-translator itself can change without a new proof [PSS98], and Necula validates every pass of GCC this
-way [Necula00]; Alive2 does it per function, with bounded unrolling. CompCert
-mixes both: an unverified translator followed by a verified validator is a
-verified translator [Leroy09, Thm. 1], and register allocation is checked
-this way [Leroy09, §8.2.4]. Sverify's lowering and lift searches are of this
-kind at the granularity of table entries: an unproved search proposes an
-entry; the entry carries its lemma, which the build checks, and
-`Lowering.lower_correct` composes the entries. Single plans are checked only for translations sverify does not own (D7).
-
-### Institutions
-
-An institution comorphism translates sentences forward and models back, so
-that a sentence holds of a translated model exactly when its translation
-holds [GR02], and comorphisms compose; within one logic, a refinement is a
-theory morphism [GB92]. A translation `T : P → Q` has this shape: plans go
-forward, `Q`'s results are read back as results of `P`, and a theorem about
-`Allowed_P(r)` holds of what `Q` returns for `T r`. sverify uses only the
-preorder: every profile shares the core's values, so the map back is the
-identity, or `canon` where `Q` keeps two zeros. A translation into a profile
-with other values (DuckDB's `HUGEINT` sums) reads them back by a cast in the
-written plan.
-
-### Formal semantics of SQL
-
-Guagliardo and Libkin give SQL's queries one semantics, with bags and
-three-valued logic but without aggregation, `ORDER BY` or `LIMIT`, and test
-it on 100,000 random queries against PostgreSQL and Oracle, with a variant
-for each where they differ [GL17, §4]. Benzaken and Contejean mechanise SQL
-with grouping and aggregates in Coq, with functions and aggregates as fixed
-interpretations passed as parameters [BC19, §3.2]. HoTTSQL and its successor
-U-semiring model relations as K-relations and prove rewrites, leaving
-functions uninterpreted, without NULLs [HoTTSQL, §7; UDP, §6.4], and
-Ricciotti and Cheney mechanise SQL with NULLs over two- and three-valued
-logic [RC22].
-
-Sverify follows them in bags, three-valued logic and NULLs equal in grouping,
-and in taking each function's meaning as a parameter (here, the profile).
-None of them gives an engine's choice a set of outcomes, and none models
-`ORDER BY` with ties, `LIMIT`, floating point, NaN or `-0.0`. Guagliardo and
-Libkin's engine variants are separate semantics; here they are profiles of
-one core, so translations between them can be stated. Their random
-differential testing against two engines is the closest precedent for
-sverify's engine facts.
-
-Substrait's own function tests record one result per call, `<!ERROR>`, or
-`<!UNDEFINED>` for any result, and run an omitted option under each of its
-values ([Substrait's test format](https://github.com/substrait-io/substrait/blob/main/tests/README.md)).
-Step 4 reads `<!UNDEFINED>` as the core's whole set and an omitted option as
-the option left open.
-
-### References
-
-- [Alive2] N. P. Lopes, J. Lee, C.-K. Hur, Z. Liu, J. Regehr. Alive2: Bounded Translation Validation for LLVM. PLDI 2021. [doi:10.1145/3453483.3454030](https://doi.org/10.1145/3453483.3454030)
-- [BC19] V. Benzaken, É. Contejean. A Coq Mechanised Formal Semantics for Realistic SQL Queries. CPP 2019. [doi:10.1145/3293880.3294107](https://doi.org/10.1145/3293880.3294107)
-- [CASL] E. Astesiano, M. Bidoit, H. Kirchner, B. Krieg-Brückner, P. D. Mosses, D. Sannella, A. Tarlecki. CASL: The Common Algebraic Specification Language. TCS 286(2), 2002. [doi:10.1016/S0304-3975(01)00368-1](https://doi.org/10.1016/S0304-3975(01)00368-1)
-- [GB92] J. A. Goguen, R. M. Burstall. Institutions: Abstract Model Theory for Specification and Programming. JACM 39(1), 1992. [doi:10.1145/147508.147524](https://doi.org/10.1145/147508.147524)
-- [GL17] P. Guagliardo, L. Libkin. A Formal Semantics of SQL Queries, Its Validation, and Applications. PVLDB 11(1), 2017. [doi:10.14778/3136610.3136613](https://doi.org/10.14778/3136610.3136613)
-- [GR02] J. Goguen, G. Roșu. Institution Morphisms. Formal Aspects of Computing 13, 2002. [doi:10.1007/s001650200013](https://doi.org/10.1007/s001650200013)
-- [HoTTSQL] S. Chu, K. Weitz, A. Cheung, D. Suciu. HoTTSQL: Proving Query Rewrites with Univalent SQL Semantics. PLDI 2017. [doi:10.1145/3062341.3062348](https://doi.org/10.1145/3062341.3062348)
-- [IEEE754] IEEE Standard for Floating-Point Arithmetic, IEEE 754-2019. [doi:10.1109/IEEESTD.2019.8766229](https://doi.org/10.1109/IEEESTD.2019.8766229). Clauses 6.3 and 6.2.3 as quoted in [C++ LWG issue 4101](https://cplusplus.github.io/LWG/issue4101) and on LLVM's forum; the standard itself was not read.
-- [Lee17] J. Lee, Y. Kim, Y. Song, C.-K. Hur, S. Das, D. Majnemer, J. Regehr, N. P. Lopes. Taming Undefined Behavior in LLVM. PLDI 2017. [doi:10.1145/3062341.3062343](https://doi.org/10.1145/3062341.3062343)
-- [Leroy09] X. Leroy. A Formally Verified Compiler Back-end. JAR 43(4), 2009. [doi:10.1007/s10817-009-9155-4](https://doi.org/10.1007/s10817-009-9155-4)
-- [MST04] T. Mossakowski, D. Sannella, A. Tarlecki. A Simple Refinement Language for CASL. WADT 2004, LNCS 3423.
-- [Necula00] G. C. Necula. Translation Validation for an Optimizing Compiler. PLDI 2000. [doi:10.1145/349299.349314](https://doi.org/10.1145/349299.349314)
-- [PSS98] A. Pnueli, M. Siegel, E. Singerman. Translation Validation. TACAS 1998, LNCS 1384. [doi:10.1007/BFb0054170](https://doi.org/10.1007/BFb0054170)
-- [RC22] W. Ricciotti, J. Cheney. A Formalization of SQL with Nulls. JAR 66, 2022. [doi:10.1007/s10817-022-09632-4](https://doi.org/10.1007/s10817-022-09632-4)
-- [UDP] S. Chu, B. Murphy, J. Roesch, A. Cheung, D. Suciu. Axiomatic Foundations and Algorithms for Deciding Semantic Equivalences of SQL Queries. PVLDB 11(11), 2018. [vldb.org](https://www.vldb.org/pvldb/vol11/p1482-chu.pdf)
-- [Wasm] WebAssembly Core Specification, 3.0: [NaN propagation](https://webassembly.github.io/spec/core/exec/numerics.html#nan-propagation) and [Profiles](https://webassembly.github.io/spec/core/appendix/profiles.html).
-
-## Decisions
-
-The decision log moved to [Decisions](decisions.md). Each entry that follows links
-to it, so links to an entry here still land.
-
-- <a id="d1-where-the-tables-live"></a>[D1. Where the tables live](decisions.md#d1-where-the-tables-live)
-- <a id="d2-raises-in-the-core"></a>[D2. Raises in the core](decisions.md#d2-raises-in-the-core)
-- <a id="d3-behaviours-outside-the-yaml"></a>[D3. Behaviours outside the YAML](decisions.md#d3-behaviours-outside-the-yaml)
-- <a id="d4-nan-payloads"></a>[D4. NaN payloads](decisions.md#d4-nan-payloads)
-- <a id="d5-rounding-of-doubles-where-the-plan-omits-it"></a>[D5. Rounding of doubles where the plan omits it](decisions.md#d5-rounding-of-doubles-where-the-plan-omits-it)
-- <a id="d6-sort-keys-without-a-null-order"></a>[D6. Sort keys without a NULL order](decisions.md#d6-sort-keys-without-a-null-order)
-- <a id="d7-per-plan-checks"></a>[D7. Per-plan checks](decisions.md#d7-per-plan-checks)
-- <a id="d8-the-references-null-order"></a>[D8. The reference's NULL order](decisions.md#d8-the-references-null-order)
-- <a id="d9-one-tool-per-option"></a>[D9. One tool per option](decisions.md#d9-one-tool-per-option)
-- <a id="d10-determinism"></a>[D10. Determinism](decisions.md#d10-determinism)
-- <a id="d11-postconditions-name-the-equivalence"></a>[D11. Postconditions name the equivalence](decisions.md#d11-postconditions-name-the-equivalence)
-- <a id="d12-contracts-and-the-observation"></a>[D12. Contracts and the observation](decisions.md#d12-contracts-and-the-observation)
-- <a id="d13-choosing-the-route"></a>[D13. Choosing the route](decisions.md#d13-choosing-the-route)
-- <a id="d14-engine-versions"></a>[D14. Engine versions](decisions.md#d14-engine-versions)
-- <a id="d15-where-the-observations-live"></a>[D15. Where the observations live](decisions.md#d15-where-the-observations-live)
-- <a id="d16-engine-correctness"></a>[D16. Engine correctness](decisions.md#d16-engine-correctness)
-- <a id="d17-changing-the-reference"></a>[D17. Changing the reference](decisions.md#d17-changing-the-reference)
-- <a id="d18-observations-ordered-by-refinement"></a>[D18. Observations ordered by refinement](decisions.md#d18-observations-ordered-by-refinement)
-- <a id="d19-and-and-or-raise-eagerly"></a>[D19. `AND` and `OR` raise eagerly](decisions.md#d19-and-and-or-raise-eagerly)
-- <a id="d20-two-observations-per-output"></a>[D20. Two observations per output](decisions.md#d20-two-observations-per-output)
-- <a id="d21-tighten-the-reference-where-it-stays-practical"></a>[D21. Tighten the reference where it stays practical](decisions.md#d21-tighten-the-reference-where-it-stays-practical)
-- <a id="d22-four-route-classes-and-tolerances-are-observations"></a>[D22. Four route classes, and tolerances are observations](decisions.md#d22-four-route-classes-and-tolerances-are-observations)
-- <a id="d23-inferred-preconditions-are-errors-by-default"></a>[D23. Inferred preconditions are errors by default](decisions.md#d23-inferred-preconditions-are-errors-by-default)
-- <a id="d24-tie-order-belongs-to-the-deterministic-profile"></a><a id="d24-tie-order-is-open-and-determinism-is-proved"></a>[D24. Tie order is open, and determinism is proved](decisions.md#d24-tie-order-is-open-and-determinism-is-proved)
-- <a id="d25-float-aggregates-are-correctly-rounded-exact-sums"></a>[D25. Float aggregates are correctly rounded exact sums](decisions.md#d25-float-aggregates-are-correctly-rounded-exact-sums)
-- <a id="d26-two-equalities-for-null"></a>[D26. Two equalities for NULL](decisions.md#d26-two-equalities-for-null)
-- <a id="d27-the-size-hypothesis-is-the-only-size-assumption"></a>[D27. The size hypothesis is the only size assumption](decisions.md#d27-the-size-hypothesis-is-the-only-size-assumption)
-- <a id="d28-lambdas-have-lexical-scope"></a>[D28. Lambdas have lexical scope](decisions.md#d28-lambdas-have-lexical-scope)
-- <a id="d29-a-value-has-its-kind"></a>[D29. A value has its kind](decisions.md#d29-a-value-has-its-kind)
-- <a id="d30-statistical-aggregates-are-correctly-rounded-exact-moments"></a>[D30. Statistical aggregates are correctly rounded exact moments](decisions.md#d30-statistical-aggregates-are-correctly-rounded-exact-moments)
-- <a id="d31-double-arithmetic-is-exact-rounded-once"></a>[D31. Double arithmetic is exact, rounded once](decisions.md#d31-double-arithmetic-is-exact-rounded-once)
-- <a id="d32-calendar-functions-work-on-the-references-timestamps-0001-to-9999"></a>[D32. Calendar functions work on the reference's timestamps, 0001 to 9999](decisions.md#d32-calendar-functions-work-on-the-references-timestamps-0001-to-9999)
-- <a id="d34-an-option-differs-from-the-reference-only-on-its-scope"></a>[D34. An option differs from the reference only on its scope](decisions.md#d34-an-option-differs-from-the-reference-only-on-its-scope)
-- <a id="d35-engine-summation-orders-are-bounded-sets"></a>[D35. Engine summation orders are bounded sets](decisions.md#d35-engine-summation-orders-are-bounded-sets)
-- <a id="d36-doubles-have-one-zero-and-one-nan"></a>[D36. Doubles have one zero and one NaN](decisions.md#d36-doubles-have-one-zero-and-one-nan)
-- <a id="d37-no-operation-creates-a-nan"></a>[D37. No operation creates a NaN](decisions.md#d37-no-operation-creates-a-nan)
-- <a id="d38-no-operation-on-finite-doubles-overflows-to-infinity"></a>[D38. No operation on finite doubles overflows to infinity](decisions.md#d38-no-operation-on-finite-doubles-overflows-to-infinity)
-- <a id="d39-division-by-zero-has-an-ieee-value"></a>[D39. Division by zero has an IEEE value](decisions.md#d39-division-by-zero-has-an-ieee-value)
-- <a id="d40-power1--is-cs-pow"></a>[D40. `power(±1, ±∞)` is C's `pow`](decisions.md#d40-power1--is-cs-pow)
-- <a id="d41-modulus-of-doubles-accepts-division_type-floor"></a>[D41. `modulus` of doubles accepts `division_type: FLOOR`](decisions.md#d41-modulus-of-doubles-accepts-division_type-floor)
-- <a id="d42-the-references-value-of-the-options-no-earlier-decision-states"></a>[D42. The reference's value of the options no earlier decision states](decisions.md#d42-the-references-value-of-the-options-no-earlier-decision-states)
-- <a id="d44-replace-with-an-empty-pattern-is-the-string-unchanged"></a>[D44. `replace` with an empty pattern is the string unchanged](decisions.md#d44-replace-with-an-empty-pattern-is-the-string-unchanged)
-- <a id="d45-quantile_disc-picks-a-member-of-a-class-as-min-and-max-do"></a>[D45. `QUANTILE_DISC` picks a member of a class, as `MIN` and `MAX` do](decisions.md#d45-quantile_disc-picks-a-member-of-a-class-as-min-and-max-do), amended 2026-11-17 for windows
-- <a id="d46-an-integer-columns-values-lie-in-its-declared-width"></a>[D46. An integer column's values lie in its declared width](decisions.md#d46-an-integer-columns-values-lie-in-its-declared-width)
-- <a id="d47-raise-value-or-open-where-engines-differ"></a>[D47. Raise, value or open where engines differ](decisions.md#d47-raise-value-or-open-where-engines-differ)
-- <a id="d48-a-result-is-determined-up-to-the-classes-its-observation-reads"></a>[D48. A result is determined up to the classes its observation reads](decisions.md#d48-a-result-is-determined-up-to-the-classes-its-observation-reads)
-- <a id="d49-a-value-known-from-one-engine-is-provisional"></a>[D49. A value known from one engine is provisional](decisions.md#d49-a-value-known-from-one-engine-is-provisional)
-- <a id="d50-the-frontends-lift-and-and-or-so-a-guard-protects-the-next-operand"></a>[D50. The frontends lift `AND` and `OR` so a guard protects the next operand](decisions.md#d50-the-frontends-lift-and-and-or-so-a-guard-protects-the-next-operand)
-- <a id="d53-a-timestamp-with-the-time-zone-utc-is-an-instant"></a>[D53. A timestamp with the time zone UTC is an instant](decisions.md#d53-a-timestamp-with-the-time-zone-utc-is-an-instant)
-- <a id="d54-the-lift-refines-the-dialect"></a>[D54. The lift refines the dialect](decisions.md#d54-the-lift-refines-the-dialect)

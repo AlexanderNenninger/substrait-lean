@@ -1707,11 +1707,17 @@ class Exprs:
             if any(t not in (pl.Boolean, pl.Null) for t in types):
                 raise Unsupported(f"{name} of {types}")
             op = and3 if name == "and" else or3
-            acc = args[0].expr
-            for v in args[1:]:
-                acc = op(acc, v.expr)
-            # Both sides are evaluated, so all their issues count.
-            return Val(acc, pl.Boolean, issues(*args))
+            # Paired up, so that a long `x IN (...)`, written as one `or`,
+            # stays a shallow expression (#3370): both are associative,
+            # NULLs included.
+            exprs = [v.expr for v in args]
+            while len(exprs) > 1:
+                exprs = [
+                    op(*exprs[i : i + 2]) if i + 1 < len(exprs) else exprs[i]
+                    for i in range(0, len(exprs), 2)
+                ]
+            # Every argument is evaluated, so all their issues count.
+            return Val(exprs[0], pl.Boolean, issues(*args))
         if len(args) == 1:
             return self.unary(name, args[0])
         if len(args) == 2:

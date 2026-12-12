@@ -14,6 +14,7 @@ from sverify import _functions as fns
 from sverify import _lean_tables
 from sverify._engines import DIALECTS as SQL_DIALECTS
 from sverify.engine import checker_path
+from sverify.sql_lift import _base as lift_base
 from sverify_duckdb.sql import DUCKDB_SQL
 
 
@@ -128,6 +129,29 @@ def test_rows_unique() -> None:
 
 
 @needs_repo
+def test_the_options_table_names_leans_options() -> None:
+    """The Options table of `docs/reference-semantics.md` has a row for each of
+    Lean's options and none other. Its cells are prose, so it is written by hand
+    (#3381): an option split by scope has a row per scope."""
+    doc = (ROOT / "docs" / "reference-semantics.md").read_text(encoding="utf-8")
+    table = doc.split("\n## Options\n", 1)[1].split("\n## ", 1)[0]
+    rows = set(re.findall(r"^\| `([a-z0-9_]+)`", table, re.M))
+    assert rows == {o["id"] for o in lean_options()["options"]}
+
+
+@needs_repo
+def test_the_rejection_set_names_leans_issues() -> None:
+    """The Kind column of `docs/rejections.md` names each of Lean's issues once,
+    as a report names it (`Issue.name`, from `--issues`). Two constructors share
+    the name "overflow", so it names that twice. The other columns are prose,
+    written by hand (#3381)."""
+    doc = (ROOT / "docs" / "rejections.md").read_text(encoding="utf-8")
+    table = doc.split("\n## Where the reference raises\n\n", 1)[1].split("\n\n", 1)[0]
+    kinds = re.findall(r"^\| `([^`]+)` \|", table, re.M)
+    assert sorted(kinds) == sorted(i["name"] for i in _lean_tables.export("issues"))
+
+
+@needs_repo
 def test_core_semantics_groups_are_lean() -> None:
     """`docs/core-semantics.md`'s table of function groups is `Functions.groups`,
     row for row: each group of a function area has a row, and its Options column
@@ -167,26 +191,20 @@ def test_each_profile_states_its_own_double_to_decimal(engine: str, status: str)
     assert rows == [status]
 
 
-@pytest.mark.parametrize("group", ["fp.pow", "fp.atan2", "fp.elem", "fp.log"])
-def test_lift_profiles_agree(group: str) -> None:
-    """The options the lift writes are its profile's choice: one DuckDB's table
-    allows, the reference's default. A `loose` row only bounds the lift: DuckDB's
-    `on_log_zero` is loose, as its elementary functions are an engine extra
-    (`duckdb-R15-math-domain`), which `test_duckdbs_log_of_zero_is_its_fact` pins.
-    The lift's `DUCKDB` is a verification semantics, where D76 asks for a nonzero
-    divisor, so Lean's `IEEE` row for `fp.div` is DuckDB's engine fact, not the lift's."""
-    for name, p in DUCKDB_SQL.profiles.items():
-        fixed = {"on_domain_error": p.domain_error, "on_log_zero": p.log_zero}
-        for option in fns.groups()[group]:
-            if option not in fixed:
-                continue
-            # The portable lift's choices are the reference profile's rows.
-            c = fns.choice("reference" if name == "portable" else name, group, option)
-            if name == "portable":
-                assert (fixed[option],) == c.default, (name, option)
-            else:
-                # An `any` row lists no behaviours: every one the core allows.
-                assert fixed[option] in (c.behaviours or fns.options()[option].core), (name, option)
+def test_the_duckdb_lift_is_one_of_duckdbs_choices() -> None:
+    """The DuckDB lift's behaviour at each option is one DuckDB's table allows:
+    its own where the table leaves several (`log_zero`, `corr_degenerate`, both
+    engine extras; `test_duckdbs_log_of_zero_is_its_fact` pins the first). The
+    portable lift is the reference's choices (`sql_lift._base.PORTABLE`). The
+    DuckDB lift is a verification semantics, where D76 asks for a nonzero
+    divisor, so Lean's `IEEE` row for `fp.div` is DuckDB's engine fact, not the
+    lift's."""
+    duckdb = DUCKDB_SQL.profiles["duckdb"]
+    for field, (group, option) in lift_base._OPTIONS.items():
+        if field == "float_division_by_zero":
+            continue
+        c = fns.choice("duckdb", group, option)
+        assert getattr(duckdb, field) in (c.behaviours or fns.options()[option].core), field
 
 
 @needs_repo

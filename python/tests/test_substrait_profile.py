@@ -14,7 +14,7 @@ from ibis import _
 import sverify as sv
 from _repo import needs_repo
 from sverify.engine import Connection, checker_path
-from sverify_dev import profile_diff
+from sverify_dev import generated, profile_diff
 
 
 def _checker(*args: str, stdin: str | None = None) -> dict | list:
@@ -28,7 +28,7 @@ def _checker(*args: str, stdin: str | None = None) -> dict | list:
 def test_diff_is_published() -> None:
     """`docs/core-semantics.md` shows the diff the tables give; after a change
     to either table, `python -m sverify_dev.profile_diff --write` updates it."""
-    assert profile_diff.published() == profile_diff.table(profile_diff.rows())
+    assert not generated.ENTRIES["profile-diff"].stale()
 
 
 def test_diff_names_the_differences() -> None:

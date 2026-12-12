@@ -72,7 +72,7 @@ A NaN is one of two codes, by its sign. No function sverify models reads a
 payload, and `signbit` reads the sign
 ([duckdb-signbit](../engines/duckdb/facts/duckdb-signbit.json)).
 WebAssembly treats a NaN's sign as a choice too, and IEEE 754 only
-recommends that payloads propagate ([Prior work](core-semantics.md#loose-specifications-and-profiles)).
+recommends that payloads propagate ([Prior work](prior-work.md#loose-specifications-and-profiles)).
 
 ### D5. Rounding of doubles where the plan omits it
 

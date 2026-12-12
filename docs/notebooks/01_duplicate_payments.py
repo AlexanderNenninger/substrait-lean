@@ -569,7 +569,7 @@ def _(mo):
     each engine through its own translation, which keeps Lean's semantics
     (NULL keys never match, integers don't wrap around, ties stay open as
     the reference leaves them) or refuses the plan. Lean's reference profile is the reference, one of
-    the [profiles that refine the core](https://github.com/AlexanderNenninger/sverify/blob/main/docs/core-semantics.md#core-profiles-and-engines), and
+    the [profiles that refine the core](https://github.com/AlexanderNenninger/sverify/blob/main/docs/core-semantics.md#terminology), and
     [the engines](https://github.com/AlexanderNenninger/sverify/blob/main/docs/stability.md#engines) lists which engines run plans, each with a profile
     of its own. With `route="auto"`, `refresh` also says how the proof reaches
     the engine ([the guide](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-to-engines-and-sql.md#routes-classes-and-profiles)).

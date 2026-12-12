@@ -5,12 +5,8 @@ DuckDB, Snowflake or Spark SQL.
 
 ## The engines
 
-| Engine | Runs plans | Writes its SQL | Verify under its profile | Installed by |
-|---|---|---|---|---|
-| DuckDB | `engine="duckdb"`, the default | `"duckdb"` | `semantics="duckdb"` | `sverify[duckdb]`, its SQL `sverify` |
-| Polars, on its streaming engine | `engine="polars"` | | `semantics="polars"` | `sverify[polars]` |
-| Spark 4 | `engine="spark"`, or a Spark session | `"spark"` | `semantics="spark"` | `sverify[spark]` |
-| Snowflake | in your account, from the written SQL | `"snowflake"` | | `sverify` |
+The engines table, with each engine's profile, proof and extra, is in
+[Stability in 1.x](stability.md#engines).
 
 - `node.refresh(engine=...)`, `report.run(con, engine)` and
   `sv.connect(engine=...)` pick the engine that runs a plan, and a route

@@ -236,12 +236,12 @@ narrow the core ([core, profiles and engines](core-and-profiles.md)), and an
 engine runs a plan by a route that the checker justifies against it
 ([routes, classes and profiles](how-to-engines-and-sql.md#routes-classes-and-profiles)).
 
-| Engine | Runs plans | Writes its SQL | Profile (`semantics=`) | Run proved sound | In the 1.x promise |
-|---|---|---|---|---|---|
-| DuckDB 2.0 | `engine="duckdb"`, the default | `dialect="duckdb"` | `"duckdb"` | for plans proved never to raise | yes |
-| Polars 2.2, streaming | `engine="polars"` | | `"polars"` | for plans without guards | yes |
-| Spark 4.3 | `engine="spark"` | `dialect="spark"` | `"spark"` | for plans without guards | yes |
-| Snowflake | in your account, from the written SQL | `dialect="snowflake"` | none: a plugin out of tree, after 1.0 | | the written SQL |
+| Engine | Runs plans | Writes its SQL | Profile (`semantics=`) | Run proved sound | In the 1.x promise | Installed by |
+|---|---|---|---|---|---|---|
+| DuckDB 2.0 | `engine="duckdb"`, the default | `dialect="duckdb"` | `"duckdb"` | for plans proved never to raise | yes | `sverify[duckdb]`; its SQL, `sverify` |
+| Polars 2.2, streaming | `engine="polars"` | | `"polars"` | for plans without guards | yes | `sverify[polars]` |
+| Spark 4.3 | `engine="spark"`, or a Spark session | `dialect="spark"` | `"spark"` | for plans without guards | yes | `sverify[spark]` |
+| Snowflake | in your account, from the written SQL | `dialect="snowflake"` | none: a plugin out of tree, after 1.0 | | the written SQL | `sverify` |
 
 `semantics="portable"`, the default, verifies under the reference profile.
 Each engine is fixed to the one minor version its facts probe
