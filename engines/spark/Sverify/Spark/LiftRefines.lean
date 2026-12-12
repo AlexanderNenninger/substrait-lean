@@ -242,10 +242,15 @@ theorem SparkFn.reference_refines_spark {f : SparkFn} (_ : f.refused .reference 
   case castBigintDouble => exact SparkSQL.evalP_un_of_ref rfl (fld 0) h
   case castDoubleBigint => exact SparkSQL.evalP_un_of_ref rfl (fld 0) h
   case sign =>
-    exact SparkSQL.evalP_ifThen_of_ref (SparkSQL.evalP_bin_of_ref rfl (fld 0) (lit _)) (fld 0)
-      (SparkSQL.evalP_ifThen_of_ref (SparkSQL.evalP_bin_of_ref rfl (fld 0) (lit _)) (lit _)
-        (SparkSQL.evalP_ifThen_of_ref (SparkSQL.evalP_bin_of_ref rfl (lit _) (fld 0)) (lit _)
-          (fld 0))) h
+    -- Each `CASE` from the outside in: `h` fixes its parts, then each part refines.
+    refine SparkSQL.evalP_ifThen_of_ref ?_ (fld 0) ?_ h
+    · exact fun _ => SparkSQL.evalP_bin_of_ref rfl (fld 0) (lit _)
+    intro _ h
+    refine SparkSQL.evalP_ifThen_of_ref ?_ (lit _) ?_ h
+    · exact fun _ => SparkSQL.evalP_bin_of_ref rfl (fld 0) (lit _)
+    intro _ h
+    refine SparkSQL.evalP_ifThen_of_ref ?_ (lit _) (fld 0) h
+    exact fun _ => SparkSQL.evalP_bin_of_ref rfl (lit _) (fld 0)
   case power =>
     obtain ⟨a, b, rfl, ha, hb⟩ := SparkType.haveAll_two hx
     cases a <;> cases b <;> simp only [SparkType.Has] at ha hb
