@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/group-by.sql.out",
  "summary": {
-  "agree": 10,
+  "agree": 11,
   "disagree": 0,
-  "refused": 78,
+  "refused": 77,
   "skipped": 7
  },
  "agree_ambiguous": 0,
@@ -318,9 +318,7 @@
   {
    "line": 691,
    "query": "3b5ce43ac63027fc",
-   "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 699,
