@@ -268,3 +268,14 @@ def test_every_engine_raise_or_disagreement_names_its_issue() -> None:
         for line, v in lines.items():
             if not v.startswith(("agree", "refused")):
                 assert sr._TRACKED.search(v), f"{rel}:{line}: {v}"
+
+
+def test_sverify_sql_keeps_a_refusals_issue() -> None:
+    """`sverify.sql` re-raises the lift's refusal with its issue, which the
+    CLI's JSON error carries (#3410)."""
+    import sverify as sv
+
+    t = ibis.table({"amount": "string"}, name="t")
+    with pytest.raises(sv.errors.UnsupportedError) as e:
+        sv.sql("SELECT CAST('amount' AS BIGINT) AS n FROM t", dialect="spark", tables={"t": t})
+    assert e.value.issue == 866
