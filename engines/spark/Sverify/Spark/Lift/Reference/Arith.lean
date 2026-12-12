@@ -1,4 +1,4 @@
-import Sverify.Spark.LiftSearch
+import Sverify.Spark.LiftProof
 import Sverify.Core.Numeric
 import Init.Data.Option.Basic
 import Sverify.Core.Expr
@@ -166,32 +166,4 @@ abbrev Substrait.liftSparkReference.power : Substrait.SparkLiftEntry Substrait.S
   (Substrait.Expr.bin Substrait.BinFn.fsub (Substrait.Expr.field 1) (Substrait.Expr.field 1))
   (Substrait.Expr.bin Substrait.BinFn.fpow (Substrait.Expr.field 0) (Substrait.Expr.field 1)),
     Substrait.SparkLiftEntry.of₂ rfl Substrait.liftSparkReference.power_agree⟩
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.divInt)
-  ((Lean.Json.parse (Substrait.liftSparkReference.divInt).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSparkReference.divInt).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.divDouble)
-  ((Lean.Json.parse (Substrait.liftSparkReference.divDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSparkReference.divDouble).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.modDouble)
-  ((Lean.Json.parse (Substrait.liftSparkReference.modDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSparkReference.modDouble).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.addDouble)
-  ((Lean.Json.parse (Substrait.liftSparkReference.addDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSparkReference.addDouble).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.subDouble)
-  ((Lean.Json.parse (Substrait.liftSparkReference.subDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSparkReference.subDouble).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.mulDouble)
-  ((Lean.Json.parse (Substrait.liftSparkReference.mulDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSparkReference.mulDouble).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.power)
-  ((Lean.Json.parse (Substrait.liftSparkReference.power).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSparkReference.power).tmpl
 

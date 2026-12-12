@@ -42,19 +42,28 @@ The profile stands beside the others; it refines neither DuckDB's nor the refere
 
 ## Shims
 
+<!-- shims:start -->
 Polars gives the reference's value natively for 22 options. For the rest, the translation applies 16 shims, each proved to give the reference's value:
 
-| Shim | What it does |
-|---|---|
-| `int_mod_trunc`, `int_div_trunc` | write integer division and remainder as truncating operations |
-| `round_half_away`, `decimal_round_half_away`, `decimal_div_half_away` | round half away from zero |
-| `null_order` | writes the NULL placement of every sort key |
-| `sort on the keys` | sorts on the keys where the plan needs rows clustered |
-| `max_nan_greatest` | makes NaN the greatest value of an ordered aggregate |
-| `corr_degenerate_null`, `avg_int_declared` | write degenerate correlations and integer means as the reference states them |
-| `sum_empty_null`, `agg_nulls`, `collect_nulls_empty` | write aggregates of no values and of NULLs as the reference states them |
-| `quantile_guard` | guards a quantile's interpolation |
-| `substring from the slice`, `strpos from the split` | turn Polars's 0-based string positions into the reference's 1-based ones |
+| Shim | What it does | Cost | Options |
+|---|---|---|---|
+| `int_mod_trunc` | writes integer remainder as a truncating operation | expression | `division_type`, dec.mod: `division_type`, int.mod: `division_type` |
+| `int_div_trunc` | writes integer division as a truncating operation | expression | int.div: `division_type` |
+| `decimal_round_half_away` | rounds a decimal rescale half away from zero | expression | `decimal_rescale` |
+| `decimal_div_half_away` | rounds a decimal division half away from zero | expression | dec.div: `decimal_rescale` |
+| `round_half_away` | rounds half away from zero | argument | fp.round: `rounding` |
+| `max_nan_greatest` | makes NaN the greatest value of an ordered aggregate | expression | agg.order: `nan_order` |
+| `corr_degenerate_null` | writes degenerate correlations as the reference states them | expression | `stat_algo` |
+| `avg_int_declared` | writes an integer mean as the reference states it | expression | `avg_int_result` |
+| `quantile_guard` | guards a quantile's interpolation | sort | `quantile_interp` |
+| `null_order` | writes the NULL placement of every sort key | argument | `null_order` |
+| `sort on the keys` | sorts on the keys where the plan needs rows clustered | sort | `clustered` |
+| `sum_empty_null` | writes a sum of no values as the reference states it | expression | `empty_group_aggregates` |
+| `collect_nulls_empty` | writes list aggregates over NULLs and empty groups as the reference states them | expression | agg.list: `agg_nulls`, agg.list: `empty_group_aggregates` |
+| `agg_nulls` | writes `FIRST` over NULLs as the reference states it | expression | agg.first: `agg_nulls` |
+| `substring from the slice` | turns Polars's 0-based string positions into the reference's 1-based ones | expression | str.sub: `string_positions` |
+| `strpos from the split` | turns Polars's 0-based string positions into the reference's 1-based ones | expression | str.match: `string_positions` |
+<!-- shims:end -->
 
 The counts and each option's class are in the [realizability table](realizability.md#polars-220).
 

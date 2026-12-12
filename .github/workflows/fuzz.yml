@@ -22,6 +22,7 @@ on:
     paths:
       - .github/workflows/fuzz.yml
       - .github/actions/build-checker/**
+      - .github/actions/setup-uv/**
       - python/tools/sverify_dev/fuzz_nightly.py
       - python/tools/sverify_dev/fuzz.py
       - python/tools/sverify_dev/duckdb_fuzz.py
@@ -83,15 +84,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/checker
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # Pruned (455 MB against 2.1 GB); a pull request's run restores it
-          # and saves none.
-          prune-cache: true
-          cache-suffix: pruned
-          save-cache: ${{ github.event_name != 'pull_request' }}
+      - uses: ./.github/actions/setup-uv
       - env:
           SUITE: ${{ matrix.suite }}
           INDEX: ${{ strategy.job-index }}

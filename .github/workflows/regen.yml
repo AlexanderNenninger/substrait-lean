@@ -18,6 +18,9 @@ name: Regenerate
 #   [modules] --write`.
 # - duckdb-ledgers: DuckDB's sqllogictests re-recorded, `sverify_dev.slt
 #   [areas | --files TEST...]`.
+# - catalogue-ledger: the catalogue's ledger re-recorded by its one sweep,
+#   `sverify_dev.catalogue --write`, then the coverage cases' route pins,
+#   `sverify_dev.route_pins --write`.
 #
 # `args` goes after the ledger tasks' command (files, modules, areas, flags);
 # empty re-records everything. The facts READMEs' tables the Generated files
@@ -47,7 +50,7 @@ on:
         description: What to run
         required: true
         type: choice
-        options: [regen-lowering, regen-lift, check-proofs, spark-ledgers, polars-ledgers, duckdb-ledgers]
+        options: [regen-lowering, regen-lift, check-proofs, spark-ledgers, polars-ledgers, duckdb-ledgers, catalogue-ledger]
       args:
         description: Arguments for a ledger task (files, modules, areas); empty for all
         required: false
@@ -122,11 +125,12 @@ jobs:
             polars-ledgers) f=polars_tests.py; name=polars-tests ;;
             duckdb-ledgers) echo "path=$HOME/.cache/sverify/duckdb-slt" >> "$GITHUB_OUTPUT"
                             echo "key=duckdb-slt-${{ hashFiles('uv.lock') }}" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            catalogue-ledger) exit 0 ;;
           esac
           tag=$(sed -n 's/^TAG = "\(.*\)"$/\1/p' "python/tools/sverify_dev/$f")
           echo "path=$HOME/.cache/sverify/$name" >> "$GITHUB_OUTPUT"
           echo "key=$name-$tag-${{ runner.environment }}" >> "$GITHUB_OUTPUT"
-      - if: env.LEAN_TASK != 'true'
+      - if: env.LEAN_TASK != 'true' && steps.suite.outputs.path != ''
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.suite.outputs.path }}
@@ -142,6 +146,7 @@ jobs:
             spark-ledgers) cmd="uv run --no-sync --project python poe replay-spark $ARGS --write && uv run --no-sync --project python poe replay-spark --engine --write" ;;
             polars-ledgers) cmd="cd python && uv run --no-sync python -m sverify_dev.polars_tests $ARGS --write" ;;
             duckdb-ledgers) cmd="cd python && uv run --no-sync python -m sverify_dev.slt $ARGS" ;;
+            catalogue-ledger) cmd="cd python && uv run --no-sync python -m sverify_dev.catalogue --write && uv run --no-sync python -m sverify_dev.route_pins --write" ;;
           esac
           printf '%s\n' "$cmd"
           start=$SECONDS

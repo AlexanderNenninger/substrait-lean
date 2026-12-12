@@ -150,10 +150,11 @@ def duckdb_rows(plan_json: str, tables: Mapping[str, pa.Table] | None = None) ->
     from sverify.engine import writer_plan
 
     plugin = profiles.find("duckdb")
-    if plugin is None or plugin.run_tables is None:
+    run = plugin.runtime.run_tables if plugin is not None and plugin.runtime else None
+    if plugin is None or run is None:
         raise ImportError("DuckDB is not installed: pip install sverify")
     dialect = plugin.dialect() if plugin.dialect is not None else None
-    return arrow_rows(plugin.run_tables(writer_plan(plan_json, dialect), tables or {}))
+    return arrow_rows(run(writer_plan(plan_json, dialect), tables or {}))
 
 
 def _one_zero(v: Any) -> Any:

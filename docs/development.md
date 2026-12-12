@@ -121,6 +121,9 @@ locally, `git checkout` its file again.
 | `catalogue-stats` | `catalogue/FINDINGS.md`, its stats table |
 | `coverage` | [coverage.md](coverage.md), the coverage table |
 | `realizability` | [realizability.md](realizability.md) |
+| `duckdb-shims` | [engine-duckdb.md](engine-duckdb.md), the shim paragraph and table |
+| `polars-shims` | [engine-polars.md](engine-polars.md), the shim paragraph and table |
+| `spark-shims` | [engine-spark.md](engine-spark.md), the shim paragraph and table |
 | `upstream-report` | `docs/upstream/REPORT.md`, the upstream bugs to report and the count of each class |
 | `ledger` | [ledger.md](ledger.md), the decisions in force by scope |
 | `duckdb-replay` | `engines/duckdb/facts/README.md`, the replay totals and table |

@@ -7,15 +7,14 @@ Each query of `catalogue/queries/*.toml` is read as SQL, its own where it has
 one, else Ibis's DuckDB SQL for its expression, and lifted by `sv.sql` twice:
 with `semantics="portable"` (the default) and `semantics="duckdb"` (#3086).
 Each is verified with the query's contract, where it has one, and routed to
-DuckDB. `catalogue/sql.json` holds, per query and semantics, where it stops
-(the lift's or the checker's refusal) or its verdict, the postconditions left
-unproved, the options DuckDB's own profile leaves open, and the route. Rewrite
-it with
+DuckDB. The catalogue's ledger (`catalogue/status.json`, `catalogue.record`)
+holds, per query, the SQL's source and, per semantics, where it stops (the
+lift's or the checker's refusal) or its verdict, the postconditions left
+unproved, the options DuckDB's own profile leaves open, and the route. The
+catalogue's sweep (`python -m sverify_dev.catalogue --write`) rewrites it;
+print the outcomes and the ranked refusals with
 
-    uv run python -m sverify_dev.sql_census --write
-
-and print the outcomes and the ranked refusals with `--table`.
-`tests/test_sql_census.py` checks that the results still hold.
+    uv run python -m sverify_dev.sql_census --table
 """
 
 from __future__ import annotations
@@ -29,8 +28,8 @@ from typing import Any, NamedTuple
 
 from sverify_dev import catalogue as cat
 from sverify_dev.contract_census import FACTS
+from sverify_dev.route_pins import route_kinds
 
-RESULTS = cat.ROOT / "sql.json"
 SEMANTICS = ("portable", "duckdb")
 
 
@@ -104,41 +103,22 @@ def case(p: Prepared, semantics: str) -> dict[str, Any]:
         out["route"] = {"outcome": "error", "reason": f"{type(e).__name__}: {_first_line(e)}"}
         return out
     if r.refused:
-        out["route"] = {"outcome": "refused", "kinds": route_kinds(FACTS.sub("", r.why))}
+        out["route"] = {"outcome": "refused", "kinds": route_kinds(r.why)}
     else:
         out["route"] = {"outcome": r.taken, "evidence": r.evidence, "class": r.cls}
     return out
 
 
-def route_kinds(why: str) -> list[str]:
-    """The kinds of a route's refusal, without the expressions it quotes: the
-    failures it may raise, a precondition it needs, or its first clause."""
-    kinds = set(re.findall(r"may fail: ([a-z_ ]+):", why))
-    if re.search(r"\bneeds \(", why):
-        kinds.add("needs a precondition")
-    if "is not proved" in why:
-        kinds.add("an ensures not proved")
-    return sorted(kinds) or [why.split(",")[0].split(";")[0][:120]]
-
-
-def queries() -> list[cat.Query]:
-    """The catalogue's queries that have a form: every one but those it marks
-    `not_expressible`."""
-    return [q for q in cat.load_queries() if not q.not_expressible]
-
-
 def census_query(q: cat.Query, schemas: dict[str, Any]) -> dict[str, Any]:
+    """The query's census: its SQL's source and its case under each semantics."""
     p = prepare(q, schemas)
-    return {"sql": p.source, **{s: case(p, s) for s in SEMANTICS}}
+    return {"source": p.source, **{s: case(p, s) for s in SEMANTICS}}
 
 
-def census(qs: list[cat.Query] | None = None) -> dict[str, dict[str, Any]]:
-    schemas = cat.load_schemas()
-    out = {}
-    for q in qs or queries():
-        out[q.id] = census_query(q, schemas)
-        print(q.id, *(_outcome(out[q.id][s]) for s in SEMANTICS), file=sys.stderr, flush=True)
-    return out
+def results() -> dict[str, dict[str, Any]]:
+    """The census as the catalogue's ledger holds it, by query."""
+    status = json.loads((cat.ROOT / "status.json").read_text())
+    return {k: r["sql"] for k, r in status.items() if "sql" in r}
 
 
 def _outcome(r: dict[str, Any]) -> str:
@@ -196,10 +176,8 @@ def table(results: dict[str, dict[str, Any]]) -> str:
 
 
 def main() -> None:
-    if "--write" in sys.argv:
-        RESULTS.write_text(json.dumps(census(), indent=2, sort_keys=True) + "\n")
     if "--table" in sys.argv:
-        print(table(json.loads(RESULTS.read_text())))
+        print(table(results()))
 
 
 if __name__ == "__main__":

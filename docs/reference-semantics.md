@@ -562,8 +562,8 @@ The rules for decimals are in [Decimals](#decimals).
 ## Black boxes
 
 DuckDB functions that are hard or pointless to model exactly are black boxes: one
-row each in a table, `core/Sverify/Core/BlackBox.lean`, mirrored for the lift and
-the writers in `python/src/sverify/black_box.py`.
+row each in a table, `core/Sverify/Core/BlackBox.lean`, which the lift and the
+writers read through `python/src/sverify/black_box.py`.
 
 | Topic | Reference | Status |
 |---|---|---|
