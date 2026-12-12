@@ -1373,11 +1373,12 @@ def choose(
             "order: its result is not sorted on a key of its input; sort the result with "
             'order_by on a key, or state sv.equivalent(rows="multiset")'
         )
-    from sverify.sql.core import _base
+    from sverify import profiles
 
     try:
         _support.check(plan, e)
-        _base.check_decimal_text(plan, e)
+        if isinstance(plan, dict) and (p := profiles.find(e)) is not None and p.dialect:
+            p.dialect().refuse_plan(plan)
     except ValueError as err:
         return refuse(str(err))
 
