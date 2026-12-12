@@ -171,10 +171,36 @@ black box's value under the reference is any value keeping its row's laws;
 the catalogue's evaluator is one such value, and that an engine's function
 keeps the laws is a fact of that engine, with evidence in its package.
 
+The terms a report and its routes use:
+
+- A profile's raise set is where it may raise. The reference's is
+  `verify`'s error issues (`Rel.mayIssues`), a short list of cases that a
+  precondition can rule out; [the raise set](rejections.md) lists each case
+  and what rules it out.
+- A refusal is sverify declining an input it cannot cover: a construct the
+  SQL lift or the Ibis producer cannot read, the model does not cover, or an
+  engine or SQL dialect cannot run (`UnsupportedError`). Its message names
+  the construct and why. A refusal is not a raise.
+- A shim is a compensation a writer adds where an engine's value differs
+  from the reference's value choice, such as integer division rewritten to
+  truncate on Polars. Each shim has a soundness lemma against the reference
+  ([Translations](#translations-between-profiles)).
+- A guard is a check the written plan runs on the data, for a precondition
+  only checked there, such as a `SUM`'s overflow bound; it raises
+  (`raised by a guard`) where the precondition fails. Guard elimination
+  (#83) drops the guards the inferred bounds rule out.
+- A route says how a proof reaches the engine that runs the plan:
+  `native`, `translated`, `transfer` or `recheck`, with its class
+  ([Routes, classes and profiles](how-to-engines-and-sql.md#routes-classes-and-profiles)).
+- Portable, `semantics="portable"`, the default, verifies a plan under the
+  reference profile; it reaches each engine through that engine's
+  translation ([Verifying](verifying.md)).
+
 ### What strictness buys
 
 A plan proved under the reference never raises: its preconditions,
-stated or inferred, are proved to exclude the reference's raise set, or
+stated or inferred, are proved to exclude the reference's
+[raise set](rejections.md), or
 checked on the data. The inputs where engines disagree on errors are in that
 raise set, so a proved plan never reaches them, and it creates no new NaN
 (`nan_creation` raises in the reference). In the classes of
@@ -243,7 +269,7 @@ preference, and refuses the plan where it supports none (as
 The core, as a specification, allows raising anywhere: a profile states
 where it may raise, its raise set, a constraint like any other, and `verify`'s error issues
 (`Rel.mayIssues`, `analysis/Sverify/Analysis/Safety.lean`) are the reference's raise
-set. A theorem that a plan cannot raise is then a theorem about one profile's
+set ([the list](rejections.md)). A theorem that a plan cannot raise is then a theorem about one profile's
 raise set, and holds on every profile whose raise set is smaller. This keeps
 principle 4 (an error means "may raise", so rewrites stay refinements) and
 lets DuckDB's extra raises (`MIN % -1`, `<<` of a negative number) stay

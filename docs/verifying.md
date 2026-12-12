@@ -17,7 +17,7 @@ the plan under the reference profile
 - The proof is strict. Where engines disagree on an edge case (overflow,
   division by zero, a NaN or `±∞` an operation creates), the reference
   raises, and the plan is proved only where its preconditions rule that
-  case out ([Errors](reference-semantics.md#errors)).
+  case out ([the raise set](rejections.md)).
 - One proof carries to every engine. A run on DuckDB, Polars or Spark takes
   the route `translated`: sverify writes the plan for the engine with every
   choice spelled out, and a shim wherever the engine's value differs from

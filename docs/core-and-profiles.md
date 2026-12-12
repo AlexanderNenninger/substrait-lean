@@ -41,7 +41,8 @@ belongs to no engine.
 
 - It is strict where engines disagree. Integer overflow, division by zero,
   a domain error, a double operation that overflows to `±∞` or creates a
-  NaN, an out-of-range cast or date: each raises. A proved plan's
+  NaN, an out-of-range cast or date: each raises
+  ([the raise set](rejections.md) lists every case). A proved plan's
   preconditions, stated or inferred, rule these out, so the plan never
   reaches them on any engine.
 - Where it picks a value, it picks one every engine gives natively or with
