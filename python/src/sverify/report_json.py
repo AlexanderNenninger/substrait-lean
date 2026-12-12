@@ -14,7 +14,7 @@ from __future__ import annotations
 import dataclasses
 import json
 import re
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
@@ -448,6 +448,31 @@ ROUTE_KEYS_4 = {
 }
 
 
+#: What a route line said of each shim before the checker's verdict gave the
+#: texts (#3381): the Polars and Spark plugins' texts, and a key's own words for
+#: any other. Read-only, for reports saved without `shim_texts`.
+_OLD_SHIM_TEXTS = {
+    "int_div_trunc": "integer division rewritten to truncate",
+    "int_mod_trunc": "integer remainder rewritten to truncate",
+    "avg_int_declared": "the mean of integers cast to its declared type",
+    "round_half_away": "rounding rewritten to round half away from zero",
+    "decimal_round_half_away": "decimal rounding rewritten to round half away from zero",
+    "decimal_div_half_away": "decimal division rewritten to round half away from zero",
+    "null_order": "NULLs sorted as the reference sorts them",
+    "substring from the slice": "substring positions rewritten as the reference reads them",
+    "strpos from the split": "string positions counted in characters",
+    "sum_empty_null": "a SUM of no rows written as NULL",
+    "agg_nulls": "FIRST and LAST written to skip NULLs",
+    "collect_nulls_empty": "an array_agg written without NULLs, and NULL for no values",
+}
+
+
+def _old_shim_texts(shims: Sequence[str]) -> tuple[str, ...]:
+    """The texts an earlier version's route line gave `shims` ("where: key")."""
+    keys = (s.split(": ", 1)[-1] for s in shims)
+    return tuple(_OLD_SHIM_TEXTS.get(k, k.replace("_", " ")) for k in keys)
+
+
 def route(d: Mapping[str, Any], fmt: int = FORMAT) -> Route:
     from sverify.routes import Route
 
@@ -476,7 +501,9 @@ def route(d: Mapping[str, Any], fmt: int = FORMAT) -> Route:
         issues=tuple(d.get("issues", ())),
         theorem_facts=tuple(d.get("theorem_facts", ())),
         shims=tuple(d.get("shims", ())),
-        shim_texts=tuple(d.get("shim_texts", ())),
+        shim_texts=(
+            tuple(d["shim_texts"]) if "shim_texts" in d else _old_shim_texts(d.get("shims", ()))
+        ),
         reproducible=eq("reproducible"),
         rerun_evidence=d.get("rerun_evidence"),
         fallbacks=tuple(d.get("fallbacks", ())),
