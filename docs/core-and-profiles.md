@@ -1,67 +1,74 @@
 # The core and the profiles
 
 Sverify proves things about an idealised machine, the core. Every real
-system it knows, the reference, each engine and Substrait, is that machine
-with its options narrowed: a profile.
-[The reference semantics](reference-semantics.md) states what each option
-does under the reference, and [Terminology](core-semantics.md#terminology)
-states each term of the design in full.
+system sverify knows is that machine with its options narrowed, and such a
+narrowed machine is a profile. The reference, each engine and Substrait
+each have one. [The reference semantics](reference-semantics.md) states
+what each option does under the reference.
+[Terminology](core-semantics.md#terminology) states each term of the design
+in full.
 
-## The core: an abstract machine
+## What the core is
 
 The core runs no plan. It is a specification of every behaviour sverify
-admits: every point where engines or Substrait differ is an option, and the
-core allows every value of every option at once. Integer overflow may
-raise, wrap or saturate there; `-0.0` and `0.0` may be one value or two;
-a sum of doubles may add in any order.
+admits. Every point where engines or Substrait differ is an option, and the
+core allows every value of every option at once. In the core, integer
+overflow may raise, wrap or saturate. `-0.0` and `0.0` may be one value or
+two, and a sum of doubles may add in any order.
 
 The core is a Lean specification in `core/`, on the full value space
-([Terminology](core-semantics.md#terminology)), and it holds no engine's
+([Terminology](core-semantics.md#terminology)). It holds no engine's
 workaround: no shim, no quirk, no engine version.
 
 ## A profile: the core narrowed
 
-A profile picks, for each option, the behaviours it allows: whether
-`-0.0` is a value of its own (`zero_sign`), how NaN compares
-(`nan_equality`, `nan_order`), what a sum of doubles may return
-(`sum_order`), and so on. Every result a profile allows, the core allows,
-and a Lean theorem proves it ([the proofs](proofs.md)), so a fact proved
-under the core holds under every profile.
+A profile picks, for each option, the behaviours it allows. Some examples:
+
+- whether `-0.0` is a value of its own (`zero_sign`);
+- how NaN compares (`nan_equality`, `nan_order`);
+- what a sum of doubles may return (`sum_order`).
+
+Every result a profile allows, the core allows, and a Lean theorem proves
+it ([the proofs](proofs.md)). So a fact proved under the core holds under
+every profile.
 
 Some options stay open in a profile too. The reference fixes no order
 among tied rows (`tie_order`, `tie_pick`) and no order of a sum of doubles
-(`sum_order`); a result under it is any one the open options allow. Sverify
-proves that a result is among the allowed ones, and a contract over a plan
-with open options holds for every one of them.
+(`sum_order`). A result under the reference is any one the open options
+allow. Sverify proves that a result is among the allowed ones, and a
+contract over a plan with open options holds for every one of them.
 
-## The reference profile
+## Reference profile
 
 The reference is the profile plans are verified under by default. It
 belongs to no engine.
 
-- It is strict where engines disagree. Integer overflow, division by zero,
-  a domain error, a double operation that overflows to `±∞` or creates a
-  NaN, an out-of-range cast or date: each raises
-  ([the raise set](rejections.md) lists every case). A proved plan's
-  preconditions, stated or inferred, rule these out, so the plan never
+- It is strict where engines disagree, and raises in each of these cases
+  ([the raise set](rejections.md) lists every case): integer overflow,
+  division by zero, a domain error, a double operation that overflows to
+  `±∞` or creates a NaN, an out-of-range cast or date. A proved plan's
+  preconditions, stated or inferred, rule these out. So the plan never
   reaches them on any engine.
 - Where it picks a value, it picks one every engine gives natively or with
-  a cheap shim: one zero, one NaN that equals itself and sorts above every
-  number, NULLs last in both directions where a sort key states no NULL
-  order, truncating integer division.
+  a cheap shim:
+  - one zero;
+  - one NaN, which equals itself and sorts above every number;
+  - NULLs last in both directions, where a sort key states no NULL order;
+  - truncating integer division.
 
-Because the reference is strict, one proof carries to every engine:
-sverify writes the plan for each engine with a shim wherever the engine's
-value differs from the reference's, and the shims are proved
+Because the reference is strict, one proof carries to every engine. Sverify
+writes the plan for each engine with a shim wherever the engine's value
+differs from the reference's, and the shims are proved
 ([Verifying: the two paths](verifying.md)). For Polars and Spark, sverify
 proves that the plan as written computes the reference's result on data that
-meets the contract's preconditions, and takes what the engine does on that
-data from its facts and tests.
+meets the contract's preconditions. What the engine does on that data comes
+from its facts and tests.
 
 ## Engine profiles
 
-Each engine has a profile of its own, stating what that engine computes,
-built from its facts ([the ledgers](https://alexandernenninger.github.io/sverify/ledgers/)).
+Each engine has a profile of its own. The profile states what that engine
+computes, and is built from the engine's facts
+([the ledgers](https://alexandernenninger.github.io/sverify/ledgers/)).
 The engine profiles are siblings: none refines another, and none refines
 the reference.
 
@@ -75,24 +82,30 @@ Snowflake has no profile in sverify: it runs the SQL sverify writes
 ([the engines](stability.md#engines)).
 
 `semantics="duckdb"`, `"polars"` or `"spark"` verifies a plan under that
-engine's profile. Under Spark's profile that is the same proof as under
-the reference; what it changes is the route, which runs the plan on Spark
-natively. Under DuckDB's profile an integer `SUM` is checked to fit 64 bits,
-where DuckDB sums to a HUGEINT ([#350](https://github.com/AlexanderNenninger/sverify/issues/350)):
-the report lists "SUM overflow" among its assumptions, and a run whose sum
+engine's profile. Under Spark's profile, the proof is the same as under
+the reference. Only the route changes: it runs the plan on Spark natively.
+
+Under DuckDB's profile, sverify checks that an integer `SUM` fits 64 bits,
+where DuckDB sums to a HUGEINT
+([#350](https://github.com/AlexanderNenninger/sverify/issues/350)). The
+report lists "SUM overflow" among its assumptions, and a run whose sum
 leaves 64 bits raises.
 
 ## Substrait's profile
 
 Substrait's profile states Substrait's semantics as its extension YAMLs
-give them: where a YAML lists the values of an option, the plan's choice
-among them, or any of them where the plan states none; IEEE's two zeros and
-signed NaNs; and the core's looseness wherever the YAMLs say nothing.
-It is a sibling of the reference: the reference overrides Substrait in
-places ([Overrides](reference-semantics.md#overrides)), so neither refines
-the other. A Lean theorem proves that Substrait's profile refines the core
-([the proofs](proofs.md)).
-`semantics="substrait"` verifies a plan under it, and the
+give them:
+
+- where a YAML lists the values of an option, the plan's choice among them,
+  or any of them where the plan states none;
+- IEEE's two zeros and signed NaNs;
+- the core's looseness wherever the YAMLs say nothing.
+
+Substrait's profile is a sibling of the reference. The reference overrides
+Substrait in places ([Overrides](reference-semantics.md#overrides)), so
+neither refines the other. A Lean theorem proves that Substrait's profile
+refines the core ([the proofs](proofs.md)). `semantics="substrait"`
+verifies a plan under this profile. The
 [spec-gap ledger](https://alexandernenninger.github.io/sverify/ledgers/spec-gaps.html)
 lists the options Substrait leaves open.
 
@@ -100,10 +113,10 @@ lists the options Substrait leaves open.
 
 An engine's behaviour is stated once, in its profile and its facts. The
 translation from the reference to an engine lives in that engine's
-lowering, and a compensation in its shims. The core never mentions an
-engine, so adding an engine adds a profile and its facts, and
-changes no proof about the core.
+lowering, and a compensation lives in its shims. The core never mentions an
+engine. So adding an engine adds a profile and its facts, and changes no
+proof about the core.
 
-[The trusted base](trusted-base.md) lists what each result rests on;
+[The trusted base](trusted-base.md) lists what each result rests on.
 [Engine profiles](engine-profiles.md) has each engine's translation and
 shims.
