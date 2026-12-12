@@ -1,13 +1,13 @@
 # Engine facts
 
-What each engine does at each of the core's options
-([core-semantics.md](../docs/core-semantics.md)), recorded as facts and
-judged against sverify's reference. The engines' profiles
-(`core/Sverify/Core/Profile.lean`, `Polars/Profile.lean`, `Spark/Profile.lean`) and
-their rows of the realizability table are built from these facts. Snowflake
-behaviour is recorded privately.
+Engine facts record what each engine does at each of the core's options
+([core-semantics.md](../docs/core-semantics.md)). Each fact is judged against
+sverify's reference. The engines' profiles and their rows of the
+realizability table are built from these facts. The profiles are
+`core/Sverify/Core/Profile.lean`, `Polars/Profile.lean` and
+`Spark/Profile.lean`. Snowflake behaviour is recorded privately.
 
-## The files
+## Files
 
 - `<engine>/facts/`: each engine package's facts, one JSON document each
   (`sverify_dev.facts.facts_dir`).
@@ -15,20 +15,20 @@ behaviour is recorded privately.
   `python -m sverify_dev.facts` checks every document against it, and
   `tests/test_facts.py` does too.
 - [areas.json](areas.json): the characterization checklist, area by area.
-  Each fact names the items it settles in its `options`, and
+  Each fact names the items it settles in its `options`.
   `python -m sverify_dev.facts --coverage <engine>` lists, per item, the
   engine's facts that settle it, or `missing`.
 - [case-differences.json](case-differences.json): the code points whose
-  `UPPER` and `LOWER` differ between the engines, recorded by
-  `sverify_dev.case_tables`, which the case facts cite.
+  `UPPER` and `LOWER` differ between the engines. `sverify_dev.case_tables`
+  records them, and the case facts cite them.
 - [duckdb/replay/benchmarks.json](duckdb/replay/benchmarks.json): each
-  benchmark query's stage (`lift.STAGES`) when last written, which the DuckDB replay
-  (`sverify_dev.duckdb_replay`) reads.
+  benchmark query's stage (`lift.STAGES`) when last written. The DuckDB
+  replay (`sverify_dev.duckdb_replay`) reads it.
 
 ## What a fact is
 
-A fact is one behaviour of one engine version (`engine`, `engine_version`):
-what the engine does (`description`), what Substrait and sverify's reference
+A fact is one behaviour of one engine version (`engine`, `engine_version`).
+It records what the engine does (`description`), what Substrait and sverify's reference
 semantics do (`reference`), the settings it holds under, and its `status`:
 
 - `deviation`: Lean disagrees with the reference;
@@ -43,7 +43,8 @@ semantics do (`reference`), the settings it holds under, and its `status`:
 Facts are written by hand from the evidence. A fact's `provenance` lists each
 check: when, by which method and tool, and its evidence (a test at the
 engine's commit, a ledger, a probe construct, a SQL repro with its output).
-Its `evidence` is the strongest check in the provenance, weakest first:
+Its `evidence` names the strongest check in the provenance. The kinds of
+check, weakest first:
 
 1. `docs`: the engine's documentation;
 2. `source`: its source at the release tag;
@@ -53,8 +54,8 @@ Its `evidence` is the strongest check in the provenance, weakest first:
 5. `fuzz`: differential fuzzing against the reference;
 6. `proof`: a Lean lemma covers it.
 
-A fact that no longer holds (a new engine version) gets a new document with
-`supersedes`, and the old one `superseded_by`. The `engine-fact` skill
+A fact that no longer holds (a new engine version) gets a new document. The
+new one sets `supersedes`, and the old one `superseded_by`. The `engine-fact` skill
 (`.claude/skills/engine-fact/SKILL.md`) has the recipe.
 
 ## How the facts are judged
@@ -62,12 +63,14 @@ A fact that no longer holds (a new engine version) gets a new document with
 The facts are judged against the reference's
 [principles](../docs/reference-semantics.md#principles) (#185) and its
 choices ([Terminology](../docs/core-semantics.md#terminology)).
-An engine's profile refines the core, and its diff against the reference is
-its row of the [realizability table](../docs/realizability.md).
+An engine's profile refines the core. The profile's diff against the
+reference is the engine's row of the
+[realizability table](../docs/realizability.md).
 
-Substrait here is the spec at `v0.106.0`, the `substrait-extensions` package
-`uv.lock` pins: `extensions/functions_arithmetic.yaml`,
-`functions_comparison.yaml`, `functions_string.yaml` and the rest.
+Substrait here is the spec at `v0.106.0`, from the `substrait-extensions`
+package that `uv.lock` pins. Its YAMLs are
+`extensions/functions_arithmetic.yaml`, `functions_comparison.yaml`,
+`functions_string.yaml` and the rest.
 
 Where a plan omits a function option, the reference's defaults apply, as
 decided on #185 ("Decided: what the reference does when a plan omits an
@@ -81,14 +84,20 @@ option"):
   it may raise in fewer cases, never answers differently, and never raises
   where the original did not.
 
-In sverify, "may raise" is `verify`'s error issues (`Rel.mayIssues`,
-`analysis/Sverify/Analysis/Safety.lean`): on a row where an error issue fires,
-`Rel.eval`'s value is not the answer. So a finding is a deviation when
-`Rel.eval` and `verify` together disagree with the reference: either
-`Rel.eval` gives a different answer on a row where nothing may raise, or
-`verify` calls an error a warning, or misses it. It is no finding when
-`verify` reports the error that the reference raises.
+In sverify, "may raise" means `verify`'s error issues (`Rel.mayIssues`, in
+`analysis/Sverify/Analysis/Safety.lean`). On a row where an error issue
+fires, the value of `Rel.eval` is not the answer.
 
-For each finding, an engine's diff says whether the engine, under the
-settings the fact records, gives the reference result natively, needs a
-shim, or must be refused.
+A finding is therefore a deviation when `Rel.eval` and `verify` together
+disagree with the reference, in one of three ways:
+
+- `Rel.eval` gives a different answer on a row where nothing may raise;
+- `verify` calls an error a warning;
+- `verify` misses the error.
+
+When `verify` reports the error that the reference raises, there is no
+finding.
+
+For each finding, an engine's diff says whether the engine gives the
+reference result natively, needs a shim, or must be refused. The answer
+holds under the settings the fact records.

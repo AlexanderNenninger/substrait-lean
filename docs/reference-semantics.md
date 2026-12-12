@@ -1,22 +1,26 @@
 # Reference semantics
 
-What sverify's plans mean. `Rel.eval` (`core/Sverify/Core/Rel.lean`) is the
-reference semantics, the strict profile plans are proved under:
-`verify` proves things about it, and every engine's row of the realizability
-table is its difference from it. The reference is one profile of the core,
-which leaves open every point where engines or Substrait differ; the other
-profiles and the engines are in
-[The core and the profiles](core-and-profiles.md), and what a result rests
-on in [What a result rests on](trusted-base.md). Below are the choices the
-reference makes, the options where it leaves a choice open
-([Open choices](#open-choices)) and each option's value
-([Options](#options)), with whether each row holds on `main`. The reasons
-behind each choice are in the [decision log](decisions.md), for
-contributors.
+Sverify proves plans under the reference semantics, a strict profile of the
+core. `Rel.eval` (`core/Sverify/Core/Rel.lean`) defines it. `verify` proves
+things about it, and every engine's row of the realizability table is its
+difference from it.
 
-Status marks: ✓ holds on `main`. A row that holds "on DuckDB" runs there
-only: the other engines refuse it until their lowerings exist; see the
-[open coverage issues](https://github.com/AlexanderNenninger/sverify/issues?q=is%3Aopen+label%3Acoverage).
+The core leaves open every point where engines or Substrait differ, and the
+reference is one profile of it.
+[The core and the profiles](core-and-profiles.md) describes the other
+profiles and the engines, and
+[What a result rests on](trusted-base.md) says what a result rests on.
+
+The sections that follow give the choices the reference makes, the options
+where it leaves a choice open ([Open choices](#open-choices)) and each
+option's value ([Options](#options)). Each row says whether it holds on
+`main`. The [decision log](decisions.md) gives the reasons behind each
+choice, for contributors.
+
+In the status columns, ✓ means the row holds on `main`. A row that holds "on
+DuckDB" runs there only. The other engines refuse it until their lowerings
+exist
+([open coverage issues](https://github.com/AlexanderNenninger/sverify/issues?q=is%3Aopen+label%3Acoverage)).
 
 Where this page and the code disagree, the code is what `verify` proves, and
 this page has a bug.
@@ -28,11 +32,12 @@ The reference follows Substrait. Where it overrides Substrait, it says so
 
 The reference is a relation: for each input it allows a set of results
 (`Rel.Allowed`, `core/Sverify/Core/Allowed.lean`). An engine runs a plan
-correctly when, on every input, it returns an allowed result, or raises
-only where the reference may raise; resource errors, such as running out of
-memory, are excluded. A Lean theorem proves partial correctness today, an
-allowed result or an error (`Rel.duckdb_shim_sound`); for a plan proved to
-never raise the two agree (`Rel.duckdb_sound`). `Rel.eval`
+correctly when, on every input, it returns an allowed result or raises only
+where the reference may raise. Resource errors, such as running out of
+memory, are excluded. Today a Lean theorem proves partial correctness: an
+allowed result or an error (`Rel.duckdb_shim_sound`). For a plan proved
+never to raise, partial correctness is full correctness
+(`Rel.duckdb_sound`). `Rel.eval`
 (`core/Sverify/Core/Rel.lean`) computes one allowed result, a witness
 (`Rel.eval_allowed`), and `verify` proves its theorems through it.
 
@@ -54,44 +59,53 @@ to the engine:
 
 [Open choices](#open-choices) lists each with what the reference allows.
 
-A plan without these choices (`Rel.detPlan`) allows only `Rel.eval`'s rows, in
-any order (`Rel.allowed_perm_eval`), so a theorem about `Rel.eval`'s rows holds
-of every allowed result. Where a plan leaves ties open, the contract checker
-proves its postconditions and keys over every order
-(`Rel.OrderAllowed`, `contract_sound_all`, `core/Sverify/Core/OrderAllowed.lean`, `analysis/Sverify/Analysis/Contracts.lean`), and
-`Rel.eval`'s order is one of the allowed
-orders ([tie order](#tie-order-and-determinism)).
+A plan without these choices (`Rel.detPlan`) allows only `Rel.eval`'s rows,
+in any order (`Rel.allowed_perm_eval`). So a theorem about `Rel.eval`'s rows
+holds of every allowed result. Where a plan leaves ties open, the contract
+checker proves its postconditions and keys over every order
+(`Rel.OrderAllowed`, `contract_sound_all`). Those proofs are in
+`core/Sverify/Core/OrderAllowed.lean` and
+`analysis/Sverify/Analysis/Contracts.lean`. `Rel.eval`'s order is one of the
+allowed orders ([tie order](#tie-order-and-determinism)).
+
 `Report.deterministic` is true when every result the reference allows is
-`Rel.eval`'s up to row order and up to the member of each class of doubles
+`Rel.eval`'s, up to row order and up to the member of each class of doubles
 (`Rel.detClass`, `check_class_determined_sound`, [D48](decisions.md#d48-a-result-is-determined-up-to-the-classes-its-observation-reads)).
 Which member of a class a `DISTINCT`, a group key, `MIN`, `MAX` or
-`QUANTILE_DISC` keeps (D31, D45) leaves it true. It is false where rows may
-tie in the order of a window, of `FIRST`, `LAST`, `STRING_AGG` or `MODE`, or
-of a `FETCH`, where an expression reads a picked double and can tell the
-members apart (`atan2`), where the reference leaves a value open (the median
-of doubles), and where an aggregate is not proved a function of its values.
+`QUANTILE_DISC` keeps (D31, D45) leaves it true. `Report.deterministic` is
+false where:
+
+- rows may tie in the order of a window, of `FIRST`, `LAST`, `STRING_AGG` or
+  `MODE`, or of a `FETCH`;
+- an expression reads a picked double and can tell the members apart
+  (`atan2`);
+- the reference leaves a value open (the median of doubles);
+- an aggregate is not proved a function of its values.
+
 `str(report)` names each place (`classIn_eq_nil`), and `Report.ties` gives
 the keys that would close the ties. An observation that reads the members of
-a class asks for the exact level, every result `Rel.eval`'s up to row order
-(`Rel.detPlan`, `check_deterministic_sound`).
-`RANK`, `DENSE_RANK`, `PERCENT_RANK` and `CUME_DIST` over the window's own
-order need no key: tied rows get the same value in every arrangement
-(`window_tieFree`). Nor does an order-free aggregate (`MIN`, `MAX`, `SUM`,
-`AVG`, the variances) over the whole partition or over a `RANGE` frame,
-SQL's default frame under an `ORDER BY`: a `RANGE` frame picks rows by
-their sort keys' values, so tied rows share it. A key on one column of a pair an inner join's or a filter's
-condition equates is a key on the other (`KeyOn.eqVariants`), so a key breaks ties
-through a join from either side;
-it does not yet flag the other choices.
+a class asks for the exact level, where every result is `Rel.eval`'s up to
+row order (`Rel.detPlan`, `check_deterministic_sound`).
+
+Some orders need no key. `RANK`, `DENSE_RANK`, `PERCENT_RANK` and
+`CUME_DIST` over the window's own order give tied rows the same value in
+every arrangement (`window_tieFree`). An order-free aggregate (`MIN`, `MAX`,
+`SUM`, `AVG`, the variances) needs none over the whole partition, or over a
+`RANGE` frame, SQL's default frame under an `ORDER BY`. A `RANGE` frame picks
+rows by their sort keys' values, so tied rows share it. An inner join's or a
+filter's condition may equate a pair of columns, and a key on one column of
+the pair is a key on the other (`KeyOn.eqVariants`). So a key breaks ties
+through a join from either side; it does not yet flag the other choices.
 
 The reference is not a model of any engine, DuckDB included. It is stricter
 than every engine in most options: where engines disagree on an edge case it
-raises, so a proved plan never reaches that case. Each engine is
-characterized as a diff against it (`engines/<engine>/facts/`): which
-behaviours it has natively, which need a shim (a guard, a cast, a `CASE`), and
-which the translation refuses. The shims are proved against the reference in
-Lean, and that each engine matches its profile is tested; both are in
-[Profiles and shims in Lean](engine-profiles.md#profiles-and-shims-in-lean).
+raises, so a proved plan never reaches that case. Each engine's facts
+(`engines/<engine>/facts/`) describe it as a diff against the reference:
+which behaviours it has natively, which need a shim (a guard, a cast, a
+`CASE`), and which the translation refuses. Lean proves the shims against
+the reference, and tests check that each engine matches its profile.
+[Profiles and shims in Lean](engine-profiles.md#profiles-and-shims-in-lean)
+covers both.
 
 New functions run on DuckDB first, and the other engines refuse them until
 their lowerings exist.
@@ -112,33 +126,33 @@ result, so a proved postcondition holds whichever value the engine picks.
 | the sign of a NaN | the sign of a NaN an operation produces (under a profile that lets one be created) | either |
 
 Every other option has one value in the reference, listed in
-[Options](#options). `sum_order` and `stat_algo` are among them: the
-reference's value is `EXACT` for both (D25, D30), and the engines' own orders
-and algorithms stay bounded choices of the engines (D35). An engine whose
-pick is one the reference allows runs the plan natively at that option; elsewhere its result is within the plan's
-bound of an allowed one, or the plan is refused there
-([Verifying: the two paths](verifying.md)).
+[Options](#options). `sum_order` and `stat_algo` are among them, both
+`EXACT` in the reference (D25, D30). The engines' own orders and algorithms
+stay bounded choices of the engines (D35). Where an engine's pick is one the
+reference allows, the engine runs the plan natively at that option.
+Elsewhere its result is within the plan's bound of an allowed one, or the
+plan is refused there ([Verifying: the two paths](verifying.md)).
 
 ### Tie order and determinism
 
-Rows that tie come in any order, so a `FETCH` or `LIMIT` takes the first
-rows of any order the plan allows, and a window or ordered aggregate sees
-ties in any order. `Report.deterministic` is false where that happens, and
-`str(report)` names each place and `Report.ties` the keys that would close
-it.
+Rows that tie come in any order. A `FETCH` or `LIMIT` takes the first rows
+of any order the plan allows, and a window or ordered aggregate sees ties in
+any order. `Report.deterministic` is false where that happens. `str(report)`
+names each place, and `Report.ties` gives the keys that would close the
+ties.
 
-`Rel.eval` fixes one order: a stable sort, rows in the order the model holds
-them. The checker proves determinism of a plan; no profile states it.
-A consumer that needs a rerun to give the same rows asks for it with
+`Rel.eval` fixes one order: a stable sort, with rows in the order the model
+holds them. The checker proves a plan's determinism, and no profile states
+it. If you need a rerun to give the same rows, ask for it with
 `run(reproducible=sv.equivalent())` or a sink's `reproducible=`. Engines read
-tables in an order of their own, so the plan's order must be total, by a
-tie-break key or a uniqueness precondition, and a plan without one is refused
+tables in an order of their own, so the plan's order must then be total, by
+a tie-break key or a uniqueness precondition. A plan without one is refused
 for that requirement.
 
 ### Equivalence classes
 
-Some values are one value to the reference, and an engine may return any of
-them. Each such set is a class:
+Some sets of values are one value to the reference, and an engine may return
+any member. Each such set is a class:
 
 - a zero: `0.0` and `-0.0`;
 - a NaN: every NaN, of either sign and any payload;
@@ -146,23 +160,23 @@ them. Each such set is a class:
 - the rows a `LIMIT` or `FETCH` takes where the order ties: any rows the
   order allows ([tie order](#tie-order-and-determinism)).
 
-At every place a value occurs, a scalar function's result included, an
-engine may return any member of the value's class, and sverify proves each
-postcondition for every member (`check_class_determined_sound`,
+Wherever a value occurs, a scalar function's result included, an engine may
+return any member of the value's class. Sverify proves each postcondition
+for every member (`check_class_determined_sound`,
 [D48](decisions.md#d48-a-result-is-determined-up-to-the-classes-its-observation-reads)).
 Where a zero's sign would decide a result's class, the reference raises:
 `atan2` of a zero and a zero or negative `x` ([Floating point](#floating-point)).
-`signbit`, which reads the sign, runs on DuckDB only. Doubles within a tolerance, a decimal at
-two scales and strings equal up to case are not classes; lenses read those
+`signbit`, which reads the sign, runs on DuckDB only. Doubles within a
+tolerance, a decimal at two scales and strings equal up to case are not
+classes. Lenses read those
 ([lenses](how-to-engines-and-sql.md#routes-classes-and-profiles)).
 
-`Rel.eval` computes one member, IEEE's, as the model's witness; the promise
+`Rel.eval` computes one member, IEEE's, as the model's witness. The promise
 is the class
-([D47](decisions.md#d47-raise-value-or-open-where-engines-differ)). An
-engine's rerun may return another member of the class. A plan gives the same bits
-on every run where it fixes the member: a double literal keeps its member,
-and a `CASE` returns its branch's value unchanged on DuckDB, Polars and
-Spark ([duckdb-literal-sign](../engines/duckdb/facts/duckdb-literal-sign.json),
+([D47](decisions.md#d47-raise-value-or-open-where-engines-differ)), and an
+engine's rerun may return another member. A plan gives the same bits on
+every run where it fixes the member. A double literal keeps its member, and
+a `CASE` returns its branch's value unchanged on DuckDB, Polars and Spark ([duckdb-literal-sign](../engines/duckdb/facts/duckdb-literal-sign.json),
 [polars-literal-sign](../engines/polars/facts/polars-literal-sign.json),
 [spark-literal-sign](../engines/spark/facts/spark-literal-sign.json)).
 [Fixing a member](how-to-engines-and-sql.md#fixing-a-zeros-or-a-nans-member)
@@ -189,19 +203,19 @@ Where the reference departs from Substrait, and why:
 | One NaN | One NaN, equal to itself and greater than every number, `+∞` included. | DuckDB, Polars and Spark compare, group and sort NaN this way (`nan_equality` `NAN_IS_NAN`, `nan_order` `GREATEST` in their tables); IEEE's NaN, unequal to itself, would split `GROUP BY` and `DISTINCT` and drop rows from joins. |
 | The size hypothesis | Every string has fewer than 2³² characters (`Text.sizeCap`), every relation a window reads fewer than 2⁶² rows, and every relation an aggregate reads fewer than 2⁶³ rows (`Rel.Small`). | Substrait's types are unbounded; DuckDB's strings hold fewer than 2³² bytes, no machine's memory holds 2⁶² rows, `COUNT(*)` is a 64-bit integer in the reference and in every engine, and the range analysis needs a bound for `CHARACTER_LENGTH`, `strpos`, `ROW_NUMBER` and `SUM`. |
 
-Engine quirks belong in the profiles; the reference has none. While sverify is on
-0.x, a change to the reference ships in a minor version bump, with a
-`docs/changelog.d/` fragment that says what changed
+Engine quirks belong in the profiles, and the reference has none. While
+sverify is on 0.x, a change to the reference ships in a minor version bump.
+A `docs/changelog.d/` fragment says what changed
 ([changing the reference](decisions.md#d17-changing-the-reference)).
 
 ## Errors
 
 `Rel.eval` has no error value. It gives a row's value as if nothing went
 wrong, and `verify` reports separately where the plan may raise
-(`Rel.mayIssues`, `analysis/Sverify/Analysis/Safety.lean`): the reference's
-raise set, whose cases [the raise set](rejections.md) lists with what rules
-each out. On a row where an error issue
-fires, `Rel.eval`'s value is not the answer.
+(`Rel.mayIssues`, `analysis/Sverify/Analysis/Safety.lean`). Those places
+make up the reference's raise set. [The raise set](rejections.md) lists its
+cases and what rules each out. On a row where an error issue fires,
+`Rel.eval`'s value is not the answer.
 
 - An error means "may raise". The reference may raise wherever the plan
   hits an error issue. ✓
@@ -209,47 +223,54 @@ fires, `Rel.eval`'s value is not the answer.
   than the original, and allow fewer results. It never gives a result the
   original doesn't allow, up to an observation, and never raises where the
   original didn't (`Rel.RefinesUpTo`). `Rel.Refines` is the exact case,
-  which keeps the order an `ORDER BY` fixes, and `Rel.RefinesBag` the case up
-  to the order of rows. A rewrite to a plan without choices whose rows are
-  the original's refines it up to the order of rows (`Rel.refines_of_perm`,
-  `Rel.refines_of_same`); `optimize`'s rewrites do (`Rel.optimize_refines`).
-  An unsorted plan refines its `ORDER BY` twin up to the order of rows and
-  not exactly (`Rel.unsorted_refinesBag_not_refines`). ✓
-- An error that can't be ruled out makes the report unproved. A
-  precondition sverify infers to rule one out (`total // qty` needs
-  `qty != 0`) leaves the report unproved until `requires` states it, by
-  default (`on_inferred="error"`); `"warn"` and `"ignore"` assume it and
-  check it on the data, and `"off"` infers nothing.
-  `Report.verdict` is `unproved` until a precondition excludes it. ✓ for division
-  by zero, casts out of range, domain errors, decimal precision and the
-  other error issues, and for integer `+ - *` and negation overflow at the
-  declared width. Inferred bounds discharge most overflows.
+  which keeps the order an `ORDER BY` fixes. `Rel.RefinesBag` is the case up
+  to the order of rows. A rewrite to a plan without choices, whose rows are
+  the original's, refines the original up to the order of rows
+  (`Rel.refines_of_perm`, `Rel.refines_of_same`). `optimize`'s rewrites are
+  of this kind (`Rel.optimize_refines`). An unsorted plan refines its
+  `ORDER BY` twin up to the order of rows, and not exactly
+  (`Rel.unsorted_refinesBag_not_refines`). ✓
+- An error that can't be ruled out makes the report unproved. Sverify may
+  infer a precondition that rules the error out: `total // qty` needs
+  `qty != 0`. By default (`on_inferred="error"`), the report stays unproved
+  until `requires` states that precondition. `"warn"` and `"ignore"` assume
+  it and check it on the data, and `"off"` infers nothing.
+  `Report.verdict` is `unproved` until a precondition excludes the error. ✓
+  for division by zero, casts out of range, domain errors, decimal precision
+  and the other error issues, and for integer `+ - *` and negation overflow
+  at the declared width. Inferred bounds discharge most overflows.
 - An overflow to `±∞` raises; an inferred precondition rules it out.
   An operation on finite doubles whose result is `±∞` raises
-  ([Floating point](#floating-point)). `verify` rules it out by an inferred
-  precondition, as for a `SUM` below: proved from the bounds where they do
-  it, otherwise listed in `Report.assumed` and checked on the data by the
-  written SQL while the job runs. The proof holds
-  under these assumptions (`Rel.noIssue_of_assumedHold`). With
-  `on_inferred="off"` it is an error that makes the report unproved.
+  ([Floating point](#floating-point)). `verify` rules the overflow out by an
+  inferred precondition, as for a `SUM` below. The precondition is proved
+  from the bounds where they suffice. Otherwise `verify` lists it in
+  `Report.assumed`, and the written SQL checks it on the data while the job
+  runs. The proof holds under these assumptions
+  (`Rel.noIssue_of_assumedHold`). With `on_inferred="off"`, the overflow is
+  an error that makes the report unproved.
 - `SUM` overflow is an assumption, checked at run time.
   A group's integer sum may leave 64 bits, and a decimal sum its precision
-  (`DECIMAL(min(38, p + 10), s)`);
-  the reference raises there, and so does DuckDB past 38 digits.
-  Where the plan bounds a group's rows (a `VALUES` list, a `FETCH` count, an
-  aggregate without groups: `Rel.maxRows`) and the argument's range bounds
-  each value (`Measure.sumFits`), it is ruled out. A group has fewer than
-  2⁶³ rows by the size hypothesis (`Rel.sumRows`),
-  so an integer `SUM` of values in `[-1, 1]`, such as
-  `SUM(CASE WHEN … THEN 1 ELSE 0 END)`, always fits. Elsewhere `verify` assumes
-  each sum fits, as it assumes inferred bounds, and lists it in
-  `Report.assumed`; the written SQL checks it on the data while the job runs
-  and raises if a sum does not fit. The proof holds under that assumption
-  (`Rel.noIssue_of_sumsFit`). With `on_inferred="off"` it is an error that makes the
-  report unproved. A row cap on the inputs (`sv.max_rows(n)`)
-  or a bound on the rows per grouping key (`sv.rows_per(cols, at_most=n)`)
-  discharges it statically: with values in `[-m, m]` and at most `n` rows
-  in a group, `n · m < 2⁶³` proves the sum fits (`Rel.issuesCapped_sound` in
+  (`DECIMAL(min(38, p + 10), s)`). The reference raises there, and so does
+  DuckDB past 38 digits.
+
+  The overflow is ruled out where the plan bounds a group's rows and the
+  argument's range bounds each value (`Measure.sumFits`). A `VALUES` list, a
+  `FETCH` count and an aggregate without groups bound the rows
+  (`Rel.maxRows`). A group has fewer than 2⁶³ rows by the size hypothesis
+  (`Rel.sumRows`). So an integer `SUM` of values in `[-1, 1]`, such as
+  `SUM(CASE WHEN … THEN 1 ELSE 0 END)`, always fits.
+
+  Elsewhere `verify` assumes each sum fits, as it assumes inferred bounds,
+  and lists the assumption in `Report.assumed`. The written SQL checks it on
+  the data while the job runs, and raises if a sum does not fit. The proof
+  holds under that assumption (`Rel.noIssue_of_sumsFit`). With
+  `on_inferred="off"`, the overflow is an error that makes the report
+  unproved.
+
+  A row cap on the inputs (`sv.max_rows(n)`) or a bound on the rows per
+  grouping key (`sv.rows_per(cols, at_most=n)`) discharges the assumption
+  statically. With values in `[-m, m]` and at most `n` rows in a group,
+  `n · m < 2⁶³` proves the sum fits (`Rel.issuesCapped_sound` in
   [Rows.lean](../analysis/Sverify/Analysis/Rows.lean)).
 
 ## Core: numbers and NULLs
@@ -289,9 +310,9 @@ fires, `Rel.eval`'s value is not the answer.
 
 A `DECIMAL(p, s)` is its unscaled integer with the scale `s`. Arithmetic is
 exact, and a result of more than `p` digits is an overflow error
-(`UnFn.decimal`, `Safety.lean`). The rules, from `Parse.decimalCall`,
-`Parse.parseMeasure` and `Aggregate.lean`; the aggregates' are in
-[Aggregates of decimals](#of-decimals):
+(`UnFn.decimal`, `Safety.lean`). The rules come from the parser
+(`Parse.decimalCall`, `Parse.parseMeasure`) and `Aggregate.lean`. The
+aggregates' rules are in [Aggregates of decimals](#of-decimals).
 
 | Operation | Result type | Notes | Status |
 |---|---|---|---|
@@ -308,9 +329,9 @@ If the plan declares a precision smaller than the exact result's, a value that
 needs more digits raises. Rounding, when a cast drops places, is half away from
 zero. Casts are in [Casts](#casts).
 
-DuckDB computes some of these differently (result types, `×` past 18 digits,
-`AVG` as a `DOUBLE`); its translation compensates, see
-[decimals in Engine profiles](engine-profiles.md#decimals).
+DuckDB computes some of these differently: result types, `×` past 18
+digits and `AVG` as a `DOUBLE`. Its translation compensates
+([decimals in Engine profiles](engine-profiles.md#decimals)).
 
 ### NULL
 
@@ -396,14 +417,16 @@ Design notes: [Nested values](nested-values.md).
 
 ## DuckDB SQL under the reference
 
-A SQL text reads as DuckDB's under both semantics: `/`, `//`, NULL order and
-`replace` mean what they mean on DuckDB. The semantics is what the functions
-then do. Under `semantics="portable"` the lift refines the dialect
-([D54](decisions.md#d54-the-lift-refines-the-dialect)): where the reference
-gives a value, DuckDB running the same text gives that value; where the
-reference raises, DuckDB may give a value, and the inferred preconditions name
-those inputs. Where the reference gives another value, the lift refuses the
-construct or lists it:
+Sverify reads a SQL text as DuckDB's under both semantics: `/`, `//`, NULL
+order and `replace` mean what they mean on DuckDB. The semantics decides what
+the functions then do.
+
+Under `semantics="portable"`, the lift refines the dialect
+([D54](decisions.md#d54-the-lift-refines-the-dialect)). Where the reference
+gives a value, DuckDB running the same text gives that value. Where the
+reference raises, DuckDB may give a value, and the inferred preconditions
+name those inputs. Where the reference gives a different value, the lift
+refuses the construct or lists it:
 
 - `float_to_int`: `CAST(x AS BIGINT)` of a double rounds half to even on DuckDB
   and truncates in the reference (R9). The lift reads it, under both semantics,
@@ -431,9 +454,9 @@ construct or lists it:
   report lists each such comparison, under every semantics, unless every
   operand is a constant list without a NULL element.
 
-The verdict is unchanged by the list. The list is empty for an Ibis
-transformation, and under `semantics="duckdb"` it holds only `list_contains`
-and `list_null_order`.
+The list leaves the verdict unchanged. The list is empty for an Ibis
+transformation. Under `semantics="duckdb"` it holds only `list_contains` and
+`list_null_order`.
 
 ## Aggregates
 
@@ -456,21 +479,22 @@ and `list_null_order`.
 ### Statistical aggregates
 
 Engines compute `VAR_*`, `STDDEV_*`, `COVAR_*` and `CORR` with different
-algorithms, none documented: DuckDB 2.0 and Spark 4.3 use Welford's update
-with Chan's merge, Polars 2.1 a two-pass per block of 128 values when
-ungrouped and Welford when grouped (`engines/*/facts/`, ids
-`duckdb-var-stddev`, `duckdb-covar`, `duckdb-corr`, `polars-var-std-streaming`,
-`polars-cov`, `polars-corr`, `spark-var-stddev`, `spark-covar`, `spark-corr`).
-The reference picks none. Its value is the
-exact moments rounded once
-(`varOf`, `covOf`, `corrOf`): one value, whatever the order of the rows. The
-generic properties below are what an engine's algorithm may
+algorithms, none documented. DuckDB 2.0 and Spark 4.3 use Welford's update
+with Chan's merge. Polars 2.1 uses a two-pass per block of 128 values when
+ungrouped, and Welford when grouped. The facts are in `engines/*/facts/`,
+ids `duckdb-var-stddev`, `duckdb-covar`, `duckdb-corr`,
+`polars-var-std-streaming`, `polars-cov`, `polars-corr`, `spark-var-stddev`,
+`spark-covar` and `spark-corr`.
+
+The reference picks none of these algorithms. Its value is the exact moments
+rounded once (`varOf`, `covOf`, `corrOf`): one value, whatever the order of
+the rows. The generic properties below are what an engine's algorithm may
 give (`StatProps` in `core/Sverify/Core/StatProps.lean`, `StatAlgo` in
 `AllowedP.lean`), and each engine is within the plan's bound of the
-reference. For `n ≤ 2³²`
-finite values at most `2³⁹⁸`, with `u = 2⁻⁵³`, `tiny = 2⁻¹⁰²²`, the exact
-co-moments `C = Σxy − Σx · Σy / n`, `S_xx` and `S_yy`, and
-`Q' = Σ (|xᵢ| + tiny)²` of each side:
+reference. They hold for `n ≤ 2³²` finite values at most `2³⁹⁸`. They use
+`u = 2⁻⁵³`, `tiny = 2⁻¹⁰²²`, the exact co-moments
+`C = Σxy − Σx · Σy / n`, `S_xx` and `S_yy`, and `Q' = Σ (|xᵢ| + tiny)²` of
+each side:
 
 - `NULL` for no values and for a sample of one value; for `CORR`, for fewer
   than two pairs and for a side whose values are all equal.
@@ -490,29 +514,35 @@ co-moments `C = Σxy − Σx · Σy / n`, `S_xx` and `S_yy`, and
 The bounds scale with the spread of the values: for values near `10⁶` that
 vary by about `1`, the variance of `10⁶` of them is within about `2 · 10⁻²`.
 `StatProps` states each square root by a rational witness above it, so the
-core needs no square roots. The bounds are proved for the two-pass algorithm
-and for DuckDB's Welford update with Chan's merge in any
-tree ([float bounds](float-bounds.md)), and a property test checks
-DuckDB's results against them (`tests/test_float_bounds.py`). The textbook
-formula `Σx² − (Σx)²/n` cancels and is outside them. A NaN or an infinity
-among the values gives the reference's own value. Finite values outside the
-range above (`Stat.fits`) allow any double: an engine's algorithm may overflow
-on the way or round differently there (`var_pop([1e150, 3e150])` is
-`1.0000000000000002e+300` exactly rounded, `9.999999999999999e+299` on DuckDB
-and streaming Polars; [D30](decisions.md#d30-statistical-aggregates-are-correctly-rounded-exact-moments)). An engine profile may name a
-stricter algorithm (`Profile.statAlgo`, `Profile.sumAlgo`, `AggAlgo`); without
-one, the generic properties hold. No profile names one yet. Engines differ
-from the reference where it raises: DuckDB and Polars give NaN for an
-infinite value and for `CORR` with a zero variance, Spark NULL for the latter.
+core needs no square roots.
+
+The bounds are proved for the two-pass algorithm and for DuckDB's Welford
+update with Chan's merge in any tree ([float bounds](float-bounds.md)). A
+property test checks DuckDB's results against them
+(`tests/test_float_bounds.py`). The textbook formula `Σx² − (Σx)²/n`
+cancels and is outside them.
+
+A NaN or an infinity among the values gives the reference's own value.
+Finite values outside the range above (`Stat.fits`) allow any double, since
+an engine's algorithm may overflow on the way or round differently there.
+For example, `var_pop([1e150, 3e150])` is `1.0000000000000002e+300` exactly
+rounded, and `9.999999999999999e+299` on DuckDB and streaming Polars
+([D30](decisions.md#d30-statistical-aggregates-are-correctly-rounded-exact-moments)).
+
+An engine profile may name a stricter algorithm (`Profile.statAlgo`,
+`Profile.sumAlgo`, `AggAlgo`). Without one, the generic properties hold, and
+no profile names one yet. Engines differ from the reference where it
+raises. DuckDB and Polars give NaN for an infinite value and for `CORR` with
+a zero variance, and Spark gives NULL for the latter.
 
 ### Quantiles, mode and arg_min
 
-These need every value of a group.
+Quantiles, `MODE`, `ARG_MIN` and `ARG_MAX` need every value of a group.
 NULLs are skipped, no values give NULL, and `DISTINCT` and `FILTER` apply
-as for the others. The fraction `q` of a quantile is a constant decimal in
-`[0, 1]`, exact (`0.1` is one tenth); the frontends write it as a DECIMAL
-literal, which DuckDB reads exactly. Approximate quantiles are refused,
-tracked in [issue #469](https://github.com/AlexanderNenninger/sverify/issues/469).
+as for the other aggregates. A quantile's fraction `q` is an exact constant
+decimal in `[0, 1]` (`0.1` is one tenth). The frontends write it as a
+DECIMAL literal, which DuckDB reads exactly. Approximate quantiles are
+refused, tracked in [issue #469](https://github.com/AlexanderNenninger/sverify/issues/469).
 
 | Topic | Reference | Status |
 |---|---|---|
@@ -592,17 +622,14 @@ writers read through `python/src/sverify/black_box.py`.
 
 ## The Ibis frontend
 
-What an Ibis expression means to `verify`.
+An Ibis expression means to `verify` what the plan its producer writes
+means. `sverify.verify(expr)` compiles the expression with the vendored
+producer (`sverify.ibis_substrait`), and Ibis's SQL for a backend plays no
+part. A proof is about the plan that producer writes, under `Rel.eval`. So
+the meaning is the same whichever Ibis backend the expression came from.
 
-`sverify.verify(expr)` compiles an Ibis expression with the vendored producer
-(`sverify.ibis_substrait`); Ibis's SQL for a backend plays no part. A proof is
-about the plan that producer writes, under `Rel.eval`. So the meaning of an
-Ibis expression is the producer's, and it is the same whichever Ibis backend
-the expression came from.
-
-Where Ibis backends disagree (see
-`catalogue/backend_semantics.py`), this table says which meaning
-`verify` takes. `python/tests/test_ibis_semantics.py` runs each row through the
+Where Ibis backends disagree (`catalogue/backend_semantics.py`), the table
+gives the meaning `verify` takes. `python/tests/test_ibis_semantics.py` runs each row through the
 producer and checks Lean's evaluation against it.
 
 | operation | meaning in `verify` | DuckDB | Polars |
@@ -628,46 +655,52 @@ producer and checks Lean's evaluation against it.
 | `s.upper()`, `s.lower()`, `re_search` | the case mapping DuckDB, Polars and Spark agree on (D51) and `regex` classes; SQL engines raise on the scalars they map differently, and a class on non-ASCII text | utf8proc, RE2 | same |
 
 "Same" means the backend's Ibis result agrees with `verify`'s meaning on the
-notebook's edge rows. A refused operation is outside what `verify` can
-give a backend-independent meaning today.
+notebook's edge rows. `verify` can't yet give a refused operation a
+backend-independent meaning.
 
-Which Ibis backends implement this semantics fully: none of them on every
-row. To run a proved expression with exactly this meaning, run
-the plan: `sverify.engines.run(con, plan, engine)` on DuckDB, Polars or
-Spark ([the engines](stability.md#engines)), whose translations raise where
-they would differ.
+No Ibis backend implements this semantics on every row. To run a proved
+expression with exactly this meaning, run the plan with
+`sverify.engines.run(con, plan, engine)` on DuckDB, Polars or Spark
+([the engines](stability.md#engines)). Their translations raise where they
+would differ.
 
 ### Any row's value
 
-`first()` and `last()` without `order_by`, and so `distinct(on=…)`, which
-Ibis writes as `FIRST` (or `LAST`) of each other column, take any row's
-value. `verify` proves what holds for every row an engine may take,
-and reports the result as not `deterministic` unless the grouping (`on`)
-columns form a key ([tie order](#tie-order-and-determinism)). Each column
-is chosen on its own: `FIRST` skips NULLs column by column, so `distinct(on="name")` may keep `a` from one row and `b` from another, and
-a fact about every input row, such as `a <= b`, need not hold of the result.
-`keep=None` keeps the groups of one row, but the report still calls it
-not `deterministic`. The plan runs on DuckDB only.
+`first()` and `last()` without `order_by` take any row's value. So does
+`distinct(on=…)`, which Ibis writes as `FIRST` (or `LAST`) of each other
+column. `verify` proves what holds for every row an engine may take. It
+reports the result as not `deterministic` unless the grouping (`on`)
+columns form a key ([tie order](#tie-order-and-determinism)).
+
+Each column is chosen on its own. `FIRST` skips NULLs column by column, so
+`distinct(on="name")` may keep `a` from one row and `b` from another. A fact
+about every input row, such as `a <= b`, need not hold of the result.
+`keep=None` keeps the groups of one row, but the report still calls the
+result not `deterministic`. The plan runs on DuckDB only.
 
 ### Parameters
 
 An `ibis.param` has no value until the expression runs, so `verify` takes
-one, as Ibis's `execute(params=...)` does: `sv.verify(expr, params={p: 5})`
-replaces each parameter with a literal of its type before compiling.
-The report is then about the expression with those values, and says so
-(`Report.notes`): a proof for `p = 5` says nothing about `p = 0`. A
-parameter left unbound is refused. Proving a contract for every value of a
+one, as Ibis's `execute(params=...)` does. `sv.verify(expr, params={p: 5})`
+replaces each parameter with a literal of its type before compiling. The
+report is then about the expression with those values, and says so in
+`Report.notes`: a proof for `p = 5` says nothing about `p = 0`. A parameter
+left unbound is refused. Proving a contract for every value of a
 parameter, as an unknown value of its type, is tracked in
 [issue #354](https://github.com/AlexanderNenninger/sverify/issues/354).
 
 ## Options
 
-Each row is one option. "Core" is the set of behaviours the core allows;
-"Substrait" is what the extension YAMLs at `v0.106.0` (the
-`substrait-extensions` package `uv.lock` pins) list, none with a
-default; "Reference" is the reference's choice; "DuckDB" is DuckDB
-2.0 under its default settings, with the fact that records it. The ids in
-the first column are the names the tables below use.
+Each row is one option. The ids in the first column are the names the
+tables below use. The other columns are:
+
+- Core: the set of behaviours the core allows.
+- Substrait: what the extension YAMLs at `v0.106.0` list, none with a
+  default. That version is the `substrait-extensions` package `uv.lock`
+  pins.
+- Reference: the reference's choice.
+- DuckDB: DuckDB 2.0 under its default settings, with the fact that records
+  it.
 
 ### Integers and decimals
 
@@ -746,8 +779,8 @@ in every profile.
 
 ## How the model holds a plan
 
-Choices of the Lean model that shape how a plan is represented and
-evaluated.
+The Lean model makes these choices about how it represents and evaluates a
+plan.
 
 - Positional schemas. Substrait field references are ordinals, so a
   schema is an arity, with a kind per column that the kind checker keeps
@@ -757,67 +790,92 @@ evaluated.
 - Bags as lists. `Rel.eval` returns a `List`, and plan equivalence is `List.Perm`.
   Several rewrites are stronger than that and hold as exact list equality.
 - Semi joins and `DISTINCT` are their own operators. `Rel.semi` keeps the left
-  rows with some (or, for anti joins, no) matching right row; `Rel.distinct` keeps
-  the first occurrence of every row (NULLs equal, doubles by their codes as
-  the reference reads them: one zero and one NaN). `DISTINCT` rows are a key (`Rel.keys`). The parser
-  reads an aggregate with one empty grouping and no measures as `DISTINCT`
-  of all columns.
+  rows with some (or, for anti joins, no) matching right row. `Rel.distinct`
+  keeps the first occurrence of every row. It treats NULLs as equal and
+  compares doubles by their codes as the reference reads them, with one zero
+  and one NaN. `DISTINCT` rows are a key (`Rel.keys`). The parser reads an
+  aggregate with one empty grouping and no measures as `DISTINCT` of all
+  columns.
 - Aggregates have one grouping set. `Rel.aggregate` outputs one row per
-  distinct grouping value (NULLs group together; doubles by their codes, so
-  -0.0 and 0.0 are one group), or exactly one row without
-  grouping expressions, even on an empty input. Measures skip NULLs; on no
-  values `COUNT` is 0 and the rest are NULL. Integer `SUM` is exact (the
-  reference raises outside 64 bits, checked while the job runs), double
-  `SUM`/`AVG` are the correctly rounded exact sum and mean
-  ([Of doubles](#of-doubles)), and `AVG` of integers is the `AVG` of their
-  conversion to double. `MIN`/`MAX` of doubles compare in the order
+  distinct grouping value, or exactly one row without grouping expressions,
+  even on an empty input. NULLs group together, and doubles group by their
+  codes, so -0.0 and 0.0 are one group.
+
+  Measures skip NULLs; on no values `COUNT` is 0 and the rest are NULL.
+  Integer `SUM` is exact: the reference raises outside 64 bits, checked
+  while the job runs. Double `SUM`/`AVG` are the correctly rounded exact sum
+  and mean ([Of doubles](#of-doubles)), and `AVG` of integers is the `AVG`
+  of their conversion to double. `MIN`/`MAX` of doubles compare in the order
   `-∞ < … < +∞ < NaN` with one zero and one NaN, and return either member of
-  a class a group holds. Contracts see `MIN`, `MAX`, an integer `AVG` and a decimal `AVG` within
-  the values' bounds, measures over a group of a column that is never NULL as
-  never NULL, and `MIN ≤ MAX`. An `AVG` of doubles rounds, so it is some
-  double.
-  The grouping columns are a key of the result.
+  a class a group holds.
+
+  Contracts see:
+
+  - `MIN`, `MAX`, an integer `AVG` and a decimal `AVG` within the values'
+    bounds;
+  - measures over a group of a column that is never NULL as never NULL;
+  - `MIN ≤ MAX`.
+
+  An `AVG` of doubles rounds, so it is some double. The grouping columns are
+  a key of the result.
 - Ill-typed calls evaluate to `null`. This keeps `eval` total. `Rel.WF` rules out
   out-of-range field references.
-- Some operations are rewrites in the parser. `IN` lists become `OR`s of
-  equalities; `COALESCE`, `NULLIF`, `GREATEST`, `LEAST` and `ABS` become
-  conditionals; `RIGHT JOIN` becomes a `LEFT JOIN` with its sides swapped;
-  `FULL OUTER JOIN` becomes the left join plus the anti join of the right side,
-  padded with NULLs; `x IN (subquery)` in a filter becomes a semi join on `=`;
-  `UNION` is `DISTINCT` of `UNION ALL`; `IS NOT DISTINCT FROM` becomes a
-  conditional. The rewrites are trusted code, checked against DuckDB by
-  `python/tests/test_rewrites.py` and `python/tests/test_relations.py`. (`ABS` of the smallest `BIGINT` is
-  reported as an overflow.)
+- Some operations are rewrites in the parser:
+
+  - `IN` lists become `OR`s of equalities.
+  - `COALESCE`, `NULLIF`, `GREATEST`, `LEAST` and `ABS` become conditionals.
+    `ABS` of the smallest `BIGINT` is reported as an overflow.
+  - `RIGHT JOIN` becomes a `LEFT JOIN` with its sides swapped.
+  - `FULL OUTER JOIN` becomes the left join plus the anti join of the right
+    side, padded with NULLs.
+  - `x IN (subquery)` in a filter becomes a semi join on `=`.
+  - `UNION` is `DISTINCT` of `UNION ALL`.
+  - `IS NOT DISTINCT FROM` becomes a conditional.
+
+  The rewrites are trusted code, checked against DuckDB by
+  `python/tests/test_rewrites.py` and `python/tests/test_relations.py`.
 - Overflow is an error at the declared width. `Rel.eval` computes exact
   integers, and [Safety.lean](../analysis/Sverify/Analysis/Safety.lean) reports every operation whose
   result may not fit its declared width (64 bits, or narrower integers). Where division, `POWER` or a cast fails, the
   value in the model is `NULL`.
 - Strings are Unicode scalar values. `substring`, `strpos`, `LIKE`, `btrim`, `||`,
   `character_length`, `repeat`, `reverse`, `replace`, `ascii` and `levenshtein` are
-  computed exactly, by Rust's string functions: `python/tests/test_text.py` checks
-  them against DuckDB where DuckDB computes them so, and Polars and DuckDB running
-  Lean's plans everywhere; a `repeat` of more than 2³¹ - 1 bytes is an error. `UPPER`, `LOWER`,
-  `ILIKE`, regular expressions, `md5` and `sha256` are black boxes (`opaque`): no proof
-  depends on what they compute. Lean's evaluator handles only ASCII case, and evaluates
-  regular expressions with RE2's leftmost-first matching ([Regex.lean](../core/Sverify/Core/Regex.lean))
-  where RE2 and Rust agree, checked against DuckDB by `python/tests/test_regex.py`.
-  `translate` is refused. A pattern is an error
-  (for `regexp_match`) or refused (for `regexp_extract` and `regexp_replace`) unless
-  `Text.simpleRegex` accepts it, a conservative subset of Rust's and RE2's syntax that is
+  computed exactly, by Rust's string functions. `python/tests/test_text.py`
+  checks them against DuckDB where DuckDB computes them so, and against
+  Polars and DuckDB running Lean's plans everywhere. A `repeat` of more than
+  2³¹ - 1 bytes is an error.
+
+  `UPPER`, `LOWER`, `ILIKE`, regular expressions, `md5` and `sha256` are
+  black boxes (`opaque`): no proof depends on what they compute. Lean's
+  evaluator handles only ASCII case. It evaluates regular expressions with
+  RE2's leftmost-first matching ([Regex.lean](../core/Sverify/Core/Regex.lean))
+  where RE2 and Rust agree, checked against DuckDB by
+  `python/tests/test_regex.py`. `translate` is refused.
+
+  A pattern is an error (for `regexp_match`) or refused (for
+  `regexp_extract` and `regexp_replace`) unless `Text.simpleRegex` accepts
+  it. `Text.simpleRegex` is a conservative subset of Rust's and RE2's syntax,
   tested to compile in both.
 - Elementary functions follow Substrait, with errors outside their domains.
   `sqrt`, `exp`, `ln`, `log10`, `log2`, `logb`, the trigonometric functions and
-  `atan2` are computed with C's libm ([Numeric.lean](../core/Sverify/Core/Numeric.lean)), and
-  contracts treat each result as "some double". Outside a function's domain (`sqrt` of a
-  negative, the logarithm of zero or a negative, `asin` and `acos` outside `[-1, 1]`,
-  `atan2(0, 0)`, `logb` to a base that is not positive or is 1) the result is an error,
-  Substrait's `on_domain_error` = ERROR when a plan omits the option; NaN is in every
-  domain. Bitwise operations are exact in 64-bit two's complement, and a shift count
-  outside 0–63, which Substrait leaves open, is an error too. Polars and the SQL of
-  DuckDB raise where the checker reports a domain error. Spark runs `sqrt` and the bitwise
-  operations (its other functions are Java's `StrictMath`); Snowflake runs `&`, `|` and
-  `^` only (its shifts are not 64-bit, and its libm is not documented). Checked by
-  `python/tests/test_math.py`.
+  `atan2` are computed with C's libm ([Numeric.lean](../core/Sverify/Core/Numeric.lean)).
+  Contracts treat each result as "some double". Outside a function's domain
+  the result is an error, Substrait's `on_domain_error` = ERROR when a plan
+  omits the option. These inputs are outside the domain:
+
+  - `sqrt` of a negative;
+  - the logarithm of zero or a negative;
+  - `asin` and `acos` outside `[-1, 1]`;
+  - `atan2(0, 0)`;
+  - `logb` to a base that is not positive or is 1.
+
+  NaN is in every domain. Bitwise operations are exact in 64-bit two's
+  complement, and a shift count outside 0–63, which Substrait leaves open,
+  is an error too. Polars and the SQL of DuckDB raise where the checker
+  reports a domain error. Spark runs `sqrt` and the bitwise operations (its
+  other functions are Java's `StrictMath`). Snowflake runs `&`, `|` and `^`
+  only: its shifts are not 64-bit, and its libm is not documented. Checked
+  by `python/tests/test_math.py`.
 - Timestamps are microseconds (UTC). `date_part` and `date_trunc` are computed
   exactly, checked against DuckDB and Python's calendar by `python/tests/test_time.py`,
   including at the ends of the nanosecond range; dates are in [Temporal](#temporal).
@@ -827,13 +885,18 @@ evaluated.
 
 ## Trusted assumptions
 
-A theorem about `Rel.eval` holds for the model; what links it to a real run
-is trusted: the size hypothesis (an override of Substrait,
-[Overrides](#overrides)), the frontends, black boxes as DuckDB's functions,
-the engines' match with their profiles, the printers and the parser, and
-native `Float` for `pow`, `log` and the other libm functions (`+ − × ÷` are
-exact). [What is trusted](proofs.md#what-is-trusted)
-states each, with its status.
+A theorem about `Rel.eval` holds for the model. What links the model to a
+real run is trusted:
+
+- the size hypothesis, an override of Substrait ([Overrides](#overrides));
+- the frontends;
+- black boxes as DuckDB's functions;
+- the engines' match with their profiles;
+- the printers and the parser;
+- native `Float` for `pow`, `log` and the other libm functions (`+ − × ÷`
+  are exact).
+
+[What is trusted](proofs.md#what-is-trusted) states each, with its status.
 
 ## Where things are decided
 

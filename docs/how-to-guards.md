@@ -19,8 +19,8 @@ from sverify.errors import VerificationError
 ## Runtime errors
 
 The report lists every runtime error that may happen on some input that
-meets the preconditions, and `@sv.transform` refuses the transformation
-while there is one:
+meets the preconditions. `@sv.transform` refuses the transformation while
+the report lists one:
 
 ```python
 @sv.transform(requires={"orders": [_.amount >= 0]}, on_inferred="off")
@@ -37,27 +37,34 @@ except VerificationError as e:
 ```
 
 Without `on_inferred="off"`, the report names the precondition the plan needs,
-`(_.amount != 30)`; declare it in `requires`, and `share` is proved
+`(_.amount != 30)`. Declare it in `requires`, and `share` is proved
 ([Inferred bounds](how-to-bounds.md#inferred-bounds)).
 
-Errors are what an engine fails on: integer division or remainder by zero,
-`MIN / -1`, bad `POWER`s, out-of-range casts, regular expressions that may
-not compile, and `+`, `-`, `*` leaving their declared width (Polars's own
-arithmetic wraps around there, [Polars's integer-arithmetic fact](../engines/polars/facts/polars-int-arith.json);
-the reference raises). An integer `SUM` leaving 64 bits,
-or a decimal `SUM` leaving its precision,
-is ruled out where the plan bounds a group's rows (a `VALUES` list, a `FETCH`
-count, or a row cap `sv.max_rows(n)` on an input: [Row caps](how-to-bounds.md#row-caps)) and
-`requires` bounds the column. Elsewhere sverify assumes the sum fits, and
-the job checks it at run time, on the data before the run
-(`Report.assumed`; an error with `on_inferred="off"`). The same holds for an
-operation on finite doubles that may overflow to `±∞`, which the reference
-raises on.
+Runtime errors are what an engine fails on:
+
+- integer division or remainder by zero
+- `MIN / -1`
+- bad `POWER`s
+- out-of-range casts
+- regular expressions that may not compile
+- `+`, `-`, `*` leaving their declared width, where the reference raises
+  and Polars's own arithmetic wraps around
+  ([Polars's integer-arithmetic fact](../engines/polars/facts/polars-int-arith.json))
+
+An integer `SUM` leaving 64 bits, or a decimal `SUM` leaving its precision,
+is ruled out under two conditions. The plan bounds a group's rows, and
+`requires` bounds the column. A `VALUES` list, a `FETCH` count, or a row cap
+`sv.max_rows(n)` on an input bounds the rows
+([Row caps](how-to-bounds.md#row-caps)). Elsewhere sverify assumes the sum
+fits, and the job checks it at run time, on the data before the run
+(`Report.assumed`). With `on_inferred="off"`, such a sum is an error. The
+same holds for an operation on finite doubles that may overflow to `±∞`,
+which the reference raises on.
 
 ## Guards
 
-Guards are understood where the engine respects them: in a `CASE` branch
-or `NULLIF(n, 0)`, and in a filter below a projection. Filter first, then
+Sverify counts a guard where the engine respects it: in a `CASE` branch or
+`NULLIF(n, 0)`, and in a filter below a projection. Filter first, then
 compute, and the division is proved safe with no precondition:
 
 ```python
@@ -71,10 +78,10 @@ print(per_line.run(gcon).to_pylist())
 ```
 
 A guard inside an `AND` or `OR` protects nothing, since DuckDB and Polars
-evaluate both operands ([`AND` and `OR` raise eagerly](reference-semantics.md#null)), and
-neither does a guard in one column of a `SELECT` for a division in another.
-The report then needs the precondition `n != 0`, and says where the error
-sits:
+evaluate both operands
+([`AND` and `OR` raise eagerly](reference-semantics.md#null)). Nor does a
+guard in one column of a `SELECT` protect a division in another. The report
+then needs the precondition `n != 0`, and says where the error sits:
 
 ```python
 mixed = sv.verify(
@@ -87,13 +94,14 @@ print(mixed)
 #   `total // n` is inside an AND or OR you wrote (`&` or `|`), and DuckDB and Polars evaluate both operands ...
 ```
 
-Declared in `requires`, `n != 0` is checked on each batch before the run,
-and `run` refuses this batch, whose second row has `n = 0`, with a
-`PreconditionError`. Guard the operation itself,
-`ibis.cases((_.n != 0, _.total // _.n))`, and no precondition is needed.
+If you declare `n != 0` in `requires`, sverify checks it on each batch
+before the run. `run` then refuses this batch, whose second row has `n = 0`,
+with a `PreconditionError`. If you guard the operation itself,
+`ibis.cases((_.n != 0, _.total // _.n))`, no precondition is needed.
+
 A constant subexpression that raises, such as `1 // 0 = 1` in a later
-`WHEN`, makes the whole plan raise on any data, as Polars does: it
-evaluates a constant `when` branch once for the query, so it raises even
-where no row takes it
+`WHEN`, makes the whole plan raise on any data. Polars behaves the same way.
+It evaluates a constant `when` branch once for the query, so it raises even
+where no row takes the branch
 ([polars-raising-constant](../engines/polars/facts/polars-raising-constant.json)).
 DuckDB 2.0.0 raised too ([DD-7](upstream/bugs/DD-7.json), fixed in 2.0.1).

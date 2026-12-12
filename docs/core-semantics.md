@@ -72,7 +72,7 @@ Snowflake support is out of tree ([the engines](stability.md#engines)).
   `NAN_IS_NAN` and NaN `GREATEST`), and where engines disagree on an edge
   case (integer overflow, NaN creation, double overflow to `±∞` (#575),
   domain errors, division by zero, out-of-range casts and dates), it
-  raises. Where it
+  raises ([the raise set](rejections.md)). Where it
   picks a value, it picks one every 1.0 engine has natively or reaches with
   a cheap shim in the writers, such as a stated `NULLS LAST`
   ([principle 3](reference-semantics.md#principles)).
