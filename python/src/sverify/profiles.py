@@ -48,7 +48,7 @@ import functools
 import warnings
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import KW_ONLY, dataclass, field
 from importlib.metadata import PackageNotFoundError, entry_points, packages_distributions, version
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
@@ -66,7 +66,8 @@ __all__ = ["Profile", "ProfilePlugin", "Runtime", "SQLFrontEnd", "Setting", "plu
 
 @dataclass(frozen=True)
 class Setting:
-    """A setting a profile assumes."""
+    """A setting a profile assumes. `affects` and `options` are keyword-only,
+    so a call in the old form with the facts fourth raises (#3402)."""
 
     name: str
     expected: tuple[Any, ...]
@@ -75,6 +76,7 @@ class Setting:
     action: Literal["refuse", "warn"]
     """`"refuse"` where a choice-table row depends on the setting, `"warn"`
     where only behaviour sverify does not rely on changes."""
+    _: KW_ONLY
     affects: str = ""
     """What it changes, for the message."""
     options: tuple[str, ...] = ()

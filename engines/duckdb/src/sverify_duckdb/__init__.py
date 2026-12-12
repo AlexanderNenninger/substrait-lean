@@ -60,70 +60,70 @@ SETTINGS: tuple[Setting, ...] = (
         "default_null_order",
         ("nulls_last",),
         "refuse",
-        "where NULLs sort in a key without a placement (null_order), and in "
+        affects="where NULLs sort in a key without a placement (null_order), and in "
         "FIRST/LAST(... ORDER BY) and list_sort",
-        ("null_order", "list_null_order"),
+        options=("null_order", "list_null_order"),
     ),
     Setting(
         "default_order",
         ("ascending", "asc"),
         "refuse",
-        "the direction of a sort key without one",
-        ("null_order", "list_null_order"),
+        affects="the direction of a sort key without one",
+        options=("null_order", "list_null_order"),
     ),
     Setting(
         "integer_division",
         (False,),
         "refuse",
-        "whether `/` of integers divides as integers (division_type)",
-        ("division_type",),
+        affects="whether `/` of integers divides as integers (division_type)",
+        options=("division_type",),
     ),
     Setting(
         "error_on_division_by_zero",
         (True,),
         "refuse",
-        "what a division by zero gives (on_division_by_zero): `//` and `%` give NULL "
+        affects="what a division by zero gives (on_division_by_zero): `//` and `%` give NULL "
         "instead of raising; deprecated in DuckDB 2.0.0, still read and still in "
         "effect there",
-        ("on_division_by_zero",),
+        options=("on_division_by_zero",),
     ),
     Setting(
         "ieee_floating_point_ops",
         (True,),
         "refuse",
-        "NaN and ±inf from double operations (nan_creation)",
-        ("nan_creation", "float_overflow"),
+        affects="NaN and ±inf from double operations (nan_creation)",
+        options=("nan_creation", "float_overflow"),
     ),
     Setting(
         "default_collation",
         ("",),
         "refuse",
-        "how strings compare; NOCASE changes `=`, sorting and grouping, and from 2.0.1 `LIKE`, "
-        "`contains`, `starts_with` and `strpos` too (`replace` is unchanged)",
+        affects="how strings compare; NOCASE changes `=`, sorting and grouping, and from "
+        "2.0.1 `LIKE`, `contains`, `starts_with` and `strpos` too (`replace` is unchanged)",
     ),
     Setting(
         "scalar_subquery_error_on_multiple_rows",
         (True,),
         "refuse",
-        "whether a scalar subquery with several rows raises or takes one",
+        affects="whether a scalar subquery with several rows raises or takes one",
     ),
     Setting(
         "enable_optimizer",
         (True,),
         "refuse",
-        "which rows a raising expression sees",
+        affects="which rows a raising expression sees",
     ),
     Setting(
         "disabled_optimizers",
         ("",),
         "refuse",
-        "which rows a raising expression sees",
+        affects="which rows a raising expression sees",
     ),
     Setting(
         "preserve_insertion_order",
         (True,),
         "warn",
-        "the order of rows without an ORDER BY, which no route relies on",
+        affects="the order of rows without an ORDER BY, which no route relies on",
     ),
 )
 

@@ -185,7 +185,7 @@ def test_polars_streaming_variables_are_not_refused(con, monkeypatch) -> None:
 
 
 def test_a_setting_nothing_relies_on_warns(monkeypatch) -> None:
-    extra = _engine_settings.Setting("threads", (4,), "warn", "nothing sverify relies on")
+    extra = _engine_settings.Setting("threads", (4,), "warn", affects="nothing sverify relies on")
     ours = profiles.plugins()["duckdb"]
     assert ours.profile is not None
     duckdb = replace(ours, profile=replace(ours.profile, settings=(extra,)))
@@ -276,3 +276,12 @@ def test_every_setting_is_named_by_its_engines_evidence() -> None:
             )
             checked += 1
     assert checked >= 19
+
+
+def test_a_setting_in_the_old_positional_form_raises() -> None:
+    """Before #3402 the fourth argument was the facts; such a call raises
+    instead of reading the facts as `affects`."""
+    with pytest.raises(TypeError):
+        profiles.Setting("x", ("y",), "refuse", ("x-fact",), "what it changes")  # pyrefly: ignore[bad-argument-count]
+    s = profiles.Setting("x", ("y",), "refuse", affects="what it changes", options=("o",))
+    assert (s.affects, s.options) == ("what it changes", ("o",))
