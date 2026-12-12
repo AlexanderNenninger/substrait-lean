@@ -21,14 +21,13 @@ check of DuckDB's source.
 from __future__ import annotations
 
 import json
-import threading
 from collections.abc import Sequence
 
 # An engine built from main beside PyPI's sverify of the same version number
 # fails deep inside sverify with a TypeError (#1585): check the interface first.
 from importlib.metadata import version as _version
 from importlib.util import find_spec
-from typing import TYPE_CHECKING, Any, Literal
+from typing import Any, Literal
 
 import pyarrow as pa
 from ibis.backends.sql.datatypes import DuckDBType
@@ -50,9 +49,6 @@ from sverify._weighted import WEIGHT, _same_rows
 from sverify.profiles import Finite, Profile, ProfilePlugin, Runtime, Setting, SQLFrontEnd
 from sverify_duckdb.declared import refuse_base_table
 from sverify_duckdb.scan import duckdb_types
-
-if TYPE_CHECKING:
-    import duckdb
 
 _R15 = tuple(
     f"duckdb-R15-{n}"
@@ -238,21 +234,14 @@ class DuckDBStore(Runtime[Any]):
     weight, as a full merge leaves it."""
 
     keep = True
-    _db: duckdb.DuckDBPyConnection | None = None
 
     def reads(self, scan: Scan, engine: object) -> bool:
         return True
 
-    _lock = threading.Lock()
-
     def _sql(self, sql: str, *, kind: str = "TABLE", reads: tuple[Resident, ...] = ()) -> Resident:
         """A new resident holding the result of `sql` (or with `kind`
         "VIEW", a view of it)."""
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
-            _duckdb.collect(db)
+        with _duckdb.shared_cursor("sverify_duckdb.store", sweep=True) as db:
             name = Resident.new_name()
             db.execute(f"CREATE {kind} main.{_q(name)} AS {sql}")
             schema = db.sql(f"SELECT * FROM main.{_q(name)} LIMIT 0").to_arrow_table().schema
@@ -279,11 +268,7 @@ class DuckDBStore(Runtime[Any]):
 
     def keep_table(self, table: pa.Table) -> Resident:
         """An Arrow table, held by DuckDB."""
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
-            _duckdb.collect(db)
+        with _duckdb.shared_cursor("sverify_duckdb.store", sweep=True) as db:
             name = Resident.new_name()
             db.register("__sverify_keep", table)
             try:
@@ -321,10 +306,8 @@ class DuckDBStore(Runtime[Any]):
         typed NULLs, so plans read the table's own columns (`Rel.pruneRead`)."""
         if not isinstance(rows, Resident):
             return super().widen(rows, schema)
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            types = duckdb_types(DuckDBStore._db, schema)
+        with _duckdb.shared_cursor("sverify_duckdb.store") as db:
+            types = duckdb_types(db, schema)
         have = set(rows.schema.names)
         cols = ", ".join(
             f"s.{_q(f.name)}" if f.name in have else f"CAST(NULL AS {t}) AS {_q(f.name)}"
@@ -340,11 +323,7 @@ class DuckDBStore(Runtime[Any]):
         """For each `(state, change, merged)`, in one transaction: delete
         the rows of `state` equal to a row of `change`, and insert `merged`
         (those rows plus the change, by the merge plan)."""
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
-            _duckdb.collect(db)
+        with _duckdb.shared_cursor("sverify_duckdb.store", sweep=True) as db:
             db.execute("BEGIN TRANSACTION")
             try:
                 for state, change, merged in updates:
@@ -374,10 +353,7 @@ class DuckDBStore(Runtime[Any]):
         z = view.state
         if not isinstance(z, Resident):
             return super().retire(view, column, cutoff)
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
+        with _duckdb.shared_cursor("sverify_duckdb.store") as db:
             where = f"{_q(column)} <= ?"
             row = db.execute(
                 f"SELECT count(DISTINCT {_q(column)}) FROM {z.ref} WHERE {where}", [cutoff]
@@ -390,10 +366,7 @@ class DuckDBStore(Runtime[Any]):
         """`Runtime.with_keys` in DuckDB: a semi-join with NULLs equal."""
         if not isinstance(z, Resident):
             return super().with_keys(z, columns, keys)
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
+        with _duckdb.shared_cursor("sverify_duckdb.store") as db:
             on = " AND ".join(
                 f"s.{_q(c)} IS NOT DISTINCT FROM k.{_q(k)}"
                 for c, k in zip(columns, keys.column_names, strict=True)
@@ -419,7 +392,6 @@ class DuckDBStore(Runtime[Any]):
 
 
 # A new process database (`_duckdb.reset`) needs a new cursor.
-_duckdb.on_reset(lambda: setattr(DuckDBStore, "_db", None))
 
 
 def _lift(query: str, schemas: Any, semantics: str) -> Any:

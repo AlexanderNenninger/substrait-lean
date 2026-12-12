@@ -18,7 +18,6 @@ value round-trips through DuckDB's types.
 from __future__ import annotations
 
 import functools
-import threading
 import weakref
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any
@@ -36,17 +35,6 @@ if TYPE_CHECKING:
 WEIGHT = "__weight"
 _ROW = "__sverify_row"
 
-_DB: duckdb.DuckDBPyConnection | None = None
-_LOCK = threading.Lock()
-
-
-def _forget_cursor() -> None:
-    global _DB
-    _DB = None
-
-
-_duckdb.on_reset(_forget_cursor)
-
 
 def _q(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
@@ -55,11 +43,7 @@ def _q(name: str) -> str:
 def _sql(sql: str, **tables: pa.Table | Native) -> pa.Table:
     """Run `sql` over `tables` (Arrow tables, or tables DuckDB reads where
     they are) on the process's DuckDB database (`sverify._duckdb`)."""
-    global _DB
-    with _LOCK:
-        if _DB is None:
-            _DB = _duckdb.cursor()
-        db = _DB
+    with _duckdb.shared_cursor("sverify._weighted") as db:
         drops: list[Callable[[], None]] = []
         try:
             for name, table in tables.items():
