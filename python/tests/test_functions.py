@@ -207,3 +207,8 @@ def test_consumers_exist() -> None:
         assert all(isinstance(getattr(ops, n, None), type) for n in f.ibis), f.name
         assert all(isinstance(getattr(sge, n, None), type) for n in f.lift), f.name
         assert not (f.expr or f.call) or f.op, f.name
+    # An aggregate has one row, and a SQLGlot node lifts to one aggregate.
+    nodes = [n for a in fns.AGGREGATES for n in a.lift]
+    assert len(set(nodes)) == len(nodes)
+    assert len({a.name for a in fns.AGGREGATES}) == len(fns.AGGREGATES)
+    assert all(isinstance(getattr(sge, n, None), type) for n in nodes)
