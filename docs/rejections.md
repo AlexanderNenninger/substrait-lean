@@ -1,8 +1,8 @@
 # The raise set
 
-The reference raises on a short list of edge cases, its raise set: the ones
-where engines disagree on the answer. Each has a precondition that rules it out, and
-sverify works most of them out for you.
+The reference raises on a short list of edge cases, its raise set. These
+are the cases where engines disagree on the answer. Each has a precondition
+that rules it out, and sverify works most of them out for you.
 
 ## Where the reference raises
 
@@ -22,24 +22,26 @@ sverify works most of them out for you.
 | `raised by a guard` | a guard sverify writes into a lowered plan, where an engine would answer and the reference raises | nothing to state: a plan `verify` proves has none |
 
 A constant that raises, such as `1 // 0` in a later `WHEN`, makes the whole
-plan raise on any data, as Polars does: it evaluates a constant `when`
-branch once for the query, so it raises even where no row takes it
+plan raise on any data. Polars does the same: it evaluates a constant `when`
+branch once for the query, so it raises even where no row takes the branch
 ([polars-raising-constant](../engines/polars/facts/polars-raising-constant.json)).
 DuckDB 2.0.0 raised too ([DD-7](upstream/bugs/DD-7.json), fixed in
-2.0.1). No precondition rules it out; the report says to fix the constant.
+2.0.1). No precondition rules the raise out, and the report says to fix the
+constant.
 
 [The reference semantics](reference-semantics.md#errors) states each case
-precisely, and [Options](reference-semantics.md#options) the value each
+precisely. [Options](reference-semantics.md#options) gives the value each
 option takes.
 
 ## Preconditions, mostly inferred
 
-You can state every precondition in `requires`. Most you don't have to:
-sverify infers the weakest preconditions that rule out each overflow and
-each division by zero it can, from the operations the plan runs.
+You can state every precondition in `requires`, but most you don't have
+to. Sverify infers, from the operations the plan runs, the weakest
+preconditions that rule out each overflow and each division by zero it can.
+`on_inferred` says what happens to them:
 
 - `on_inferred="error"`, the default: an inferred precondition makes the
-  report not proved until you state it, and `report.needs` lists each, with
+  report not proved until you state it. `report.needs` lists each one, with
   the condition ready for `requires=`. A precondition you state is checked
   on each batch before the run, or proved from Delta and Iceberg metadata.
 - `"warn"` or `"ignore"`: sverify assumes them, checks them on the data
@@ -52,20 +54,20 @@ A `SUM` that may leave its type, and a double operation that may overflow to
 the run checks them on the data.
 
 A guard counts only where it holds on every engine. `AND` and `OR` evaluate
-both operands, as DuckDB and Polars do, so `(n != 0) & (x // n > 1)` still
-needs `n != 0` as a precondition; a `CASE` branch, `NULLIF` or a filter
+both operands, as DuckDB and Polars do. So `(n != 0) & (x // n > 1)` still
+needs `n != 0` as a precondition. A `CASE` branch, `NULLIF` or a filter
 below the division guards it.
 
 ## Under an engine's profile
 
-Under `semantics="duckdb"`, `"polars"` or `"spark"` the plan is checked
+Under `semantics="duckdb"`, `"polars"` or `"spark"`, sverify checks the plan
 against that engine's own profile ([Verifying: the two paths](verifying.md)).
-Where the engine's recorded facts show it gives a value the reference raises
-on, or raises where the reference gives one, its profile says so, and the
-matching precondition still rules the raise out. DuckDB's profile records
-its probed double and integer behaviour, and Polars's floors integer `//`
-and `%`. An engine's raise set differs from the reference's only where
-its facts record a difference
+An engine may give a value where the reference raises, or raise where the
+reference gives a value. Where the engine's recorded facts show this, its
+profile says so, and the matching precondition still rules the raise out.
+DuckDB's profile records its probed double and integer behaviour. Polars's
+profile floors integer `//` and `%`. An engine's raise set differs from the
+reference's only where its facts record a difference
 ([the ledgers](https://alexandernenninger.github.io/sverify/ledgers/)).
 
 ## Reading a refusal
@@ -83,7 +85,7 @@ A report that is not proved names what is missing, and how to add it:
     hint: state `(_.amount != 30)` in the requires of 'orders'
 ```
 
-State the precondition, or rewrite the plan so no row needs it. A batch
-that breaks a stated precondition is refused before anything runs
-(`PreconditionError`, with the rows that break it).
+State the precondition, or rewrite the plan so no row needs it. Sverify
+refuses a batch that breaks a stated precondition before anything runs. The
+error is a `PreconditionError`, with the rows that break the precondition.
 

@@ -19,8 +19,8 @@ others and merges green pull requests through batches. A theory advisor
 session answers design questions about the semantics, and reviewer
 sessions read each pull request before it merges. A session starts from an
 issue with an acceptance, and its pull request says what it measured
-before and after ([CLAUDE.md](../CLAUDE.md) holds the rules every session
-follows).
+before and after. [CLAUDE.md](../CLAUDE.md) holds the rules every session
+follows.
 
 Most of the text here was written by agents. Read it as you would read a
 colleague's draft: the claims worth relying on link to something you can
@@ -29,15 +29,16 @@ check.
 ## What you can check without trusting anyone
 
 - The theorems. The Lean kernel checks every proof.
-  [The trusted base](trusted-base.md) lists what it does not check: the project's one axiom, the `opaque` and
-  `implemented_by` constants, what tests cover and what nothing covers. A
-  test fails when a new one appears without a row there.
+  [The trusted base](trusted-base.md) lists what the kernel does not check:
+  the project's one axiom, the `opaque` and `implemented_by` constants, what
+  tests cover and what nothing covers. A test fails when a new one of these
+  appears without a row there.
 - The engine facts. Each fact records its evidence (a probe, a fuzz run, an
-  engine test or the source) with the engine's version, and
-  [`sverify_dev.facts`](../python/tools/sverify_dev) checks the documents
+  engine test or the source) with the engine's version.
+  [`sverify_dev.facts`](../python/tools/sverify_dev) checks the documents,
   and which rows of the engine tables they settle (`tests/test_facts.py`).
-- The goldens. The checker's answers to contract requests and the plans it
-  writes are pinned in [`tests/`](../tests), and CI runs them on every pull
+- The goldens. The checker's answers to contract requests, and the plans it
+  writes, are pinned in [`tests/`](../tests). CI runs them on every pull
   request that can change them.
 - The upstream ledger. Each entry in [upstream/](upstream/REPORT.md)
   names the version it reproduces on and carries the repro.
@@ -47,11 +48,11 @@ check.
 - The decisions. Where the reference could take two values, a person
   chooses and the log says why ([the decision log](decisions.md)).
 - The engine facts' provenance. A fact says whether it was probed, read
-  from documentation or inferred, and a person decides which evidence wins
-  when they disagree.
-- What sverify refuses. A construct the proof can't cover is refused with
-  its exit; a person decides which refusals stay short and enumerable
-  ([the raise set](rejections.md)).
+  from documentation or inferred. When two pieces of evidence disagree, a
+  person decides which wins.
+- What sverify refuses. Sverify refuses a construct the proof can't cover,
+  and names its exit. A person decides which refusals stay short and
+  enumerable ([the raise set](rejections.md)).
 
 ## How a change lands
 
@@ -59,18 +60,19 @@ check.
 2. A pull request carries the change, the measured improvement to the area
    it touches, and an answer to "how do we teach this"
    ([the template](../.github/pull_request_template.md)).
-3. CI builds the proofs with warnings as errors, runs the tests, the engine
-   jobs and the notebooks.
+3. CI builds the proofs with warnings as errors, and runs the tests, the
+   engine jobs and the notebooks.
 4. A reviewer session labels the pull request, and the coordinator merges
    it in a batch.
 5. Generated tables are rewritten on main after each merge.
 
 ## How to disagree
 
-If a theorem says less than its name suggests, a fact is wrong or a
-decision looks wrong, open an issue and name the page. A theorem that turns
-out false is not weakened until it passes: the statement is corrected with
-a side condition named as a predicate, and the pull request says what was
-false. A wrong fact is superseded by a new one that records the old. A
-wrong decision gets an `Amended` or `Superseded` line in the log, and the
-rule is stated once, in the later decision.
+Open an issue and name the page if a theorem says less than its name
+suggests, a fact is wrong or a decision looks wrong.
+
+A theorem that turns out false is not weakened until it passes. Its
+statement is corrected with a side condition named as a predicate, and the
+pull request says what was false. A wrong fact is superseded by a new one
+that records the old. A wrong decision gets an `Amended` or `Superseded`
+line in the log, and the rule is stated once, in the later decision.
