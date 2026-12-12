@@ -18,7 +18,7 @@ verifies it, and which engines run it.
 | `features.toml` | The vocabulary of operators and features, with Lean's support for each (`yes`, `partial`, `no`), found by probing |
 | `pitfalls.toml` | Cross-engine correctness pitfalls, each linked to the entries of [backend_semantics.py](backend_semantics.py), a marimo app that asks one question of every engine |
 | `schemas.toml` | The tables of each dataset (only the columns the queries use), with value pools for synthetic data |
-| `status.json` | What the probes found for every query (generated) |
+| `status.json` | The catalogue's ledger, one record per query: what the probe found, the query as DuckDB SQL through `sv.sql` under each semantics, and its route on DuckDB, Polars and Spark (generated) |
 | `contracts.toml` | The contract census: 49 contracts on aggregates of doubles (a bound, a HAVING threshold, a top-N, a tolerance, a window) and controls, over `schemas.toml`'s datasets |
 | `contracts.json` | How each census contract reaches DuckDB, Polars, Spark and Snowflake: proved, tested (with the cause) or refused (with the reason), checked by `tests/test_contract_census.py` |
 | `INDEX.md`, `FINDINGS.md` tables | Generated from the above, on `main` only (see below) |
@@ -122,11 +122,22 @@ tables) instead, and agree as `runs (Lean's rows: <pitfalls>)`. A query on a
 dataset with DECIMAL columns that fails is probed again with DOUBLE in their
 place (`as_double`), to separate DECIMAL from the other gaps.
 
-`tests/test_catalogue.py` (part of `poe test`) re-probes every query and fails
-when a recorded status no longer holds, and checks the annotations against the
-probes: no proved query may need a feature marked `no`, and every failure
-message must point at a feature the query lists as not fully supported. After
-a change in coverage, run `--write` and review the diff of `status.json`.
+Each record also holds the query read as DuckDB SQL through `sv.sql` under
+`semantics="portable"` and `semantics="duckdb"`, with where it stops or its
+verdict and its route to DuckDB (`sverify_dev/sql_census.py`), and the
+query's route on each engine: the class, evidence and shims, the kinds of a
+refusal, and what a rerun gives (`sverify_dev/route_pins.py`). One sweep
+writes the whole record; the coverage cases' routes are pinned apart, in
+`python/tests/route_pins.json`.
+
+`tests/test_catalogue.py` re-probes every part of every record and fails when
+one no longer holds (the routes in `poe test`, the probe and the SQL in the
+slow set), and checks the annotations against the probes: no proved query may
+need a feature marked `no`, and every failure message must point at a feature
+the query lists as not fully supported. After a change in coverage, run
+`--write` and review the diff of `status.json`. The Regenerate workflow runs
+the same sweep on a branch (`gh workflow run regen.yml -f branch=<branch> -f
+task=catalogue-ledger`).
 
 `INDEX.md` and the tables in `FINDINGS.md` are not committed on feature
 branches: commit `status.json` and the TOML, and leave the generated tables
