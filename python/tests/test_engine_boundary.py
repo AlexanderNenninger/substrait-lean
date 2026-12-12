@@ -3,10 +3,14 @@
 The core (`sverify`) imports no engine package (`sverify_*`): it stands on
 its own, with every engine behind its plugin (`sverify.profiles`). An engine
 package imports from the core only the public names: those in the `__all__`
-of the nine public modules (`docs/stability.md`) and of the extension point,
-`sverify.profiles`. `PRIVATE` lists the core's other names the engines import
-today, each as (module, name); the slices of #3396 remove them, and the list
-shrinks with each, to none. Imports under `if TYPE_CHECKING:` are for
+of the nine public modules (`docs/stability.md`), of the extension point,
+`sverify.profiles`, and of the toolkits an engine outside the tree uses too:
+the front-end's (`sverify.sql_lift`) and the writer's (`sverify.sql.core`).
+An engine in the tree uses no more of sverify than one outside it can
+(ruling 403, amendment G). `PRIVATE` lists the core's other names the
+engines import today, each as (module, name): a ratchet the slices of #3396
+shrink to none. `TOOLKIT_USE` counts the distinct toolkit names the engines
+import, which may only fall. Imports under `if TYPE_CHECKING:` are for
 annotations only and are not counted.
 """
 
@@ -36,7 +40,12 @@ PUBLIC = (
     "sverify.odcs",
     "sverify.openlineage",
     "sverify.profiles",
+    *(TOOLKITS := ("sverify.sql_lift", "sverify.sql.core")),
 )
+
+#: The distinct names the engine packages import from each toolkit (G-4):
+#: its `__all__` is the ceiling, this is the use.
+TOOLKIT_USE = {"sverify.sql_lift": 7, "sverify.sql.core": 9}
 
 #: The core's other names the engine packages import today: (module, name),
 #: `"*"` for a module imported whole.
@@ -105,34 +114,18 @@ PRIVATE = frozenset(
         ("sverify.routes", "_options_json"),
         ("sverify.sql", "lowering"),
         ("sverify.sql", "to_sql"),
-        ("sverify.sql.core", "Dec"),
-        ("sverify.sql.core", "Dialect"),
-        ("sverify.sql.core", "GuardIssue"),
-        ("sverify.sql.core", "I64_MAX"),
-        ("sverify.sql.core", "I64_MIN"),
-        ("sverify.sql.core", "Kind"),
-        ("sverify.sql.core", "Lst"),
-        ("sverify.sql.core", "Unsupported"),
         ("sverify.sql.core", "_timestamp_text"),
-        ("sverify.sql.core", "raised_issue"),
         ("sverify.sql.lowering", "round_digits"),
-        ("sverify.sql_lift", "DUCKDB"),
         ("sverify.sql_lift", "E"),
         ("sverify.sql_lift", "IS_PREDICATES"),
-        ("sverify.sql_lift", "Lifted"),
-        ("sverify.sql_lift", "PORTABLE"),
-        ("sverify.sql_lift", "Profile"),
         ("sverify.sql_lift", "RULES"),
-        ("sverify.sql_lift", "Surface"),
         ("sverify.sql_lift", "_fn"),
         ("sverify.sql_lift", "_number"),
         ("sverify.sql_lift", "_option"),
         ("sverify.sql_lift", "_overflow"),
         ("sverify.sql_lift", "generated_elementary"),
-        ("sverify.sql_lift", "lift"),
         ("sverify.sql_lift", "modulus"),
         ("sverify.sql_lift", "read_once"),
-        ("sverify.sql_lift", "reading"),
         ("sverify.sql_lift._base", "CONTEXT_WORDS"),
         ("sverify.sql_lift._base", "_KNOWN"),
         ("sverify.sql_lift._base", "context_column"),
@@ -205,3 +198,16 @@ def test_the_engines_import_only_the_public_api():
     )
     gone = sorted(f"{m}.{n}" for m, n in PRIVATE - set(found))
     assert not gone, "no engine imports these any more; drop them from PRIVATE:\n" + "\n".join(gone)
+
+
+def test_the_engines_use_no_more_of_the_toolkits():
+    used: dict[str, set[str]] = {t: set() for t in TOOLKITS}
+    for package in ENGINES:
+        for p in sorted(package.rglob("*.py")):
+            for _, module, name in _imports(p):
+                if module in used and _public(module, name):
+                    used[module].add(name)
+    assert {t: len(n) for t, n in used.items()} == TOOLKIT_USE, (
+        "update TOOLKIT_USE, which may only fall: "
+        + "; ".join(f"{t}: {sorted(n)}" for t, n in used.items())
+    )
