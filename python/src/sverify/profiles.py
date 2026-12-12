@@ -486,7 +486,7 @@ class _Registry(dict[str, ProfilePlugin]):
             return
         # A record that did not load because its engine is missing names the extra.
         if engine in self.failed and (missing := not_installed(engine)) is not None:
-            raise ImportError(f"{missing} ({self.blocked[engine]})")
+            raise type(missing)(f"{missing} ({self.blocked[engine]})")
         raise ValueError(self.blocked[engine])
 
     def __getitem__(self, engine: str) -> ProfilePlugin:
@@ -580,11 +580,11 @@ def not_installed(name: object) -> ImportError | None:
     modules = (*(own or (name.lower(),)), module) if p is not None else (module,)
     if all(find_spec(m) is not None for m in modules):
         return None
-    return ImportError(f"engine {name!r} is not installed: pip install 'sverify[{name.lower()}]'")
+    from sverify._unsupported import EngineMissingError
 
-
-#: The dialect of a SQL string sverify reads: DuckDB's SQL (#3396 Q1, ruling 405).
-SQL_DIALECT = "duckdb"
+    return EngineMissingError(
+        f"engine {name!r} is not installed: pip install 'sverify[{name.lower()}]'"
+    )
 
 
 def sql_front_ends() -> dict[str, tuple[ProfilePlugin, SQLFrontEnd]]:
@@ -596,14 +596,13 @@ def sql_front_end(dialect: str) -> tuple[ProfilePlugin, SQLFrontEnd]:
     """The plugin and front-end of `dialect`.
 
     Raises:
-        ImportError: `dialect` is an engine's whose extra is not installed.
         ValueError: No installed package reads it; the message lists those that do.
     """
     plugins().get(dialect)  # an engine two records claim raises here
     found = sql_front_ends()
     if dialect not in found:
         names = ", ".join(repr(n) for n in sorted(found)) or "none installed"
-        raise not_installed(dialect) or ValueError(f"dialect must be {names}, not {dialect!r}")
+        raise ValueError(f"dialect must be {names}, not {dialect!r}")
     return found[dialect]
 
 

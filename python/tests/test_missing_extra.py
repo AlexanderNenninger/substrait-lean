@@ -84,6 +84,16 @@ def test_each_entry_point_names_its_missing_extra() -> None:
     assert not wrong, wrong
 
 
+def test_a_missing_engine_is_an_import_error() -> None:
+    """`EngineMissingError` keeps `ImportError` as its base, so a handler
+    of the error `verify` and `connect` raised before still catches it."""
+    from sverify.errors import EngineMissingError, SverifyError
+
+    assert issubclass(EngineMissingError, ImportError)
+    assert issubclass(EngineMissingError, SverifyError)
+    assert EngineMissingError.code == "engine_missing"
+
+
 def test_a_name_that_is_no_extra_keeps_its_error() -> None:
     with pytest.raises(ValueError, match="unknown engine 'oracle'"):
         sv.connect("oracle")
@@ -119,7 +129,7 @@ def test_a_sql_step_names_the_missing_extra_of_its_engine() -> None:
         [sys.executable, "-W", "ignore", "-c", code], capture_output=True, text=True, check=True
     )
     got = json.loads(run.stdout.strip().splitlines()[-1])
-    assert got["semantics"].startswith("ImportError: ")
+    assert got["semantics"].startswith("EngineMissingError: ")
     assert "pip install 'sverify[polars]'" in got["semantics"]
-    assert got["dialect"].startswith("ImportError: ")
+    assert got["dialect"].startswith("EngineMissingError: ")
     assert "pip install 'sverify[spark]'" in got["dialect"]

@@ -132,7 +132,6 @@ from sverify.engine import (
     plan_and_differences,
     run_checker,
 )
-from sverify.profiles import SQL_DIALECT
 from sverify.proposers import (
     _EPOCH,
     INFER,
@@ -188,10 +187,10 @@ states the condition (None: unset)."""
 
 
 #: The semantics a plan is verified under besides the installed profiles:
-#: portable (the reference profile, `Profile.reference`), and that of the
-#: dialect a SQL string is read in (`SQL_DIALECT`), whose SQL is lifted with
-#: that engine's meaning and whose verdict is the one under its own profile.
-_LIFTED = ("portable", SQL_DIALECT)
+#: portable (the reference profile, `Profile.reference`), and DuckDB's,
+#: whose SQL is lifted with DuckDB's meaning and whose verdict is the one
+#: under DuckDB's own profile (`_own_verdict`).
+_LIFTED = ("portable", "duckdb")
 
 #: The semantics whose verdict is the checker's under that engine's own
 #: profile, which its run (`native`) realizes (ruling 375 S1).
@@ -1162,7 +1161,7 @@ def _reads(cond: Condition, columns: Mapping[str, Any]) -> list[str] | None:
         from sqlglot import exp
 
         try:
-            parsed = sqlglot.parse_one(cond, read=SQL_DIALECT)
+            parsed = sqlglot.parse_one(cond, read="duckdb")
         except sqlglot.errors.ParseError:
             return None
         return [c.name for c in parsed.find_all(exp.Column)]
@@ -1374,7 +1373,7 @@ def _sql_origin(sql: str, col: str, schemas: Mapping[str, Any]) -> tuple[str, st
 
     try:
         schema = {t: {c: str(d) for c, d in sch.items()} for t, sch in schemas.items()}
-        root = lineage(col, sql, schema=schema, dialect=SQL_DIALECT)
+        root = lineage(col, sql, schema=schema, dialect="duckdb")
         nodes = list(root.walk())
     except Exception:  # noqa: BLE001 - no lineage, no origin
         return None
@@ -1607,7 +1606,7 @@ def _prove_once(
             "SQL is DuckDB's, so its semantics is 'duckdb' or 'portable'"
         )
     # A SQL query's type names are its dialect's, DuckDB's (#3144).
-    sql_names = SQL_DIALECT if isinstance(transform, str) else None
+    sql_names = "duckdb" if isinstance(transform, str) else None
     schemas = {name: input_schema(s, sql_names) for name, s in (tables or {}).items()}
     if not isinstance(transform, str):
         schemas = {**leaf_tables(transform), **schemas}
@@ -1656,7 +1655,7 @@ def _prove_once(
             inputs,
             names,
             sql_model_schema(transform, schemas, semantics),
-            SQL_DIALECT,
+            "duckdb",
             semantics,
         ).to_expr()
 
@@ -2074,7 +2073,7 @@ def _sql_front_ends(transform: Any) -> tuple[str, ...]:
     from sverify.profiles import front_end_label
 
     found = {op.dialect for op in transform.op().find(SQLModel)}
-    return tuple(front_end_label(d) for d in sorted(found - {None, SQL_DIALECT}))
+    return tuple(front_end_label(d) for d in sorted(found - {None, "duckdb"}))
 
 
 def _finite_bounds(
@@ -3353,7 +3352,7 @@ class ContractedTransform:
             infer,
             self.on_inferred,
             self.semantics,
-            ibis.to_sql(body, dialect=SQL_DIALECT),
+            ibis.to_sql(body, dialect="duckdb"),
             tuple(sorted((n, str(s)) for n, s in leaf_tables(body).items())),
             tuple(
                 sorted(
