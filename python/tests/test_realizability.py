@@ -137,6 +137,20 @@ def test_every_tested_row_names_its_issue_and_version(table):
 
 
 @needs_repo
+def test_every_tracking_issue_is_open():
+    """Every issue a row names as tracking its proof, the reruns' included, is open as
+    `engines/tracking-issues.json` records it (#3607): a row whose issue has closed fails
+    here, offline. `python -m sverify_dev.lean_tables --tracking` rewrites the record."""
+    from sverify_dev import lean_tables
+
+    states = json.loads(lean_tables.TRACKING.read_text("utf-8"))
+    closed = {
+        n for n in lean_tables.cited_issues() if states.get(str(n), {}).get("state") != "open"
+    }
+    assert not closed, closed
+
+
+@needs_repo
 def test_every_row_names_real_facts(table):
     for engine, e in table.items():
         for r in e["rows"]:
