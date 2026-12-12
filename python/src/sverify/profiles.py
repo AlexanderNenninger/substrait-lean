@@ -167,6 +167,12 @@ class Profile:
     a plan on it: `sverify._context.of_ibis` refuses them under this engine's
     semantics or on its backend, citing the fact (#3239). Never set with
     `context_fact`."""
+    refuse: Callable[[Any], None] | None = None
+    """Raises `Unsupported` for a plan (Substrait JSON) its profile does not
+    state what the engine computes for, called on every plan verified under
+    the profile, whatever its frontend (ruling 403, amendment A2): DuckDB's
+    refuses `round(x, d)` of a double where its version decides a midpoint
+    otherwise. None: the profile refuses no plan."""
 
 
 class Runtime[S](ABC):

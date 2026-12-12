@@ -129,7 +129,7 @@ writer writes at every `d`, since DuckDB 2.0.1's own call lets the exact product
 decide a midpoint there; elsewhere the entry is DuckDB's own call. Its step to
 `FloatCode.roundTo`, native `Float` arithmetic, is tested, not proved, and
 `verify` under `semantics="duckdb"` refuses those digits, whatever the frontend
-(`contracts._refuse_round_digits`).
+(DuckDB's `Profile.refuse`, in `sverify_duckdb`).
 
 | Engine | Model function | Writer hook | Fact | Test |
 |---|---|---|---|---|
