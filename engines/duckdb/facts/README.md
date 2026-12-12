@@ -50,10 +50,6 @@ have been decided since: the rounding of casts to integers truncates
 (duckdb-R13, #209), the reference has one zero (duckdb-R14, #209), and lists
 order lexicographically (duckdb-R11, #207).
 
-For each finding, the DuckDB diff says whether DuckDB, under its default
-settings, gives the reference result natively, needs a shim, or must be
-refused.
-
 In the earliest draft these were M1–M7: M1 is R1 and R6, M2 is R2, R3 and
 R5, M3 is R8, M4 is R4, M5 is R7, M6 is R10 and M7 is R11.
 
