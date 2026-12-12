@@ -1,6 +1,6 @@
 # sverify-dbt on public dbt projects
 
-Sverify measured [sverify-dbt](../dbt/README.md) on two public dbt projects for the 1.0 evidence gate ([#1487](https://github.com/AlexanderNenninger/sverify/issues/1487)). Each run reports three numbers: the models sverify-dbt reads, the declared tests it proves, and the test queries `sverify_proved` leaves out of a run.
+Sverify measured [sverify-dbt](../dbt/README.md) on public dbt projects for the 1.0 evidence gate ([#1487](https://github.com/AlexanderNenninger/sverify/issues/1487)): two with `measure.py` in November 2026, and [nine with `real_projects.py`](#nine-projects-with-real_projectspy) on 2026-12-12. Each `measure.py` run reports the models sverify-dbt reads, the declared tests it proves, and the test queries `sverify_proved` leaves out of a run.
 
 The projects are fetched at a pinned commit into a temporary directory and never vendored. [`dbt/scripts/measure.py`](../dbt/scripts/measure.py) does the work, on homelab (`homelab-run --detach`), because Cal-ITP's project is large:
 
@@ -145,6 +145,91 @@ The top refusal causes after transpiling:
 
 SQLGlot can change what a query means. A translation is correct when BigQuery and DuckDB agree on the function, the types, the NULL handling and the timestamp zones. Sverify checks the translated SQL as DuckDB SQL, and no oracle here compares it with BigQuery, so a number read from a transpiled model says what the DuckDB reading proves and nothing about BigQuery. The read rate therefore bounds how much of Cal-ITP the SQLGlot translation delivers.
 
+## Nine projects with `real_projects.py`
+
+On 2026-12-12 sverify-dbt checked nine public projects with [`dbt/scripts/real_projects.py`](../dbt/scripts/real_projects.py), the harness behind the `dbt-real` workflow. Five are written for DuckDB and run on their own seeds or on synthetic tables. Four are written for Snowflake, Trino or BigQuery, and the harness rewrites their SQL to DuckDB's with SQLGlot. It also drops their models that need the warehouse itself and gives their sources small synthetic tables (its docstring lists each step). Their results depend on that translation as well as on sverify-dbt.
+
+| Project | Commit | Written for | Data |
+|---|---|---|---|
+| [dbt-labs/jaffle_shop](https://github.com/dbt-labs/jaffle_shop) | `fd7bfac` | DuckDB | its seeds |
+| [fivetran/dbt_hubspot](https://github.com/fivetran/dbt_hubspot), `integration_tests` | `f8448af` | DuckDB | its seeds |
+| [fivetran/dbt_stripe](https://github.com/fivetran/dbt_stripe), `integration_tests` | `348c895` | DuckDB | its seeds |
+| [matsonj/nba-monte-carlo](https://github.com/matsonj/nba-monte-carlo), `transform` | `7a69e15` | DuckDB | synthetic |
+| [tuva-health/tuva-core](https://github.com/tuva-health/tuva-core), `integration_tests` | `599e953` | DuckDB | its seeds |
+| [sfc-gh-dflippo/snowflake-dbt-demo](https://github.com/sfc-gh-dflippo/snowflake-dbt-demo) | `bf740e3` | Snowflake | TPC-H at scale 0.01 |
+| [cagov/data-infrastructure](https://github.com/cagov/data-infrastructure), `transform` | `ad9afab` | Snowflake | synthetic |
+| [mitodl/ol-data-platform](https://github.com/mitodl/ol-data-platform), `src/ol_dbt` | `267d46f` | Trino | synthetic |
+| [Cal-ITP/data-infra](https://github.com/cal-itp/data-infra), `warehouse` | `546e354` | BigQuery | synthetic |
+
+dbt 1.12.6 with dbt-duckdb ran each project on homelab (12 cores, 15 GB, shared with other jobs), with sverify 0.11.0.dev0 at `01d95c72e` and the checker CI built from the same Lean sources. Tuva's row comes from the run at `6d9216826`, the commit before, whose check of a model is the same.
+
+### Counts per project
+
+"Read" counts the models sverify-dbt reads. Each declared test falls in one of four columns, which add up to "Tests":
+
+- Proved: sverify proves it from the tests upstream.
+- Not proved: a row may fail it, or sverify cannot show its key unique.
+- Left to dbt: the model is read, but sverify-dbt doesn't check this kind of test, such as a relationship on a model's result or a test on an ephemeral model.
+- On refused models: sverify-dbt doesn't read the model.
+
+"Check (s)" is the time of `sverify-dbt check` alone, and "Peak (MiB)" its memory, sampled every 2 seconds; cagov's check ended before the first sample.
+
+| Project | Models | Read | Tests | Proved | Not proved | Left to dbt | On refused models | Check (s) | Peak (MiB) |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| jaffle_shop | 5 | 5 | 20 | 5 | 14 | 1 | 0 | 4.1 | 148 |
+| hubspot | 176 | 170 | 169 | 47 | 112 | 4 | 6 | 22.5 | 179 |
+| stripe | 65 | 60 | 48 | 4 | 41 | 0 | 3 | 10.2 | 179 |
+| nba | 68 | 7 | 82 | 0 | 7 | 3 | 72 | 4.1 | 161 |
+| tuva | 571 | 0 | 314 | 0 | 0 | 0 | 314 | 4,806 | 257 |
+| snowflake-demo | 47 | 22 | 329 | 15 | 13 | 69 | 232 | 4.1 | 152 |
+| cagov | 10 | 4 | 18 | 7 | 0 | 0 | 11 | 2.1 | |
+| mitodl | 879 | 279 | 5,055 | 107 | 778 | 64 | 4,106 | 351.4 | 360 |
+| calitp | 628 | 10 | 349 | 0 | 0 | 0 | 349 | 21.0 | 240 |
+| All nine | 2,449 | 557 | 6,384 | 185 | 965 | 141 | 5,093 | | |
+
+None of the nine projects enforces a model contract, so the run checked no contract. Snowflake's demo declares its keys with `dbt_constraints` tests, which sverify-dbt counts as tests.
+
+Four of the five DuckDB projects are read (Tuva's check timed out). On them sverify-dbt checks 238 tests on the models it reads and proves 56 (24%). Hubspot alone proves 47 of 163 (29%), and jaffle_shop's 5 of 20 matches the [reading above](#jaffle_shop). The 965 tests not proved, by sverify's code ([`sverify explain`](how-to-command-line.md#command-line) says what each means):
+
+- 635 `may_be_false`: a row allowed by the tests upstream may fail the test.
+- 328 `not_a_key`: sverify cannot show the columns unique.
+- 2 with another code.
+
+Each whole run (clone, `dbt deps`, `dbt build`, the check) took 24 s to 2 min 12 s and at most 510 MiB, with two exceptions. Mitodl took 14 min 39 s and 690 MiB: 526 s to prepare the project and 352 s to check it. Tuva took 1 h 24 min and 3.1 GiB, 80 min of it in the check's four timeouts.
+
+The times come from one run each on a shared machine. Stripe's check took 562 s in an earlier run while other jobs ran, and 10 s in this one.
+
+### Refusals by cause
+
+Refused models by root cause, with the tests on them and the projects they come from. "Harness" marks a cause in the harness's preparation of the project, outside sverify.
+
+| Models refused | Tests on them | Projects | Cause | Issue or owner |
+|--:|--:|---|---|---|
+| 571 | 314 | tuva | `\|\|` chains: every 150-model chunk ran past the harness's 20-minute bound | [#3418](https://github.com/AlexanderNenninger/sverify/issues/3418) |
+| 451 | 421 | calitp, snowflake-demo | no compiled SQL, since `dbt compile` stopped at a model the translation broke | harness |
+| 255 | 1,586 | calitp, mitodl | a column the synthetic sources lack | harness |
+| 157 | 985 | mitodl | `strftime` with `%f` | [#3375](https://github.com/AlexanderNenninger/sverify/issues/3375) |
+| 124 | 49 | calitp | BigQuery's backtick quoting | [#866](https://github.com/AlexanderNenninger/sverify/issues/866) |
+| 57 | 70 | nba, snowflake-demo | a Python model (sverify reads SQL models) | by design |
+| 38 | 255 | mitodl | SQLGlot's DuckDB output, which doesn't parse | harness |
+| 26 | 193 | mitodl | `json_valid` and `json_extract_string` | [#2349](https://github.com/AlexanderNenninger/sverify/issues/2349) |
+| 23 | 155 | mitodl | an incremental model's `{{ this }}`, compiled after its first run | harness |
+
+Tuva's check stalls in the SQL lift: each `||` lifts its operands twice, so a chain of n terms takes about 2ⁿ steps, and Tuva's SQL has chains of up to 40 terms ([#3418](https://github.com/AlexanderNenninger/sverify/issues/3418)). The harness causes come from its translation and its synthetic tables: the rewrite (SQLGlot's output, a stopped compile), tables made only with the columns it finds the models read, and a compile after `dbt build` (sverify-dbt's message asks for `dbt compile --full-refresh`). Mixed-type comparisons (`equal of string, int64`, 21 models of mitodl and nba) come from the synthetic tables too: the harness gives a column without a declared type a type guessed from its name.
+
+### Reproducing the nine
+
+Each project runs on Linux (the harness's memory watchdog reads `/proc`), on homelab or a GitHub runner:
+
+```bash
+cd dbt
+uv run python scripts/real_projects.py run hubspot --out out/
+uv run python scripts/real_projects.py rates out/*.json
+uv run python scripts/real_projects.py rank out/*.json
+```
+
+`run` writes `out/<project>.json` (sverify-dbt's JSON with a `real_project` record and `check_cost`) and its summary, `out/<project>.md`. `rates` prints the results table above, and `rank` the refusals by cause. The `dbt-real` workflow runs the same harness on GitHub, one project or all.
+
 ## What the numbers say
 
 - On a DuckDB project (jaffle_shop), sverify-dbt reads every model and proves a quarter of the declared tests.
@@ -153,6 +238,7 @@ SQLGlot can change what a query means. A translation is correct when BigQuery an
 - jaffle_shop's rate depends on what the seeds declare: 25% as published, 95% of the project's own tests with the seeds' keys, values and ranges declared, the suggested test on `stg_orders` and the relationship every order has a payment. The 2 tests left are relationships on a model's result, which dbt runs.
 - Transpiling with SQLGlot lifts Cal-ITP's reading from 2.1% to 10.5%. It proved no test, because 346 of the 351 sit on models still refused.
 - No test was proved on Cal-ITP, so nothing was skipped there. The proof rate waits on a project that sverify-dbt can read, and on the lift.
+- Across [nine projects](#counts-per-project), sverify-dbt reads 557 of 2,449 models and proves 185 of 6,384 declared tests (2.9%). On the four DuckDB projects it reads, it proves 56 of the 238 tests it checks (24%). [Most refusals](#refusals-by-cause) come from the harness's translation of other warehouses' projects and from Tuva's timeout ([#3418](https://github.com/AlexanderNenninger/sverify/issues/3418)). The cause in sverify itself with the most models is `strftime` with `%f` ([#3375](https://github.com/AlexanderNenninger/sverify/issues/3375)).
 
 ## Reproducing
 
