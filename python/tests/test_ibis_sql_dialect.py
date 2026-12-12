@@ -3,7 +3,8 @@
 #3577: `Table.sql` and `Backend.sql` hold the backend's own SQL (Ibis
 transpiles a `dialect=` query into it), so the producer reads them in the
 dialect of the backend's engine, under the semantics the plan is written for,
-and refuses a backend whose engine has no SQL front-end. Tables bound to no
+and refuses a backend whose engine has no SQL front-end, or semantics its
+front-end does not read. Tables bound to no
 backend keep `SQL_DIALECT`, as `sverify.sql` does.
 
 #3580: the producer's refusals fill `issue`, `construct` and `hint`, name the
@@ -81,9 +82,33 @@ def test_a_query_result_is_read_in_its_backends_dialect(lifts) -> None:
 
 
 def test_a_backend_is_matched_by_a_module_its_engine_runs_on() -> None:
+    _spark()
+    assert relations._backend_sql([_Backend("pyspark")]) == ("portable", "spark")
+
+
+def _spark() -> None:
     if "spark" not in profiles.sql_front_ends():
         pytest.skip("sverify-spark is not installed")
-    assert relations._backend_dialect([_Backend("pyspark")]) == "spark"
+
+
+@pytest.mark.parametrize(
+    ("backend", "semantics"),
+    [("duckdb", "spark"), ("duckdb", "polars"), ("pyspark", "duckdb")],
+)
+def test_another_engines_semantics_is_refused(backend, semantics) -> None:
+    """A front-end reads its SQL under `"portable"` or its own engine's
+    semantics; under another engine's the producer refuses the step."""
+    _spark()
+    expr = ops.SQLQueryResult("SELECT a FROM t", T.schema(), _Backend(backend)).to_expr()
+    with pytest.raises(ProducerUnsupported, match=f"not '{semantics}'; verify under") as e:
+        to_substrait(expr, semantics)
+    assert e.value.construct == "function sql"
+
+
+def test_unbound_tables_under_another_engines_semantics_are_refused() -> None:
+    _spark()
+    with pytest.raises(ProducerUnsupported, match="bound to no backend is duckdb SQL"):
+        to_substrait(_view(T.op(), "SELECT a FROM v"), "spark")
 
 
 def test_unbound_tables_keep_sverifys_sql_dialect(lifts) -> None:
