@@ -44,6 +44,7 @@ from sverify.engine import (
 )
 from sverify.errors import UnsupportedError
 from sverify.ibis_substrait import Unsupported, to_substrait, to_substrait_json
+from sverify.plan_json import Unsupported as LiftRefused
 from sverify.testing import canonical, duckdb_sql, inline_tables, lean_values
 from sverify_duckdb import engine as duckdb_engine
 from sverify_polars import engine as polars_engine
@@ -158,8 +159,17 @@ def test_date_part_matches_duckdb(values):
         assert canonical(rows) == canonical(expected), engine
 
 
+#: The units below a second, which the lift refuses in `date_trunc` (#240).
+SUBSECOND = pytest.mark.xfail(
+    raises=LiftRefused, strict=True, reason="#240: the lift refuses date_trunc below a second"
+)
+
+
 @pytest.mark.slow
-@pytest.mark.parametrize("unit", UNITS)
+@pytest.mark.parametrize(
+    "unit",
+    [pytest.param(u, marks=SUBSECOND) if u in ("microsecond", "millisecond") else u for u in UNITS],
+)
 @settings(
     max_examples=30, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
 )

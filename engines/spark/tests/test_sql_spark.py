@@ -26,6 +26,7 @@ from hypothesis import strategies as st
 from _repo import needs_repo
 from sverify._fired import fired_check
 from sverify.engine import connect, put_table, run_plan, substrait_json, written_plan
+from sverify.plan_json import Unsupported as LiftRefused
 from sverify.sql import Unsupported, to_sql
 from sverify.testing import canonical
 from sverify_duckdb.dialect import DUCKDB
@@ -465,6 +466,9 @@ def test_d32_probe_points(spark):
     assert canonical(got) == canonical(polars_rows(sql, values))
 
 
+@pytest.mark.xfail(
+    raises=LiftRefused, strict=True, reason="#240: the lift refuses date_trunc below a second"
+)
 @settings(max_examples=15, deadline=None, suppress_health_check=list(HealthCheck))
 @given(values=st.lists(st.one_of(st.none(), anywhere), min_size=1, max_size=8))
 def test_date_trunc_matches_lean(spark, values):

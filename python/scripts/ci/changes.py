@@ -48,9 +48,8 @@ AREAS: dict[str, str] = {
     "docs": r"^(docs/[^/]+$|docs/(theorems|changelog\.d)/|\.claude/|[^/]+\.md$)",
     "ledger": (
         r"^(docs/upstream/|engines/((areas|case-differences|fact\.schema)\.json|README\.md)$"
-        r"|engines/[^/]+/(facts|probes|replay)/|python/tests/lift_backlog\.json$)"
+        r"|engines/[^/]+/(facts|probes|replay)/)"
     ),
-    "backlog": r"^python/tests/lift_backlog\.json$",
     # Under a ledger folder, but read by `duckdb-replay` as its baseline.
     "replay-inputs": r"^engines/duckdb/replay/benchmarks\.json$",
     # The areas only one job, or no job but `test (core)` and `test (duckdb)`,
@@ -228,7 +227,7 @@ def runs(job: Reads | Skips, files: list[str], batch: bool) -> bool:
 
 def pull_request(files: list[str], head_ref: str, root: Path = ROOT) -> dict[str, str]:
     """The outputs for a pull request into main or a release branch."""
-    out: dict[str, bool | str] = {"ledger": False, "backlog": False, "upstack": False}
+    out: dict[str, bool | str] = {"ledger": False, "upstack": False}
     code = any(
         not (area_of(f, "docs") or area_of(f, "ledger"))
         or runs_examples(f, root)
@@ -238,7 +237,6 @@ def pull_request(files: list[str], head_ref: str, root: Path = ROOT) -> dict[str
     out["code"] = code
     if not code:
         out["ledger"] = any(area_of(f, "ledger") for f in files)
-        out["backlog"] = any(area_of(f, "backlog") for f in files)
     batch = head_ref.startswith("batch/")
     out["batch"] = batch
     flags = {name: runs(job, files, batch) for name, job in JOBS.items()}
@@ -255,7 +253,7 @@ def outputs(
 ) -> dict[str, str]:
     """Every output of the `changes` job. `tested`: a push to main whose tree a
     passing pull request run already tested (the job checks it)."""
-    base = {"ledger": "false", "backlog": "false", "upstack": "false"}
+    base = {"ledger": "false", "upstack": "false"}
     if event != "pull_request":
         if tested:
             return base | dict.fromkeys(FLAGS, "false") | {"matrix": '{"backends":["duckdb"]}'}

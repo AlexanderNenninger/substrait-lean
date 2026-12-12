@@ -44,7 +44,7 @@ def test_the_tables_main_keeps_are_the_registry():
     from sverify_dev.generated import TABLES
 
     rows = re.findall(
-        r"^\| `([a-z-]+)` \| \S*?`?([\w/.]+\.md)", _section("### Tables main keeps"), re.M
+        r"^\| `([a-z-]+)` \| \S*?`?([\w/.-]+\.md)", _section("### Tables main keeps"), re.M
     )
     expected = [(g.name, g.path.relative_to(ROOT).as_posix()) for g in TABLES]
     assert [(name, _doc_path(path)) for name, path in rows] == expected
