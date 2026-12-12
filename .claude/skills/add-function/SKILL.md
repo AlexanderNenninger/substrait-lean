@@ -63,12 +63,13 @@ file; touch the shared `_base.py` only for what the area files say lives there.
 - **Black box** (#325), a DuckDB function the checker treats as opaque: add a
   row to `scalarRows` or `aggregateRows` of DuckDB's black-box catalogue
   (`engines/duckdb/Sverify/DuckDB/Boxes.lean`) with its types, NULL handling, whether it
-  raises, its laws and a `sample` the laws allow (`Boxes.duckdb_wf` checks it by
-  `decide`); a row Lean evaluates also gets samples in `evaluated`, and the same row, at the same index, to `TABLE` in
-  `python/src/sverify/black_box.py` with DuckDB's SQL. Its anchor is 700 plus
-  its index, under the black boxes' URN; the parser, the lift
-  (`sql_lift/blackbox.py`), the writers and the refusals of other engines
-  read the table, and `tests/test_black_box.py` checks the two tables agree.
+  raises, its laws, DuckDB's SQL for it (`sql`, with `{0}`, `{1}`, … for the
+  arguments) and a `sample` the laws allow (`Boxes.duckdb_wf` checks it by
+  `decide`); a row Lean evaluates also gets samples in `evaluated`. Then run
+  `python -m sverify_dev.lean_tables --write`: Python reads the table from that
+  snapshot (`sverify.black_box.TABLE`). Its anchor is 700 plus its index, under
+  the black boxes' URN; the parser, the lift (`sql_lift/blackbox.py`), the
+  writers and the refusals of other engines read the table.
   Add a lift rule only where SQLGlot reads the call as a node of its own
   (`to_base64`), and a Lean evaluator in `BlackBox.evalScalar` where Lean can
   compute it exactly. Test it in `tests/test_black_box.py`: the round-trip check, the

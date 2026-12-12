@@ -7,22 +7,23 @@ group's (`groups()`), each option is one of `options()`, and each profile
 chooses among an option's behaviours (`choices()`). Lean's tables are the
 source (D1, `core/Sverify/Core/Functions.lean` and `Options.lean`): the options,
 groups and choices are read from the committed snapshot of the checker's
-`--options` (`_lean_tables.json`), and `tests/test_functions.py` checks the rows'
+`--options` (`sverify._lean_tables`), and `tests/test_functions.py` checks the rows'
 names, anchors and groups against `--functions` (#444).
 
-Internal: not part of sverify's public API. It imports nothing of sverify's,
-so every layer can read it; it reads a data file instead.
+Internal: not part of sverify's public API. It imports nothing of sverify's
+but the snapshot's reader (`sverify._lean_tables`, which imports nothing), so
+every layer can read it.
 """
 
 from __future__ import annotations
 
 import functools
-import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from importlib import resources
 from types import MappingProxyType
 from typing import Literal
+
+from sverify._lean_tables import export
 
 # -- options and choices ------------------------------------------------------
 
@@ -52,14 +53,6 @@ class Choice:
 
 
 @functools.cache
-def _options_export() -> dict:
-    """`substrait-check --options`, as the snapshot holds it (`_lean_tables.json`,
-    written by `python -m sverify_dev.lean_tables --write`)."""
-    text = resources.files("sverify").joinpath("_lean_tables.json").read_text("utf-8")
-    return json.loads(text)["options"]
-
-
-@functools.cache
 def options() -> Mapping[str, Option]:
     """Lean's options (`docs/core-semantics.md`, "The option catalogue"), by id."""
     return MappingProxyType(
@@ -67,7 +60,7 @@ def options() -> Mapping[str, Option]:
             o["id"]: Option(
                 o["id"], o["substrait"], tuple(o["core"]), tuple(tuple(e) for e in o["extra"])
             )
-            for o in _options_export()["options"]
+            for o in export("options")["options"]
         }
     )
 
@@ -75,7 +68,7 @@ def options() -> Mapping[str, Option]:
 @functools.cache
 def groups() -> Mapping[str, tuple[str, ...]]:
     """Each group's options, in the order the design lists them."""
-    return MappingProxyType({g: tuple(os) for g, os in _options_export()["groups"].items()})
+    return MappingProxyType({g: tuple(os) for g, os in export("options")["groups"].items()})
 
 
 @functools.cache
@@ -93,7 +86,7 @@ def choices() -> Mapping[str, Mapping[tuple[str | None, str], Choice]]:
                     for r in rows
                 }
             )
-            for profile, rows in _options_export()["choices"].items()
+            for profile, rows in export("options")["choices"].items()
         }
     )
 
