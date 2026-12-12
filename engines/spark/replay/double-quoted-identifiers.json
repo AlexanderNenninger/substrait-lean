@@ -41,7 +41,7 @@
    "query": "2d2a9f2cfb7235e2",
    "cls": "refused",
    "construct": "DOT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 130,
@@ -72,14 +72,14 @@
    "query": "27e748402474f9cd",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 299,
    "query": "512c5bf6fb128a7f",
    "cls": "refused",
    "construct": "DOT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 322,
@@ -91,7 +91,7 @@
    "query": "ee46d66f82330881",
    "cls": "refused",
    "construct": "INTERVAL",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 354,
@@ -103,7 +103,7 @@
    "query": "c7046e2a7bcb8726",
    "cls": "refused",
    "construct": "INTERVAL",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 419,

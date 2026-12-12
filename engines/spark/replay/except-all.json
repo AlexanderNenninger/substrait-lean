@@ -46,7 +46,7 @@
    "query": "0914218468c65b27",
    "cls": "refused",
    "construct": "function array",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 162,
@@ -63,7 +63,7 @@
    "query": "81021d7deccd9c01",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 197,
@@ -102,14 +102,14 @@
    "query": "9e715852210a1756",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 312,
    "query": "8e95c0d0f66d6e26",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 338,

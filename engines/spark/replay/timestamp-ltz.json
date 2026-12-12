@@ -23,28 +23,28 @@
    "query": "a4d21b26e0c546db",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 18,
    "query": "26127676bc7b4304",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 26,
    "query": "e711419a13d4552b",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 34,
    "query": "1a71b9c9a2f54035",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 42,
@@ -57,7 +57,7 @@
    "query": "3885e3457adb474c",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 65,
@@ -70,28 +70,28 @@
    "query": "f9fb238717dd229d",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 81,
    "query": "b3575b37aaef3a10",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 89,
    "query": "66eeb1c109753655",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 115,
    "query": "97485d5580c8729a",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 141,
@@ -110,7 +110,7 @@
    "query": "e7df1dd471a611c4",
    "cls": "refused",
    "construct": "function convert_timezone",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 165,
@@ -123,28 +123,28 @@
    "query": "ba80fbd23c4fa9d0",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 181,
    "query": "0fdec7ae3e3ceb79",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 189,
    "query": "285e7339a1778110",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 215,
    "query": "7bda33b0cd854d65",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 241,

@@ -16,21 +16,21 @@
    "query": "b90e6b68f3e5fabf",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 40,
    "query": "cc6d80d1dbe81bc1",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 70,
    "query": "6f491a7aaff48001",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 108,
@@ -43,14 +43,14 @@
    "query": "8b644f9c47f24e13",
    "cls": "refused",
    "construct": "function var_map",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 151,
    "query": "d516b2d2b0650e0f",
    "cls": "refused",
    "construct": "function array",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 186,
@@ -69,7 +69,7 @@
    "query": "54fc9b2a48d3417a",
    "cls": "refused",
    "construct": "function nullif",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

@@ -604,7 +604,9 @@ def generated_elementary(lf: _Lift, node: sge.Expression, sub: Sub, scope: list[
         base = node.this
         if not (isinstance(base, sge.Literal) and base.this in ("2", "10")):
             raise SqlUnsupported(
-                "a two-argument log is not supported", issue=866, construct="function log"
+                "a two-argument log is not supported",
+                issue=lf.surface.issue,
+                construct="function log",
             )
         name, arg = f"log{base.this}", node.expression
     else:

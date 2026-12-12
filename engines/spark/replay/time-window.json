@@ -154,7 +154,7 @@
    "query": "f155ad023db2b29c",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 524,
@@ -545,35 +545,35 @@
    "query": "a25d33bd90a2943f",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1667,
    "query": "4ac569e73c18aa43",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1687,
    "query": "5fe5db75b83f6760",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1706,
    "query": "a6405e4f8f852e81",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1724,
    "query": "13652e022c9d2d0f",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1742,

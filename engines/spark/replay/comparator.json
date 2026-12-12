@@ -16,14 +16,14 @@
    "query": "2bd0dd1edeea5ccd",
    "cls": "refused",
    "construct": "HEX STRING",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 10,
    "query": "d163ccd1653c0874",
    "cls": "refused",
    "construct": "HEX STRING",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 18,
@@ -65,21 +65,21 @@
    "query": "243050cee6e6e58b",
    "cls": "refused",
    "construct": "function cast",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 66,
    "query": "5465515d4dd069ed",
    "cls": "refused",
    "construct": "function cast",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 74,
    "query": "33967ca1b2f75865",
    "cls": "refused",
    "construct": "function cast",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

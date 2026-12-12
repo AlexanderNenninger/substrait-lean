@@ -23,7 +23,7 @@
    "query": "33d6adcea0f2dc82",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 81,
@@ -116,21 +116,21 @@
    "query": "e6738aed9e1271c8",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 329,
    "query": "0fcd157e236b324a",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 353,
    "query": "86b7fc0f3a9d8cbd",
    "cls": "refused",
    "construct": "function typeof",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 362,
@@ -149,35 +149,35 @@
    "query": "4b605cbf784a2ffa",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 420,
    "query": "315cdb5a09175741",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 428,
    "query": "b60aae74cc898d6f",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 436,
    "query": "a9a7a779faf608cc",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 461,
    "query": "bd67c409ebd6f2f5",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 474,
@@ -190,7 +190,7 @@
    "query": "b0f3d63ddcf3d16c",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 496,
@@ -203,14 +203,14 @@
    "query": "fadb1577ef55b81c",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 516,
    "query": "75365da153d700c9",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 526,
@@ -242,35 +242,35 @@
    "query": "48f58ecbc7cbae04",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 620,
    "query": "3e10598830526e79",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 652,
    "query": "0f39c73f39330f79",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 678,
    "query": "7b2306a0591e0279",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 707,
    "query": "e7d14a4bc2057393",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 735,

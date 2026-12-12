@@ -135,7 +135,6 @@ DUCKDB_SQL = Surface(
     # (duckdb-current-timestamp-per-statement).
     context={"now": dt.Timestamp(timezone="UTC", scale=6), "today": dt.date},
     # A string DuckDB cannot read is refused as DuckDB raises on it: no issue lifts it.
-    issue=None,
 )
 
 

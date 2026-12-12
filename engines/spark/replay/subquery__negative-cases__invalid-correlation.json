@@ -16,42 +16,42 @@
    "query": "4b24704538d8d621",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 59,
    "query": "ba9716914aa0fcf1",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 91,
    "query": "ca88fe5c95190916",
    "cls": "refused",
    "construct": "function exists",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 119,
    "query": "8a28efa005e3cb34",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 148,
    "query": "8ad71a486182e666",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 185,
    "query": "78f5878b316c0ad0",
    "cls": "refused",
    "construct": "function exists",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

@@ -28,28 +28,28 @@
    "query": "9dae495a72f6f155",
    "cls": "refused",
    "construct": "BRACKET",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 42,
    "query": "723b0aad2ad54bd0",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 50,
    "query": "c4b596d2661f7b3e",
    "cls": "refused",
    "construct": "BRACKET",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 58,
    "query": "14321f5fab707fca",
    "cls": "refused",
    "construct": "BRACKET",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

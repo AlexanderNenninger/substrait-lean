@@ -298,8 +298,8 @@
       "status": "unsupported",
       "refused": {
         "code": "unsupported",
-        "reason": "CAST('amount' AS BIGINT) raises in Spark SQL under ANSI (CAST_INVALID_INPUT or CAST_OVERFLOW, spark-cast-string); tracked in #866 (https://github.com/AlexanderNenninger/sverify/issues/866); until then, write this step in Ibis",
-        "issue": 866
+        "reason": "CAST('amount' AS BIGINT) raises in Spark SQL under ANSI (CAST_INVALID_INPUT or CAST_OVERFLOW, spark-cast-string); tracked in #3499 (https://github.com/AlexanderNenninger/sverify/issues/3499); until then, write this step in Ibis",
+        "issue": 3499
       }
     },
     "cases/spark_double_quotes.sql": {

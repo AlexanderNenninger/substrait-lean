@@ -23,7 +23,7 @@
    "query": "0a042e8c3281eb79",
    "cls": "refused",
    "construct": "TUPLE",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 43,
@@ -66,7 +66,7 @@
    "query": "dfe0933726f65ab2",
    "cls": "refused",
    "construct": "function exists",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

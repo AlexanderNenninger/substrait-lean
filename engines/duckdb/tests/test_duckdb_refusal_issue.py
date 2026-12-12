@@ -1,6 +1,6 @@
 """The issue a refusal of DuckDB's SQL names (#3410): a string DuckDB cannot
 read is refused as DuckDB raises on it, so no issue lifts it, where Spark's
-lift names #866 (`tests/test_spark_replay.py`)."""
+lift names #3499 (`tests/test_spark_replay.py`)."""
 
 import ibis
 import pytest

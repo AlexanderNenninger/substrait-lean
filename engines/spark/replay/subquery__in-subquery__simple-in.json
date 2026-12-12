@@ -58,14 +58,14 @@
    "query": "b50ad24d66db535e",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 204,
    "query": "b5739f9a38353796",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }
