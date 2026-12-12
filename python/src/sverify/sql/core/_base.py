@@ -1632,41 +1632,45 @@ class Distinct:
     input: Rel
 
 
+#: A measure's function, Lean's `AggFn` by the writer's names: `dsum` and `davg`
+#: are `SUM` and `AVG` of decimals (#27); `black_box` is the aggregate black box
+#: `bbox` (#325).
+MeasureFn = Literal[
+    "count",
+    "sum",
+    "fsum",
+    "avg",
+    "iavg",
+    "min",
+    "max",
+    "dsum",
+    "davg",
+    "bit_and",
+    "bit_or",
+    "bit_xor",
+    "var_samp",
+    "var_pop",
+    "std_samp",
+    "std_pop",
+    "first",
+    "last",
+    "covar_samp",
+    "covar_pop",
+    "corr",
+    "string_agg",
+    "collect",
+    "black_box",
+    "quantile_cont",
+    "quantile_disc",
+    "mode",
+]
+
+
 @dataclass(frozen=True)
 class Measure:
     """`fn` of `arg` over the rows `filter` keeps (`core/Sverify/Core/Aggregate.lean`)."""
 
-    fn: Literal[
-        "count",
-        "sum",
-        "fsum",
-        "avg",
-        "iavg",
-        "min",
-        "max",
-        "dsum",
-        "davg",
-        "bit_and",
-        "bit_or",
-        "bit_xor",
-        "var_samp",
-        "var_pop",
-        "std_samp",
-        "std_pop",
-        "first",
-        "last",
-        "covar_samp",
-        "covar_pop",
-        "corr",
-        "string_agg",
-        "collect",
-        "black_box",
-        "quantile_cont",
-        "quantile_disc",
-        "mode",
-    ]
-    """`dsum` and `davg` are `SUM` and `AVG` of decimals (#27); `black_box`
-    is the aggregate black box `bbox` (#325)."""
+    fn: MeasureFn
     arg: Expr
     distinct: bool = False
     filter: Expr | None = None
@@ -1776,9 +1780,9 @@ def _win_kind[K](f: WinFn, cols: list[K], unknown: K) -> Any:
             # A decimal column's sum is a decimal (#27).
             a = cols[m.arg.index] if isinstance(m.arg, Field) and m.arg.index < len(cols) else None
             return dsum_kind(a) if isinstance(a, Dec) else "int"
-        if m.fn in ("count", "iavg", *BIT_AGGS):
+        if m.fn in _INT_MEASURES:
             return "int"
-        if m.fn in ("fsum", "avg", "quantile_cont", *VAR_AGGS):
+        if m.fn in _FLOAT_MEASURES:
             return "float"
         return (
             cols[m.arg.index] if isinstance(m.arg, Field) and m.arg.index < len(cols) else unknown
@@ -1792,19 +1796,18 @@ BIT_AGGS = ("bit_and", "bit_or", "bit_xor")
 #: population (#54).
 VAR_FNS = ("var_samp", "var_pop", "std_samp", "std_pop")
 VAR_AGGS = (*VAR_FNS, "covar_samp", "covar_pop", "corr")
+#: The measures that give an integer, and those that give a double, whatever
+#: their argument (`Measure.kind`); `sum` is an integer but for a decimal's.
+_INT_MEASURES = ("count", "iavg", *BIT_AGGS)
+_FLOAT_MEASURES = ("fsum", "avg", "quantile_cont", *VAR_AGGS)
 
 
-#: The exact quantiles, the mode and `arg_min`/`arg_max` by their plan names
-#: (#53): DuckDB runs them, other engines refuse them for now (#271).
 def _by_value(m: Measure) -> bool:
     """A `MODE` sorted by its own value ascending first: of the tied values the
     smallest wins, and later keys only order equal values."""
     first = m.sort[0] if m.sort else None
     return (m.fn == "mode" and first is not None and not first.desc
             and isinstance(m.arg, Field) and first.col == m.arg.index)  # fmt: skip
-
-
-EXACT_HOLISTIC = ("median", "quantile_cont", "quantile_disc", "mode", "arg_min", "arg_max")
 
 
 def _measure_kind[K](m: Measure, cols: list[K], kind: Callable[[Expr, list[K]], Any]) -> Any:
@@ -1814,13 +1817,13 @@ def _measure_kind[K](m: Measure, cols: list[K], kind: Callable[[Expr, list[K]], 
         if not isinstance(a, Dec):
             raise WriterUnsupported(f"{m.fn} of a non-decimal")
         return dsum_kind(a) if m.fn == "dsum" else davg_kind(a)
-    if m.fn in ("count", "sum", "iavg", *BIT_AGGS):
+    if m.fn == "sum" or m.fn in _INT_MEASURES:
         return "int"
     if m.fn == "collect":
         return Lst(kind(m.arg, cols))
     if m.fn == "black_box":
         return _BB_KINDS[black_box.AGGREGATES[m.bbox].result]
-    return "float" if m.fn in ("fsum", "avg", "quantile_cont", *VAR_AGGS) else kind(m.arg, cols)
+    return "float" if m.fn in _FLOAT_MEASURES else kind(m.arg, cols)
 
 
 #: The kind of each `black_box.Ty` (#325; `Parse.bbKind`).
@@ -3899,35 +3902,7 @@ class _Parser:
             and _lean_type_kind(m["outputType"]) != "float"
         ):
             raise WriterUnsupported("avg with a non-double result is not supported")
-        fn: Literal[
-            "count",
-            "sum",
-            "fsum",
-            "avg",
-            "iavg",
-            "min",
-            "max",
-            "dsum",
-            "davg",
-            "bit_and",
-            "bit_or",
-            "bit_xor",
-            "var_samp",
-            "var_pop",
-            "std_samp",
-            "std_pop",
-            "first",
-            "last",
-            "covar_samp",
-            "covar_pop",
-            "corr",
-            "string_agg",
-            "collect",
-            "black_box",
-            "quantile_cont",
-            "quantile_disc",
-            "mode",
-        ]
+        fn: MeasureFn
         match name, k:
             case "count", _:
                 fn = "count"
@@ -5306,9 +5281,7 @@ class _Writer:
                     keys_k.append((c, key, kind))
             orders.append(keys_k)
         # Without sort keys too: the ordinal is Lean's list order.
-        picks = any(orders) or any(
-            ms.fn in ("first", "last", "string_agg", "collect", "mode") for ms in measures
-        )
+        picks = any(orders) or any(ms.fn in _PICKS for ms in measures)
 
         def native(ms: Measure) -> bool:
             """A `COUNT(DISTINCT x)` the engine counts itself: `x`'s values are
@@ -5369,7 +5342,7 @@ class _Writer:
                 sql = f"COUNT(DISTINCT {v})"
             elif smallest[k]:
                 sql = d.smallest_mode(v)
-            elif ms.fn in ("first", "last", "string_agg", "collect", "mode"):
+            elif ms.fn in _PICKS:
                 # Ties go in Lean's list order, the ordinal's, where it is asked for.
                 order = [d.sort_key(col(c), key.desc, key.nulls_first, kind)
                          for c, key, kind in orders[k]]  # fmt: skip
