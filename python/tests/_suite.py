@@ -24,6 +24,10 @@ that take seconds even in the `dev` profile (engine agreement on many
 queries, long streams, replays), and every Spark test, which starts a JVM.
 `poe test-all`, `poe qa` and CI run them.
 
+`ledger` marks the tests that read the ledgers (`LEDGER`: facts, probes,
+replay ledgers, upstream records): CI's `ledger` job runs them (`pytest -m
+ledger`) when a pull request changes only ledgers and docs.
+
 `chaos` marks the crash-injection suite in `tests/chaos/` (`poe
 test-chaos`). A run collects it only when its `-m` expression names
 `chaos`, so `poe test`, `poe test-all` and CI leave it out.
@@ -57,10 +61,13 @@ from typing import Any
 import pytest
 from hypothesis import settings
 
-from sverify.engines import ENGINES
+#: CI's `test` jobs: the backends each runs, one after another (`poe
+#: test-<backend>`), and the shards it splits into (`SVERIFY_SHARD`). The one
+#: list of backends: CI's routing (`python/scripts/ci/changes.py`) reads it as
+#: a literal, and `test_ci_changes.py` checks each has its poe task.
+CI_TESTS = (("core", 3), ("duckdb", 1), ("polars snowflake", 1), ("spark", 2))
 
-#: Keep in step with the `test-*` poe tasks and the CI matrix.
-BACKENDS = ("core", *ENGINES, "snowflake", "spark")
+BACKENDS = tuple(b for job, _ in CI_TESTS for b in job.split())
 
 PROFILE = os.environ.get("SVERIFY_PROFILE") or ("ci" if os.environ.get("CI") else "dev")
 if PROFILE not in ("dev", "ci"):
@@ -77,6 +84,7 @@ def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "backend(name): the backend a test runs under")
     config.addinivalue_line("markers", "slow: left out of `poe test`, run by CI and `poe test-all`")
     config.addinivalue_line("markers", "chaos: crash injection, only run by `-m chaos`")
+    config.addinivalue_line("markers", "ledger: reads the ledgers, run by CI's `ledger` job")
     config.addinivalue_line(
         "markers",
         "polars_uninspectable: its Polars plan is longer than Polars's plan formatter "
@@ -88,6 +96,29 @@ def pytest_configure(config: pytest.Config) -> None:
 
 #: `python/`.
 _PYTHON = Path(__file__).resolve().parents[1]
+
+#: The test modules that read the ledgers, from the repository's root: the
+#: `ledger` mark, which CI's `ledger` job runs.
+LEDGER = frozenset(
+    {
+        "python/tests/test_facts.py",  # the facts' checker
+        "python/tests/test_bugs.py",  # the upstream records' checker
+        "python/tests/test_functions.py",  # the facts Lean's tables cite
+        "python/tests/test_probe.py",  # the probes' `probes.json`
+        "engines/polars/tests/test_probe_polars.py",
+        "engines/polars/tests/test_polars_shims.py",  # its shims' facts, `areas.json`
+        "python/tests/test_substrait_cases.py",  # Substrait's test cases, their ST entries
+        "engines/duckdb/tests/test_unexplained.py",  # every disagreement's explanation
+        "python/tests/test_polars_tests.py",  # the Polars replay's ledgers and triage
+        "python/tests/test_case_tables.py",  # `case-differences.json`, the case tables
+        "python/tests/test_engine_settings.py",  # the facts' engine settings
+        "python/tests/test_realizability.py",  # the facts the obligations cite
+        "python/tests/test_context.py",  # the facts its constructs cite
+        "python/tests/test_spark_replay.py",  # the Spark replay's ledgers
+        "engines/spark/tests/test_spark_evidence.py",  # Spark's facts and replay
+    }
+)
+_LEDGER_PATHS = {_PYTHON.parent / p for p in LEDGER}
 
 
 def pytest_unconfigure(config: pytest.Config) -> None:
@@ -170,6 +201,8 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
         if name not in BACKENDS:
             raise pytest.UsageError(f"{item.nodeid}: unknown backend {name!r}")
         item.add_marker(name)
+        if item.path in _LEDGER_PATHS:
+            item.add_marker("ledger")
         if name == "spark":
             item.add_marker("slow")
     _shard(config, items)
