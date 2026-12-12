@@ -49,11 +49,9 @@ def test_the_tables_are_current_at_the_installed_version(engine):
 @needs_repo
 @pytest.mark.slow
 def test_the_spark_table_is_current_at_the_installed_version():
-    pytest.importorskip("pyspark")
-    from spark_session import has_java
+    from spark_session import needs_jvm
 
-    if not has_java():
-        pytest.skip("Spark needs a JVM")
+    needs_jvm()
     recorded = _recorded("spark")
     assert case_tables.spark_tables() == {d: recorded[d] for d in ("upper", "lower")}
 
@@ -64,11 +62,8 @@ def test_the_collated_form_is_a_byte_compared_string():
     """D51 (L3, L4): `collate(upper(collate(x, 'UNICODE')), 'UTF8_BINARY')` is a
     string that compares, groups, orders and joins by bytes and mixes with an
     uncollated string; invalid UTF-8 becomes U+FFFD as in the plain function."""
-    pytest.importorskip("pyspark")
-    from spark_session import has_java, session
+    from spark_session import session
 
-    if not has_java():
-        pytest.skip("Spark needs a JVM")
     got = case_tables.collated_string_checks(session())
     assert got["schema"] == "StringType()"
     # By bytes: `e` + U+0301 (canonically `é`) is its own value and sorts before `Z` and `É`;

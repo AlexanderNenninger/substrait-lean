@@ -886,6 +886,7 @@ class SparkDialect(Dialect):
         raise self.no_row_order("Spark")
 
 
+#: The Spark SQL dialect `Node.to_sql` and `Report.to_sql` write.
 SPARK: Dialect = SparkDialect("spark")
 
 
@@ -909,3 +910,6 @@ def _sorted(v: str, order: Sequence[str], keep: str | None = None) -> str:
         )
     collected = f"collect_list(named_struct({fields})){Dialect.agg_filter(keep)}"
     return f"array_sort({collected}, (sv_l, sv_r) -> {cmp})"
+
+
+__all__ = ["SPARK", "SPARK_CONF"]

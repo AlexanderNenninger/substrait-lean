@@ -20,7 +20,8 @@ resolve and that no page names the old place of the engine facts.
 
 | Page | For | Site |
 |---|---|---|
-| [python/README.md](../python/README.md) | users: what sverify does, install, a first contract | landing page |
+| [landing.md](landing.md) | everyone: what sverify checks in one example, the three ways in, the engines, install | landing page |
+| [python/README.md](../python/README.md) | users: what sverify does, install, a first contract | PyPI page |
 | [README.md](../README.md) | contributors: the parts, the Lean project, development | |
 | [dbt/README.md](../dbt/README.md) | analytics engineers: sverify-dbt | |
 | [templates/pipelines/README.md](templates/pipelines/README.md) | platform teams: the pipelines template | |
@@ -50,22 +51,23 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 
 | Page | Job | Site |
 |---|---|---|
-| [tasks.md](tasks.md) | The index of the how-to pages, with the setup their examples share | |
-| [how-to-contracts.md](how-to-contracts.md) | State what a transform assumes and promises, and read the report | |
-| [how-to-guards.md](how-to-guards.md) | Runtime errors and the guards that rule them out | |
-| [how-to-bounds.md](how-to-bounds.md) | Inferred bounds, row caps, non-overlapping ranges, rows per key and suggested preconditions | |
-| [how-to-command-line.md](how-to-command-line.md) | Checking without running, `sverify check`, its formats and exit codes, the environment variables | |
-| [how-to-nodes.md](how-to-nodes.md) | Nodes, composing contracts, refresh | |
-| [how-to-quarantine.md](how-to-quarantine.md) | What a refresh does with rows that break a precondition | |
-| [how-to-table-formats.md](how-to-table-formats.md) | A complete job in outline, and Delta Lake and Iceberg sources and sinks | |
+| [tasks.md](tasks.md) | The index of the how-to pages, with the setup their examples share | Getting started |
+| [how-to-contracts.md](how-to-contracts.md) | State what a transform assumes and promises, and read the report | Getting started |
+| [how-to-guards.md](how-to-guards.md) | Runtime errors and the guards that rule them out | Getting started |
+| [how-to-bounds.md](how-to-bounds.md) | Inferred bounds, row caps, non-overlapping ranges, rows per key and suggested preconditions | Getting started |
+| [how-to-command-line.md](how-to-command-line.md) | Checking without running, `sverify check`, its formats and exit codes, the environment variables | Getting started |
+| [how-to-nodes.md](how-to-nodes.md) | Nodes, composing contracts, refresh | Getting started |
+| [how-to-quarantine.md](how-to-quarantine.md) | What a refresh does with rows that break a precondition | Getting started |
+| [how-to-table-formats.md](how-to-table-formats.md) | A complete job in outline, and Delta Lake and Iceberg sources and sinks | Getting started |
 | [how-to-dbt.md](how-to-dbt.md) | Checking a dbt project's tests and contracts with sverify-dbt, and skipping the proved tests | dbt |
-| [how-to-credentials.md](how-to-credentials.md) | Named secrets and what each node uses | |
-| [how-to-openlineage.md](how-to-openlineage.md) | Lineage events with the contract | |
-| [how-to-time-buckets.md](how-to-time-buckets.md) | Bounded state for late-arriving streams | |
-| [how-to-engines-and-sql.md](how-to-engines-and-sql.md) | Running a proved plan on an engine, its SQL, routes, classes and profiles | |
-| [how-to-export.md](how-to-export.md) | Exporting a contract to Substrait and ODCS | |
-| [how-to-production.md](how-to-production.md) | Reproducible sinks, engine settings and versions, sharding, testing with pytest | |
-| [how-to-install.md](how-to-install.md) | The extras, the wheels and the nightly builds | |
+| [how-to-engine-from-outside.md](how-to-engine-from-outside.md) | Adding an engine from a package outside the repository: the entry point, the plugin, the profile and the checks | design |
+| [how-to-credentials.md](how-to-credentials.md) | Named secrets and what each node uses | Getting started |
+| [how-to-openlineage.md](how-to-openlineage.md) | Lineage events with the contract | Getting started |
+| [how-to-time-buckets.md](how-to-time-buckets.md) | Bounded state for late-arriving streams | Getting started |
+| [how-to-engines-and-sql.md](how-to-engines-and-sql.md) | Running a proved plan on an engine, its SQL, routes, classes and profiles | Getting started |
+| [how-to-export.md](how-to-export.md) | Exporting a contract to Substrait and ODCS | Getting started |
+| [how-to-production.md](how-to-production.md) | Reproducible sinks, engine settings and versions, sharding, testing with pytest | Getting started |
+| [how-to-install.md](how-to-install.md) | The extras, the wheels and the nightly builds | Getting started |
 | [examples.md](examples.md) | Moved: a list of links to the steps of getting-started.md | |
 
 ## Reference

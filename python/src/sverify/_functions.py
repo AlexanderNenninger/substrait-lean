@@ -3,20 +3,24 @@ bitwise), with its Substrait anchor, area and group, and what the SQL writer,
 the SQL lift and the Ibis producer make of it (#544, wave 3).
 
 The rows follow `docs/core-semantics.md`: a function's options are its
-group's (`GROUPS`), each option is a row of `OPTIONS`, and each profile
-chooses among an option's behaviours (`CHOICES`). Lean's tables are the
-source (D1, `core/Sverify/Core/Functions.lean`); `tests/test_functions.py`
-checks the names, anchors, groups, options and the reference's choices
-against them (`substrait-check --functions` and `--options`, #444).
+group's (`groups()`), each option is one of `options()`, and each profile
+chooses among an option's behaviours (`choices()`). Lean's tables are the
+source (D1, `core/Sverify/Core/Functions.lean` and `Options.lean`): the options,
+groups and choices are read from the committed snapshot of the checker's
+`--options` (`_lean_tables.json`), and `tests/test_functions.py` checks the rows'
+names, anchors and groups against `--functions` (#444).
 
 Internal: not part of sverify's public API. It imports nothing of sverify's,
-so every layer can read it.
+so every layer can read it; it reads a data file instead.
 """
 
 from __future__ import annotations
 
+import functools
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from importlib import resources
 from types import MappingProxyType
 from typing import Literal
 
@@ -37,134 +41,67 @@ class Option:
 
 @dataclass(frozen=True)
 class Choice:
-    """A profile's choice for an option: Lean's `Choice.oneOf behaviours`
-    when `default` is `None`, otherwise `Choice.asked behaviours default`:
-    the plan's first preference among `behaviours`, `default` where it states
-    none."""
+    """A profile's choice for an option, Lean's `Choice`: `oneOf` the behaviours,
+    `asked` (the plan's first preference among `behaviours`, `default` where it
+    states none), `loose` (any of `behaviours`, the engine's own pick) or `any`
+    (every behaviour the core allows)."""
 
-    behaviours: tuple[str, ...]
+    kind: Literal["oneOf", "asked", "loose", "any"]
+    behaviours: tuple[str, ...] = ()
     default: tuple[str, ...] | None = None
 
 
-def _asked(*bs: str) -> Choice:
-    """The plan's preference among `bs`; the first where it states none."""
-    return Choice(bs, bs[:1])
+@functools.cache
+def _options_export() -> dict:
+    """`substrait-check --options`, as the snapshot holds it (`_lean_tables.json`,
+    written by `python -m sverify_dev.lean_tables --write`)."""
+    text = resources.files("sverify").joinpath("_lean_tables.json").read_text("utf-8")
+    return json.loads(text)["options"]
 
 
-_ROUNDINGS = ("TIE_TO_EVEN", "TIE_AWAY_FROM_ZERO", "TRUNCATE", "CEILING", "FLOOR")
-#: `round`'s five more.
-_ROUND_TIES = ("AWAY_FROM_ZERO", "TIE_DOWN", "TIE_UP", "TIE_TOWARDS_ZERO", "TIE_TO_ODD")
+@functools.cache
+def options() -> Mapping[str, Option]:
+    """Lean's options (`docs/core-semantics.md`, "The option catalogue"), by id."""
+    return MappingProxyType(
+        {
+            o["id"]: Option(
+                o["id"], o["substrait"], tuple(o["core"]), tuple(tuple(e) for e in o["extra"])
+            )
+            for o in _options_export()["options"]
+        }
+    )
 
-#: The options of the groups below (`docs/core-semantics.md`, "The option catalogue").
-OPTIONS: Mapping[str, Option] = MappingProxyType(
-    {
-        o.id: o
-        for o in (
-            Option("rounding", "rounding", (*_ROUNDINGS, *_ROUND_TIES, "RECIPROCAL"),
-                   (("RECIPROCAL", "polars-scalar-divisor"),)),
-            Option("on_domain_error", "on_domain_error", ("NAN", "NULL", "ERROR"),
-                   (("NAN", "duckdb-R15-math-domain"),)),
-            Option("on_log_zero", "on_log_zero", ("NAN", "ERROR", "MINUS_INFINITY")),
-            Option("pow_one_inf", None, ("ONE", "NAN"), (("NAN", "spark-math-domain"),)),
-            Option(
-                "zero_sign", None, ("IEEE", "ONE_ZERO"), (("IEEE", "spark-zero-sign"),)
-            ),
-            Option(
-                "round_zero_sign",
-                None,
-                ("ANY", "IEEE", "POSITIVE"),
-                (("IEEE", "duckdb-R15-round"), ("POSITIVE", "spark-round")),
-            ),
-            Option("shift_range", None, ("ERROR", "ZERO", "DROP_BITS"),
-                   (("ERROR", "duckdb-R15-shift-left"), ("ZERO", "duckdb-R15-shift-right"))),
-            Option("negative_start", "negative_start",
-                   ("WRAP_FROM_END", "LEFT_OF_BEGINNING", "ERROR")),
-            Option("substring_range", None, ("ERROR", "COMPUTE"),
-                   (("ERROR", "duckdb-substring-range"),)),
-            Option("non_ascii_text", None, ("ERROR", "COMPUTE")),
-            Option("case_mapping", None, ("ERROR", "COMPUTE")),
-            Option("case_sensitivity", "case_sensitivity",
-                   ("CASE_SENSITIVE", "CASE_INSENSITIVE", "CASE_INSENSITIVE_ASCII")),
-            Option("char_set", "char_set", ("UTF8", "ASCII_ONLY")),
-            Option("null_handling", "null_handling", ("IGNORE_NULLS", "ACCEPT_NULLS")),
-            Option("string_positions", None,
-                   ("ONE_BASED_CHARS", "ZERO_BASED_CHARS"),
-                   (("ZERO_BASED_CHARS", "polars-substring"),)),
-        )
-    }
-)  # fmt: skip
 
-#: Each group's options, in the order the design lists them.
-GROUPS: Mapping[str, tuple[str, ...]] = MappingProxyType(
-    {
-        "int.bit": (),
-        "int.shift": ("shift_range",),
-        "fp.pow": ("rounding", "on_domain_error", "pow_one_inf", "zero_sign"),
-        "fp.atan2": ("rounding", "on_domain_error", "zero_sign", "round_zero_sign"),
-        "fp.elem": ("rounding", "on_domain_error", "zero_sign"),
-        "fp.log": ("rounding", "on_domain_error", "on_log_zero"),
-        "str.sub": ("negative_start", "substring_range", "string_positions"),
-        "str.match": ("case_sensitivity", "string_positions"),
-        "str.case": ("char_set", "case_mapping"),
-        "str.concat": ("null_handling",),
-        "str.plain": (),
-        "str.opaque": (),
-        "str.ascii": ("non_ascii_text",),
-    }
-)
+@functools.cache
+def groups() -> Mapping[str, tuple[str, ...]]:
+    """Each group's options, in the order the design lists them."""
+    return MappingProxyType({g: tuple(os) for g, os in _options_export()["groups"].items()})
 
-#: Each profile's choice, by (group, option); a `None` group is every group's.
-CHOICES: Mapping[str, Mapping[tuple[str | None, str], Choice]] = MappingProxyType(
-    {
-        "reference": MappingProxyType(
-            {
-                (None, "rounding"): _asked("TIE_TO_EVEN"),
-                (None, "on_domain_error"): _asked("ERROR"),  # #215
-                (None, "on_log_zero"): _asked("ERROR"),
-                (None, "pow_one_inf"): Choice(("ONE",)),  # D40
-                (None, "zero_sign"): Choice(("ONE_ZERO",)),  # #89
-                (None, "round_zero_sign"): Choice(("ANY",)),  # either zero
-                (None, "shift_range"): Choice(("DROP_BITS",)),
-                (None, "negative_start"): _asked("WRAP_FROM_END", "LEFT_OF_BEGINNING"),  # #209
-                (None, "substring_range"): Choice(("ERROR",)),  # #336
-                (None, "non_ascii_text"): Choice(("ERROR",)),  # D43
-                (None, "case_mapping"): Choice(("ERROR",)),  # D51
-                (None, "case_sensitivity"): _asked("CASE_SENSITIVE"),
-                (None, "char_set"): _asked("UTF8"),
-                (None, "null_handling"): _asked("ACCEPT_NULLS"),
-                (None, "string_positions"): Choice(("ONE_BASED_CHARS",)),
-            }
-        ),
-        "duckdb": MappingProxyType(
-            {
-                (None, "rounding"): Choice(("TIE_TO_EVEN",)),
-                (None, "on_domain_error"): Choice(("NAN",)),  # duckdb-R15-math-domain
-                (None, "on_log_zero"): Choice(("MINUS_INFINITY",)),
-                (None, "pow_one_inf"): Choice(("ONE",)),  # duckdb-pow-one-inf
-                (None, "zero_sign"): Choice(("ONE_ZERO",)),  # duckdb-R14
-                (None, "round_zero_sign"): Choice(("IEEE",)),  # duckdb-R15-round
-                ("fp.atan2", "round_zero_sign"): Choice(("ANY",)),  # duckdb-R15-atan2, ruling 317
-                (None, "shift_range"): Choice(("ERROR", "ZERO")),  # R15-shift-*
-                (None, "negative_start"): Choice(("WRAP_FROM_END",)),  # duckdb-R13
-                (None, "substring_range"): Choice(("ERROR",)),  # duckdb-substring-range
-                (None, "non_ascii_text"): Choice(
-                    ("ERROR", "COMPUTE")
-                ),  # uncharacterised; open until a fact pins it
-                (None, "case_mapping"): Choice(("ERROR", "COMPUTE")),  # as non_ascii_text
-                (None, "case_sensitivity"): Choice(("CASE_SENSITIVE",)),
-                (None, "char_set"): Choice(("UTF8",)),
-                (None, "null_handling"): Choice(("ACCEPT_NULLS",)),
-                (None, "string_positions"): Choice(("ONE_BASED_CHARS",)),
-            }
-        ),
-    }
-)
+
+@functools.cache
+def choices() -> Mapping[str, Mapping[tuple[str | None, str], Choice]]:
+    """Each profile's choice, by (group, option); a `None` group is every group's."""
+    return MappingProxyType(
+        {
+            profile: MappingProxyType(
+                {
+                    (r["group"], r["option"]): Choice(
+                        r["choice"]["kind"],
+                        tuple(r["choice"].get("behaviours", ())),
+                        tuple(r["choice"]["default"]) if "default" in r["choice"] else None,
+                    )
+                    for r in rows
+                }
+            )
+            for profile, rows in _options_export()["choices"].items()
+        }
+    )
 
 
 def choice(profile: str, group: str, option: str) -> Choice:
     """`profile`'s choice for `option` in `group`: the group's own row, else
-    the option's."""
-    rows = CHOICES[profile]
+    the option's (`ProfileTable.choice?`)."""
+    rows = choices()[profile]
     return rows.get((group, option)) or rows[(None, option)]
 
 
@@ -223,12 +160,7 @@ class Fn:
 
     @property
     def options(self) -> tuple[str, ...]:
-        return GROUPS[self.group]
-
-    @property
-    def reference(self) -> Mapping[str, Choice]:
-        """The reference's choice at each of its options."""
-        return {o: choice("reference", self.group, o) for o in self.options}
+        return groups()[self.group]
 
     @property
     def what(self) -> str:

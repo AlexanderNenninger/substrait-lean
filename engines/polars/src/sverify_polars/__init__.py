@@ -178,6 +178,7 @@ class PolarsRuntime(PolarsStore):
     fallbacks = staticmethod(_fallbacks)
 
 
+#: Polars's plugin, registered under the entry-point group `sverify.profiles`.
 PLUGIN = ProfilePlugin(
     "polars",
     title="Polars",
@@ -250,3 +251,5 @@ PLUGIN = ProfilePlugin(
     # Only the integer `%` guard (#2058); the date and RANGE guards stay refused.
     guards=(MIN_MOD_GUARD,),
 )
+
+__all__ = ["PLUGIN", "SETTINGS"]

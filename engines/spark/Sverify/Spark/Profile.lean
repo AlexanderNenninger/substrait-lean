@@ -1,4 +1,4 @@
-import Sverify.Spark.Shims
+import Sverify.Core.Profile
 
 /-!
 # Spark's profile (#271, #739)
@@ -177,6 +177,18 @@ double to `BIGINT` at `2⁶³`, where Spark saturates, which the lowering never 
 def Profile.spark : Profile where
   un f v := (sparkUn f v).getD (Profile.reference.un f v)
   bin f v w := (sparkBin f v w).getD (Profile.reference.bin f v w)
+
+/-- A function without a row in `sparkUn` is the reference's: the identity
+template, proved once for every such function, so the generated lowering
+needs no entry of its own for it (#2529). -/
+theorem Profile.spark_un_same {f : UnFn} (h : ∀ x, sparkUn f x = none) (v : Value) :
+    Profile.spark.un f v = Profile.reference.un f v := by
+  simp only [Profile.spark, h, Option.getD_none]
+
+/-- `Profile.spark_un_same` of a function without a row in `sparkBin`. -/
+theorem Profile.spark_bin_same {f : BinFn} (h : ∀ x y, sparkBin f x y = none) (v w : Value) :
+    Profile.spark.bin f v w = Profile.reference.bin f v w := by
+  simp only [Profile.spark, h, Option.getD_none]
 
 -- Spark adds `0.0` to `atan2`'s arguments: `atan2(-0.0, -1)` is `+π` there,
 -- `-π` in the reference (`atan2?`), and `atan2(-0.0, 1)` is `+0.0`.

@@ -37,6 +37,9 @@ built-in one of the same engine whole (sverify's Snowflake writer). An
 engine two installed records claim, or whose record does not load, warns
 when sverify reads the plugins and raises wherever its name is used; the
 reference and the other engines work as before.
+
+`plugins` returns the installed engines by name; `Profile`, `Runtime` and
+`SQLFrontEnd` are the parts, and `Setting` a setting a profile assumes.
 """
 
 from __future__ import annotations

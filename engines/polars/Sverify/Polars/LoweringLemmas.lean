@@ -1,4 +1,5 @@
 import Sverify.Polars.Profile
+import Sverify.Polars.Shims
 
 /-!
 # Polars's lowering: the hand-written templates (#271)

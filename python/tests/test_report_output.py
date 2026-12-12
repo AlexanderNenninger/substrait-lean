@@ -10,8 +10,7 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
-
-ENGINES = ["duckdb", "polars"]
+from _engines import DUCKDB_POLARS
 
 
 def ibis_type(arrow: pa.DataType):
@@ -46,7 +45,7 @@ CASES3 = {
 }
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", DUCKDB_POLARS)
 @pytest.mark.parametrize("name", CASES3)
 def test_output_equals_the_types_a_run_returns(name, engine):
     t = table()

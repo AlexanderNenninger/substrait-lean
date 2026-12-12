@@ -28,7 +28,7 @@ def fired_check(error: BaseException) -> str | None:
     """What a run-time check that fired says, without the data it fired on,
     or None where `error` is not one (a crash, I/O, a sverify error).
 
-    Polars raises `sverify_polars.RuntimeIssue`, whose `issue` names the check;
+    Polars raises `sverify_polars.engine.RuntimeIssue`, whose `issue` names the check;
     the SQL engines raise their own error whose text starts with the writer's
     `sverify: ` message behind the engine's prefix.
     """

@@ -444,6 +444,7 @@ class DuckDBRuntime(DuckDBStore):
     run_tables = staticmethod(_run_tables)
 
 
+#: DuckDB's plugin, registered under the entry-point group `sverify.profiles`.
 PLUGIN = ProfilePlugin(
     "duckdb",
     title="DuckDB",
@@ -492,3 +493,5 @@ PLUGIN = ProfilePlugin(
     window_functions=frozenset({"variance", "std_dev", "first", "last", "string_agg"}),
     guards=(RANGE_GUARD, MIN_MOD_GUARD),
 )
+
+__all__ = ["PLUGIN", "SETTINGS"]

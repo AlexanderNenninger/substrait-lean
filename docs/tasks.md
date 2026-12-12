@@ -114,6 +114,7 @@ trusted.
 
 | Page | Task |
 |---|---|
+| [Install](how-to-install.md) | The extras, the wheels and the nightly builds |
 | [Contracts](how-to-contracts.md) | State what a transform assumes and promises, and read the report |
 | [Runtime errors and guards](how-to-guards.md) | Division by zero, overflow and bad casts, and the guards that rule them out |
 | [Bounds, row caps and suggested preconditions](how-to-bounds.md) | Inferred bounds, row caps, non-overlapping ranges and rows per key |
@@ -122,6 +123,7 @@ trusted.
 | [Bad rows: quarantine and hold](how-to-quarantine.md) | What a refresh does with rows that break a precondition |
 | [Delta Lake and Iceberg](how-to-table-formats.md) | A complete job in outline, and Delta and Iceberg sources and sinks |
 | [A dbt project](how-to-dbt.md) | Check a dbt project's tests and contracts, and skip the proved tests in `dbt build` |
+| [Add an engine from outside](how-to-engine-from-outside.md) | Register a profile, runner or dialect from your own package |
 | [Credentials](how-to-credentials.md) | Name the secrets a node uses |
 | [OpenLineage](how-to-openlineage.md) | Emit lineage events with the contract |
 | [Time buckets: bounded state](how-to-time-buckets.md) | Keep the state of a late-arriving stream bounded |

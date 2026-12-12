@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pytest
 
+from _engines import PROFILED
 from _repo import needs_repo
 from sverify import _case_tables
 from sverify.sql.core import case_class, case_raises
@@ -84,9 +85,7 @@ def _agreed(which):
 
 @needs_repo
 @pytest.mark.parametrize("which", ["upper", "lower"])
-@pytest.mark.parametrize(
-    "engine", ["duckdb", "polars", pytest.param("spark", marks=pytest.mark.slow)]
-)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_the_run_check_finds_every_member_of_the_set_and_no_agreed_scalar(which, engine):
     """The precondition `Report.check_inputs` runs on the data, written natively for each
     engine, flags each scalar of the raise set (the 47 supplementary-plane members among
@@ -99,11 +98,9 @@ def test_the_run_check_finds_every_member_of_the_set_and_no_agreed_scalar(which,
     from sverify.report import violation_counts
 
     if engine == "spark":
-        pytest.importorskip("pyspark")
-        from spark_session import has_java
+        from spark_session import needs_jvm
 
-        if not has_java():
-            pytest.skip("Spark needs a JVM")
+        needs_jvm()
     cond = _text_condition("s", "upper_agreed" if which == "upper" else "lower_agreed")
     con = connect()
     for name, scalars, flagged in (
@@ -118,9 +115,7 @@ def test_the_run_check_finds_every_member_of_the_set_and_no_agreed_scalar(which,
 
 @needs_repo
 @pytest.mark.parametrize("which", ["upper", "lower"])
-@pytest.mark.parametrize(
-    "engine", ["duckdb", "polars", pytest.param("spark", marks=pytest.mark.slow)]
-)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_the_engines_give_the_agreed_mapping(which, engine):
     """The table is the engines' value: on every scalar of the agreed mapping (and a
     few that no engine maps) each engine, through the written plan, gives the generated
@@ -130,11 +125,9 @@ def test_the_engines_give_the_agreed_mapping(which, engine):
     from sverify.engine import connect, put_table, run_plan, substrait_json, written_plan
 
     if engine == "spark":
-        pytest.importorskip("pyspark")
-        from spark_session import has_java
+        from spark_session import needs_jvm
 
-        if not has_java():
-            pytest.skip("Spark needs a JVM")
+        needs_jvm()
     table = case_mapping.generate()[which]["map"]
     scalars = [*table, *range(0x20, 0x7F), 0x4E00, 0x1F600]
     con = connect()

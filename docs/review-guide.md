@@ -352,7 +352,12 @@ findings on 2026-12-11.
    ruling 393). Check that no statement about values assumes a clean run
    without saying so.
 4. `Rel.Small`. It is trusted, and it appears in every runtime-error and
-   engine theorem.
+   engine theorem. Two bounds lean on its 2⁶³ rows for an aggregate:
+   Spark's `DECIMAL(38,0)` sum shim (`Spark.partial_sums_fit_small`), and
+   the check of the assumed issues, which sums in 38 digits
+   (`Measure.wide`). For a decimal `SUM` that check holds fewer rows than
+   `Rel.Small` allows, at least 10¹¹, and past them the engine raises
+   ([stated limits](trusted-base.md#stated-limits)).
 5. Doubles in open positions. `transferB` fails at `sum_order` on every
    engine, so `Engine.contract_sound_runs` covers a double `SUM` only through
    `Engine.contract_sound_runs_near`. That theorem's `Rel.FloatOpenSafeP` is

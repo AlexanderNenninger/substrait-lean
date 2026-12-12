@@ -239,6 +239,7 @@ class SparkRuntime(SparkStore):
     read_settings = staticmethod(_read_settings)
 
 
+#: Spark's plugin, registered under the entry-point group `sverify.profiles`.
 PLUGIN = ProfilePlugin(
     "spark",
     title="Spark",
@@ -296,3 +297,5 @@ PLUGIN = ProfilePlugin(
     # and `string_agg` in the window's order (spark-string-agg).
     window_functions=frozenset({"variance", "std_dev", "string_agg"}),
 )
+
+__all__ = ["PLUGIN", "SETTINGS"]

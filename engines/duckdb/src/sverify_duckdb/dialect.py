@@ -571,4 +571,7 @@ class DuckDBDialect(Dialect):
         return self.cast(f"({x} + to_months({self.int_lit(months)}))", kind)
 
 
+#: The DuckDB dialect `Node.to_sql` and `Report.to_sql` write.
 DUCKDB: Dialect = DuckDBDialect("duckdb")
+
+__all__ = ["DUCKDB"]

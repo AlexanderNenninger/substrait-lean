@@ -39,6 +39,11 @@ cmd = "python3 python/scripts/ci/doctor.py"
 # Runs before the venv exists, with the system Python.
 executor = { type = "simple" }
 
+[tool.poe.groups.setup.tasks.ci-changes]
+help = "The CI jobs a pull request from this branch runs, from its diff against origin/main (python/scripts/ci/changes.py)"
+shell = "git diff --name-only origin/main... | python3 python/scripts/ci/changes.py --head-ref \"$(git branch --show-current)\""
+executor = { type = "simple" }
+
 [tool.poe.groups.setup.tasks.qa]
 help = "Run everything: check-proofs, build-checker, lint, typecheck, test-golden, test-all, test-notebooks"
 sequence = ["check-proofs", "build-checker", "lint", "typecheck", "test-golden", "test-all", "test-notebooks"]
@@ -47,8 +52,8 @@ sequence = ["check-proofs", "build-checker", "lint", "typecheck", "test-golden",
 heading = "Lean proofs and the checker"
 
 [tool.poe.groups.lean.tasks.check-proofs]
-help = "Check every Lean proof, the generated entries' included; warnings (including `sorry`) fail the build"
-cmd = "lake -R -Kcheck_generated=true build --wfail SubstraitLean"
+help = "Check every Lean proof, the generated entries' included, in every default target; warnings (including `sorry`) fail the build. CI's `lean` job runs the same command"
+cmd = "lake -R -Kcheck_generated=true build --wfail"
 
 [tool.poe.groups.lean.tasks.build-checker]
 help = "Build the substrait-check CLI that sverify calls"
@@ -89,6 +94,11 @@ cmd = "python3 python/scripts/lean/lean_timings.py"
 [tool.poe.groups.lean.tasks.bench-checker]
 help = "The checker's speed, a base build against a head build: `poe bench-checker BASE_BIN HEAD_BIN` (docs/build-performance.md)"
 cmd = "python3 python/scripts/lean/checker_speed.py"
+
+[tool.poe.groups.lean.tasks.lean-packages]
+help = "The Lean packages the root lakefile requires, one directory a line; `--lake-dirs` lists their build directories (python/scripts/lean/packages.py)"
+cmd = "python3 python/scripts/lean/packages.py"
+executor = { type = "simple" }
 
 [tool.poe.groups.python]
 heading = "Python checks and tests"
@@ -242,6 +252,11 @@ help = "Spark's own SQL tests against the lift, against their ledger: `poe repla
 cmd = "python -m sverify_dev.spark_replay"
 cwd = "python"
 
+[tool.poe.groups.replay.tasks.replay-polars]
+help = "Polars's own unit tests through sverify, against their ledger: `poe replay-polars [modules] --check`"
+cmd = "python -m sverify_dev.polars_tests"
+cwd = "python"
+
 [tool.poe.groups.replay.tasks.replay-ibis]
 help = "Ibis's own tests through sverify, against their ledger: `poe replay-ibis --check`"
 cmd = "python -m sverify_dev.ibis_replay"
@@ -298,6 +313,11 @@ sequence = [
 ]
 cwd = "python"
 
+[tool.poe.groups.docs.tasks.docs-navbar]
+help = "Group the navbar of the Quarto project Great Docs wrote into menus (`great-docs build` runs it before Quarto renders)"
+cmd = "python scripts/ci/docs_navbar.py great-docs"
+cwd = "python"
+
 [tool.poe.groups.docs.tasks.docs-build-versions]
 help = "Build the site with a version per release and dev, each from its own tag, into python/great-docs/_site (what the Docs workflow deploys; slow)"
 cmd = "python scripts/ci/docs_versions.py --store great-docs/_versions --out great-docs/_site"
@@ -310,16 +330,7 @@ cwd = "python"
 
 [tool.poe.groups.docs.tasks.regen-tables]
 help = "Rewrite the generated tables the Generated files workflow keeps on main (never commit them on a branch)"
-sequence = [
-    "python -m sverify_dev.catalogue --write-tables",
-    "python -m sverify_dev.coverage --write",
-    "python -m sverify_dev.realizability --write",
-    "python -m sverify_dev.bugs --write",
-    "python -m sverify_dev.decisions --write",
-    "python -m sverify_dev.slt --write-summary",
-    "python -m sverify_dev.polars_tests --write-summary",
-]
-default_item_type = "cmd"
+cmd = "python -m sverify_dev.generated --write tables"
 cwd = "python"
 
 [tool.poe.groups.release]

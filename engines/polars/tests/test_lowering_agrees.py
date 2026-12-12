@@ -18,8 +18,6 @@ import pytest
 from sverify.sql import lowering as table_export
 from sverify_polars import lowering
 
-pytestmark = pytest.mark.backend("polars")
-
 MIN, MAX = -(2**63), 2**63 - 1
 
 

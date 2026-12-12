@@ -434,7 +434,7 @@ parser reads, and the report says `"profile": "polars"`. What is proved:
 
 - `Profile.polars_idiv`, `Profile.polars_imod`: on 64-bit integers the
   templates are Polars's `//` and `%` (`Polars.floorDiv`, `Polars.floorMod`,
-  the trusted model of `Polars/Shims.lean`); `Profile.polars_zero_divisor`:
+  the trusted model in `Polars/Profile.lean`); `Profile.polars_zero_divisor`:
   a zero divisor raises.
 - `Polars.elaborate_eq`: evaluating an expression under `Profile.polars` is
   evaluating its elaboration, each `//` and `%` replaced by its template,

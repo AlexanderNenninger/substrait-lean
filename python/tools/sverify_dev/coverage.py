@@ -54,10 +54,8 @@ prints instead the share of the 1.0 coverage targets covered
 from __future__ import annotations
 
 import json
-import re
 import sys
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 from sverify import _engines, profiles
@@ -165,7 +163,6 @@ def results() -> list[Result]:
 
 
 SYMBOL = {"verified": "✓", "rejected": "✗", "upstream": "–"}
-START, END = "<!-- coverage:start -->", "<!-- coverage:end -->"
 
 
 def table(rs: list[Result]) -> str:
@@ -200,16 +197,10 @@ def table(rs: list[Result]) -> str:
     return "\n".join(lines)
 
 
-#: The page whose `START` … `END` block holds the tables.
-PAGE = Path(__file__).resolve().parents[3] / "docs" / "coverage.md"
-
-
 def write(rs: list[Result]) -> None:
-    text = PAGE.read_text(encoding="utf-8")
-    pattern = re.compile(re.escape(START) + ".*?" + re.escape(END), re.S)
-    if not pattern.search(text):
-        raise ValueError(f"{PAGE} has no {START} … {END} block")
-    PAGE.write_text(pattern.sub(lambda _: f"{START}\n{table(rs)}\n{END}", text), encoding="utf-8")
+    from sverify_dev import generated
+
+    generated.ENTRIES["coverage"].write(table(rs))
 
 
 def main() -> None:

@@ -4,6 +4,7 @@ every ledger entry has its anchor, and every link between entries resolves."""
 import html
 import importlib.util
 import json
+import posixpath
 import re
 import sys
 from pathlib import Path
@@ -48,12 +49,82 @@ def _page(name: str) -> str:
     return re.sub(r"^\d+-", "", name)
 
 
-def test_landing_page_drops_the_mark_from_the_title(pages):
+def test_landing_page_shows_the_example_and_the_ledgers_counts(pages):
+    """The landing page is `docs/landing.md` with the example's transform and
+    verdict, counterexample included, and the ledgers' counts filled in."""
+    module = sys.modules["docs_pages"]
     index = pages["index.md"]
-    assert index.startswith("# sverify\n")
-    assert "<picture>" not in index.splitlines()[0]
-    readme = (ROOT / "python" / "README.md").read_text(encoding="utf-8")
-    assert index.splitlines()[1:] == readme.splitlines()[1:]
+    code, _ = module.example()
+    assert f"```python\n{code}\n```" in index
+    assert "orders(id, customer, amount) = [(0, &#x27;&#x27;, 11)]" in index
+    bugs = len(list(ROOT.glob("docs/upstream/bugs/*.json")))
+    facts = len(_facts().load())
+    assert f"{bugs} upstream bugs and spec gaps, and {facts}\nengine facts" in index
+    assert not module._FILL.search(index)
+    assert "Substrait" not in index and "Lean" not in index
+
+
+def test_landing_page_links_resolve(pages):
+    """Each link of the landing page to another page names one the site has."""
+    have = {f"{Path(k).parent}/{_page(Path(k).stem)}.md" for k in pages} | {"ledgers/"}
+    for target in re.findall(r"\]\(([^)#\s]+)", pages["index.md"]):
+        if not re.match(r"^[a-z]+:", target):
+            assert target in have, target
+
+
+def test_landing_example_gets_its_verdict():
+    """The verdict the landing page shows is the checker's: applying the example
+    refuses it, and its report reads `VERDICT`."""
+    sv = pytest.importorskip("sverify")
+    path = ROOT / "docs" / "landing_example.py"
+    spec = importlib.util.spec_from_file_location("landing_example", path)
+    assert spec is not None and spec.loader is not None
+    example = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(example)
+    with pytest.raises(sv.errors.VerificationError):
+        example.orders.pipe(example.big_orders)
+    assert example.big_orders.report.details() == example.VERDICT
+
+
+def test_the_site_links_its_own_pages(pages):
+    """A link to a page the site renders, or to the site's address, stays in the
+    version of the site it is built into (#3346): the README's links to the how-to
+    pages land on the site's pages."""
+    index = pages["index.md"]
+    assert "](examples/how-to-install.md)" in index
+    assert "](examples/examples.md)" in index
+    for name, text in pages.items():
+        assert "](https://alexandernenninger.github.io/" not in text, name
+        assert not re.search(r"/blob/main/docs/(how-to-[a-z-]+|tasks)\.md", text), name
+
+
+def test_schema_links_stay_absolute(pages):
+    """A schema's address on the site is its id, the same in every version."""
+    module = sys.modules["docs_pages"]
+    link = f"[schema]({module.SITE}schemas/report.json)"
+    assert module.rewrite_links(link, module.ROOT / "docs" / "x.md", "design") == link
+
+
+def test_github_links_name_the_release(pages, monkeypatch):
+    """On a tag's build the links to GitHub name the release's tag, so a reader of
+    a release's site sees that release's files (#3346); `main` on any other build."""
+    module = sys.modules["docs_pages"]
+    version = module.tomllib.loads((ROOT / "python" / "pyproject.toml").read_text())
+    monkeypatch.setenv("GITHUB_REF_TYPE", "tag")
+    assert module.ref() == f"v{version['project']['version']}"
+    monkeypatch.setenv("GITHUB_REF_TYPE", "branch")
+    assert module.ref() == "main"
+
+
+def test_the_how_to_pages_follow_getting_started(pages):
+    """The how-to pages follow Getting started in its section: `docs/tasks.md` and
+    each page its table lists, but for those another section has; every how-to
+    page of `docs/` is on the site."""
+    module = sys.modules["docs_pages"]
+    on_site = {p for entries in module.DOC_SECTIONS.values() for p, _, _ in entries}
+    how_to = {p.relative_to(ROOT).as_posix() for p in ROOT.glob("docs/how-to-*.md")}
+    assert how_to | {"docs/tasks.md"} <= on_site
+    assert module.DOC_SECTIONS["examples"][0][0] == "docs/tasks.md"
 
 
 def test_every_entry_has_an_anchor(pages):
@@ -73,23 +144,24 @@ def test_links_between_pages_resolve(pages):
 
 def test_links_between_sections_resolve(pages):
     """A link from one page to another the site has names a page that is there:
-    `name.md` in its own section, `../section/name.md` in another."""
-    have = {f"{Path(k).parent}/{_page(Path(k).name)}" for k in pages}
+    `name.md` in its own section, `../section/name.md` in another, `section/name.md`
+    from the landing page."""
+    have = {(Path(k).parent / _page(Path(k).name)).as_posix() for k in pages}
     for key, text in pages.items():
-        section = str(Path(key).parent)
-        for target in re.findall(r"\]\((\.\./[a-z-]+/[a-z-]+\.md|[a-z-]+\.md)(?:#[^)]*)?\)", text):
-            page = target[3:] if target.startswith("../") else f"{section}/{target}"
-            assert page in have, (key, target)
+        section = Path(key).parent.as_posix()
+        for target in re.findall(r"\]\(((?:\.\./)?(?:[a-z-]+/)?[a-z-]+\.md)(?:#[^)]*)?\)", text):
+            assert posixpath.normpath(f"{section}/{target}") in have, (key, target)
 
 
 def test_no_relative_links_to_the_repository(pages):
     """Links to other files of the repository point at GitHub: the site has
-    only these pages."""
+    only these pages, and the pages Great Docs writes (`skills.html`, `reference/`)."""
     for name, text in pages.items():
         for target in re.findall(r"\]\(([^)\s]+)\)", text):
             if re.match(r"^[a-z]+:|^#|^<", target):
                 continue
-            assert re.match(r"^(\.\./[a-z-]+/)?[a-z-]+\.md(#|$)", target), (name, target)
+            page = r"((\.\./)?([a-z-]+/)?[a-z-]+\.(md|html)|(\.\./)?[a-z-]+/)(#|$)"
+            assert re.match(page, target), (name, target)
 
 
 def test_the_docs_pages_are_on_the_site(pages):
@@ -123,7 +195,7 @@ def test_the_map_lists_every_page_once():
 
 
 def test_the_examples_page_is_getting_started(pages):
-    page = pages["examples/examples.md"]
+    page = pages["examples/00-examples.md"]
     assert page.startswith('---\ntitle: "Getting started"')
     assert "## 8. Substrait's own semantics" in page
 
