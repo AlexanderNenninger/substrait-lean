@@ -25,6 +25,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from sverify import _engines
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -171,7 +173,8 @@ TABLES = (
     Generated("realizability", ROOT / "docs" / "realizability.md", _realizability),
     *(
         Generated(f"{e}-shims", ROOT / "docs" / f"engine-{e}.md", _shims(e), "shims")
-        for e in ("duckdb", "polars", "spark")
+        for e in _engines.translations()
+        if (ROOT / "docs" / f"engine-{e}.md").exists()
     ),
     Generated("upstream-report", ROOT / "docs" / "upstream" / "REPORT.md", _upstream_report),
     Generated("ledger", ROOT / "docs" / "ledger.md", _ledger),
