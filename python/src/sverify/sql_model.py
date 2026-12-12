@@ -44,6 +44,7 @@ from sverify.contracts import ContractedTransform
 from sverify.engine import checker_failed, plan_json_over, run_checker
 from sverify.ibis_substrait import SQLModel, sql_model_schema
 from sverify.ibis_substrait import Unsupported as ProducerRefused
+from sverify.profiles import SQL_DIALECT
 from sverify.report import Semantics
 
 
@@ -328,7 +329,7 @@ def _check(expr: ir.Table, semantics: str) -> None:
 def _visit_sql_model(self, op, *, query, inputs, names, schema, dialect, semantics):  # noqa: ANN001, ANN202, ARG001
     # The query with each input as a CTE of its name: Ibis's SQL for the
     # expression, which contracts use to tell expressions apart.
-    out: Any = sg.parse_one(query, read=dialect or "duckdb")
+    out: Any = sg.parse_one(query, read=dialect or SQL_DIALECT)
     for name, rel in zip(names, inputs, strict=True):
         if isinstance(rel, sg.exp.Subquery):
             rel = rel.this
