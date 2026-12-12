@@ -46,62 +46,55 @@ SETTINGS: tuple[Setting, ...] = (
         "spark.sql.ansi.enabled",
         (True,),
         "refuse",
-        ("spark-exec-settings", "spark-int-arith", "spark-int-divide", "spark-double-divide"),
-        "whether integer overflow, a zero divisor and a bad cast raise or give NULL or a "
+        affects="whether integer overflow, a zero divisor and a bad cast raise or give NULL or a "
         "wrapped value (overflow, on_division_by_zero, cast_failure)",
     ),
     Setting(
         "spark.sql.timestampType",
         ("timestamp_ntz",),
         "refuse",
-        ("spark-time-zones", "spark-type-names"),
-        "what TIMESTAMP means: an instant in the session time zone or a wall-clock time",
+        affects="what TIMESTAMP means: an instant in the session time zone or a wall-clock time",
     ),
     Setting(
         "spark.sql.session.timeZone",
         ("utc", "etc/utc"),
         "refuse",
-        ("spark-time-zones",),
-        "the wall clock the written SQL reads microseconds as (`unix_micros`, `timestamp_micros`)",
+        affects="the wall clock the written SQL reads microseconds as "
+        "(`unix_micros`, `timestamp_micros`)",
     ),
     Setting(
         "spark.sql.caseSensitive",
         (True,),
         "refuse",
-        ("spark-exec-settings",),
-        "whether columns `a` and `A` are one column",
+        affects="whether columns `a` and `A` are one column",
     ),
     Setting(
         "spark.sql.parser.escapedStringLiterals",
         (False,),
         "refuse",
-        ("spark-exec-settings",),
-        "how a backslash in a string literal reads",
+        affects="how a backslash in a string literal reads",
     ),
     Setting(
         "spark.sql.legacy.statisticalAggregate",
         (False,),
         "refuse",
-        ("spark-var-stddev", "spark-covar", "spark-corr"),
-        "whether a sample variance, covariance or correlation of one value is NULL or NaN "
+        affects="whether a sample variance, covariance or correlation of one value is NULL or NaN "
         "(stat_degenerate)",
-        ("stat_degenerate", "stat_algo"),
+        options=("stat_degenerate", "stat_algo"),
     ),
     Setting(
         "spark.sql.decimalOperations.allowPrecisionLoss",
         (True,),
         "refuse",
-        ("spark-decimal-arith",),
-        "the scale of a decimal result past 38 digits (decimal_rescale)",
-        ("decimal_rescale",),
+        affects="the scale of a decimal result past 38 digits (decimal_rescale)",
+        options=("decimal_rescale",),
     ),
     Setting(
         "spark.sql.legacy.percentileDiscCalculation",
         (False,),
         "refuse",
-        ("spark-quantile",),
-        "which value percentile_disc takes (quantile_interp)",
-        ("quantile_interp",),
+        affects="which value percentile_disc takes (quantile_interp)",
+        options=("quantile_interp",),
     ),
 )
 

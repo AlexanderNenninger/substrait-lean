@@ -10,10 +10,11 @@ integers, booleans and strings (`values`); everything else is refused, naming
 #866. `sum` of an integer is a `BIGINT` (spark-sum-int), a `CAST` between
 integers raises where the value doesn't fit (spark-cast-int-narrow), and a
 string constant cast to an integer folds to the value Spark parses (`_cast`,
-spark-cast-string). Doubles it reads in comparisons, `min`, `max` and keys,
-where Spark computes the reference's value (spark-nan-equality,
-spark-nan-order, spark-zero-order), and in arithmetic, `CAST(DOUBLE AS
-BIGINT)`, `sum` and `avg`, through Spark's generated Lean tables
+spark-cast-string). Doubles it reads in comparisons, `min`, `max`, keys,
+`CASE`, `IF`, `COALESCE` and negation, where Spark computes the reference's
+value (spark-nan-equality, spark-nan-order, spark-zero-order,
+spark-exec-evaluation-order, spark-negated-nan-literal), and in arithmetic,
+`CAST(DOUBLE AS BIGINT)`, `sum` and `avg`, through Spark's generated Lean tables
 (`substrait-check --lift-table`): under semantics `"spark"` each entry is
 proved to mean what `Profile.spark` computes (`SparkFn` in
 `engines/spark/Sverify/Spark/SQL.lean`); under `"portable"` what the reference
@@ -138,12 +139,15 @@ RULES: Mapping[str, str] = {
     "GTE": "spark-nan-order",
     "Case": "spark-exec-evaluation-order",
     "If": "spark-exec-evaluation-order",
-    "Coalesce": "spark-implicit-casts",
+    # Lazy, read as its `CASE` (`_lazy_coalesce`); an integer argument beside a
+    # double widens (spark-implicit-casts)
+    "Coalesce": "spark-exec-evaluation-order",
     # Integers; of doubles, the generated table's (spark-double-arith,
     # spark-double-modulus)
     "Add": "spark-int-arith",
     "Sub": "spark-int-arith",
     "Mul": "spark-int-arith",
+    # Of a double, the sign flipped (spark-negated-nan-literal)
     "Neg": "spark-int-arith",
     "Mod": "spark-int-modulus",
     "Abs": "spark-int-abs",
@@ -226,6 +230,30 @@ def _count_of_nothing(tree: Any) -> Any:
                 construct="function count",
             )
     return tree
+
+
+def _lazy_coalesce(tree: Any) -> Any:
+    """Read `COALESCE(a, b, c)` as `CASE WHEN a IS NOT NULL THEN a WHEN b IS NOT
+    NULL THEN b ELSE c END`: Spark evaluates an argument only on the rows the
+    ones before it leave NULL, of every type (spark-exec-evaluation-order),
+    where the model's `coalesce` evaluates each, and raises where a later one
+    would. The `CASE` is lazy for every type but booleans: the reference reads
+    a boolean `CASE` eagerly (`Parse.eagerly`), which raises where Spark may
+    not, so such a plan is unproved, never wrong. It names each argument but
+    the last twice, which changes no value: a scalar gives one value per row,
+    and the second evaluation runs only where the first gave that value."""
+
+    def lazy(node: Any) -> Any:
+        if not isinstance(node, sge.Coalesce) or not node.expressions:
+            return node
+        *first, last = [node.this, *node.expressions]
+        ifs = [
+            sge.If(this=sge.Not(this=sge.Is(this=a, expression=sge.Null())), true=a.copy())
+            for a in first
+        ]
+        return sge.Case(ifs=ifs, default=last)
+
+    return tree.transform(lazy)
 
 
 def _literal_sort_names(tree: Any) -> Any:
@@ -349,14 +377,20 @@ def _plain(t: Any) -> bool:
 #: `DISTINCT` and the set operations (a join's are its `=`) are the reference's:
 #: NaN equals NaN and is the largest double, and `-0.0` equals `0.0`, at a key
 #: too (spark-nan-equality, spark-nan-order, spark-zero-order), and the elementary
-#: functions and `power` (spark-math-domain). The others wait for #866's next
-#: slices: the other casts, `IN` and the choices.
+#: functions and `power` (spark-math-domain). `CASE`, `IF` and `COALESCE` evaluate
+#: only the arm they take, as the reference does, an integer arm widened to a
+#: double (spark-exec-evaluation-order, spark-implicit-casts), and `-x` flips the
+#: sign, of `0.0` and of NaN too, one NaN to the reference
+#: (spark-negated-nan-literal). `IS [NOT] NULL` reads a double as any value
+#: (spark-is-null); `COALESCE` is read as its `CASE` (`_lazy_coalesce`). The
+#: others wait for #866's next slices: the other casts, `IN` and the choices.
 DOUBLES = frozenset(
     {
-        *("Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod"),
+        *("Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod", "Neg"),
         *("EQ", "NEQ", "NullSafeEQ", "NullSafeNEQ", "LT", "LTE", "GT", "GTE"),
         *("Avg", "Sum", "Min", "Max", "Count"),
         *("Group", "Distinct", "Union", "Intersect", "Except"),
+        *("Case", "If", "Coalesce", "Is", "Not"),
         *ELEMENTARY,
         "Pow",
     }
@@ -769,8 +803,14 @@ def spark_sql() -> Surface:
         loose=LOOSE,
         decimal_measure=_decimal_measure,
         partial_sums=_partial_sums,
-        rewrites=(_ansi_cast, _count_of_nothing, _comparison_chain, _literal_sort_names),
         translations=TRANSLATIONS,
+        rewrites=(
+            _ansi_cast,
+            _count_of_nothing,
+            _comparison_chain,
+            _literal_sort_names,
+            _lazy_coalesce,
+        ),
         checks=(_check_unary_plus, _check_two_argument_log),
         # One value per query, fixed by the optimizer (spark-current-timestamp-per-query):
         # a `TIMESTAMP_LTZ` and a `DATE`.

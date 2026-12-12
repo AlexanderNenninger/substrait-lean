@@ -29,7 +29,8 @@
     ]
   },
   "description": [
-    "A global sort range-partitions the rows and sorts each partition; equal keys keep the order they arrive in from the shuffle, which depends on the partitioning and on task timing. On one partition the sort keeps input order (`b`, `d` before `a`, `c`, `e`). After a 3-way shuffle the same query gave its ties in different orders on the folded and the codegen paths and between two runs of the probes, so a `LIMIT` on ties picks different rows."
+    "A global sort range-partitions the rows and sorts each partition; equal keys keep the order they arrive in from the shuffle, which depends on the partitioning and on task timing. On one partition the sort keeps input order (`b`, `d` before `a`, `c`, `e`). After a 3-way shuffle the same query gave its ties in different orders on the folded and the codegen paths and between two runs of the probes, so a `LIMIT` on ties picks different rows.",
+    "Spark's SQL query tests at tag v4.3.0 hold no case that settles this: the suite sorts unordered output and runs each query once."
   ],
   "reference": "`tie_order`: any order of the ties, and any rows of a tie for a `fetch`. Every behaviour is allowed; sverify's Spark engine refuses plans that need a table's row order unless `tie_free=True`.",
   "status": "no-finding",

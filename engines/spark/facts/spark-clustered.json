@@ -28,7 +28,10 @@
       false
     ]
   },
-  "description": "`DISTRIBUTE BY k` hash-partitions so equal keys share a partition; `SORT BY k` sorts within each partition; `CLUSTER BY k` is both. The output keeps equal keys adjacent with no global order.",
+  "description": [
+    "`DISTRIBUTE BY k` hash-partitions so equal keys share a partition; `SORT BY k` sorts within each partition; `CLUSTER BY k` is both. The output keeps equal keys adjacent with no global order.",
+    "Spark's SQL query tests at tag v4.3.0 hold no case that settles this: the suite sorts the rows of a query without `ORDER BY`, so no case shows adjacency."
+  ],
   "reference": "`SORT_DIRECTION_CLUSTERED`: equal keys adjacent, groups in any order; the parser refuses it for now. `CLUSTER BY` gives it, as does a full sort.",
   "status": "no-finding",
   "evidence": "probe",

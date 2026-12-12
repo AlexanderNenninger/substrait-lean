@@ -4,10 +4,10 @@
  "license": "Apache-2.0",
  "file": "results/typeCoercion/native/division.sql.out",
  "summary": {
-  "agree": 0,
+  "agree": 4,
   "disagree": 0,
   "refused": 140,
-  "skipped": 4
+  "skipped": 0
  },
  "agree_ambiguous": 0,
  "results": [
@@ -196,14 +196,12 @@
   {
    "line": 346,
    "query": "3939965c728039f1",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 354,
    "query": "1d87ec6826356696",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 362,
@@ -278,14 +276,12 @@
   {
    "line": 506,
    "query": "aa0336d59fd53d6f",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 514,
    "query": "681a79059c40ca93",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 522,

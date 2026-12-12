@@ -2136,6 +2136,38 @@
    }
   },
   {
+   "construct": "coalesce-guard-double",
+   "sql": "SELECT coalesce(a / 1D, a / (b * 0D)) FROM VALUES (10, 2, '5'), (10, 0, 'x') AS s(a, b, c)",
+   "observed": {
+    "ansi=true": "(10.0); (10.0)",
+    "ansi=false": "(10.0); (10.0)"
+   }
+  },
+  {
+   "construct": "coalesce-guard-string",
+   "sql": "SELECT coalesce(c, CAST(CAST(c AS INT) AS STRING)) FROM VALUES (10, 2, '5'), (10, 0, 'x') AS s(a, b, c)",
+   "observed": {
+    "ansi=true": "(5); (x)",
+    "ansi=false": "(5); (x)"
+   }
+  },
+  {
+   "construct": "coalesce-guard-chain",
+   "sql": "SELECT coalesce(CAST(NULL AS INT), if(b = 0, a, NULL), a div b) FROM VALUES (10, 2, '5'), (10, 0, 'x') AS s(a, b, c)",
+   "observed": {
+    "ansi=true": "(5); (10)",
+    "ansi=false": "(5); (10)"
+   }
+  },
+  {
+   "construct": "coalesce-reaches",
+   "sql": "SELECT coalesce(if(b = 0, NULL, a), a div b) FROM VALUES (10, 2, '5'), (10, 0, 'x') AS s(a, b, c)",
+   "observed": {
+    "ansi=true": "error DIVIDE_BY_ZERO: [DIVIDE_BY_ZERO] Division by zero. Use `try_divide` to tolerate divisor being 0 and return NULL instead. If necessary set \"spark.sql.ansi.enabled\" to \"false\" to bypass this error. SQLSTATE: 22012",
+    "ansi=false": "(10); (NULL)"
+   }
+  },
+  {
    "construct": "case-guard-cast",
    "sql": "SELECT CASE WHEN c RLIKE '^[0-9]+$' THEN CAST(c AS INT) END FROM VALUES (10, 2, '5'), (10, 0, 'x') AS s(a, b, c)",
    "observed": {
