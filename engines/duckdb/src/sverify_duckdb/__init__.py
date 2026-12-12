@@ -44,12 +44,48 @@ if getattr(_meta, "PLUGIN_API", None) != 9:
 from sverify import _duckdb, black_box
 from sverify._scan import Resident, Scan, _q
 from sverify._store import State
-from sverify._unsupported import MIN_MOD_GUARD, RANGE_GUARD
+from sverify._unsupported import MIN_MOD_GUARD, RANGE_GUARD, Unsupported
 from sverify._weighted import WEIGHT
 from sverify.profiles import Finite, Profile, ProfilePlugin, Runtime, Setting, SQLFrontEnd
 from sverify_duckdb.declared import refuse_base_table
 from sverify_duckdb.scan import duckdb_types
 from sverify_duckdb.weighted import WeightedSQL, _same_rows
+
+
+def _refuse_round_digits(plan: Any) -> None:
+    """Refuse `round(x, d)` of a double at `1 ≤ d ≤ 22` under DuckDB's semantics:
+    DuckDB 2.0.1 lets the exact product decide a midpoint there, and the profile
+    states 2.0.0's formula (duckdb-round-digits-3, #2825). Any frontend's plan:
+    DuckDB's `Profile.refuse`."""
+    from sverify import _plan_read
+    from sverify.sql.lowering import rendered
+
+    fns = _plan_read.function_names(plan, Unsupported)
+    # The first `round` in plan order names the refusal.
+    for node in _plan_read.objects(plan.get("relations", []), ordered=True):
+        call = node.get("scalarFunction")
+        if not isinstance(call, dict):
+            continue
+        name = fns.get(call.get("functionReference", 0), "")
+        args = call.get("arguments", [])
+        if _plan_read.base_name(name) != "round" or len(args) != 2:
+            continue
+        # A double unless the signature or the output type says otherwise (an Ibis
+        # plan names `round` without a signature).
+        out = call.get("outputType") or {}
+        sig = name.partition(":")[2]
+        if (sig and not sig.startswith("fp64")) or (out and "fp64" not in out):
+            continue
+        lit = (args[1].get("value") or {}).get("literal") or {}
+        d = next((lit[k] for k in ("i8", "i16", "i32", "i64") if k in lit), None)
+        if d is not None and int(d) in (rendered("duckdb", "UnFn.froundTo") or ()):
+            raise Unsupported(
+                f"round(x, {d}) of a double under semantics='duckdb': DuckDB 2.0.1 rounds "
+                "a midpoint by the exact product at 1 to 22 digits, where the profile states "
+                "2.0.0's round(x * 10^d) / 10^d (duckdb-round-digits-3); verify under "
+                "'portable', or round to 0 or more than 22 digits (#2825)"
+            )
+
 
 #: The settings DuckDB's profile assumes.
 SETTINGS: tuple[Setting, ...] = (
@@ -362,9 +398,6 @@ class DuckDBStore(WeightedSQL, Runtime[Any]):
         return bool(row and row[0])
 
 
-# A new process database (`_duckdb.reset`) needs a new cursor.
-
-
 def _lift(query: str, schemas: Any, semantics: str) -> Any:
     """DuckDB's SQL lifted to a plan (`sverify.sql_lift`), under the profile
     `semantics` names (`"duckdb"` or `"portable"`)."""
@@ -396,6 +429,7 @@ PLUGIN = ProfilePlugin(
         context_fact="duckdb-current-timestamp-per-statement",
         translation="sverify's DuckDB lowering, proved for every plan, and its SQL writer",
         settings=SETTINGS,
+        refuse=_refuse_round_digits,
     ),
     dialect=_dialect,
     sql=SQLFrontEnd("duckdb", _lift, types=DuckDBType),

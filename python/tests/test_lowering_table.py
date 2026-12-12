@@ -14,7 +14,7 @@ import pytest
 
 from sverify.sql import lowering
 from sverify_dev import probe
-from sverify_duckdb.dialect import DuckDBDialect
+from sverify_duckdb.dialect import TABLE, DuckDBDialect
 
 pytestmark = pytest.mark.backend("duckdb")
 
@@ -47,7 +47,12 @@ def _template(p: probe.Probe) -> str | None:
     kind = "float" if p.result == "float64" else "int"
     args = [f"{{{i}}}" for i in range(len(p.args))]
     return lowering.render(
-        fn, args, lambda m, dep: D.raise_(m, dep, kind, "raised"), D.float_lit, D.int_lit
+        fn,
+        args,
+        lambda m, dep: D.raise_(m, dep, kind, "raised"),
+        D.float_lit,
+        D.int_lit,
+        engine=TABLE,
     )
 
 
@@ -59,7 +64,7 @@ def test_the_table_covers_the_probed_differences():
     # Every function DuckDB computes differently has a template (FACTS R15);
     # exp and atan, which DuckDB computes as the reference does, have none.
     assert {"fadd", "fdiv", "fmod", "fpow", "imod", "fmath:sqrt", "bit:bitwise_shift_left"} <= found
-    assert lowering.table().get("fmath:exp") is None
+    assert lowering.table(TABLE).get("fmath:exp") is None
 
 
 @pytest.mark.parametrize("p", CASES, ids=lambda p: p.construct.format(*p.args))
@@ -88,6 +93,7 @@ def test_guard_free_sql_has_no_errors():
         D.float_lit,
         D.int_lit,
         guards=False,
+        engine=TABLE,
     )
     assert sql is not None and "error(" not in sql and "HUGEINT" in sql
 
@@ -106,7 +112,7 @@ def test_every_guard_is_on_the_outer_else_chain():
     # `Expr.keepGuards` (none kept), which `Rel.duckdb_guardFree_sound`
     # proves sound, leaves out those of the outer `ELSE` chain. They are the
     # same SQL while every guard sits there.
-    for fn, t in lowering.table().items():
+    for fn, t in lowering.table(TABLE).items():
         assert all(_raise_arms(t, True)), fn
 
 
@@ -137,6 +143,7 @@ def test_the_split_entry_is_the_reference_on_duckdb():
         lambda m, dep: D.raise_(m, dep, "str", "raised"),
         D.float_lit,
         D.int_lit,
+        engine=TABLE,
     )
     assert sql is not None and "split_part(s, t, 1)" in sql
     cases = [("héllo wörld", "ö"), ("aaa", "aa"), ("abc", "d"), ("abc", ""), ("", ""),

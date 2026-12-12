@@ -60,4 +60,6 @@ def test_dtrunc_says_how_it_renders():
     t = lowering.entry("duckdb", "Substrait.UnFn.dtrunc", k=2)
     assert t is not None
     assert t["args"][0]["renders"] == "trunc"
-    assert lowering.render_dtrunc("x", "BIGINT") == "CAST(trunc(x) AS BIGINT)"
+    from sverify_duckdb.dialect import _dtrunc
+
+    assert _dtrunc("x", "BIGINT") == "CAST(trunc(x) AS BIGINT)"

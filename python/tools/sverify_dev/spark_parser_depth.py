@@ -24,6 +24,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from sverify_dev.generated import write_or_check
+
 OUT = Path(__file__).resolve().parents[3] / "engines" / "spark" / "probes" / "parser-depth.json"
 LEVELS = (10, 20, 70, 80)
 ROWS = 3000
@@ -104,7 +106,7 @@ def main() -> None:
         "rows": rows,
     }
     if args.write:
-        OUT.write_text(json.dumps(got, indent=2) + "\n")
+        write_or_check(OUT, got)
     else:
         print(json.dumps(got, indent=2))
 

@@ -13,7 +13,7 @@ differ, gives the tables that hold each profile's choices, says which values
 the core needs, and states when a translation between two profiles is sound.
 The approach is CASL's loose semantics and WebAssembly's profiles, applied to
 Substrait, with refinement as CompCert and Alive2 state it
-([Prior work](#prior-work)). Wave 3 of #544 built the function tables in this
+([Prior work](prior-work.md#the-loose-cores-design)). Wave 3 of #544 built the function tables in this
 shape. Each engine's profile and shims are in
 [Engine profiles](engine-profiles.md).
 
@@ -861,7 +861,7 @@ about the middle, and both ends are covered by it.
 
 `⊑` is reflexive and transitive, because both of its parts are inclusions.
 So the identity is a sound translation, and sound translations compose, as
-CompCert's passes do ([Prior work](#refinement-of-programs)): if
+CompCert's passes do ([Prior work](prior-work.md#refinement-of-programs)): if
 `T : P → Q` and `U : Q → R` are sound, so is `U ∘ T : P → R`. Sverify uses
 composition along one path, from the reference to an engine: a lift, the
 checked plan, then the engine's translation, each step sound on its own. The
@@ -1000,7 +1000,7 @@ Two ways to know a translation is sound:
   as another producer's Substrait plan of the same query, or an engine's own
   optimized plan.
 
-Both are established ([Prior work](#translation-validation)): CompCert proves
+Both are established ([Prior work](prior-work.md#translation-validation)): CompCert proves
 most passes and validates register allocation per run, and Alive2 validates
 LLVM per function. Sverify proves translators once, entry by entry, as today,
 and checks single plans only for translations it does not own
@@ -1122,195 +1122,3 @@ shims for one engine, and Polars and Spark as profiles
 ([Polars](engine-profiles.md#polars-as-a-profile),
 [Spark](engine-profiles.md#spark-as-a-profile)) are in
 [Engine profiles](engine-profiles.md).
-
-## The steps of #444
-
-The steps of [#444](https://github.com/AlexanderNenninger/sverify/issues/444)
-have landed, and the issue keeps their record: the tables (step 0, 1a), the
-signed zero and NaN codes (1b), `Rel.AllowedP` and the core table (1c), the
-Substrait profile (2, [The Substrait profile](#the-substrait-profile)), the
-DuckDB profile (3a), the obligations and the realizability table (3b,
-[Realizability](realizability.md)), the option dependency report and the
-transfer check (3c), Substrait's test cases in CI (4,
-[Substrait's test cases](#substraits-test-cases)), and one query checked
-under the reference and run on DuckDB and Polars (5,
-`tests/test_profiles_e2e.py`).
-
-## Prior work
-
-The design follows five lines of work, and departs from each where SQL
-engines need it. Full references are at the end of this section.
-
-### Loose specifications and profiles
-
-In CASL, a specification denotes the class of all its models, kept as large
-as possible to leave room for implementations [CASL, §3.1], and a refinement
-is correct when every model of the refined specification is a model of the
-original [MST04, §3]. The core is such a loose specification, a profile adds
-constraints, and `Allowed_P ⊆ Allowed_core` is model-class inclusion. The
-models here are the results of one evaluator per input, so the inclusion is
-a check over finite choice tables (`decide`), with no general theorem
-proving.
-
-WebAssembly's spec is the closest precedent for profiles of one language
-[Wasm, Profiles]. Its full profile holds every behaviour, a NaN result is any
-element of a set the spec defines (`nans_N`), and Wasm's deterministic profile
-removes the rules that allow more than one, so that every NaN an operation
-creates is the positive canonical one; every profile is a subset of the full
-one. The core is the full profile. The reference fixes the values Wasm's
-deterministic profile fixes, NaNs among them, and leaves the order of ties
-open; sverify proves a plan's result determined where no order is left open
-([D24](decisions.md#d24-tie-order-is-open-and-determinism-is-proved)), up to
-the member of each class of doubles ([D48](decisions.md#d48-a-result-is-determined-up-to-the-classes-its-observation-reads)). The
-reference goes further on zeros: Wasm keeps `-0` and `+0` apart, and its
-`fmin(-0, +0)` is `-0`, while the reference has one zero (#89). D4's NaN
-codes by sign follow Wasm's treatment of the sign as a choice; IEEE 754 does
-not interpret a NaN's sign and only recommends that payloads propagate
-[IEEE754, 6.3, 6.2.3].
-
-### Refinement of programs
-
-CompCert proves that every behaviour of the compiled program is one of the
-source's (backward simulation), for sources that cannot go wrong, and that
-correct passes compose [Leroy09, Defs. 2–3, Thm. 2]. `⊑` is the same
-inclusion, input by input, and composes for the same reason. LLVM's
-refinement allows a transformation to remove non-determinism and never to
-add it [Alive2, §1], which is how a profile narrows the core.
-
-Sverify departs in what an error allows. In CompCert a source that goes wrong
-constrains the target not at all, and in LLVM undefined behaviour allows any
-result [Leroy09, §2.1; Alive2, §5.1]. In sverify an error means "may raise":
-where `P` may raise, a translated plan may raise or return a result `P`
-allows, and nothing else, and it may raise only where `P` may. This is
-Alive2's check that the target has undefined behaviour only where the source
-does [Alive2, §5.3], read for raises. Poison and
-`undef` [Lee17, §2–4] have no counterpart: the core's open choices are sets
-of defined values.
-
-### Translation validation
-
-Pnueli, Siegel and Singerman validate each run of a translator, so that the
-translator itself can change without a new proof [PSS98], and Necula validates every pass of GCC this
-way [Necula00]; Alive2 does it per function, with bounded unrolling. CompCert
-mixes both: an unverified translator followed by a verified validator is a
-verified translator [Leroy09, Thm. 1], and register allocation is checked
-this way [Leroy09, §8.2.4]. Sverify's lowering and lift searches are of this
-kind at the granularity of table entries: an unproved search proposes an
-entry; the entry carries its lemma, which the build checks, and
-`Lowering.lower_correct` composes the entries. Single plans are checked only for translations sverify does not own (D7).
-
-### Institutions
-
-An institution comorphism translates sentences forward and models back, so
-that a sentence holds of a translated model exactly when its translation
-holds [GR02], and comorphisms compose; within one logic, a refinement is a
-theory morphism [GB92]. A translation `T : P → Q` has this shape: plans go
-forward, `Q`'s results are read back as results of `P`, and a theorem about
-`Allowed_P(r)` holds of what `Q` returns for `T r`. sverify uses only the
-preorder: every profile shares the core's values, so the map back is the
-identity, or `canon` where `Q` keeps two zeros. A translation into a profile
-with other values (DuckDB's `HUGEINT` sums) reads them back by a cast in the
-written plan.
-
-### Formal semantics of SQL
-
-Guagliardo and Libkin give SQL's queries one semantics, with bags and
-three-valued logic but without aggregation, `ORDER BY` or `LIMIT`, and test
-it on 100,000 random queries against PostgreSQL and Oracle, with a variant
-for each where they differ [GL17, §4]. Benzaken and Contejean mechanise SQL
-with grouping and aggregates in Coq, with functions and aggregates as fixed
-interpretations passed as parameters [BC19, §3.2]. HoTTSQL and its successor
-U-semiring model relations as K-relations and prove rewrites, leaving
-functions uninterpreted, without NULLs [HoTTSQL, §7; UDP, §6.4], and
-Ricciotti and Cheney mechanise SQL with NULLs over two- and three-valued
-logic [RC22].
-
-Sverify follows them in bags, three-valued logic and NULLs equal in grouping,
-and in taking each function's meaning as a parameter (here, the profile).
-None of them gives an engine's choice a set of outcomes, and none models
-`ORDER BY` with ties, `LIMIT`, floating point, NaN or `-0.0`. Guagliardo and
-Libkin's engine variants are separate semantics; here they are profiles of
-one core, so translations between them can be stated. Their random
-differential testing against two engines is the closest precedent for
-sverify's engine facts.
-
-Substrait's own function tests record one result per call, `<!ERROR>`, or
-`<!UNDEFINED>` for any result, and run an omitted option under each of its
-values ([Substrait's test format](https://github.com/substrait-io/substrait/blob/main/tests/README.md)).
-Step 4 reads `<!UNDEFINED>` as the core's whole set and an omitted option as
-the option left open.
-
-### References
-
-- [Alive2] N. P. Lopes, J. Lee, C.-K. Hur, Z. Liu, J. Regehr. Alive2: Bounded Translation Validation for LLVM. PLDI 2021. [doi:10.1145/3453483.3454030](https://doi.org/10.1145/3453483.3454030)
-- [BC19] V. Benzaken, É. Contejean. A Coq Mechanised Formal Semantics for Realistic SQL Queries. CPP 2019. [doi:10.1145/3293880.3294107](https://doi.org/10.1145/3293880.3294107)
-- [CASL] E. Astesiano, M. Bidoit, H. Kirchner, B. Krieg-Brückner, P. D. Mosses, D. Sannella, A. Tarlecki. CASL: The Common Algebraic Specification Language. TCS 286(2), 2002. [doi:10.1016/S0304-3975(01)00368-1](https://doi.org/10.1016/S0304-3975(01)00368-1)
-- [GB92] J. A. Goguen, R. M. Burstall. Institutions: Abstract Model Theory for Specification and Programming. JACM 39(1), 1992. [doi:10.1145/147508.147524](https://doi.org/10.1145/147508.147524)
-- [GL17] P. Guagliardo, L. Libkin. A Formal Semantics of SQL Queries, Its Validation, and Applications. PVLDB 11(1), 2017. [doi:10.14778/3136610.3136613](https://doi.org/10.14778/3136610.3136613)
-- [GR02] J. Goguen, G. Roșu. Institution Morphisms. Formal Aspects of Computing 13, 2002. [doi:10.1007/s001650200013](https://doi.org/10.1007/s001650200013)
-- [HoTTSQL] S. Chu, K. Weitz, A. Cheung, D. Suciu. HoTTSQL: Proving Query Rewrites with Univalent SQL Semantics. PLDI 2017. [doi:10.1145/3062341.3062348](https://doi.org/10.1145/3062341.3062348)
-- [IEEE754] IEEE Standard for Floating-Point Arithmetic, IEEE 754-2019. [doi:10.1109/IEEESTD.2019.8766229](https://doi.org/10.1109/IEEESTD.2019.8766229). Clauses 6.3 and 6.2.3 as quoted in [C++ LWG issue 4101](https://cplusplus.github.io/LWG/issue4101) and on LLVM's forum; the standard itself was not read.
-- [Lee17] J. Lee, Y. Kim, Y. Song, C.-K. Hur, S. Das, D. Majnemer, J. Regehr, N. P. Lopes. Taming Undefined Behavior in LLVM. PLDI 2017. [doi:10.1145/3062341.3062343](https://doi.org/10.1145/3062341.3062343)
-- [Leroy09] X. Leroy. A Formally Verified Compiler Back-end. JAR 43(4), 2009. [doi:10.1007/s10817-009-9155-4](https://doi.org/10.1007/s10817-009-9155-4)
-- [MST04] T. Mossakowski, D. Sannella, A. Tarlecki. A Simple Refinement Language for CASL. WADT 2004, LNCS 3423.
-- [Necula00] G. C. Necula. Translation Validation for an Optimizing Compiler. PLDI 2000. [doi:10.1145/349299.349314](https://doi.org/10.1145/349299.349314)
-- [PSS98] A. Pnueli, M. Siegel, E. Singerman. Translation Validation. TACAS 1998, LNCS 1384. [doi:10.1007/BFb0054170](https://doi.org/10.1007/BFb0054170)
-- [RC22] W. Ricciotti, J. Cheney. A Formalization of SQL with Nulls. JAR 66, 2022. [doi:10.1007/s10817-022-09632-4](https://doi.org/10.1007/s10817-022-09632-4)
-- [UDP] S. Chu, B. Murphy, J. Roesch, A. Cheung, D. Suciu. Axiomatic Foundations and Algorithms for Deciding Semantic Equivalences of SQL Queries. PVLDB 11(11), 2018. [vldb.org](https://www.vldb.org/pvldb/vol11/p1482-chu.pdf)
-- [Wasm] WebAssembly Core Specification, 3.0: [NaN propagation](https://webassembly.github.io/spec/core/exec/numerics.html#nan-propagation) and [Profiles](https://webassembly.github.io/spec/core/appendix/profiles.html).
-
-## Decisions
-
-The decision log moved to [Decisions](decisions.md). Each entry that follows links
-to it, so links to an entry here still land.
-
-- <a id="d1-where-the-tables-live"></a>[D1. Where the tables live](decisions.md#d1-where-the-tables-live)
-- <a id="d2-raises-in-the-core"></a>[D2. Raises in the core](decisions.md#d2-raises-in-the-core)
-- <a id="d3-behaviours-outside-the-yaml"></a>[D3. Behaviours outside the YAML](decisions.md#d3-behaviours-outside-the-yaml)
-- <a id="d4-nan-payloads"></a>[D4. NaN payloads](decisions.md#d4-nan-payloads)
-- <a id="d5-rounding-of-doubles-where-the-plan-omits-it"></a>[D5. Rounding of doubles where the plan omits it](decisions.md#d5-rounding-of-doubles-where-the-plan-omits-it)
-- <a id="d6-sort-keys-without-a-null-order"></a>[D6. Sort keys without a NULL order](decisions.md#d6-sort-keys-without-a-null-order)
-- <a id="d7-per-plan-checks"></a>[D7. Per-plan checks](decisions.md#d7-per-plan-checks)
-- <a id="d8-the-references-null-order"></a>[D8. The reference's NULL order](decisions.md#d8-the-references-null-order)
-- <a id="d9-one-tool-per-option"></a>[D9. One tool per option](decisions.md#d9-one-tool-per-option)
-- <a id="d10-determinism"></a>[D10. Determinism](decisions.md#d10-determinism)
-- <a id="d11-postconditions-name-the-equivalence"></a>[D11. Postconditions name the equivalence](decisions.md#d11-postconditions-name-the-equivalence)
-- <a id="d12-contracts-and-the-observation"></a>[D12. Contracts and the observation](decisions.md#d12-contracts-and-the-observation)
-- <a id="d13-choosing-the-route"></a>[D13. Choosing the route](decisions.md#d13-choosing-the-route)
-- <a id="d14-engine-versions"></a>[D14. Engine versions](decisions.md#d14-engine-versions)
-- <a id="d15-where-the-observations-live"></a>[D15. Where the observations live](decisions.md#d15-where-the-observations-live)
-- <a id="d16-engine-correctness"></a>[D16. Engine correctness](decisions.md#d16-engine-correctness)
-- <a id="d17-changing-the-reference"></a>[D17. Changing the reference](decisions.md#d17-changing-the-reference)
-- <a id="d18-observations-ordered-by-refinement"></a>[D18. Observations ordered by refinement](decisions.md#d18-observations-ordered-by-refinement)
-- <a id="d19-and-and-or-raise-eagerly"></a>[D19. `AND` and `OR` raise eagerly](decisions.md#d19-and-and-or-raise-eagerly)
-- <a id="d20-two-observations-per-output"></a>[D20. Two observations per output](decisions.md#d20-two-observations-per-output)
-- <a id="d21-tighten-the-reference-where-it-stays-practical"></a>[D21. Tighten the reference where it stays practical](decisions.md#d21-tighten-the-reference-where-it-stays-practical)
-- <a id="d22-four-route-classes-and-tolerances-are-observations"></a>[D22. Four route classes, and tolerances are observations](decisions.md#d22-four-route-classes-and-tolerances-are-observations)
-- <a id="d23-inferred-preconditions-are-errors-by-default"></a>[D23. Inferred preconditions are errors by default](decisions.md#d23-inferred-preconditions-are-errors-by-default)
-- <a id="d24-tie-order-belongs-to-the-deterministic-profile"></a><a id="d24-tie-order-is-open-and-determinism-is-proved"></a>[D24. Tie order is open, and determinism is proved](decisions.md#d24-tie-order-is-open-and-determinism-is-proved)
-- <a id="d25-float-aggregates-are-correctly-rounded-exact-sums"></a>[D25. Float aggregates are correctly rounded exact sums](decisions.md#d25-float-aggregates-are-correctly-rounded-exact-sums)
-- <a id="d26-two-equalities-for-null"></a>[D26. Two equalities for NULL](decisions.md#d26-two-equalities-for-null)
-- <a id="d27-the-size-hypothesis-is-the-only-size-assumption"></a>[D27. The size hypothesis is the only size assumption](decisions.md#d27-the-size-hypothesis-is-the-only-size-assumption)
-- <a id="d28-lambdas-have-lexical-scope"></a>[D28. Lambdas have lexical scope](decisions.md#d28-lambdas-have-lexical-scope)
-- <a id="d29-a-value-has-its-kind"></a>[D29. A value has its kind](decisions.md#d29-a-value-has-its-kind)
-- <a id="d30-statistical-aggregates-are-correctly-rounded-exact-moments"></a>[D30. Statistical aggregates are correctly rounded exact moments](decisions.md#d30-statistical-aggregates-are-correctly-rounded-exact-moments)
-- <a id="d31-double-arithmetic-is-exact-rounded-once"></a>[D31. Double arithmetic is exact, rounded once](decisions.md#d31-double-arithmetic-is-exact-rounded-once)
-- <a id="d32-calendar-functions-work-on-the-references-timestamps-0001-to-9999"></a>[D32. Calendar functions work on the reference's timestamps, 0001 to 9999](decisions.md#d32-calendar-functions-work-on-the-references-timestamps-0001-to-9999)
-- <a id="d34-an-option-differs-from-the-reference-only-on-its-scope"></a>[D34. An option differs from the reference only on its scope](decisions.md#d34-an-option-differs-from-the-reference-only-on-its-scope)
-- <a id="d35-engine-summation-orders-are-bounded-sets"></a>[D35. Engine summation orders are bounded sets](decisions.md#d35-engine-summation-orders-are-bounded-sets)
-- <a id="d36-doubles-have-one-zero-and-one-nan"></a>[D36. Doubles have one zero and one NaN](decisions.md#d36-doubles-have-one-zero-and-one-nan)
-- <a id="d37-no-operation-creates-a-nan"></a>[D37. No operation creates a NaN](decisions.md#d37-no-operation-creates-a-nan)
-- <a id="d38-no-operation-on-finite-doubles-overflows-to-infinity"></a>[D38. No operation on finite doubles overflows to infinity](decisions.md#d38-no-operation-on-finite-doubles-overflows-to-infinity)
-- <a id="d39-division-by-zero-has-an-ieee-value"></a>[D39. Division by zero has an IEEE value](decisions.md#d39-division-by-zero-has-an-ieee-value)
-- <a id="d40-power1--is-cs-pow"></a>[D40. `power(±1, ±∞)` is C's `pow`](decisions.md#d40-power1--is-cs-pow)
-- <a id="d41-modulus-of-doubles-accepts-division_type-floor"></a>[D41. `modulus` of doubles accepts `division_type: FLOOR`](decisions.md#d41-modulus-of-doubles-accepts-division_type-floor)
-- <a id="d42-the-references-value-of-the-options-no-earlier-decision-states"></a>[D42. The reference's value of the options no earlier decision states](decisions.md#d42-the-references-value-of-the-options-no-earlier-decision-states)
-- <a id="d44-replace-with-an-empty-pattern-is-the-string-unchanged"></a>[D44. `replace` with an empty pattern is the string unchanged](decisions.md#d44-replace-with-an-empty-pattern-is-the-string-unchanged)
-- <a id="d45-quantile_disc-picks-a-member-of-a-class-as-min-and-max-do"></a>[D45. `QUANTILE_DISC` picks a member of a class, as `MIN` and `MAX` do](decisions.md#d45-quantile_disc-picks-a-member-of-a-class-as-min-and-max-do), amended 2026-11-17 for windows
-- <a id="d46-an-integer-columns-values-lie-in-its-declared-width"></a>[D46. An integer column's values lie in its declared width](decisions.md#d46-an-integer-columns-values-lie-in-its-declared-width)
-- <a id="d47-raise-value-or-open-where-engines-differ"></a>[D47. Raise, value or open where engines differ](decisions.md#d47-raise-value-or-open-where-engines-differ)
-- <a id="d48-a-result-is-determined-up-to-the-classes-its-observation-reads"></a>[D48. A result is determined up to the classes its observation reads](decisions.md#d48-a-result-is-determined-up-to-the-classes-its-observation-reads)
-- <a id="d49-a-value-known-from-one-engine-is-provisional"></a>[D49. A value known from one engine is provisional](decisions.md#d49-a-value-known-from-one-engine-is-provisional)
-- <a id="d50-the-frontends-lift-and-and-or-so-a-guard-protects-the-next-operand"></a>[D50. The frontends lift `AND` and `OR` so a guard protects the next operand](decisions.md#d50-the-frontends-lift-and-and-or-so-a-guard-protects-the-next-operand)
-- <a id="d53-a-timestamp-with-the-time-zone-utc-is-an-instant"></a>[D53. A timestamp with the time zone UTC is an instant](decisions.md#d53-a-timestamp-with-the-time-zone-utc-is-an-instant)
-- <a id="d54-the-lift-refines-the-dialect"></a>[D54. The lift refines the dialect](decisions.md#d54-the-lift-refines-the-dialect)

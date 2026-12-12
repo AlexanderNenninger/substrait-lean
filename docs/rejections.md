@@ -9,13 +9,17 @@ sverify works most of them out for you.
 | Kind, as a report names it | When | What rules it out |
 |---|---|---|
 | `division by zero` | an integer or double `/`, `//` or `%` by zero | a precondition that the divisor is not zero (`_.n != 0`), a filter below the division, or a `CASE` that guards it |
-| `overflow` | an integer `+ - *`, negation or `MIN / -1` whose result leaves its declared width | bounds on the inputs (`_.amount < 2**62`), which sverify infers |
+| `overflow` | an integer `+ - *` or negation whose result leaves its declared width | bounds on the inputs (`_.amount < 2**62`), which sverify infers |
+| `overflow` | a result outside its type: `MIN / -1` or an integer `POWER` past 64 bits, a `repeat` past its byte limit, a decimal with more digits than its precision, a date or timestamp outside its range | bounds on the inputs |
 | `SUM overflow` | a group's integer `SUM` leaving 64 bits, or a decimal `SUM` leaving its precision | a row cap (`sv.max_rows(n)`) or a bound on the rows per key (`sv.rows_per(...)`) with bounded values; otherwise assumed and checked on the data |
 | `overflow to infinity` | an operation on finite doubles, or their `SUM` or `AVG`, giving `±∞` | bounds on the inputs where they prove it finite; otherwise assumed and checked on the data |
 | `domain error` | an operation outside its domain: `log` of zero or a negative, `sqrt` of a negative, a NaN an operation would create (`inf - inf`) | a precondition on the argument (`_.x > 0`) |
 | `invalid regular expression` | a pattern outside the simple regular expressions the model reads, which may not compile on every engine | a simpler pattern |
 | `cast out of range` | a cast of a double to an integer that is NaN, `±∞` or out of range | bounds on the value cast |
 | `negative exponent` | an integer power with a negative exponent | a precondition that the exponent is not negative |
+| `non-ASCII text` | `ilike`, `reverse`, `ascii`, `levenshtein`, or a regular expression class (`\d`, `\w`, `\s`, `\b`) on text that is not ASCII, where each engine maps the text its own way | a precondition that the column is ASCII, which sverify infers and checks on the data |
+| `text the engines' case mapping treats differently` | `upper` or `lower` of a character DuckDB, Polars and Spark map differently | a precondition that the column holds none of those characters, which sverify infers and checks on the data; ASCII text has none |
+| `raised by a guard` | a guard sverify writes into a lowered plan, where an engine would answer and the reference raises | nothing to state: a plan `verify` proves has none |
 
 A constant that raises, such as `1 // 0` in a later `WHEN`, makes the whole
 plan raise on any data, as Polars does: it evaluates a constant `when`

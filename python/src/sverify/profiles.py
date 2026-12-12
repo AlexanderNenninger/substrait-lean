@@ -146,8 +146,6 @@ class Profile:
     """The translation from the reference to the engine, with what makes it
     sound, as a route line names it. Empty: no translation of its own, so a
     route takes the reference's."""
-    shim_text: Mapping[str, str] = field(default_factory=dict)
-    """What each of its shims does, as a route line says it."""
     guard_free_theorem: str = ""
     """The theorem that covers `Runtime.run_tables(..., guard_free=True)`, as
     the checker names it (`"guard_free_theorem"`); empty: no guard-free run."""
@@ -167,6 +165,12 @@ class Profile:
     a plan on it: `sverify._context.of_ibis` refuses them under this engine's
     semantics or on its backend, citing the fact (#3239). Never set with
     `context_fact`."""
+    refuse: Callable[[Any], None] | None = None
+    """Raises `Unsupported` for a plan (Substrait JSON) its profile does not
+    state what the engine computes for, called on every plan verified under
+    the profile, whatever its frontend (ruling 403, amendment A2): DuckDB's
+    refuses `round(x, d)` of a double where its version decides a midpoint
+    otherwise. None: the profile refuses no plan."""
 
 
 class Runtime[S](ABC):
