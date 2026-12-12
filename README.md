@@ -34,7 +34,7 @@ Sverify is a working prototype of a pipeline tool: it proves contracts and runs 
 
 Sverify's Lean core leaves open every point where engines or Substrait
 differ, and profiles narrow it: the reference, Substrait's and one per engine
-([core, profiles and engines](docs/core-semantics.md#core-profiles-and-engines)).
+([terminology](docs/core-semantics.md#terminology)).
 Sverify checks a plan under the reference profile unless it is asked for
 another, and describes each engine by how it differs from that reference.
 Four principles

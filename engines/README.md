@@ -59,17 +59,11 @@ A fact that no longer holds (a new engine version) gets a new document with
 
 ## How the facts are judged
 
-The reference model's principles (#185, "Principles for the reference
-model"):
-
-- `Rel.eval` means Substrait's semantics: each function's extension
-  YAML, including its options.
-- Where Substrait leaves a choice open, the reference raises if engines
-  disagree on an edge case, and otherwise takes the least surprising value
-  every backend can emulate
-  ([Terminology](../docs/core-semantics.md#terminology)).
-- An engine's profile refines the loose core; its diff against the
-  reference is its row of the realizability table.
+The facts are judged against the reference's
+[principles](../docs/reference-semantics.md#principles) (#185) and its
+choices ([Terminology](../docs/core-semantics.md#terminology)).
+An engine's profile refines the core, and its diff against the reference is
+its row of the [realizability table](../docs/realizability.md).
 
 Substrait here is the spec at `v0.106.0`, the `substrait-extensions` package
 `uv.lock` pins: `extensions/functions_arithmetic.yaml`,
