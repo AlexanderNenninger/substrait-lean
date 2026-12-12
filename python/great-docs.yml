@@ -255,6 +255,10 @@ reference:
       - cli.Discovery
       - cli.Checked
       - cli.ExitCode
+      - cli.budget
+      - cli.github
+      - cli.sarif
+      - cli.junit
 
   - title: Standards
     desc: >
@@ -371,5 +375,7 @@ sections:
     dir: design
   - title: dbt
     dir: dbt
+  - title: Packages
+    dir: packages
   - title: Ledgers
     dir: ledgers

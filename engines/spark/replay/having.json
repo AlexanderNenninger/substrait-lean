@@ -4,19 +4,17 @@
  "license": "Apache-2.0",
  "file": "results/having.sql.out",
  "summary": {
-  "agree": 2,
+  "agree": 6,
   "disagree": 0,
-  "refused": 47,
-  "skipped": 0
+  "refused": 40,
+  "skipped": 3
  },
  "agree_ambiguous": 0,
  "results": [
   {
    "line": 15,
    "query": "0ff033bdd6aab81a",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 24,
@@ -103,16 +101,14 @@
   {
    "line": 139,
    "query": "e2529a0a4f63aeb9",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "skipped",
+   "reason": "ties: ORDER BY a key not in the output"
   },
   {
    "line": 148,
    "query": "99c2a2b47340776c",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "skipped",
+   "reason": "ties: ORDER BY a key not in the output"
   },
   {
    "line": 157,
@@ -131,23 +127,17 @@
   {
    "line": 173,
    "query": "f3176fff8a18f2f3",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 181,
    "query": "74ebcebe4ba443d8",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 189,
    "query": "656fcb133df139a4",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 197,
@@ -166,9 +156,8 @@
   {
    "line": 213,
    "query": "68302ad1c5feccbd",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "skipped",
+   "reason": "ties: ORDER BY a key not in the output"
   },
   {
    "line": 224,
@@ -202,36 +191,36 @@
    "line": 256,
    "query": "620348c80ff2837c",
    "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "construct": "CONDITION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 264,
    "query": "fdae2585f6b1e52e",
    "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "construct": "CONDITION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 272,
    "query": "121d9f332aa23393",
    "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "construct": "CONDITION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 280,
    "query": "3c025f77217d90df",
    "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "construct": "CONDITION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 288,
    "query": "9a84a5967bea2efb",
    "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "construct": "CONDITION",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 296,

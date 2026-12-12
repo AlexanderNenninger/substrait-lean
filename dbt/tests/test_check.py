@@ -182,7 +182,19 @@ def test_cli(shop: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert out.startswith("stg_orders (models/staging/stg_orders.sql)")
     assert "customer_history" not in out
     assert (
-        main(["check", str(shop), "--fail-on", "unproved", "--json", "--counterexamples", "0"]) == 1
+        main(
+            [
+                "check",
+                str(shop),
+                "--fail-on",
+                "unproved",
+                "--format",
+                "json",
+                "--counterexamples",
+                "0",
+            ]
+        )
+        == 1
     )
     data = json.loads(capsys.readouterr().out)
     assert {m["name"] for m in data["items"]} >= {"stg_orders", "org_depth"}

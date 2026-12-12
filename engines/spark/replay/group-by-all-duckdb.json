@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/group-by-all-duckdb.sql.out",
  "summary": {
-  "agree": 0,
+  "agree": 5,
   "disagree": 0,
-  "refused": 9,
+  "refused": 4,
   "skipped": 0
  },
  "agree_ambiguous": 0,
@@ -14,44 +14,34 @@
   {
    "line": 15,
    "query": "b878f18548ffe511",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 24,
    "query": "8ef5501609ab132d",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 33,
    "query": "add43661ff6a1767",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 43,
    "query": "a07363d0f7e3f06f",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 53,
    "query": "9fe499d4c1f4f4c1",
    "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "construct": "GROUP BY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   },
   {
    "line": 72,
    "query": "5eff911bf1d47862",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 83,

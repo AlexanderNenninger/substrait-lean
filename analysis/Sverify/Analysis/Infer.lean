@@ -128,6 +128,23 @@ def span : Time.TimeUnit → Int
 /-- In days, for truncating a DATE. -/
 def spanDays (u : Time.TimeUnit) : Int := span u / Time.usPerDay
 
+/-- An open side of a postcondition's range, far beyond every code: the
+ranges it leads to are cut off at the base tables (`openSide`). -/
+def far : Int := 2 ^ 128
+
+/-- Whether a side comes from `far`: a postcondition's range open above, or
+below. Codes and the ranges against errors stay far inside. -/
+def opensAbove (hi : Int) : Bool := 2 ^ 120 ≤ hi
+def opensBelow (lo : Int) : Bool := lo ≤ -(2 ^ 120)
+
+/-- The least `r ≥ 0` with `r · r ≥ m`. -/
+def ceilSqrt (m : Int) : Int :=
+  if m ≤ 0 then 0 else
+  let r : Int := isqrt m.toNat
+  if r * r < m then r + 1 else r
+
+#guard ceilSqrt 0 == 0 && ceilSqrt 1 == 1 && ceilSqrt 2 == 2 && ceilSqrt 16 == 4 && ceilSqrt 17 == 5
+
 variable [Boxes.Ambient]
 /-- Ranges of the columns of `env` that keep `e` in `[lo, hi]`, or why there
 are none. Over-strict is fine; too weak only fails the proof. -/
@@ -155,8 +172,9 @@ partial def need (env : List AVal) (fs : List Fact) (lo hi : Int) : Expr → Exc
       | some (bl, bh), _ => need env fs (lo - bl) (hi - bh) a
       | none, some (al, ah) => need env fs (lo - al) (hi - ah) b
       | none, none => do
-        let x ← need env fs (lo / 2) (hi / 2) a
-        let y ← need env fs (lo / 2) (hi / 2) b
+        -- No unique split: half the range each, rounded inwards.
+        let x ← need env fs (ceilDiv lo 2) (floorDiv hi 2) a
+        let y ← need env fs (ceilDiv lo 2) (floorDiv hi 2) b
         pure { (x.append y) with split := true }
   | .bin .sub a b =>
     match a, b with
@@ -167,9 +185,9 @@ partial def need (env : List AVal) (fs : List Fact) (lo hi : Int) : Expr → Exc
       | some (bl, bh), _ => need env fs (lo + bh) (hi + bl) a
       | none, some (al, ah) => need env fs (ah - hi) (al - lo) b
       | none, none => do
-        -- No unique split: half the range each.
-        let x ← need env fs (lo / 2) (hi / 2) a
-        let y ← need env fs (-(hi / 2)) (-(lo / 2)) b
+        -- No unique split: half the range each, rounded inwards.
+        let x ← need env fs (ceilDiv lo 2) (floorDiv hi 2) a
+        let y ← need env fs (-floorDiv hi 2) (-ceilDiv lo 2) b
         pure { (x.append y) with split := true }
   | .bin .mul a b =>
     match a, b with
@@ -177,7 +195,36 @@ partial def need (env : List AVal) (fs : List Fact) (lo hi : Int) : Expr → Exc
       if c = 0 then pure {}
       else if 0 < c then need env fs (ceilDiv lo c) (floorDiv hi c) x
       else need env fs (ceilDiv (-hi) (-c)) (floorDiv (-lo) (-c)) x
+    -- A postcondition's half-line `[lo, ∞)`: factors of one sign. A factor
+    -- the preconditions keep on one side decides the other's sign; else
+    -- both are at least `r` with `r · r ≥ lo` (both at most `-r` would do
+    -- as well, so it is a choice).
     | _, _ =>
+      if opensAbove hi ∧ ¬opensBelow lo then
+        let one (x : Expr) : Option (Int × Int) → Except String Found
+          | some (l, h) =>
+            if 0 ≤ l then
+              if lo ≤ 0 then need env fs 0 far x
+              else if 0 < l then need env fs (ceilDiv lo l) far x
+              else throw "it needs a product that is not 0"
+            else if h ≤ 0 then
+              if lo ≤ 0 then need env fs (-far) 0 x
+              else if h < 0 then need env fs (-far) (-ceilDiv lo (-h)) x
+              else throw "it needs a product that is not 0"
+            else throw "it needs a product of one sign"
+          | none => throw "it needs a product of one sign"
+        match usable (b.absD env fs), usable (a.absD env fs) with
+        | some kb, _ => one a (some kb)
+        | none, some ka => one b (some ka)
+        | none, none => do
+          let r := ceilSqrt lo
+          let x ← need env fs r far a
+          let y ← need env fs r far b
+          pure { (x.append y) with split := true }
+      -- `(-∞, hi]` is `[-hi, ∞)` for `(-a) · b`.
+      else if opensBelow lo ∧ ¬opensAbove hi then
+        need env fs (-hi) far (.bin .mul (.un .neg a) b)
+      else
       if lo > 0 ∨ hi < 0 then throw "it needs a product that is not 0" else
       let k := min hi (-lo)
       match usable (b.absD env fs), usable (a.absD env fs) with
@@ -303,6 +350,15 @@ def atIssue (env : List AVal) (fs : List Fact) : Issue × Expr → Except String
 
 /-! ## Down to the base tables -/
 
+/-- The base-table columns behind a node's input columns `f.cols`, each
+pulled down by `pull`, and whether a choice was made on the way. -/
+def pullCols (pull : Nat → Bound → Except String (List (String × Nat × Bound) × Bool))
+    (f : Except String Found) : Except String (List (String × Nat × Bound) × Bool) := do
+  let f ← f
+  f.cols.foldlM (init := ([], f.split)) fun (out, split) (j, c) => do
+    let (n, s) ← pull j c
+    pure (out ++ n, split || s)
+
 /-- The base-table columns `(table, column, range)` behind column `i` of
 `r` that keep it in `b`, and whether a choice was made on the way. -/
 def pullNeeds (cat : Catalog) (A : String → List AVal) (F : String → List Fact) (T : WindowKeys) :
@@ -317,15 +373,8 @@ def pullNeeds (cat : Catalog) (A : String → List AVal) (F : String → List Fa
   | .project r es, i, b =>
     if i < r.arity cat then pullNeeds cat A F T r i b
     else match es[i - r.arity cat]?, b.lo, b.hi with
-      | some e, some lo, some hi => do
-        let f ← need (r.aeval cat A F T true) (r.facts cat F T) lo hi e
-        let mut out := []
-        let mut split := f.split
-        for (j, c) in f.cols do
-          let (n, s) ← pullNeeds cat A F T r j c
-          out := out ++ n
-          split := split || s
-        pure (out, split)
+      | some e, some lo, some hi =>
+        pullCols (pullNeeds cat A F T r) (need (r.aeval cat A F T true) (r.facts cat F T) lo hi e)
       | _, _, _ => throw "it needs an unbounded range"
   | .cross a c, i, b | .join a c _ _, i, b =>
     if i < a.arity cat then pullNeeds cat A F T a i b
@@ -340,25 +389,28 @@ def pullNeeds (cat : Catalog) (A : String → List AVal) (F : String → List Fa
   | .unnest r col, i, b =>
     if i ≠ col then pullNeeds cat A F T r i b else throw "it reads an UNNEST element"
   | .aggregate r gs ms, i, b =>
-    let s := r.aeval cat A F T true
+    let pull (lo hi : Int) (e : Expr) :=
+      pullCols (pullNeeds cat A F T r) (need (r.aeval cat A F T true) (r.facts cat F T) lo hi e)
     let go (e : Expr) : Except String (List (String × Nat × Bound) × Bool) :=
       match b.lo, b.hi with
-      | some lo, some hi => do
-        let f ← need s (r.facts cat F T) lo hi e
-        let mut out := []
-        let mut split := f.split
-        for (j, c) in f.cols do
-          let (n, sp) ← pullNeeds cat A F T r j c
-          out := out ++ n
-          split := split || sp
-        pure (out, split)
+      | some lo, some hi => pull lo hi e
       | _, _ => throw "it needs an unbounded range"
+    let other : Except String (List (String × Nat × Bound) × Bool) :=
+      throw "it reads the value of an aggregate other than MIN or MAX"
     match gs[i]? with
     | some g => go g
     | none => match ms[i - gs.length]? with
       -- MIN and MAX are values of their argument.
       | some m => if m.fn = .min ∨ m.fn = .max then go m.arg
-        else throw "it reads the value of an aggregate other than MIN or MAX"
+        -- A `SUM` of values of one sign keeps that sign (or is NULL), and
+        -- a `COUNT` is never negative: for a postcondition's half-line.
+        else match m.fn, b.lo, b.hi with
+          | .sum, some lo, some hi =>
+            if opensAbove hi ∧ lo ≤ 0 then pull 0 far m.arg
+            else if opensBelow lo ∧ 0 ≤ hi then pull (-far) 0 m.arg
+            else other
+          | .count, some lo, some hi => if opensAbove hi ∧ lo ≤ 0 then pure ([], false) else other
+          | _, _, _ => other
       | none => throw "it reads a column out of range"
 
 /-- What keeps a divisor at column `i` of `r` from holding `k`: base-table
@@ -524,10 +576,7 @@ def pullNe (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
         else if m.fn = .sum ∧ k = 0 then do
           let f ← need (r.aeval cat A F T true) (r.facts cat F T) 1 maxI64 m.arg
           if f.split then throw "it divides by the SUM of a computed value"
-          let mut out := []
-          for (j, b) in f.cols do
-            let (n, _) ← pullNeeds cat A F T r j b
-            out := out ++ n
+          let (out, _) ← pullCols (pullNeeds cat A F T r) (pure f)
           pure { needs := out }
         -- A grouped `COUNT` of a value that is never NULL is at least 1:
         -- every group has a row.
@@ -543,11 +592,9 @@ def pullNe (cat : Catalog) (A : String → List AVal) (F : String → List Fact)
 /-- The base-table columns behind a node's input columns `cols`. -/
 def pullAll (cat : Catalog) (A : String → List AVal) (F : String → List Fact) (T : WindowKeys)
     (r : Rel) (f : Found) : Bounds :=
-  let step := fun (acc : Except String (List (String × Nat × Bound) × Bool)) (jc : Nat × Bound) =>
-    do let (out, s) ← acc; let (n, s') ← pullNeeds cat A F T r jc.1 jc.2; pure (out ++ n, s || s')
   let nes := f.nes.foldl (init := pure ({} : Pulled)) fun acc (j, k) => do
     pure ((← acc).append (← pullNe cat A F T r j k))
-  match f.cols.foldl step (pure ([], f.split)), nes with
+  match pullCols (pullNeeds cat A F T r) (pure f), nes with
   | .ok (needs, split), .ok p =>
     { needs := needs ++ p.needs, split, nes := p.nes, notNull := p.notNull }
   | .error why, _ | _, .error why => { why := some why }
@@ -590,15 +637,17 @@ if the value stayed in a range: `_.x * 2 <= 100` holds when `x <= 50`. The
 same backward analysis finds that range on the base-table columns. Unlike a
 bound against an error it is never assumed, only suggested
 (`Report.suggestions` in `sverify`): it changes what the transformation
-promises, which only its author can decide. -/
+promises, which only its author can decide.
 
-/-- An open side of a postcondition's range, far beyond every code: the
-ranges it leads to are cut off at the base tables (`openSide`). -/
-def far : Int := 2 ^ 128
+A postcondition's range is a half-line (`opensAbove`, `opensBelow`), which a
+product reaches with factors of one sign and a `SUM` with values of one
+sign (#663). Where several ranges would do, the result is marked `split`:
+the caller still suggests it, since it confirms every suggestion by a proof
+before showing it. -/
 
 /-- Drop the sides that come from `far`. -/
 def openSide (b : Bound) : Bound :=
-  ⟨b.lo.filter (-(2 ^ 120) < ·), b.hi.filter (· < 2 ^ 120)⟩
+  ⟨b.lo.filter (! opensBelow ·), b.hi.filter (! opensAbove ·)⟩
 
 /-- Ranges of the columns of `env` that make the condition TRUE: a
 conjunction of comparisons of a value with a constant. -/
