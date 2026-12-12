@@ -16,28 +16,28 @@
    "query": "222b6ba269fbcc19",
    "cls": "refused",
    "construct": "function length",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 26,
    "query": "e23a92046e716463",
    "cls": "refused",
    "construct": "function length",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 34,
    "query": "bcaf4938bf6b0218",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 42,
    "query": "a9f5093cf93d6348",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 50,

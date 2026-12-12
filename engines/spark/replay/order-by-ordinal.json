@@ -56,7 +56,7 @@
    "query": "b7b0acc5868d9bb2",
    "cls": "refused",
    "construct": "SORT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 159,
@@ -167,7 +167,7 @@
    "query": "8ae72d3160cadbfc",
    "cls": "refused",
    "construct": "SORT",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

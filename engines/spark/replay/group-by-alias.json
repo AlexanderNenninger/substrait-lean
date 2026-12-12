@@ -57,7 +57,7 @@
    "query": "5ec14944e36d0476",
    "cls": "refused",
    "construct": "function concat_ws",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 105,
@@ -91,7 +91,7 @@
    "query": "013c60984c719a87",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 170,
@@ -104,28 +104,28 @@
    "query": "9d7e43ac8865a38c",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 200,
    "query": "936851846ae0df2c",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 213,
    "query": "4e9857e66586eaf8",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 224,
    "query": "5c85435e5f973fcb",
    "cls": "refused",
    "construct": "function exists",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 235,
@@ -146,7 +146,7 @@
    "query": "8acce94d9ba0b4eb",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 290,
@@ -160,14 +160,14 @@
    "query": "6842238a8a24ae7b",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 316,
    "query": "176d3f35bdc9a924",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 330,
@@ -179,28 +179,28 @@
    "query": "08efa0ae4c4d66cc",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 346,
    "query": "c722d93e4df4cc49",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 354,
    "query": "f933a84249e721e5",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 362,
    "query": "2134990727b60084",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 393,
@@ -233,7 +233,7 @@
    "query": "41d1e53b283c7d29",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

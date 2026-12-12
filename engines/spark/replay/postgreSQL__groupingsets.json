@@ -16,91 +16,91 @@
    "query": "416bae6a3689e722",
    "cls": "refused",
    "construct": "function grouping",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 107,
    "query": "53484a1fc1fcee74",
    "cls": "refused",
    "construct": "function grouping",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 127,
    "query": "2d3c71be1ba8a49c",
    "cls": "refused",
    "construct": "function grouping",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 147,
    "query": "56dabcf6d85bf5e5",
    "cls": "refused",
    "construct": "function grouping",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 167,
    "query": "d35b0f5823279ef3",
    "cls": "refused",
    "construct": "WINDOW",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 181,
    "query": "e36ba0672b87af78",
    "cls": "refused",
    "construct": "GROUPING SETS",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 189,
    "query": "ba720532d328c355",
    "cls": "refused",
    "construct": "GROUPING SETS",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 197,
    "query": "1925f08944cd0cd3",
    "cls": "refused",
    "construct": "GROUPING SETS",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 205,
    "query": "12486bdcd2a625d5",
    "cls": "refused",
    "construct": "GROUPING SETS",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 213,
    "query": "9d784ffdc13b0f0f",
    "cls": "refused",
    "construct": "GROUPING SETS",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 222,
    "query": "ff6934027f60bb8d",
    "cls": "refused",
    "construct": "function grouping",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 240,
    "query": "5443a2a9bc9c1642",
    "cls": "refused",
    "construct": "function grouping",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 253,
    "query": "a3ce10e5f85de300",
    "cls": "refused",
    "construct": "function grouping",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 265,
@@ -119,7 +119,7 @@
    "query": "04efeea2ddb4971f",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 315,
@@ -138,14 +138,14 @@
    "query": "38a50dc4298a2d6e",
    "cls": "refused",
    "construct": "ROLLUP",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 382,
    "query": "e8303898ee4562a9",
    "cls": "refused",
    "construct": "ROLLUP",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 391,
@@ -188,14 +188,14 @@
    "query": "02663b26a19fe96d",
    "cls": "refused",
    "construct": "function grouping",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 498,
    "query": "9b5e4f30a317c328",
    "cls": "refused",
    "construct": "function grouping",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 522,
@@ -220,63 +220,63 @@
    "query": "e36ba0672b87af78",
    "cls": "refused",
    "construct": "GROUPING SETS",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 587,
    "query": "ba720532d328c355",
    "cls": "refused",
    "construct": "GROUPING SETS",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 595,
    "query": "1925f08944cd0cd3",
    "cls": "refused",
    "construct": "GROUPING SETS",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 603,
    "query": "12486bdcd2a625d5",
    "cls": "refused",
    "construct": "GROUPING SETS",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 611,
    "query": "141e84671f30809d",
    "cls": "refused",
    "construct": "function grouping",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 640,
    "query": "2fc119e8b33797be",
    "cls": "refused",
    "construct": "WINDOW",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 656,
    "query": "6626b0288cc22105",
    "cls": "refused",
    "construct": "GROUPING SETS",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 668,
    "query": "5e25ad9026d584ff",
    "cls": "refused",
    "construct": "function grouping",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 681,
    "query": "db81370e2c08964c",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

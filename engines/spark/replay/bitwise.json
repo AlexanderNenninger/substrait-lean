@@ -16,140 +16,140 @@
    "query": "f75494c724588ebc",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 10,
    "query": "35a69637c3d9a49e",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 18,
    "query": "9a3c99ba16d6aa92",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 26,
    "query": "2b70394f7df064bf",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 34,
    "query": "b1fcd5470f4b485e",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 42,
    "query": "72212a38e498aea8",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 50,
    "query": "7b269783d73482ce",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 58,
    "query": "d2a485a5dddd7572",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 66,
    "query": "e6f91aadc63b1e69",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 74,
    "query": "de5ed61d50d96be8",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 82,
    "query": "e3c30c9630cfeace",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 90,
    "query": "b2d87bfa59087c86",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 98,
    "query": "4c2df9bacde90ac2",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 106,
    "query": "509f275bbf6816b8",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 114,
    "query": "8eb3e08cfdf91ce4",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 122,
    "query": "31970d57a8041b88",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 130,
    "query": "28acf134bb983a0f",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 138,
    "query": "212b006ba4cad445",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 146,
    "query": "fa3b63474c0fe2a5",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 172,
    "query": "83bcc88d07e72ad0",
    "cls": "refused",
    "construct": "function bitwise_count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 209,
@@ -192,7 +192,7 @@
    "query": "f7a237d552a4aea8",
    "cls": "refused",
    "construct": "function getbit",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 275,
@@ -206,35 +206,35 @@
    "query": "fcd164cb460df014",
    "cls": "refused",
    "construct": "function getbit",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 291,
    "query": "9a7e2ecf54ca1121",
    "cls": "refused",
    "construct": "function getbit",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 309,
    "query": "d72e7cc3cfaa659c",
    "cls": "refused",
    "construct": "function getbit",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 327,
    "query": "e9eab971b439b931",
    "cls": "refused",
    "construct": "BITWISE RIGHT SHIFT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 335,
    "query": "db7a049e42b62f29",
    "cls": "refused",
    "construct": "BITWISE LEFT SHIFT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 343,
@@ -248,14 +248,14 @@
    "query": "7d57b4c68b61eef9",
    "cls": "refused",
    "construct": "BITWISE RIGHT SHIFT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 367,
    "query": "887fe8304712ae97",
    "cls": "refused",
    "construct": "BITWISE LEFT SHIFT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 383,
@@ -283,7 +283,7 @@
    "query": "2efd49414d63ef71",
    "cls": "refused",
    "construct": "BITWISE RIGHT SHIFT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 439,
@@ -297,28 +297,28 @@
    "query": "b53a0da3f59789b9",
    "cls": "refused",
    "construct": "BITWISE RIGHT SHIFT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 455,
    "query": "3ba55c2072b671aa",
    "cls": "refused",
    "construct": "BITWISE LEFT SHIFT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 463,
    "query": "2aa327b67928f028",
    "cls": "refused",
    "construct": "BITWISE LEFT SHIFT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 471,
    "query": "88d1eacf69b882fa",
    "cls": "refused",
    "construct": "BITWISE RIGHT SHIFT",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

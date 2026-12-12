@@ -28,14 +28,14 @@
    "query": "180f51d267251475",
    "cls": "refused",
    "construct": "CAST",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 26,
    "query": "4b98431df8077d3f",
    "cls": "refused",
    "construct": "function timestamp_from_parts",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

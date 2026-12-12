@@ -16,42 +16,42 @@
    "query": "1016833358179e94",
    "cls": "refused",
    "construct": "PIVOT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 28,
    "query": "151309654b222ab5",
    "cls": "refused",
    "construct": "PIVOT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 44,
    "query": "4d9830b363963493",
    "cls": "refused",
    "construct": "PIVOT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 70,
    "query": "90fd39fef8ad66c7",
    "cls": "refused",
    "construct": "PIVOT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 85,
    "query": "d4c2d0603a723561",
    "cls": "refused",
    "construct": "PIVOT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 101,
    "query": "4bbf0a758a0f12f7",
    "cls": "refused",
    "construct": "PIVOT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 128,

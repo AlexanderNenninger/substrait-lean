@@ -16,14 +16,14 @@
    "query": "755dddb6368f3696",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 453,
    "query": "dffa546cc253ac02",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

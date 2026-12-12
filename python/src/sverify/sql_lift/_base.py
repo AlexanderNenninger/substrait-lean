@@ -169,7 +169,7 @@ class Surface:
             --lift-table`) by `semantics` name: the table's entries are proved
             for this dialect only (DuckDB's: `{"duckdb": "duckdb", "portable":
             "reference"}`). A dialect without one refuses every construct the
-            table lifts, naming #866.
+            table lifts, naming `issue`.
         checks: Run on the text and its tokens before parsing: each refuses
             (`Unsupported`) a construct SQLGlot's tree cannot tell from another.
         rewrites: Run on the parsed tree before the areas' `PARSE_REWRITES`.
@@ -178,7 +178,7 @@ class Surface:
         rules: The constructs the dialect reads, by SQLGlot node class, each
             with the engine fact that shows what the engine computes for it
             (ruling 288, H1); any other node of the query is refused, naming
-            #866. None reads every construct the lift has a rule for
+            `issue`. None reads every construct the lift has a rule for
             (DuckDB's, whose evidence is the DuckDB replay).
         syntax: The node classes that carry no meaning of their own (names,
             aliases, parentheses, the clauses that hold the others), read
@@ -230,9 +230,9 @@ class Surface:
             A translation may call the shared rule (`RULES`) where it doesn't
             change the meaning.
         issue: The issue a refusal of a construct the dialect doesn't read yet
-            names (#866 for Spark's lift, #3016 for T-SQL's). None for DuckDB's,
-            where such a refusal is DuckDB's own: it raises on a string it
-            cannot read.
+            names (#3499 for Spark's lift, #3016 for T-SQL's). None, the default,
+            for DuckDB's, where such a refusal is DuckDB's own: it raises on a
+            string it cannot read.
     """
 
     read: str
@@ -259,7 +259,7 @@ class Surface:
     partial_sums: Callable[[str, Any], tuple[Any, str] | None] = lambda name, t: None
     context: Mapping[str, Any] | None = None
     translations: Mapping[type, Callable[..., Any]] = dataclasses.field(default_factory=dict)
-    issue: int | None = 866
+    issue: int | None = None
 
     @property
     def profiles(self) -> dict[str, Profile]:
@@ -433,7 +433,7 @@ def _table_semantics(lf: _Lift) -> str:
     """The generated table's semantics of the lift's profile.
 
     Raises:
-        Unsupported: The dialect has no generated lift table (#866).
+        Unsupported: The dialect has no generated lift table.
     """
     found = lf.surface.generated.get(lf.profile.name)
     if found is None:
@@ -453,7 +453,7 @@ def _generated(lf: _Lift, construct: str, args: Sequence[E]) -> E:
     gives the dialect's value wherever it gives a value (D54,
     `liftReference_refines_duckdb`, #2008; `liftSparkReference_refines_spark`,
     #3120). Raises `Unsupported` where the table refuses it, and where the
-    dialect has no generated table (#866)."""
+    dialect has no generated table."""
     semantics = _table_semantics(lf)
     entry = lift_table().scalars[semantics].get(construct)
     if entry is None:
@@ -569,7 +569,7 @@ def _generated_agg(lf: _Lift, name: str, a: E) -> Measures | None:
     the reference's semantics, whose rules are written by hand."""
     if lf.profile is not lf.surface.native:
         if lf.surface.generated and lf.profile.name not in lf.surface.generated:
-            # The dialect's table states its own semantics only (Spark's): refused (#866).
+            # The dialect's table states its own semantics only (Spark's): refused.
             _table_semantics(lf)
         return None
     if name == "avg" and a.type.is_integer():
@@ -2681,7 +2681,7 @@ class _Lift:
         if name in ("sum", "avg") and args:
             found = self.surface.partial_sums(name, args[0].type)
             acc, fact = found if found is not None else (None, "")
-            # Unreachable from Spark until its lift reads windows (#866): the
+            # Unreachable from Spark until its lift reads windows (#3499): the
             # guard keeps a frame's order, which is not any order, refused.
             if acc is not None and over:
                 raise SqlUnsupported(

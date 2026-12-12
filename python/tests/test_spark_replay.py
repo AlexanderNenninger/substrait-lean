@@ -168,8 +168,8 @@ def test_a_refusal_with_a_hint_keeps_its_issue() -> None:
     q = "SELECT LOG(2, n) FROM t"
     with pytest.raises(SqlUnsupported) as e:
         sr._lift(_session("CREATE TABLE t (n INT)"), q, sg.parse_one(q, read="spark"))
-    assert "tracked in" not in str(e.value) and e.value.issue == 866
-    assert sr.waits_on(str(e.value), e.value.issue) == {"issue": 866}
+    assert "tracked in" not in str(e.value) and e.value.issue == 3499
+    assert sr.waits_on(str(e.value), e.value.issue) == {"issue": 3499}
 
 
 @needs_repo
@@ -295,4 +295,4 @@ def test_sverify_sql_keeps_a_refusals_issue() -> None:
     t = ibis.table({"amount": "string"}, name="t")
     with pytest.raises(sv.errors.UnsupportedError) as e:
         sv.sql("SELECT CAST('amount' AS BIGINT) AS n FROM t", dialect="spark", tables={"t": t})
-    assert e.value.issue == 866
+    assert e.value.issue == 3499

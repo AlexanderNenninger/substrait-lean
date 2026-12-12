@@ -16,14 +16,14 @@
    "query": "60278e6780699ad0",
    "cls": "refused",
    "construct": "function greatest",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 58,
    "query": "61f09cbfd65735b8",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

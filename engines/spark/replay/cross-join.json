@@ -44,14 +44,14 @@
    "query": "c2d9931585e98fc5",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 113,
    "query": "20c03392fde73ade",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 129,
