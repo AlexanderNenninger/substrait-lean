@@ -46,6 +46,10 @@ file; touch the shared `_base.py` only for what the area files say lives there.
   the function needs no case in the places below;
   `tests/test_functions.py::test_rows_complete` fails while a string function,
   or one in the table's groups, has no row.
+  An aggregate is a row of `AGGREGATES` in the same module: its name in a
+  plan, the SQLGlot nodes the lift reads as it, and whether it takes its rows
+  in order (`ordered`), needs every value of a group (`holistic`) or
+  aggregates a pair (`paired`).
 - **SQL writer** (`python/src/sverify/sql/core/<area>.py`, `strings`,
   `temporal`, `nested`): the function's case in the area's `call` (`mkCall`),
   its SQL in the area's `expr`, and its result kind in the area's `UN_KINDS` or
@@ -54,8 +58,11 @@ file; touch the shared `_base.py` only for what the area files say lives there.
   aggregates, windows, casts and relations are still in `_base.py`.
 - **SQL lift** (`python/src/sverify/sql_lift/<area>.py`): the rule function and
   its entry in the area's `register({...})`, keyed by SQLGlot node type.
-  Aggregates (`_AGGREGATES`), windows (`_RANKING`), joins, set operations and
-  UNNEST are still in `_base.py`'s `_Lift`.
+  Aggregates, windows (`_RANKING`), joins, set operations and UNNEST are
+  still in `_base.py`'s `_Lift`. An aggregate's node and its ordered,
+  holistic or paired rule come from its `AGGREGATES` row (`_AGGREGATES`,
+  `_ORDERED`, `_HOLISTIC` and `_PAIRED` are built from the rows); only a new
+  rule needs code there.
 - **Ibis producer** (`python/src/sverify/ibis_substrait/<area>.py`): the rule
   and its entry in the area's `register({...})` (expressions),
   `register_rels({...})` (relations) or `register_refusals({...})`. Aggregates
