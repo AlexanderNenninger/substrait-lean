@@ -41,13 +41,7 @@ SETTINGS: tuple[Setting, ...] = (
         "engine_affinity",
         ("auto", "streaming"),
         "refuse",
-        (
-            "polars-sum-float",
-            "polars-var-std",
-            "polars-cov",
-            "polars-mean-float",
-        ),
-        "the engine a query runs on, and with it the algorithms of float aggregates "
+        affects="the engine a query runs on, and with it the algorithms of float aggregates "
         "(sum_order, stat_algo); sverify runs Polars's streaming engine",
     ),
 )

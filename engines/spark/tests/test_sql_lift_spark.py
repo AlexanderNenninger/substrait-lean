@@ -175,6 +175,20 @@ GENERATED = {
     },
 }
 
+#: A query of each construct with double arms or a double operand (#3258), by its
+#: node class, over `t`'s NaN, infinity, `-0.0` and NULL. Each `untaken` query has
+#: an arm that raises (`d / 0e0`, ANSI) on no row that reaches it
+#: (spark-exec-evaluation-order).
+ARMS = {
+    "Neg": "SELECT a, -d AS r, -f AS s, -(-d) AS u FROM t",
+    "Case": "SELECT a, CASE WHEN p THEN d ELSE e END AS r, CASE WHEN a > 1 THEN -d END AS s FROM t",
+    "Case widened": "SELECT a, CASE WHEN p THEN c ELSE d END AS r FROM t",
+    "Case untaken": "SELECT a, CASE WHEN a < -100 THEN d / 0e0 ELSE -d END AS r FROM t",
+    "If": "SELECT a, if(p, d, -e) AS r, if(p, c, f) AS s FROM t",
+    "If untaken": "SELECT a, if(a < -100, d / 0e0, d) AS r FROM t",
+    "Coalesce": "SELECT a, coalesce(d, e) AS r, coalesce(d, c) AS s, coalesce(f, -d) AS u FROM t",
+    "Coalesce untaken": "SELECT a, coalesce(e, d / 0e0) AS r FROM t",
+}
 #: `power` lifts under `"portable"` only (ruling 389): its domain behaviour under
 #: Spark's own semantics has no fact yet.
 PORTABLE_ONLY = {"Pow": "SELECT a, power(d, e) AS r, pow(f, d) AS s FROM t"}
@@ -301,6 +315,14 @@ def test_doubles_are_read_in_comparisons_and_keys(query: str, semantics: str) ->
     assert lift_spark(query, SCHEMAS, semantics).plan
 
 
+@pytest.mark.parametrize("query", list(ARMS.values()), ids=list(ARMS))
+@pytest.mark.parametrize("semantics", ["spark", "portable"])
+def test_doubles_are_read_in_arms_and_negation(query: str, semantics: str) -> None:
+    """#3258: `CASE`, `IF`, `COALESCE` with double arms and `-x` of a double lift
+    under both semantics."""
+    assert lift_spark(query, SCHEMAS, semantics).plan
+
+
 @pytest.mark.parametrize("query", list(_PORTABLE.values()), ids=list(_PORTABLE))
 def test_portable_reads_the_generated_constructs(query: str) -> None:
     """#3120: the reference has a generated table of Spark's SQL too, so
@@ -383,12 +405,7 @@ def test_power_of_one_is_nan_for_nan_and_raises_for_infinity() -> None:
         # Doubles outside arithmetic, comparisons and keys: the constructs of
         # #866's next slices.
         "SELECT d IN (1e0) AS r FROM t",
-        "SELECT CASE WHEN p THEN d ELSE e END AS r FROM t",
-        "SELECT -d AS r FROM t",
         "SELECT abs(d) AS r FROM t",
-        "SELECT d IS NULL AS r FROM t",
-        "SELECT if(p, d, e) AS r FROM t",
-        "SELECT coalesce(d, e) AS r FROM t",
         # `power` under Spark's own semantics and a two-argument `log` (the base first,
         # where `log10(x)` is its own function) stay refused.
         "SELECT power(d, e) AS r FROM t",
@@ -555,13 +572,37 @@ def spark():
     return spark_session
 
 
+#: Spark's rows for each query over `TABLES`, asked once per worker: the tests
+#: below compare one query under both semantics, and the generated ones twice.
+_SPARK_ROWS: dict[str, list[tuple]] = {}
+
+
+def _spark(spark, query: str) -> list[tuple]:
+    if query not in _SPARK_ROWS:
+        _SPARK_ROWS[query] = spark.query(query)
+    return _SPARK_ROWS[query]
+
+
+def _by_a(rows: list[tuple]) -> list[tuple]:
+    """Rows in the order of their first column, which no two rows share."""
+    return sorted(rows, key=lambda r: repr(r[0]))
+
+
+def _assert_close(got: list[tuple], want: list[tuple]) -> None:
+    """The same rows by their first column, each value `_close`."""
+    got, want = _by_a(got), _by_a(want)
+    assert len(got) == len(want)
+    pairs = [(g, w) for r, q in zip(got, want, strict=True) for g, w in zip(r, q, strict=True)]
+    assert all(_close(g, w) for g, w in pairs), (got, want)
+
+
 @pytest.mark.parametrize("query", list(QUERIES.values()), ids=list(QUERIES))
 @pytest.mark.parametrize("semantics", ["spark", "portable"])
 def test_the_lift_gives_what_spark_computes(spark, query: str, semantics: str) -> None:
     """H2: Spark's own result for the text, and `Rel.eval` of the lifted plan,
     as bags of rows (in order under ORDER BY)."""
     got = _lean(query, semantics)
-    want = spark.query(query)
+    want = _spark(spark, query)
     if "ORDER BY" in query:
         # Each query sorts by keys no two rows share: one order.
         assert [repr(r) for r in got] == [repr(r) for r in want]
@@ -587,11 +628,7 @@ def test_the_generated_lift_gives_what_spark_computes(spark, query: str) -> None
     """H2 for the generated constructs, under Spark's semantics: the same
     doubles, NaN, infinities and the sign of zero included, row by row (by
     `a`, which no two rows share)."""
-    got = sorted(_lean(query), key=lambda r: repr(r[0]))
-    want = sorted(spark.query(query), key=lambda r: repr(r[0]))
-    assert len(got) == len(want)
-    pairs = [(g, w) for r, q in zip(got, want, strict=True) for g, w in zip(r, q, strict=True)]
-    assert all(_close(g, w) for g, w in pairs), (got, want)
+    _assert_close(_lean(query), _spark(spark, query))
 
 
 @pytest.mark.parametrize("query", list(_PORTABLE.values()), ids=list(_PORTABLE))
@@ -599,16 +636,22 @@ def test_the_portable_lift_gives_spark_s_value_where_it_gives_one(spark, query: 
     """D54 under `"portable"` (#3120): where the reference's plan gives values they
     are Spark's, row by row; where it raises, Spark gives NaN or an infinity, which
     the reference refuses to create."""
-    want = sorted(spark.query(query), key=lambda r: repr(r[0]))
+    want = _spark(spark, query)
     try:
-        got = sorted(_lean(query, "portable"), key=lambda r: repr(r[0]))
+        got = _lean(query, "portable")
     except LeanRaised:
         values = [v for r in want for v in r if isinstance(v, float)]
         assert any(not math.isfinite(v) for v in values), want
         return
-    assert len(got) == len(want)
-    pairs = [(g, w) for r, q in zip(got, want, strict=True) for g, w in zip(r, q, strict=True)]
-    assert all(_close(g, w) for g, w in pairs), (got, want)
+    _assert_close(got, want)
+
+
+@pytest.mark.parametrize("query", list(ARMS.values()), ids=list(ARMS))
+@pytest.mark.parametrize("semantics", ["spark", "portable"])
+def test_arms_and_negation_give_what_spark_computes(spark, query: str, semantics: str) -> None:
+    """#3258: the same doubles row by row, a zero's sign included, and no raise from
+    an arm no row takes."""
+    _assert_close(_lean(query, semantics), _spark(spark, query))
 
 
 @pytest.mark.parametrize("query", list(RAISES.values()), ids=list(RAISES))

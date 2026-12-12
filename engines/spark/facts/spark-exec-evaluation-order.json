@@ -24,7 +24,7 @@
     ]
   },
   "description": [
-    "`CASE WHEN b <> 0 THEN a div b END`, `if(b = 0, NULL, a div b)` and `CASE WHEN c RLIKE '^[0-9]+$' THEN CAST(c AS INT) END` evaluate the guarded expression only on the rows that reach it, under ANSI too, also when the same subexpression appears twice in a branch or in two `CASE`s (common subexpression elimination keeps conditional ones lazy). `COALESCE` stops at the first non-NULL argument.",
+    "`CASE WHEN b <> 0 THEN a div b END`, `if(b = 0, NULL, a div b)` and `CASE WHEN c RLIKE '^[0-9]+$' THEN CAST(c AS INT) END` evaluate the guarded expression only on the rows that reach it, under ANSI too, also when the same subexpression appears twice in a branch or in two `CASE`s (common subexpression elimination keeps conditional ones lazy). `COALESCE` stops at the first non-NULL argument, for integer, double and string arguments and along a chain of three: `coalesce(c, CAST(CAST(c AS INT) AS STRING))` runs under ANSI on a row where `c` is `'x'`, and `coalesce(if(b = 0, NULL, a), a div b)` raises `DIVIDE_BY_ZERO` once a row reaches the division.",
     "`AND` and `OR` evaluate left to right and short-circuit: `WHERE b <> 0 AND a div b > 1` runs, `WHERE a div b > 1 AND b <> 0` raises `DIVIDE_BY_ZERO` under ANSI. Stacked filters stay in order when the optimizer combines them (`CombineFilters` puts the lower condition first): a filter on `CAST(c AS INT)` above one on `c RLIKE …` runs, and so does a join filter above a guard.",
     "The optimizer pushes a filter below a projection, so `SELECT * FROM (SELECT a div b AS q, b …) WHERE b <> 0` raises on the folded path (the projection runs first on the driver) and runs on the codegen path (the filter moved below the division). That removes raises and adds none."
   ],
@@ -119,6 +119,30 @@
         }
       ],
       "notes": "Spark's SQL query tests at tag v4.3.0: the golden files under results/ run with ANSI on, those under results/nonansi/ with it off."
+    },
+    {
+      "checked_at": "2026-12-11",
+      "method": "probe",
+      "checked_by": "sverify_dev.probe_spark on homelab (#3258)",
+      "evidence": [
+        {
+          "file": "engines/spark/probes/probes.json",
+          "probe": "coalesce-guard-double"
+        },
+        {
+          "file": "engines/spark/probes/probes.json",
+          "probe": "coalesce-guard-string"
+        },
+        {
+          "file": "engines/spark/probes/probes.json",
+          "probe": "coalesce-guard-chain"
+        },
+        {
+          "file": "engines/spark/probes/probes.json",
+          "probe": "coalesce-reaches"
+        }
+      ],
+      "notes": "Each argument type `COALESCE` lifts to, and a chain: the later argument raises only on the rows the earlier ones leave NULL (`coalesce-reaches`, the control). Same four runs per query as the first check; Spark 4.3.0, Java 21.0.13."
     }
   ]
 }

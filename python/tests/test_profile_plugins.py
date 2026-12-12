@@ -43,7 +43,7 @@ DUMMY = ProfilePlugin(
     profile=Profile(
         versions=("1.2.0",),
         translation="the dummy writer, proved (DummyEngine.dummy_sound)",
-        settings=(Setting("dummy_mode", ("strict",), "refuse", ("dummy-mode",), "every value"),),
+        settings=(Setting("dummy_mode", ("strict",), "refuse", affects="every value"),),
     ),
 )
 

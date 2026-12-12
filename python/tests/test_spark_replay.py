@@ -61,6 +61,23 @@ def test_golden_cells_parse_by_type_and_a_string_null_is_ambiguous() -> None:
     assert sr.cells("one\tx\ttrue\t1", types) is None
 
 
+def test_golden_doubles_parse_as_java_prints_them_and_match_to_six_decimals() -> None:
+    """#3258: a double cell is Java's text; the model's doubles, printed to six
+    decimals, match it closely, with NaN, the infinities and a zero's sign exact."""
+    types = [ibis.dtype("float64")] * 5
+    cand = sr.cells("1.0\t1.0E20\t-0.0\tNaN\t-Infinity", types)
+    assert cand is not None
+    assert sr.compare([(1.0, 1e20, -0.0, float("nan"), float("-inf"))], [cand])
+    assert not sr.compare([(1.0, 1e20, 0.0, float("nan"), float("-inf"))], [cand])
+    third, one = sr.cells("0.3333333333333333", types[:1]), sr.cells("1.0", types[:1])
+    assert third is not None and one is not None
+    assert sr.compare([(0.333333,)], [third])
+    assert not sr.compare([(0.3334,)], [third])
+    assert not sr.compare([(1,)], [one])  # an integer is no double
+    assert sr.cells("1", types[:1]) is None
+    assert sr.cells("inf", types[:1]) is None
+
+
 def test_rows_compare_as_bags_unless_sorted() -> None:
     golden = [[{1}], [{2}]]
     assert sr.compare([(2,), (1,)], golden)

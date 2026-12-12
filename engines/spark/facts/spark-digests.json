@@ -22,7 +22,8 @@
     ]
   },
   "description": [
-    "`md5`, `sha1` and `sha2(s, n)` hash the string's UTF-8 bytes (a string argument is cast to `BINARY`) and return lowercase hex `STRING`s: `md5('abc')` is `900150983cd24fb0d6963f7d28e17f72`, `sha2('abc', 256)` `ba7816bf…15ad`, `md5('é')` the digest of the two bytes `c3 a9`. `sha2` takes 224, 256, 384, 512 or 0 (256); any other length gives NULL in both modes. `crc32` returns a `BIGINT`."
+    "`md5`, `sha1` and `sha2(s, n)` hash the string's UTF-8 bytes (a string argument is cast to `BINARY`) and return lowercase hex `STRING`s: `md5('abc')` is `900150983cd24fb0d6963f7d28e17f72`, `sha2('abc', 256)` `ba7816bf…15ad`, `md5('é')` the digest of the two bytes `c3 a9`. `sha2` takes 224, 256, 384, 512 or 0 (256); any other length gives NULL in both modes. `crc32` returns a `BIGINT`.",
+    "Spark's SQL query tests at tag v4.3.0 hold no case that settles this: no case has the output of `md5`, `sha1`, `sha2` or `crc32`."
   ],
   "reference": "`md5` and `sha256` (sverify's black boxes) are the lowercase hex digest of the UTF-8 bytes. Spark is native with `md5(s)` and `sha2(s, 256)`.",
   "status": "no-finding",
