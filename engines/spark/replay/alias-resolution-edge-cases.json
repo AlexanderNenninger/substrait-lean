@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/alias-resolution-edge-cases.sql.out",
  "summary": {
-  "agree": 0,
+  "agree": 1,
   "disagree": 0,
-  "refused": 6,
+  "refused": 5,
   "skipped": 0
  },
  "agree_ambiguous": 0,
@@ -42,16 +42,14 @@
   {
    "line": 50,
    "query": "09aa51992b40a223",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 58,
    "query": "b85f71f763e30de1",
    "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "construct": "GROUP BY",
+   "design": "outside the SQL lift's subset on every dialect; Ibis states it"
   }
  ]
 }

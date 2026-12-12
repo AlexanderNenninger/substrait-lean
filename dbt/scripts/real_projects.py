@@ -22,6 +22,7 @@ markdown. The `dbt-real` workflow runs it on GitHub, started by hand:
 
     uv run python scripts/real_projects.py run cagov --out out/
     uv run python scripts/real_projects.py summary out/cagov.json
+    uv run python scripts/real_projects.py rates out/*.json
     uv run python scripts/real_projects.py --list
 """
 
@@ -127,6 +128,20 @@ PROJECTS: dict[str, Project] = {
         None,
         "seeds",
         note="The Tuva Project, healthcare claims, on its synthetic seeds",
+    ),
+    # The classic project: its successor, dbt-labs/jaffle-shop, needs dbt 2.
+    "jaffle_shop": Project(
+        Source(
+            "jaffle_shop",
+            "https://github.com/dbt-labs/jaffle_shop",
+            "",
+            "fd7bfacae4f497ff044a6a0275268676bf1b64c3",
+            ".",
+            "Apache-2.0",
+        ),
+        None,
+        "seeds",
+        note="dbt Labs' classic example project, on its seeds",
     ),
     "hubspot": Project(
         Source(
@@ -677,9 +692,12 @@ def _tree_rss(pid: int) -> int:
     return total
 
 
-def _check_chunk(project: Path, models: list[str]) -> tuple[dict[str, Any] | None, str]:
+def _check_chunk(
+    project: Path, models: list[str], cost: dict[str, float]
+) -> tuple[dict[str, Any] | None, str]:
     """`sverify-dbt check` of some models under the bounds; its JSON, or None
-    and why it has none."""
+    and why it has none. Its time is added to `cost["seconds"]`, and
+    `cost["peak_bytes"]` rises to its peak memory, sampled every 2 seconds."""
     cmd = [str(Path(sys.executable).with_name("sverify-dbt")), "check", str(project), "--json"]
     cmd += ["--fail-on", "never", "--counterexamples", "0", "--select", *models]
     with (
@@ -698,7 +716,11 @@ def _check_chunk(project: Path, models: list[str]) -> tuple[dict[str, Any] | Non
             if why:
                 proc.kill()
                 proc.wait()
-                return None, why
+                break
+        cost["seconds"] += time.monotonic() - begun
+        cost["peak_bytes"] = max(cost["peak_bytes"], peak)
+        if why:
+            return None, why
         stdout.seek(0)
         stderr.seek(0)
         out, err = stdout.read(), stderr.read()
@@ -721,17 +743,34 @@ def check(project: Path, started: list[float]) -> dict[str, Any]:
             if n["resource_type"] == "model"
         )
     ]
+    # A killed model's tests, from the manifest: they count as not checked.
+    tests: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
+    for n in manifest["nodes"].values():
+        if n["resource_type"] != "test":
+            continue
+        depends = (n.get("depends_on") or {}).get("nodes") or []
+        on = n.get("attached_node") or (depends[0] if len(depends) == 1 else None)
+        if on in manifest["nodes"]:
+            tests[manifest["nodes"][on]["name"]].append({"name": n["name"], "label": n["name"]})
     merged: dict[str, Any] = {"items": []}
     seen: set[str] = set()
     errors: list[str] = []
+    cost = {"seconds": 0.0, "peak_bytes": 0}
     for k in range(0, len(names), CHUNK):
         part = names[k : k + CHUNK]
         _step(f"  models {k + 1}-{k + len(part)} of {len(names)}", started)
-        result, why = _check_chunk(project, part)
+        result, why = _check_chunk(project, part, cost)
         if result is None:
             errors.append(f"models {k + 1}-{k + len(part)}: {why}")
             for m in part:
-                merged["items"].append({"name": m, "status": "killed", "refused": why})
+                merged["items"].append(
+                    {
+                        "name": m,
+                        "status": "killed",
+                        "refused": why,
+                        "tests": [t | {"status": "not_checked", "why": why} for t in tests[m]],
+                    }
+                )
             continue
         for key, value in result.items():
             if key != "items":
@@ -743,6 +782,7 @@ def check(project: Path, started: list[float]) -> dict[str, Any]:
                 merged["items"].append(item)
     if errors:
         merged["error"] = "\n".join(errors)
+    merged["check_cost"] = {"seconds": round(cost["seconds"], 1), "peak_bytes": cost["peak_bytes"]}
     return merged
 
 
@@ -795,13 +835,39 @@ def refusals(result: dict[str, Any]) -> collections.Counter[str]:
     )
 
 
-def summary(result: dict[str, Any]) -> str:
-    rec = result.get("real_project", {})
+def counts(result: dict[str, Any]) -> dict[str, int]:
+    """A result's models, tests and contracts by outcome. A test not checked
+    on a model sverify-dbt reads is left to dbt (`tests_dbt_only`); one on a
+    refused model counts as refused (`tests_on_refused`)."""
     items = result.get("items", [])
     status = collections.Counter(i["status"] for i in items)
-    tests = collections.Counter(
-        t["status"].replace(" ", "_") for i in items for t in i.get("tests", [])
-    )
+    tests = collections.Counter(t["status"] for i in items for t in i.get("tests", []))
+    on_refused = sum(len(i.get("tests", [])) for i in items if i["status"] in ("refused", "killed"))
+    enforced = [i for i in items if i.get("enforced")]
+    return {
+        "models": len(items),
+        "models_read": len(items) - status["refused"] - status["killed"],
+        "models_proved": status["proved"],
+        "models_not_proved": status["not_proved"],
+        "models_refused": status["refused"],
+        "models_killed": status["killed"],
+        "tests": sum(tests.values()),
+        "tests_proved": tests["proved"],
+        "tests_not_proved": tests["not_proved"],
+        "tests_dbt_only": tests["not_checked"] - on_refused,
+        "tests_on_refused": on_refused,
+        "contracts": len(enforced),
+        "contracts_match": sum(i.get("contract") == [] for i in enforced),
+        "constraints": sum(len(i.get("constraints", [])) for i in items),
+        "constraints_proved": sum(
+            c["status"] == "proved" for i in items for c in i.get("constraints", [])
+        ),
+    }
+
+
+def summary(result: dict[str, Any]) -> str:
+    rec = result.get("real_project", {})
+    n = counts(result)
     lines = [
         f"## {rec.get('project')}: {rec.get('note', '')}",
         "",
@@ -819,11 +885,18 @@ def summary(result: dict[str, Any]) -> str:
         f"- synthetic sources: {rec.get('synthetic', 'none')}",
         f"- stubbed macros: {', '.join(rec.get('stubbed', [])) or 'none'}",
         f"- packages: {rec.get('packages') or 'none'}",
-        f"- models: {len(items)}; proved {status['proved']}, unproved {status['not_proved']}, "
-        f"refused {status['refused']}, killed {status['killed']}",
-        f"- tests: proved {tests['proved']}, unproved {tests['not_proved']}, "
-        f"not checked {tests['not_checked']}",
+        f"- models: {n['models']}; proved {n['models_proved']}, "
+        f"unproved {n['models_not_proved']}, refused {n['models_refused']}, "
+        f"killed {n['models_killed']}",
+        f"- tests: proved {n['tests_proved']}, unproved {n['tests_not_proved']}, "
+        f"left to dbt {n['tests_dbt_only']}, on refused models {n['tests_on_refused']}",
+        f"- enforced contracts: {n['contracts']}, matching {n['contracts_match']}; "
+        f"constraints proved {n['constraints_proved']} of {n['constraints']}",
     ]
+    if cost := result.get("check_cost"):
+        lines.append(
+            f"- sverify-dbt check: {cost['seconds']} s, peak {cost['peak_bytes'] >> 20} MiB"
+        )
     if result.get("error"):
         lines += ["", "sverify-dbt failed:", "```", str(result["error"])[-1500:], "```"]
     by = refusals(result)
@@ -849,6 +922,30 @@ def rank(paths: list[Path]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def rates(paths: list[Path]) -> str:
+    """One row per result: its models, tests and contracts by outcome, and
+    the check's time and peak memory. The compiled SQL beside each result
+    (`<name>.sql.json`) is left out."""
+    paths = [p for p in paths if not p.name.endswith(".sql.json")]
+    lines = [
+        "| Project | Dialect | Models | Read | Tests | Proved | Not proved | Left to dbt "
+        "| On refused models | Contracts (match) | Check s | Peak MiB |",
+        "|---|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|",
+    ]
+    for path in paths:
+        result = json.loads(path.read_text(encoding="utf-8"))
+        rec, n = result.get("real_project", {}), counts(result)
+        cost = result.get("check_cost") or {}
+        lines.append(
+            f"| {rec.get('project', path.stem)} | {rec.get('dialect')} | {n['models']} "
+            f"| {n['models_read']} | {n['tests']} | {n['tests_proved']} "
+            f"| {n['tests_not_proved']} | {n['tests_dbt_only']} | {n['tests_on_refused']} "
+            f"| {n['contracts']} ({n['contracts_match']}) | {cost.get('seconds', '')} "
+            f"| {cost.get('peak_bytes', 0) >> 20 or ''} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--list", action="store_true", help="the projects and their pins")
@@ -861,6 +958,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("result", type=Path)
     k = sub.add_parser("rank", help="the refused features across results")
     k.add_argument("results", type=Path, nargs="+")
+    t = sub.add_parser("rates", help="the results' counts, one row each")
+    t.add_argument("results", type=Path, nargs="+")
     args = parser.parse_args(argv)
     if args.list or args.command is None:
         for name, p in PROJECTS.items():
@@ -870,6 +969,8 @@ def main(argv: list[str] | None = None) -> int:
         run(args.project, args.out, args.workdir or Path("real-work") / args.project)
     elif args.command == "summary":
         print(summary(json.loads(args.result.read_text(encoding="utf-8"))), end="")
+    elif args.command == "rates":
+        print(rates(args.results), end="")
     else:
         print(rank(args.results), end="")
     return 0

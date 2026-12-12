@@ -23,7 +23,7 @@
     "The docs are silent on common-subexpression elimination: the lazy optimizations guide lists common subplan elimination and leaves it out, and `comm_subexpr_elim` says only that it elides duplicate expressions: a docs gap. The `when` docstring says every branch runs on every row, which documents the CSE outcome; the masking CSE undoes is the undocumented part (PL-13).",
     "No upstream test pins this; it may change between versions."
   ],
-  "reference": "The reference evaluates a `CASE` branch only on the rows that reach it, so a plan whose casts are guarded by their conditions is error-free; sverify's Polars route collects lazily with CSE on, so such a plan can raise (ST-12, #604).",
+  "reference": "The reference evaluates a `CASE` branch only on the rows that reach it, so a plan whose casts are guarded by their conditions is error-free; Polars's default collects lazily with CSE on, so such a plan can raise (ST-12, #604); sverify's Polars route collects with `comm_subexpr_elim=False` (polars-exec-predicate-pushdown-3), so its plans do not.",
   "status": "deviation",
   "evidence": "probe",
   "provenance": [

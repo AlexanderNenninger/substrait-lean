@@ -1,7 +1,6 @@
 """The upstream bugs (`docs/upstream/bugs/*.json`) are well-formed: each follows
 `bug.schema.json`, ids are unique, name their files and match their project,
-and the files and engine facts they link to exist. Each test of the lift's
-backlog (`tests/lift_backlog.json`) exists and has a reason."""
+and the files and engine facts they link to exist."""
 
 import json
 import shutil
@@ -24,10 +23,6 @@ def test_bugs_are_well_formed():
     docs = bugs.load()
     assert len(docs) >= 23
     assert bugs.validate(docs) == []
-
-
-def test_lift_backlog_is_well_formed():
-    assert bugs.validate_backlog() == []
 
 
 def _bug(**changes):
@@ -95,29 +90,6 @@ def test_report_renders():
             assert f"| [{b['id']}](bugs/{b['id']}.json) |" in text
     (total,) = [line for line in text.splitlines() if line.startswith("| total |")]
     assert total.endswith(f"| {len(docs)} |")
-
-
-def test_validate_backlog_finds_problems(tmp_path):
-    tests = tmp_path / "tests"
-    tests.mkdir()
-    source = "class TestA:\n    def test_b(self): ...\n\ndef test_c(): ...\n"
-    (tests / "test_x.py").write_text(source)
-    backlog = tests / "lift_backlog.json"
-    entries = [
-        {"test": "tests/test_x.py::TestA::test_b[p]", "reason": "r"},
-        {"test": "tests/test_x.py::test_c", "reason": "r"},
-        {"test": "tests/test_x.py::test_c", "reason": "r"},
-        {"test": "tests/test_x.py::test_d", "reason": "r"},
-        {"test": "tests/test_y.py::test_c", "reason": "r"},
-    ]
-    backlog.write_text(json.dumps({"tests": entries}))
-    assert bugs.validate_backlog(backlog) == [
-        "lift_backlog.json: tests/test_x.py::test_c repeats",
-        "lift_backlog.json: tests/test_x.py::test_d: tests/test_x.py has no def test_d",
-        "lift_backlog.json: tests/test_y.py::test_c: no test file tests/test_y.py",
-    ]
-    backlog.write_text(json.dumps({"tests": [{"test": "tests/test_x.py::test_c"}]}))
-    assert "'reason' is a required property" in "\n".join(bugs.validate_backlog(backlog))
 
 
 def test_stale_threads_finds_an_old_check():

@@ -19,11 +19,12 @@ from collections.abc import Mapping, Sequence
 # An engine built from main beside PyPI's sverify of the same version number
 # fails deep inside sverify with a TypeError (#1585): check the interface first.
 from importlib.metadata import version as _version
+from importlib.util import find_spec
 from typing import Any, Literal
 
 from sverify import _meta
 
-if getattr(_meta, "PLUGIN_API", None) != 7:
+if getattr(_meta, "PLUGIN_API", None) != 8:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
         f"needs a sverify of its own build, found sverify {_meta.VERSION}: "
@@ -31,7 +32,7 @@ if getattr(_meta, "PLUGIN_API", None) != 7:
     )
 
 from sverify._unsupported import ISSUE_2849, MIN_MOD_GUARD
-from sverify.profiles import Finite, ProfilePlugin, Setting
+from sverify.profiles import Finite, Profile, ProfilePlugin, Setting
 from sverify_polars.store import PolarsStore
 
 #: The settings Polars's profile assumes.
@@ -161,25 +162,49 @@ _NO_STRING_FN = (
     "engines/polars/facts/polars-string-functions-missing.json"
 )
 
+
+class PolarsRuntime(PolarsStore):
+    """Polars's runtime: its store and its runs (`sverify.profiles.Runtime`)."""
+
+    version = staticmethod(_version)
+    restore = staticmethod(_restore)
+    run = staticmethod(_run)
+    # Running plans needs Polars (`pip install sverify[polars]`), which loads
+    # only where a plan runs.
+    local = find_spec("polars") is not None
+    modules = ("polars", "numpy")
+    read_settings = staticmethod(_read_settings)
+    run_tables = staticmethod(_run_tables)
+    fallbacks = staticmethod(_fallbacks)
+
+
+#: Polars's plugin, registered under the entry-point group `sverify.profiles`.
 PLUGIN = ProfilePlugin(
     "polars",
-    context_refused="polars-current-timestamp-per-query",
-    store=PolarsStore,
     title="Polars",
-    floor_division=True,
-    profile=True,
-    translation="sverify's Polars translation, with shims where Polars differs from the "
-    "reference, tested against the reference",
-    settings=SETTINGS,
-    installed_version=_version,
-    restore=_restore,
-    runner=_run,
-    local=True,
-    modules=("polars", "numpy"),
-    read_settings=_read_settings,
-    run_tables=_run_tables,
-    guard_free_theorem="Rel.polars_sound_divided",
-    fallbacks=_fallbacks,
+    profile=Profile(
+        context_refused="polars-current-timestamp-per-query",
+        floor_division=True,
+        translation="sverify's Polars translation, with shims where Polars differs from the "
+        "reference, tested against the reference",
+        settings=SETTINGS,
+        guard_free_theorem="Rel.polars_sound_divided",
+        shim_text={
+            "int_div_trunc": "integer division rewritten to truncate",
+            "int_mod_trunc": "integer remainder rewritten to truncate",
+            "avg_int_declared": "the mean of integers cast to its declared type",
+            "round_half_away": "rounding rewritten to round half away from zero",
+            "decimal_round_half_away": "decimal rounding rewritten to round half away from zero",
+            "decimal_div_half_away": "decimal division rewritten to round half away from zero",
+            "null_order": "NULLs sorted as the reference sorts them",
+            "substring from the slice": "substring positions rewritten as the reference reads them",
+            "strpos from the split": "string positions counted in characters",
+            "sum_empty_null": "a SUM of no rows written as NULL",
+            "agg_nulls": "FIRST and LAST written to skip NULLs",
+            "collect_nulls_empty": "an array_agg written without NULLs, and NULL for no values",
+        },
+    ),
+    runtime=PolarsRuntime,
     # The variances over a frame, the grouped `var` of each frame's values, and
     # `string_agg` in the window's order (`Windows.framewise`).
     window_functions=frozenset({"variance", "std_dev", "string_agg"}),
@@ -225,18 +250,6 @@ PLUGIN = ProfilePlugin(
     },
     # Only the integer `%` guard (#2058); the date and RANGE guards stay refused.
     guards=(MIN_MOD_GUARD,),
-    shim_text={
-        "int_div_trunc": "integer division rewritten to truncate",
-        "int_mod_trunc": "integer remainder rewritten to truncate",
-        "avg_int_declared": "the mean of integers cast to its declared type",
-        "round_half_away": "rounding rewritten to round half away from zero",
-        "decimal_round_half_away": "decimal rounding rewritten to round half away from zero",
-        "decimal_div_half_away": "decimal division rewritten to round half away from zero",
-        "null_order": "NULLs sorted as the reference sorts them",
-        "substring from the slice": "substring positions rewritten as the reference reads them",
-        "strpos from the split": "string positions counted in characters",
-        "sum_empty_null": "a SUM of no rows written as NULL",
-        "agg_nulls": "FIRST and LAST written to skip NULLs",
-        "collect_nulls_empty": "an array_agg written without NULLs, and NULL for no values",
-    },
 )
+
+__all__ = ["PLUGIN", "SETTINGS"]

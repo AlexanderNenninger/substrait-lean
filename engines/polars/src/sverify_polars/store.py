@@ -13,27 +13,33 @@ from __future__ import annotations
 import glob
 import os
 from collections.abc import Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import polars as pl
 import pyarrow as pa
 
 from sverify._parts import Backend, Lazy, Part, PartsStore
 from sverify._scan import Scan
 from sverify._store import MERGE_A, MERGE_B
 from sverify._weighted import WEIGHT
-from sverify_polars import engine
+
+# Polars loads where a store runs, not when sverify reads the plugins.
+if TYPE_CHECKING:
+    import polars as pl
 
 _OVERFLOW = "a row's weight sum leaves 64 bits"
 
 
 def _dtype(f: pa.Field) -> pl.DataType:
+    import polars as pl
+
     return pl.from_arrow(pa.schema([f]).empty_table()).schema[f.name]  # type: ignore[union-attr]
 
 
 def _key(e: pl.Expr, t: pa.DataType) -> pl.Expr:
     """A key column as the model compares it: `-0.0` as `0.0` (Polars's joins
     already make every NaN one value, polars-nan-equality)."""
+    import polars as pl
+
     if not pa.types.is_floating(t):
         return e
     return pl.when(e == 0.0).then(pl.lit(0.0, pl.Float64)).otherwise(e)
@@ -49,6 +55,10 @@ class PolarsBackend(Backend):
     def write(
         self, frame: pl.LazyFrame, schema: pa.Schema, path: str, *, merged: bool = False
     ) -> None:
+        import polars as pl
+
+        from sverify_polars import engine
+
         names = frame.collect_schema().names()
         frame = frame.select(
             [pl.col(n).cast(_dtype(f)).alias(f.name) for n, f in zip(names, schema, strict=True)]
@@ -63,22 +73,32 @@ class PolarsBackend(Backend):
             raise engine.SumOverflow(_OVERFLOW)
 
     def read(self, parts: Sequence[Part], schema: pa.Schema) -> pl.LazyFrame:
+        import polars as pl
+
         files = [f for p in parts for f in _files(p.path)]
         return pl.scan_parquet(files).select(schema.names)
 
     def run(self, plan: str, schema: pa.Schema, a: pl.LazyFrame, b: pl.LazyFrame) -> pl.LazyFrame:
+        from sverify_polars import engine
+
         return engine.to_lazy(plan, {MERGE_A: a, MERGE_B: b}, guards=False, rows="multiset")
 
     def arrow(self, frame: pl.LazyFrame, schema: pa.Schema, *, merged: bool = False) -> pa.Table:
+        from sverify_polars import engine
+
         table = engine.collect(frame).to_arrow().rename_columns(schema.names).cast(schema)
         if merged and WEIGHT in schema.names and table.column(WEIGHT).null_count:
             raise engine.SumOverflow(_OVERFLOW)
         return table
 
     def frame(self, table: pa.Table) -> pl.LazyFrame:
+        import polars as pl
+
         return pl.from_arrow(table).lazy()  # type: ignore[union-attr]
 
     def measure(self, path: str, weighted: bool) -> tuple[int, int | None, int | None]:
+        import polars as pl
+
         lf = pl.scan_parquet(_files(path))
         if not weighted:
             return int(lf.select(pl.len()).collect().item()), None, None
@@ -86,12 +106,18 @@ class PolarsBackend(Backend):
         return int(r[0]), r[1], r[2]
 
     def with_weight(self, frame: pl.LazyFrame, weight: int) -> pl.LazyFrame:
+        import polars as pl
+
         return frame.with_columns(pl.lit(weight, pl.Int64).alias(WEIGHT))
 
     def negate(self, frame: pl.LazyFrame) -> pl.LazyFrame:
+        import polars as pl
+
         return frame.with_columns(-pl.col(WEIGHT))
 
     def copies(self, frame: pl.LazyFrame, names: Sequence[str]) -> pl.LazyFrame:
+        import polars as pl
+
         return (
             frame.with_columns(pl.int_ranges(0, pl.col(WEIGHT)).alias("__copy"))
             .explode("__copy")
@@ -107,6 +133,8 @@ class PolarsBackend(Backend):
         *,
         anti: bool,
     ) -> pl.LazyFrame:
+        import polars as pl
+
         names = keys.collect_schema().names()
         types = [schema.field(c).type for c in columns]
         lk = [f"__k{i}" for i in range(len(columns))]
@@ -122,6 +150,8 @@ class PolarsBackend(Backend):
         return marked.join(right, on=lk, how="anti" if anti else "semi", nulls_equal=True).drop(lk)
 
     def split(self, frame: pl.LazyFrame, column: str, cutoff: Any) -> tuple[int, pl.LazyFrame]:
+        import polars as pl
+
         gone = frame.filter(pl.col(column) <= cutoff).select(pl.col(column).n_unique()).collect()
         return int(gone.item()), frame.filter(pl.col(column) > cutoff)
 

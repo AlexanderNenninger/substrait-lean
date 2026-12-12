@@ -1,5 +1,7 @@
 import Sverify.Spark.Lift.Table
 import Sverify.Spark.Lift.Reference.Table
+import Sverify.Spark.Lift.Guards
+import Sverify.Spark.Lift.Reference.Guards
 
 /-!
 # The generated lift from Spark SQL (#866 C)

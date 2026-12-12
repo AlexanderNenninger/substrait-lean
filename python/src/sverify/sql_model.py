@@ -183,7 +183,7 @@ def _semantics(dialect: str, semantics: str) -> Semantics:
     from sverify.contracts import semantics_names
 
     # Portable semantics, and the profile of each engine that reads SQL that `verify`
-    # takes: the checker has it (`ProfilePlugin.verifiable`, DuckDB's own).
+    # takes: the checker has it (`ProfilePlugin.profile`; DuckDB's through its lift).
     engines = {p.engine for p, _ in profiles.sql_front_ends().values()}
     known = [s for s in semantics_names() if s == "portable" or s in engines]
     known.sort()

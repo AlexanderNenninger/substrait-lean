@@ -1,6 +1,6 @@
-"""Snowflake's SQL dialect (`sverify.sql.snowflake`). Its profile, with its
-translation and checker, is a package of its own from the private evidence
-repository, merged with this entry field by field (`sverify.profiles`).
+"""Snowflake's SQL dialect (`sverify.sql.snowflake`), a writer-only record.
+A package that brings Snowflake's profile registers a record of its own,
+which replaces this one whole (`sverify.profiles.plugins`).
 """
 
 from __future__ import annotations
@@ -19,9 +19,8 @@ def _dialect() -> Any:
 
 PLUGIN = ProfilePlugin(
     "snowflake",
-    dialect=_dialect,
-    rows="multiset",
     title="Snowflake",
+    dialect=_dialect,
     refuses={
         "sverify_raise": (
             "Snowflake's SQL of the date guards grows past what it runs: a date from "

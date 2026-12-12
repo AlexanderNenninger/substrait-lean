@@ -295,20 +295,24 @@ class _Checker:
                 res.tests.append(tr)
             return res
         if m.language != "sql":
-            return res.refuse(
-                f"a {m.language} model: sverify reads SQL models only; dbt still runs its tests"
+            return self._refuse(
+                res,
+                m,
+                f"a {m.language} model: sverify reads SQL models only; dbt still runs its tests",
             )
         if not m.compiled_code:
-            return res.refuse(
+            return self._refuse(
+                res,
+                m,
                 "no compiled SQL in the manifest: run `dbt compile` (or `dbt build`) first; "
-                "`dbt parse`, `dbt ls` and a `dbt test` without the model leave it out"
+                "`dbt parse`, `dbt ls` and a `dbt test` without the model leave it out",
             )
         inputs = self._inputs(m)
         inputs += self._read_by_name(m.compiled_code, inputs)
         for r in inputs:
             why = self._ensure_relation(r)
             if why:
-                return res.refuse(why)
+                return self._refuse(res, m, why)
             if r.unique_id in self.file_typed:
                 res.notes.append(
                     f"{r.ref} has the column types {self.engine.title} reads from "
@@ -322,16 +326,16 @@ class _Checker:
                 dialect=self.dialect,
             )
         except _Unreadable as e:
-            return res.refuse(str(e))
+            return self._refuse(res, m, str(e))
         names = [self.names[r.unique_id] for r in inputs]
         try:
             res.types = self.engine.plan(res.sql, names)
         except adapters.Unplannable as e:
             res.sql = None
-            return res.refuse(str(e))
+            return self._refuse(res, m, str(e))
         except (UnsupportedError, ValueError) as e:  # the front-end's lift refuses it
             res.sql = None
-            return res.refuse(_refusal(e))
+            return self._refuse(res, m, _refusal(e))
         tables = {n: self.engine.columns(n) for n in names}
         requires, res.not_assumed = self._requires(m, inputs)
         ensures = self._ensures(m, res)
@@ -341,6 +345,13 @@ class _Checker:
         self._read(report, m, res, ensures)
         self._blame_nulls(res, inputs, tables, requires, ensures)
         return res
+
+    def _refuse(self, res: ModelResult, m: Relation, why: str) -> ModelResult:
+        """Refuse `m` before its tests are read: they are listed as not
+        checked, so a refused model's tests count in the result."""
+        for t in self.p.tests_on(m.unique_id):
+            res.tests.append(TestResult(test=t.unique_id, name=t.name, label=t.short, kind="test"))
+        return res.refuse(why)
 
     def _blame_nulls(
         self, res: ModelResult, inputs: list[Relation], tables: dict, requires: dict, ensures: list
@@ -571,7 +582,7 @@ class _Checker:
                 tr.would_hold = {}
                 for n in c.needs:
                     tests = tr.would_hold.setdefault(_user_table(n.table, self), [])
-                    tests.append(mapping.as_dbt_test(n.sql))
+                    tests.append(mapping.needed_test(n))
             if tr.status == "proved" and tr.test:
                 self.proved.add(tr.test)
         if m.materialized == "incremental":
@@ -781,15 +792,17 @@ def _refusal(e: BaseException) -> str:
         "or a `{{ var() }}`, which dbt compiles to a constant",
         msg,
     )
-    m = re.match(r"(.*?) is not supported(?: yet)?;?(.*)", msg)
-    if m:
-        what = m[1].strip()
+    head, sep, tail = msg.partition(" is not supported")
+    if sep:
+        # The refusal names its construct (`UnsupportedError.construct`); what
+        # follows the sentence "… is not supported yet" is the lift's own hint.
+        what = (getattr(e, "construct", None) or head).strip()
         if len(what) > 70:
             what = what[:67] + "..."
-        rest = m[2].strip()
-        if rest and not rest.startswith("("):
-            rest = f"({rest})"
-        return f"sverify cannot read {what} yet" + (f" {rest}" if rest else "")
+        hint = tail.removeprefix(" yet").lstrip("; ").strip()
+        if hint and not hint.startswith("("):
+            hint = f"({hint})"
+        return f"sverify cannot read {what} yet" + (f" {hint}" if hint else "")
     return f"sverify cannot check it: {msg}"
 
 
@@ -814,9 +827,9 @@ def _why(c: Any, engine: str) -> str:
     """Why a condition is not proved, in a dbt user's terms
     (`Postcondition.reason`; its `why` speaks of `sv.unique` and
     `requires`)."""
-    if c.reason == "profile_open" and getattr(c, "_profile_why", None):
+    if c.reason == "profile_open":
         # Names the options, pinned or open (#3175).
-        return c._profile_why
+        return c.why
     why = _WHY.get(c.reason)
     return why.format(engine=engine) if why else f"sverify only knows it is {c.value}"
 

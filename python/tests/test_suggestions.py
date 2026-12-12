@@ -146,3 +146,56 @@ def test_a_postcondition_proved_through_a_siblings_inferred_not_null_is_not_prov
     first, second = r.ensures
     assert (first.reason, second.reason) == ("needs", "needs")
     assert [n.code for n in second.needs] == ["_.x.notnull()"]
+
+
+# -- half-line targets and monotone aggregates (#663) ---------------------------
+
+
+P = ibis.table({"g": "!int64", "qty": "!int64", "price": "!int64"}, name="p")
+
+
+def _pinned(expr, requires, ensures):
+    """The suggestion for the one postcondition, and the report with it pinned:
+    a suggestion is sound when the postcondition is proved with it."""
+    report = sv.verify(expr, requires=requires, ensures=ensures)
+    [c] = report.ensures
+    assert not c.proved and c.needs
+    pinned = {t: list(cs) for t, cs in requires.items()}
+    for n in c.needs:
+        pinned.setdefault(n.table, []).append(n.condition)
+    again = sv.verify(expr, requires=pinned, ensures=ensures)
+    assert [e.proved for e in again.ensures] == [True]
+    # Suggested, never assumed: the first verdict did not change.
+    assert report.verdict == sv.Verdict.UNPROVED
+    return sorted(n.label for n in c.needs)
+
+
+@pytest.mark.parametrize(
+    ("expr", "requires", "ensures", "suggested"),
+    [
+        # Both factors `>= 0`, not the degenerate `qty = 0`.
+        (P.select(t=P.qty * P.price), {}, [_.t >= 0], ["(_.price >= 0)", "(_.qty >= 0)"]),
+        # `(-∞, 0]`: opposite signs.
+        (P.select(t=P.qty * P.price), {}, [_.t <= 0], ["(_.price >= 0)", "(_.qty < 1)"]),
+        # A factor the preconditions bound decides the other's range.
+        (
+            P.select(t=P.qty * P.price),
+            {"p": [_.price >= 1, _.price <= 100]},
+            [_.t >= 10],
+            ["(_.qty >= 10)"],
+        ),
+        # The even split of a sum rounds towards the target.
+        (P.select(t=P.qty + P.price), {}, [_.t >= 1], ["(_.price >= 1)", "(_.qty >= 1)"]),
+        # A SUM of values of one sign keeps it (each group has a row, so a value).
+        (P.group_by(P.g).aggregate(s=P.qty.sum()), {}, [_.s >= 0], ["(_.qty >= 0)"]),
+        (P.group_by(P.g).aggregate(s=P.qty.sum()), {}, [_.s <= 0], ["(_.qty < 1)"]),
+        (
+            P.group_by(P.g).aggregate(s=(P.qty * P.price).sum()),
+            {},
+            [_.s >= 0],
+            ["(_.price >= 0)", "(_.qty >= 0)"],
+        ),
+    ],
+)
+def test_a_half_line_suggestion_proves_its_postcondition(expr, requires, ensures, suggested):
+    assert _pinned(expr, requires, ensures) == suggested

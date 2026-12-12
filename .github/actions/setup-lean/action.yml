@@ -4,9 +4,6 @@ inputs:
   cache:
     description: Restore and save ~/.elan, .lake and each package's .lake
     default: "true"
-  # On an ARM runner (the Hetzner hosts) a pull request's run only restores:
-  # each run saving its own ~1 GB lake cache would crowd the repository's
-  # 10 GB of caches. (The Hetzner hosts are x86 now, so this never runs.)
   save:
     description: Save .lake after the job (false restores only, for a job whose build differs from the others)
     default: "true"
@@ -28,14 +25,14 @@ runs:
         { echo 'paths<<EOF'; echo '~/.elan'; python3 python/scripts/lean/packages.py --lake-dirs; echo EOF
           echo "prefix=$KEY"; echo "key=$KEY$HASH"; } >> "$GITHUB_OUTPUT"
     - name: Cache elan and the lake build
-      if: inputs.cache == 'true' && inputs.save == 'true' && (runner.arch == 'X64' || github.event_name != 'pull_request')
+      if: inputs.cache == 'true' && inputs.save == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.cache.outputs.paths }}
         key: ${{ steps.cache.outputs.key }}
         restore-keys: ${{ steps.cache.outputs.prefix }}
     - name: Restore elan and the lake build
-      if: inputs.cache == 'true' && (inputs.save != 'true' || (runner.arch != 'X64' && github.event_name == 'pull_request'))
+      if: inputs.cache == 'true' && inputs.save != 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.cache.outputs.paths }}

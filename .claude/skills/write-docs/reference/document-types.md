@@ -52,7 +52,7 @@ ledgers.
   by function, by engine).
 - Structure mirrors the thing described; one entry has one shape.
 - Short examples of use, no walkthroughs.
-- Generated parts are edited at their source (CLAUDE.md, "Generated files").
+- Generated parts are edited at their source ([development.md, Generated files](../../../../docs/development.md#generated-files)).
 
 ## Explanation
 

@@ -75,7 +75,7 @@ def verdict(
         _run_exact_lowering=out.get("run_exact_lowering"),
         rows=out.get("rows"),
         _relations=[
-            RelationRows(r["op"], r["depth"], r["rows"], r["group_rows"])
+            RelationRows(r["op"], r["depth"], r["rows"], r["group_rows"], r.get("row_bytes"))
             for r in out.get("relations", [])
         ],
         _depends=out.get("depends"),

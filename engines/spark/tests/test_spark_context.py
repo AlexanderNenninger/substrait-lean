@@ -49,5 +49,5 @@ def test_the_native_types_are_the_ones_the_spark_lift_reads() -> None:
     context = spark_sql().context
     assert context is not None
     read = _context.schema(context).to_pyarrow()
-    native = profiles.plugins()["spark"].context_native
+    native = profiles.plugins()["spark"].dialect().context_native  # type: ignore[misc]
     assert {f.name: str(f.type) for f in read} == {c: t for c, (_, t) in native.items()}

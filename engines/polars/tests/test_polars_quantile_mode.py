@@ -9,8 +9,9 @@ import ibis
 import pyarrow as pa
 import pytest
 
+from _oracle import engine_rows
 from sverify._unsupported import Unsupported
-from sverify.engine import canonical, connect, plan_json, put_table, run_plan, written_plan
+from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
 
 SPECIAL = [float("nan"), 0.0, -0.0, float("inf"), -float("inf"), 1.0, -1.0, 2.5, 1e308, -1e308]
 
@@ -37,17 +38,10 @@ ROWS = _rows()
 T = ibis.table({"k": "int64", "i": "int64", "x": "float64", "s": "string", "d": "date"}, name="t")
 
 
-def both(query) -> tuple[list, list]:
+def both(query) -> list[list[tuple]]:
     """DuckDB's rows and Polars's, each value as the model compares it: one
     zero (`canonical`), and one NaN, equal to itself."""
-    con = connect()
-    put_table(con, "t", ROWS)
-    plan = written_plan(plan_json(con, query))
-    return tuple(  # pyrefly: ignore
-        [tuple("NaN" if v != v else v for v in r.values())
-         for r in canonical(run_plan(con, plan, e)).to_pylist()]
-        for e in ("duckdb", "polars")
-    )  # fmt: skip
+    return engine_rows({"t": ROWS}, query, ("duckdb", "polars"), canon=True)
 
 
 @pytest.mark.parametrize("c", ["i", "x", "s", "d"])

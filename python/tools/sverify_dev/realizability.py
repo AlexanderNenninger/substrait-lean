@@ -20,6 +20,7 @@ current used to make it stale once both merged, and the batch failed.
 
 from __future__ import annotations
 
+import functools
 import json
 import subprocess
 import sys
@@ -42,6 +43,7 @@ LABELS = {
 CASES = ("native", "shim", "refines_up_to", "approx", "precondition", "refused", "uncharacterized")
 
 
+@functools.cache
 def table() -> dict[str, Any]:
     """`substrait-check --realizability`."""
     from sverify.engine import checker_path
@@ -158,6 +160,80 @@ def evidence_cell(engine: str, row: dict[str, Any]) -> str:
     return ""
 
 
+def shim_options(e: dict[str, Any], shim: str) -> str:
+    """The options of an engine's rows that `shim` discharges, as the tables list them."""
+    opts = sorted(
+        {
+            (f"{r['group']}: " if r["group"] else "") + f"`{r['option']}`"
+            for r in e["rows"]
+            if r["case"] == "shim" and r["shim"] == shim
+        }
+    )
+    return ", ".join(opts)
+
+
+#: What each shim does, in plain words, for the engine pages (`shims_block`). A shim
+#: without a line shows an empty cell, and `test_every_shim_has_a_note` fails.
+SHIM_NOTES = {
+    "null_order": "writes the NULL placement of every sort key",
+    "ORDER BY the keys": "sorts on the keys where the plan needs rows clustered",
+    "sort on the keys": "sorts on the keys where the plan needs rows clustered",
+    "writer_sort": "sorts on the keys, so that ties are picked by the reference's order",
+    "quantile_guard": "guards a quantile's interpolation",
+    "agg_nulls": "writes `FIRST` over NULLs as the reference states it",
+    "collect_nulls_empty": "writes list aggregates over NULLs and empty groups as the reference "
+    "states them",
+    "trunc before the cast": "truncates a double before a cast to an integer",
+    "int_avg": "computes an integer `AVG` as the exact `HUGEINT` sum divided by the count, "
+    "truncated toward zero",
+    "int_avg_decimal": "computes an integer `AVG` as the exact sum divided by the count",
+    "int_sum_decimal": "sums an integer column as exact `DECIMAL(38,0)` values, since Spark "
+    "raises as soon as a partial sum leaves 64 bits",
+    "integer power as checked products": "writes integer `POWER` as products that raise on "
+    "overflow",
+    "MIN % -1 written out": "writes the remainder of the smallest integer by -1 as the "
+    "reference states it",
+    "log(b, x) domain guard": "guards a logarithm's domain",
+    "list_lt": "writes list comparison as the reference states it",
+    "nan_through": "writes variances of doubles with NaN as the reference states them",
+    "decimal_cast": "writes a double-to-decimal cast as the reference rounds it",
+    "decimal_negate_sub": "negates a decimal as `0 - x`, since Spark's `-x` rounds past 34 digits "
+    "([SP-1](upstream/bugs/SP-1.json))",
+    "int_mod_trunc": "writes integer remainder as a truncating operation",
+    "int_div_trunc": "writes integer division as a truncating operation",
+    "round_half_away": "rounds half away from zero",
+    "decimal_round_half_away": "rounds a decimal rescale half away from zero",
+    "decimal_div_half_away": "rounds a decimal division half away from zero",
+    "max_nan_greatest": "makes NaN the greatest value of an ordered aggregate",
+    "corr_degenerate_null": "writes degenerate correlations as the reference states them",
+    "avg_int_declared": "writes an integer mean as the reference states it",
+    "sum_empty_null": "writes a sum of no values as the reference states it",
+    "substring from the slice": "turns Polars's 0-based string positions into the reference's "
+    "1-based ones",
+    "strpos from the split": "turns Polars's 0-based string positions into the reference's "
+    "1-based ones",
+}
+
+
+def shims_block(name: str, e: dict[str, Any]) -> str:
+    """An engine page's shim paragraph and table: the counts and the shims of
+    `docs/realizability.md`, with what each does (`SHIM_NOTES`)."""
+    title = _engines.title(name)
+    native = counts(e["rows"])["native"]
+    out = [
+        f"{title} gives the reference's value natively for {native} options. For the rest, "
+        f"the translation applies {len(e['shims'])} shims, each proved to give the "
+        "reference's value:",
+        "",
+        "| Shim | What it does | Cost | Options |",
+        "|---|---|---|---|",
+    ]
+    for s in e["shims"]:
+        note = SHIM_NOTES.get(s["name"], "")
+        out.append(f"| `{s['name']}` | {note} | {s['cost']} | {shim_options(e, s['name'])} |")
+    return "\n".join(out)
+
+
 def counts(rows: list[dict[str, Any]]) -> dict[str, int]:
     return {c: sum(r["case"] == c for r in rows) for c in CASES}
 
@@ -232,16 +308,8 @@ def render(t: dict[str, Any]) -> str:
     out += ["", "## Shims", "", "| Engine | Shim | Cost | Options |", "|---|---|---|---|"]
     for name, e in t.items():
         for s in e["shims"]:
-            opts = sorted(
-                {
-                    (f"{r['group']}: " if r["group"] else "") + f"`{r['option']}`"
-                    for r in e["rows"]
-                    if r["case"] == "shim" and r["shim"] == s["name"]
-                }
-            )
-            out.append(
-                f"| {_engines.title(name)} | `{s['name']}` | {s['cost']} | {', '.join(opts)} |"
-            )
+            opts = shim_options(e, s["name"])
+            out.append(f"| {_engines.title(name)} | `{s['name']}` | {s['cost']} | {opts} |")
     for name, e in t.items():
         title = _engines.title(name)
         costs: dict[str, int] = {}

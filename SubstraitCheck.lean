@@ -534,6 +534,7 @@ gives NULL. The model keeps the sample there and the compiled checker panics
 `--law-break-selftest`. -/
 def lawBreakRow : BlackBox.Scalar where
   name := "law_break_selftest"
+  sql := "law_break_selftest({0})"
   args := [.str]
   result := .int
   laws := [.nonNull]
@@ -836,11 +837,12 @@ def blackBoxJson : Lean.Json :=
   let laws := lawsJson
   Lean.Json.arr ((Boxes.Ambient.boxes.scalars.map fun f => obj [
       ("name", f.name), ("kind", "scalar"), ("anchor", Lean.toJson (Write.bbAnchor f.name)),
-      ("args", Lean.Json.arr (f.args.map ty).toArray), ("result", ty f.result),
+      ("sql", f.sql), ("args", Lean.Json.arr (f.args.map ty).toArray), ("result", ty f.result),
       ("strict", Lean.toJson f.strict), ("raises", Lean.toJson (f.raises == .sometimes)),
       ("laws", laws f.laws)]) ++
     (Boxes.Ambient.boxes.aggregates.map fun f => obj [
       ("name", f.name), ("kind", "aggregate"), ("anchor", Lean.toJson (Write.bbAnchor f.name)),
+      ("sql", f.sql),
       ("raises", Lean.toJson (f.raises == .sometimes)),
       ("args", Lean.Json.arr #[ty f.arg]), ("result", ty f.result),
       ("empty", Write.writeValue f.empty), ("laws", laws f.laws)])).toArray

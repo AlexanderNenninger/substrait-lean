@@ -68,6 +68,13 @@ def read_query(path: Path, dialect: str) -> str:
     cut off (#3133)."""
     import sqlglot
     from sqlglot.dialects.dialect import Dialect
+
+    from sverify import profiles
+
+    try:
+        profiles.find(dialect)  # an engine two records claim is refused by name
+    except ValueError as e:
+        raise UsageError(str(e)) from None
     from sqlglot.tokens import TokenType
 
     text = path.read_text(encoding="utf-8")

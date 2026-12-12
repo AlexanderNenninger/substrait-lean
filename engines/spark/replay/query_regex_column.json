@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/query_regex_column.sql.out",
  "summary": {
-  "agree": 0,
+  "agree": 2,
   "disagree": 0,
-  "refused": 16,
+  "refused": 14,
   "skipped": 12
  },
  "agree_ambiguous": 0,
@@ -156,9 +156,7 @@
   {
    "line": 344,
    "query": "c1d1cc540a547114",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 352,
@@ -177,9 +175,7 @@
   {
    "line": 368,
    "query": "d559f08f5204154d",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 379,

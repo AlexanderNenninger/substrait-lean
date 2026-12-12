@@ -167,8 +167,8 @@ def measure(source: str, label: str, plan_json: str) -> Iterator[Size]:
         dialect = plugin.dialect()  # pyrefly: ignore[not-callable]
         if (sql := write(dialect)) is None:
             continue
-        # The runner's own `rows` is the default; the sorts are counted under a multiset.
-        multiset = sql if plugin.rows == "multiset" else write(dialect, rows="multiset")
+        # The dialect's own `rows` is the default; the sorts are counted under a multiset.
+        multiset = sql if dialect.rows == "multiset" else write(dialect, rows="multiset")
         sorts, numbered = sql_sorts(multiset, name) if multiset is not None else (0, 0)
         nodes, depth = sql_size(sql, name)
         yield Size(source, label, name, in_nodes, len(sql), nodes, depth, sorts, numbered, windows)

@@ -1,10 +1,8 @@
 """The function table (`sverify._functions`, #544) against Lean's and itself."""
 
-import functools
 import json
 import re
 import subprocess
-from importlib import resources
 from pathlib import Path
 
 import ibis.expr.operations as ops
@@ -13,6 +11,7 @@ import sqlglot.expressions as sge
 
 from _repo import needs_repo
 from sverify import _functions as fns
+from sverify import _lean_tables
 from sverify._engines import DIALECTS as SQL_DIALECTS
 from sverify.engine import checker_path
 from sverify_duckdb.sql import DUCKDB_SQL
@@ -30,34 +29,26 @@ ROOT = Path(__file__).resolve().parents[2]
 DIALECTS = {"", *SQL_DIALECTS}
 
 
-@functools.cache
-def lean_tables() -> dict:
-    """Lean's tables as the committed snapshot holds them (`sverify/_lean_tables.json`,
-    `python -m sverify_dev.lean_tables --write`), keyed by the checker's export flag."""
-    return json.loads(resources.files("sverify").joinpath("_lean_tables.json").read_text("utf-8"))
-
-
 def test_the_snapshot_is_the_checkers() -> None:
-    """The snapshot holds what the checker exports. After a change to one of Lean's
-    tables, rewrite it: `python -m sverify_dev.lean_tables --write`."""
-    tables = lean_tables()
-    for flag in ("options", "functions", "black-boxes"):
+    """The snapshot (`sverify._lean_tables`) holds what the checker exports. After a
+    change to one of Lean's tables, rewrite it: `python -m sverify_dev.lean_tables --write`."""
+    for flag in _lean_tables.EXPORTS:
         out = subprocess.run(
             [str(checker_path()), f"--{flag}"], capture_output=True, text=True, check=True
         )
-        assert tables[flag] == json.loads(out.stdout), f"--{flag}"
+        assert _lean_tables.export(flag) == json.loads(out.stdout), f"--{flag}"
 
 
 def lean_rows() -> list[dict]:
     """Lean's function tables (`core/Sverify/Core/Functions.lean`), as
     `substrait-check --functions` prints them: a row per constructor."""
-    return lean_tables()["functions"]
+    return _lean_tables.export("functions")
 
 
 def lean_options() -> dict:
     """Lean's options table, the groups' options and the reference's choices
     (`core/Sverify/Core/Options.lean`), as `substrait-check --options` prints them."""
-    return lean_tables()["options"]
+    return _lean_tables.export("options")
 
 
 @pytest.mark.parametrize("f", fns.FUNCTIONS, ids=lambda f: f.name)
@@ -195,7 +186,11 @@ def test_each_profile_states_its_own_double_to_decimal(engine: str, status: str)
 @pytest.mark.parametrize("group", ["fp.pow", "fp.atan2", "fp.elem", "fp.log"])
 def test_lift_profiles_agree(group: str) -> None:
     """The options the lift writes are its profile's choice: one DuckDB's table
-    allows, the reference's default."""
+    allows, the reference's default. A `loose` row only bounds the lift: DuckDB's
+    `on_log_zero` is loose, as its elementary functions are an engine extra
+    (`duckdb-R15-math-domain`), which `test_duckdbs_log_of_zero_is_its_fact` pins.
+    The lift's `DUCKDB` is a verification semantics, where D76 asks for a nonzero
+    divisor, so Lean's `IEEE` row for `fp.div` is DuckDB's engine fact, not the lift's."""
     for name, p in DUCKDB_SQL.profiles.items():
         fixed = {"on_domain_error": p.domain_error, "on_log_zero": p.log_zero}
         for option in fns.groups()[group]:
@@ -206,7 +201,18 @@ def test_lift_profiles_agree(group: str) -> None:
             if name == "portable":
                 assert (fixed[option],) == c.default, (name, option)
             else:
-                assert fixed[option] in c.behaviours, (name, option)
+                # An `any` row lists no behaviours: every one the core allows.
+                assert fixed[option] in (c.behaviours or fns.options()[option].core), (name, option)
+
+
+@needs_repo
+def test_duckdbs_log_of_zero_is_its_fact() -> None:
+    """The DuckDB lift's logarithm of 0, `MINUS_INFINITY`, is DuckDB's: the fact
+    behind its `on_log_zero` row gives `-inf`."""
+    fact = json.loads((_facts().facts_dir("duckdb") / "duckdb-R15-math-domain.json").read_text())
+    assert {"group": "fp.log", "option": "on_log_zero", "types": ["fp64"]} in fact["rows"]
+    assert "`-inf` for a logarithm of 0" in fact["verdict"]
+    assert DUCKDB_SQL.profiles["duckdb"].log_zero == "MINUS_INFINITY"
 
 
 def test_consumers_exist() -> None:
