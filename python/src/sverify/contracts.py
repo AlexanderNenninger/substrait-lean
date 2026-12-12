@@ -3166,7 +3166,7 @@ class ViewContract:
     policies: Policies = field(default_factory=dict)
     """The `on_violation` the transforms set on each precondition in
     `requires` (`Provenance.policies`)."""
-    profile: str = "portable"
+    semantics: str = "portable"
     """The profile the transformation was verified under (`Report.semantics`)."""
     deterministic: bool = False
     """The report proves the result determined up to row order and the members of
@@ -3214,7 +3214,7 @@ def view_contract(expr: ir.Table) -> ViewContract:
         list(prov.checked) if prov else [],
         proved_not_null(prov.report) if prov and prov.report._proved else [],
         {t: {lab: set(ps) for lab, ps in by.items()} for t, by in policies.items()},
-        profile=prov.report.semantics if prov else "portable",
+        semantics=prov.report.semantics if prov else "portable",
         deterministic=bool(prov and prov.report.deterministic and not prov.report._reference_only),
         rows=prov.report._rows if prov else "multiset",
     )

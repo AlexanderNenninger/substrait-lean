@@ -25,11 +25,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+from sverify_dev import generated
+
 ROOT = Path(__file__).resolve().parents[3]
 #: The pages whose theorem tables carry Lean's axioms.
 PAGES = (ROOT / "docs" / "trusted-base.md", ROOT / "docs" / "review-guide.md")
 EXAMPLES = "SubstraitLean/Examples.lean"
-START, END = "<!-- axioms:start -->", "<!-- axioms:end -->"
 #: Lean's output for one theorem: its name and its axioms, over several lines.
 PRINTED = re.compile(r"'([^']+)' depends on axioms: \[([^\]]*)\]", re.S)
 #: A row of the table: its theorem, between backticks, in the first cell.
@@ -52,8 +53,9 @@ def lean_output() -> str:
 
 def filled(page: str, axioms: dict[str, str]) -> str:
     """`page` with each table row's axioms cell from `axioms`."""
-    head, rest = page.split(START, 1)
-    table, tail = rest.split(END, 1)
+    table = generated.block(page, "axioms")
+    if table is None:
+        sys.exit("no <!-- axioms:start --> … <!-- axioms:end --> block")
     rows = []
     for line in table.split("\n"):
         m = ROW.match(line)
@@ -63,7 +65,7 @@ def filled(page: str, axioms: dict[str, str]) -> str:
                 sys.exit(f"{EXAMPLES} prints no `#print axioms {name}`")
             line = f"| `{m[1]}` |{m[2]}| {axioms[name]} |"
         rows.append(line)
-    return head + START + "\n".join(rows) + END + tail
+    return generated.splice(page, "axioms", "\n".join(rows))
 
 
 def main(argv: list[str] | None = None) -> int:

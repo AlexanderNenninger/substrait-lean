@@ -45,8 +45,8 @@ shell = "git diff --name-only origin/main... | python3 python/scripts/ci/changes
 executor = { type = "simple" }
 
 [tool.poe.groups.setup.tasks.qa]
-help = "Run everything: check-proofs, build-checker, lint, typecheck, test-golden, test-all, test-notebooks"
-sequence = ["check-proofs", "build-checker", "lint", "typecheck", "test-golden", "test-all", "test-notebooks"]
+help = "Run everything: check-proofs, build-checker, lint, typecheck, test-all (the golden tests among them), test-notebooks"
+sequence = ["check-proofs", "build-checker", "lint", "typecheck", "test-all", "test-notebooks"]
 
 [tool.poe.groups.lean]
 heading = "Lean proofs and the checker"
@@ -137,8 +137,9 @@ sequence = [
 default_item_type = "cmd"
 
 [tool.poe.groups.python.tasks.test-golden]
-help = "Golden tests: substrait-check output on every plan in tests/fixtures"
-cmd = "tests/run.sh"
+help = "Golden tests: substrait-check's output on tests/fixtures, tests/contracts and tests/lowering (SVERIFY_UPDATE_SNAPSHOTS=1 re-records); test-all runs them too"
+cmd = "pytest tests/test_golden.py"
+cwd = "python"
 
 [tool.poe.groups.python.tasks.test]
 help = "The fast Python tests (not `slow`, a tenth of the Hypothesis examples) on 2 workers; see python/tests/conftest.py"

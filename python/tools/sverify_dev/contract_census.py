@@ -12,7 +12,8 @@ on a test or a probe, with the causes) or `refused` (with the reason).
 
     uv run python -m sverify_dev.contract_census --write
 
-and print the table of outcomes by cause and engine with `--table`.
+(`--check` exits 1 if it is stale), and print the table of outcomes by cause
+and engine with `--table`.
 `tests/test_contract_census.py` checks that the results still hold.
 """
 
@@ -28,6 +29,7 @@ from typing import Any
 
 from sverify import _engines
 from sverify_dev import catalogue as cat
+from sverify_dev.generated import write_or_check
 
 CASES = cat.ROOT / "contracts.toml"
 RESULTS = cat.ROOT / "contracts.json"
@@ -257,8 +259,10 @@ def unnamed(results: dict[str, dict[str, Any]]) -> list[tuple[str, str, str]]:
 
 
 def main() -> None:
-    if "--write" in sys.argv:
-        RESULTS.write_text(json.dumps(census(), indent=2, sort_keys=True) + "\n")
+    if "--write" in sys.argv or "--check" in sys.argv:
+        check = "--check" in sys.argv
+        if write_or_check(RESULTS, census(), check=check, sort_keys=True, ensure_ascii=True):
+            sys.exit(1)
     results = json.loads(RESULTS.read_text())
     if "--unnamed" in sys.argv:
         for cid, engine, text in unnamed(results):

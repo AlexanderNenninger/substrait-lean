@@ -45,7 +45,7 @@ Names are verb-object, grouped by their first word:
 | `doctor`, `report-*` | `doctor` checks the setup (elan and Lean, uv and `.venv`, Java, the checker); `report-coverage` summarises `test-cov`'s report as CI does | Seconds | Laptop |
 | `ci-*`, `lean-*` | `ci-changes`: the CI jobs a pull request from this branch runs ([How CI picks jobs](#how-ci-picks-jobs)); `lean-packages`: the Lean packages the root lakefile requires | Seconds | Laptop |
 | `start-*`, `stop-*` | `start-marquez`, `stop-marquez`: a Marquez server for the OpenLineage tests | Needs podman or Docker | Laptop |
-| `qa` | `check-proofs`, `build-checker`, `lint`, `typecheck`, `test-golden`, `test-all`, `test-notebooks` in order | All of the above | Homelab (`qa-homelab BRANCH`) or CI |
+| `qa` | `check-proofs`, `build-checker`, `lint`, `typecheck`, `test-all` (the golden tests among them), `test-notebooks` in order | All of the above | Homelab (`qa-homelab BRANCH`) or CI |
 
 The laptop has two slots and homelab three. The drivers in
 `~/Projects/agentic-tools/drivers` take them (`local-run`, `lean-check`,

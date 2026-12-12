@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import argparse
 import ast
-import json
 import logging
 import os
 from collections import Counter
@@ -41,6 +40,7 @@ from sqlglot import expressions as exp
 from sqlglot.errors import ParseError, TokenError
 
 from sverify_dev import _git
+from sverify_dev.generated import write_or_check
 
 REPO = Path(__file__).resolve().parents[3]
 OUT = REPO / "engines" / "fabric" / "census.json"
@@ -130,9 +130,8 @@ def main(argv: list[str] | None = None) -> None:
     if args.sqlglot:
         origin, queries = sqlglot_tests()
         result["sources"]["sqlglot"] = {"from": origin, **census(queries)}
-    text = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
     if args.write:
-        OUT.write_text(text, encoding="utf-8")
+        write_or_check(OUT, result)
     for name, s in result["sources"].items():
         top = ", ".join(f"{c} {n}" for c, n in list(s["constructs"].items())[:12])
         print(f"{name}: {s['items']} items, {len(s['unparsed'])} unparsed; {top}")

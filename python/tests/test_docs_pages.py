@@ -166,7 +166,7 @@ def test_no_relative_links_to_the_repository(pages):
 
 def test_the_docs_pages_are_on_the_site(pages):
     """Each page of `DOC_SECTIONS` is rendered with GitHub's anchors, so the
-    links of `docs/` (`core-semantics.md#d13-choosing-the-route`) land."""
+    links of `docs/` (`decisions.md#d13-choosing-the-route`) land."""
     module = sys.modules["docs_pages"]
     for section, entries in module.DOC_SECTIONS.items():
         for n, (path, title, _) in enumerate(entries, start=1):
@@ -192,6 +192,26 @@ def test_the_map_lists_every_page_once():
     for target in targets:
         if not re.match(r"^[a-z]+:", target):
             assert (ROOT / "docs" / target).resolve().exists(), target
+
+
+def test_the_map_names_each_page_s_site_section(pages):
+    """`docs/README.md`'s Site column names the section `docs_pages.py` builds
+    each page into, by its title in `great-docs.yml`, and is empty for a page the
+    site leaves out (#3385)."""
+    module = sys.modules["docs_pages"]
+    config = (ROOT / "python" / "great-docs.yml").read_text(encoding="utf-8")
+    sections = re.findall(r"^  - title: (.+)\n    dir: (\S+)$", config, re.M)
+    titles = {folder: title for title, folder in sections} | {"": "landing page"}
+    site = module.site_names()
+    checked = 0
+    for line in (ROOT / "docs" / "README.md").read_text(encoding="utf-8").splitlines():
+        row = re.match(r"^\| \[[^\]]+\]\(([a-z0-9-]+\.md)\) \|.*\| ([^|]*) \|$", line)
+        if row:
+            page, cell = f"docs/{row[1]}", row[2].strip()
+            expected = titles[site[page][0]] if page in site else ""
+            assert cell == expected, (page, cell, expected)
+            checked += 1
+    assert checked > 40, checked
 
 
 def test_the_examples_page_is_getting_started(pages):

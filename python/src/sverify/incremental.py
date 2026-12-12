@@ -589,7 +589,7 @@ an entry; two changes in different releases give different digests."""
 
 
 def plan_digest(
-    plan: str, changes: tuple[str, ...] | None = None, profile: str = "portable"
+    plan: str, changes: tuple[str, ...] | None = None, semantics: str = "portable"
 ) -> str:
     """The sha256 of a plan's canonical form and of the changes of meaning
     (`MEANING_CHANGES`, or `changes`): its JSON with sorted keys, no
@@ -621,8 +621,9 @@ def plan_digest(
     text = json.dumps(canon(p), sort_keys=True, separators=(",", ":"))
     if changes:
         text += "\n" + json.dumps(list(changes))
-    if profile != "portable":
-        text += "\nprofile:" + profile
+    if semantics != "portable":
+        # The digest's text keeps its word: stored digests are compared with it.
+        text += "\nprofile:" + semantics
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -1028,7 +1029,7 @@ class IncrementalView:
         windows without a row-order tiebreak; set by a stored node."""
         self.query = query
         contract = None if isinstance(query, str) else view_contract(query)
-        self.profile: str = contract.profile if contract else "portable"
+        self.semantics: str = contract.semantics if contract else "portable"
         """The profile the view's plan was verified under; the plan's digest
         includes it unless it is `"portable"`."""
         self.deterministic: bool = contract.deterministic if contract else False
@@ -1248,14 +1249,14 @@ class IncrementalView:
     def _mismatch(self, stored: Stored) -> str | None:
         """Why `stored` is not this view's state at the versions the pipeline
         holds its inputs at, or None if it is."""
-        if stored.plan != plan_digest(self.plan, profile=self.profile):
-            if stored.semantics is not None and stored.semantics != self.profile:
+        if stored.plan != plan_digest(self.plan, semantics=self.semantics):
+            if stored.semantics is not None and stored.semantics != self.semantics:
                 return (
                     f"the plan was verified under semantics={stored.semantics!r}, "
-                    f"and is now under semantics={self.profile!r}"
+                    f"and is now under semantics={self.semantics!r}"
                 )
             for k in range(len(MEANING_CHANGES) - 1, -1, -1):
-                if stored.plan == plan_digest(self.plan, MEANING_CHANGES[:k], self.profile):
+                if stored.plan == plan_digest(self.plan, MEANING_CHANGES[:k], self.semantics):
                     changed = ", ".join(MEANING_CHANGES[k:])
                     return f"sverify changed what this plan computes ({changed})"
             return "the plan changed"
