@@ -646,6 +646,26 @@ theorem Rel.issuesCapped_sound_all {cat : Catalog} (hcat : cat.WF) {A : String �
   · exact .inl ⟨mayIssues_sound_all hcat hA hF hT hrw hrs _ (Rel.hasIssueAll_capReads hcap h),
       by simp [hi]⟩
 
+/-! ## Data size with row caps (#219) -/
+
+/-- **The data size the report prints is proved** (ruling 399, B3): on tables
+within their caps, whose rows lie in their abstract values, facts and keys,
+every order of `r` has at most `n * w` bytes at the kinds `ks`, where `n` is
+the capped plan's row bound (`Rel.capped`, the report's `rows`) and `w` the
+row bound from `Rel.aeval` (`AVal.rowMax`, the report's `row_bytes`). -/
+theorem Rel.bytes_le_capped_all {cat : Catalog} (hcat : cat.WF) {A : String → List AVal}
+    {F : String → List Fact}
+    (hA : ∀ t, ∀ row ∈ (cat t).rows, EnvMem (A t) row)
+    (hF : ∀ t, ∀ row ∈ (cat t).rows, FactsHold (F t) row) {K : TableCond} (hK : K.Hold cat)
+    {caps : String → Option Nat} (hcap : ∀ t n, caps t = some n → (cat t).rows.length ≤ n)
+    {r : Rel} (hwf : r.WF cat) {out : Relation} (h : r.OrderAllowed cat out)
+    {ks : List Kind} {n w : Nat} (hn : (r.capped cat A F K caps).maxRows = some n)
+    (hw : AVal.rowMax ks (r.aeval cat A F .none) = some w) :
+    Relation.sizeAt ks out ≤ n * w :=
+  Rel.bytes_le_all hcat hA hF hwf h (Rel.maxRows_sound_all hn
+    (Rel.orderAllowed_capJoins hcat hA hF hK (Rel.capReads_wf hwf)
+      (Rel.orderAllowed_capReads hcap h))) hw
+
 end Substrait
 
 namespace Substrait.ContractCheck
