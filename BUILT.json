@@ -1,0 +1,14 @@
+{
+ "latest": {
+  "commit": "92af20626e9c5c1a8b3a8f08de0d3b5a2e5aa852",
+  "ref": "v0.10.1"
+ },
+ "v/0.9": {
+  "commit": "d1a5c600d43319936dbe2b117be57284f5338a57",
+  "ref": "v0.9.0"
+ },
+ "v/dev": {
+  "commit": "d8d3fd39a2c332f9c23801ba7ba99f556ec73f48",
+  "ref": "HEAD"
+ }
+}
