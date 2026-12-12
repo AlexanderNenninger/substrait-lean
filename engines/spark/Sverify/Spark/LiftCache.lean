@@ -5,7 +5,7 @@ import Sverify.Engines.LiftHint
 
 The hints `generate_spark_lift` (`engines/spark/Sverify/Spark/LiftSearch.lean`)
 tries first, seeded by hand where the search does not reach (`source` says
-why): the NaN cases of `+`, `-` and `*` and the nested `CASE` of `power`, and under the
+why): the NaN cases of `+`, `-` and `*`, the nested `CASE` of `power` and of `sign`, and under the
 reference `+`, `-` and `*` (the reference's own operations) and `power`'s guard on
 `powOneInf` (ruling 389). See
 `engines/Sverify/Engines/LiftHint.lean`.
@@ -37,7 +37,13 @@ def sparkLiftCache : List LiftHint := [
     source := "seeded: the reference's own operation", note := "" },
   { semantics := "spark-reference", construct := "DOUBLE * DOUBLE",
     template := "{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}}],\"function\":\"multiply:fp64_fp64\",\"options\":[],\"outputType\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}",
-    source := "seeded: the reference's own operation", note := "" }
+    source := "seeded: the reference's own operation", note := "" },
+  { semantics := "spark", construct := "sign(DOUBLE)",
+    template := "{\"ifThen\":{\"else\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}},\"ifs\":[{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}}],\"function\":\"is_nan:fp64\",\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"fp64\":0}}}],\"function\":\"lt:any_any\",\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"literal\":{\"fp64\":-1}}},{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"literal\":{\"fp64\":0}}},{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}}],\"function\":\"lt:any_any\",\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"literal\":{\"fp64\":1}}}]}}",
+    source := "seeded: Math.signum (spark-sign): NaN and either zero as given, else -1.0 or 1.0, with is_nan first since NaN sorts above every number; the search does not build the nested CASE", note := "" },
+  { semantics := "spark-reference", construct := "sign(DOUBLE)",
+    template := "{\"ifThen\":{\"else\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}},\"ifs\":[{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}}],\"function\":\"is_nan:fp64\",\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"fp64\":0}}}],\"function\":\"lt:any_any\",\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"literal\":{\"fp64\":-1}}},{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"literal\":{\"fp64\":0}}},{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}}],\"function\":\"lt:any_any\",\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"literal\":{\"fp64\":1}}}]}}",
+    source := "seeded: Math.signum (spark-sign): NaN and either zero as given, else -1.0 or 1.0, with is_nan first since NaN sorts above every number; the search does not build the nested CASE", note := "" }
 ]
 
 end Substrait

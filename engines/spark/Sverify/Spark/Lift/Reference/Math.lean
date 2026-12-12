@@ -185,3 +185,40 @@ abbrev Substrait.liftSparkReference.elementary_atan : Substrait.SparkLiftEntry S
   ⟨"{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}}],\"functionReference\":27,\"options\":[],\"outputType\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}", Substrait.Expr.un (Substrait.UnFn.fmath Substrait.FMath.atan) (Substrait.Expr.field 0),
     Substrait.SparkLiftEntry.of₁ rfl Substrait.liftSparkReference.elementary_atan_agree⟩
 
+set_option maxHeartbeats 800000 in
+theorem Substrait.liftSparkReference.sign_agree : ∀ (x : Substrait.Value),
+  Substrait.SparkType.Has Substrait.SparkType.double x →
+    Substrait.Outcome.Agree
+      (Substrait.Expr.evalP Substrait.Profile.reference [x]
+        (Substrait.Expr.ifThen
+          (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
+            (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.nan)))
+          (Substrait.Expr.field 0)
+          (Substrait.Expr.ifThen
+            (Substrait.Expr.bin Substrait.BinFn.lt (Substrait.Expr.field 0)
+              (Substrait.Expr.lit (Substrait.Value.float 0)))
+            (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negOne))
+            (Substrait.Expr.ifThen
+              (Substrait.Expr.bin Substrait.BinFn.lt (Substrait.Expr.lit (Substrait.Value.float 0))
+                (Substrait.Expr.field 0))
+              (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.one))
+              (Substrait.Expr.field 0)))))
+      (Substrait.SparkFn.eval Substrait.SparkSem.reference Substrait.SparkFn.sign [x]) := by
+  lift_tac1
+
+abbrev Substrait.liftSparkReference.sign : Substrait.SparkLiftEntry Substrait.SparkSem.reference Substrait.SparkFn.sign :=
+  ⟨"{\"ifThen\":{\"else\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}},\"ifs\":[{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}}],\"functionReference\":33,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"literal\":{\"fp64\":0}}}],\"functionReference\":30,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"literal\":{\"fp64\":-1}}},{\"if\":{\"scalarFunction\":{\"arguments\":[{\"value\":{\"literal\":{\"fp64\":0}}},{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}}],\"functionReference\":30,\"options\":[],\"outputType\":{\"boolean\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}},\"then\":{\"literal\":{\"fp64\":1}}}]}}", Substrait.Expr.ifThen
+  (Substrait.Expr.bin Substrait.BinFn.eq (Substrait.Expr.field 0)
+    (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.nan)))
+  (Substrait.Expr.field 0)
+  (Substrait.Expr.ifThen
+    (Substrait.Expr.bin Substrait.BinFn.lt (Substrait.Expr.field 0)
+      (Substrait.Expr.lit (Substrait.Value.float 0)))
+    (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.negOne))
+    (Substrait.Expr.ifThen
+      (Substrait.Expr.bin Substrait.BinFn.lt (Substrait.Expr.lit (Substrait.Value.float 0))
+        (Substrait.Expr.field 0))
+      (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.one))
+      (Substrait.Expr.field 0))),
+    Substrait.SparkLiftEntry.of₁ rfl Substrait.liftSparkReference.sign_agree⟩
+

@@ -1,0 +1,42 @@
+{
+  "id": "spark-sign",
+  "engine": "spark",
+  "engine_version": "4.3.0",
+  "title": "`sign` and `signum` are `Math.signum`: a `DOUBLE`, the argument itself at NaN and either zero",
+  "verdict": "a DOUBLE: ±1.0, and NaN, 0.0 and -0.0 as given",
+  "area": "doubles",
+  "constructs": [
+    "sign(DOUBLE)"
+  ],
+  "settings": {
+    "spark.sql.ansi.enabled": [
+      "true",
+      "false"
+    ]
+  },
+  "description": "`sign(x)` and its alias `signum(x)` give a DOUBLE: -1.0 for a value below zero, 1.0 above it (the infinities and the subnormals ±4.9E-324 too), and the argument itself for NaN, 0.0 and -0.0, so the zero keeps its sign; NULL stays NULL. Of a BIGINT the result is a DOUBLE as well. ANSI mode changes nothing, on the folded and the codegen path alike. DuckDB's `sign` differs: a TINYINT, 0 for NaN.",
+  "reference": "The reference has no `sign`. Spark's lift reads `sign(DOUBLE)` as its composition in the reference's functions, `CASE WHEN is_nan(x) THEN x WHEN x < 0 THEN -1.0 WHEN 0 < x THEN 1.0 ELSE x END` (`SparkFn.sign`), which gives this value under `Profile.spark` and under the reference alike. `sign` of a BIGINT is not lifted.",
+  "status": "no-finding",
+  "evidence": "probe",
+  "issues": [
+    3259
+  ],
+  "provenance": [
+    {
+      "checked_at": "2026-12-12",
+      "method": "probe",
+      "checked_by": "sverify_dev.probe_spark --only double-sign bigint-sign (homelab, #3259)",
+      "evidence": [
+        {
+          "file": "engines/spark/probes/probes.json",
+          "probe": "double-sign"
+        },
+        {
+          "file": "engines/spark/probes/probes.json",
+          "probe": "bigint-sign"
+        }
+      ],
+      "notes": "pyspark 4.3.0, Java 21.0.13.1, Linux x86_64, session time zone UTC (BASE_CONF); ANSI on and off, each on the folded and the codegen path, which agree. Over 0.0, -0.0, ±1, 2.5, 1e308, ±Infinity, NaN, ±4.9E-324 and NULL."
+    }
+  ]
+}

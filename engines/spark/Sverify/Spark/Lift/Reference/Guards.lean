@@ -88,6 +88,10 @@ attribute [local instance] Substrait.Boxes.Ambient.none
   ((Lean.Json.parse (Substrait.liftSparkReference.elementary_atan).json).toOption.getD Lean.Json.null) ==
     some (Substrait.liftSparkReference.elementary_atan).tmpl
 
+#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.sign)
+  ((Lean.Json.parse (Substrait.liftSparkReference.sign).json).toOption.getD Lean.Json.null) ==
+    some (Substrait.liftSparkReference.sign).tmpl
+
 #guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.castBigintDouble)
   ((Lean.Json.parse (Substrait.liftSparkReference.castBigintDouble).json).toOption.getD Lean.Json.null) ==
     some (Substrait.liftSparkReference.castBigintDouble).tmpl
