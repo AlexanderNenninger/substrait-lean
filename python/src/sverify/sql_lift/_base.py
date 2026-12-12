@@ -25,7 +25,7 @@ from sqlglot.errors import ErrorLevel
 from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
 from sqlglot.optimizer.qualify import qualify
 
-from sverify import _decimals
+from sverify import _decimals, _functions
 from sverify._dialect import DialectDifference, difference
 from sverify._unsupported import QUANTILE_OF_DECIMAL
 from sverify._user_text import did_you_mean
@@ -206,7 +206,9 @@ class Surface:
             A translation may call the shared rule (`RULES`) where it doesn't
             change the meaning.
         issue: The issue a refusal of a construct the dialect doesn't read yet
-            names (#866 for DuckDB's and Spark's lift, #3016 for T-SQL's).
+            names (#866 for Spark's lift, #3016 for T-SQL's). None for DuckDB's,
+            where such a refusal is DuckDB's own: it raises on a string it
+            cannot read.
     """
 
     read: str
@@ -233,7 +235,7 @@ class Surface:
     partial_sums: Callable[[str, Any], tuple[Any, str] | None] = lambda name, t: None
     context: Mapping[str, Any] | None = None
     translations: Mapping[type, Callable[..., Any]] = dataclasses.field(default_factory=dict)
-    issue: int = 866
+    issue: int | None = 866
 
     @property
     def profiles(self) -> dict[str, Profile]:
@@ -727,6 +729,7 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
                 f"{f.name.lower()}() is not supported yet: {_UNREAD_AGGREGATES[f.name.lower()]} "
                 "(#326)",
                 hint="write the step in Ibis, or compute it from other aggregates",
+                issue=326,
                 construct=f"function {f.name.lower()}",
                 sql=_shown(f),
             )
@@ -1282,59 +1285,26 @@ class Lifted:
 #: Integer widths as DuckDB's decimals: `DECIMAL(p, 0)` holding each.
 _INT_DIGITS = {8: 3, 16: 5, 32: 10, 64: 19}
 
-#: Measures and the Substrait function each lifts to.
+#: Measures and the Substrait function each lifts to, from the aggregates'
+#: table (`sverify._functions.AGGREGATES`). A dialect's own node joins it
+#: (`blackbox.py`).
 _AGGREGATES: dict[type, str] = {
-    sge.Count: "count",
-    sge.Sum: "sum",
-    sge.Avg: "avg",
-    sge.Min: "min",
-    sge.Max: "max",
-    # The variance family (#433), as the Ibis producer writes them (#54):
-    # each engine's own algorithm, of doubles or of integers converted.
-    sge.Variance: "variance",
-    sge.VariancePop: "variance",
-    sge.Stddev: "std_dev",
-    sge.StddevSamp: "std_dev",
-    sge.StddevPop: "std_dev",
-    sge.CovarSamp: "covar_samp",
-    sge.CovarPop: "covar_pop",
-    sge.Corr: "corr",
-    # Exact quantiles, the mode and arg_min/arg_max (#53). DuckDB's `quantile`
-    # is `quantile_disc`.
-    sge.Median: "median",
-    sge.PercentileCont: "quantile_cont",
-    sge.PercentileDisc: "quantile_disc",
-    sge.Quantile: "quantile_disc",
-    sge.Mode: "mode",
-    sge.ArgMin: "arg_min",
-    sge.ArgMax: "arg_max",
-    # `bool_and`/`bool_or` are `min`/`max` of booleans, FALSE < TRUE, as the
-    # Ibis producer writes `all()`/`any()` (#810).
-    sge.LogicalAnd: "min",
-    sge.LogicalOr: "max",
-    # Aggregates that take their rows in an order (#810).
-    sge.GroupConcat: "string_agg",
-    sge.ArrayAgg: "array_agg",
-    sge.First: "first",
-    sge.Last: "last",
-    # `any_value`: a non-NULL value of the group, as the Ibis producer writes
-    # `arbitrary()` (#1920, #319).
-    sge.AnyValue: "first",
+    getattr(sge, node): a.name for a in _functions.AGGREGATES for node in a.lift
 }
 
 #: The aggregates that take their rows in the order of their ORDER BY,
 #: which `_Lift.ordered` reads (#810).
-_ORDERED = {"string_agg", "array_agg", "first", "last"}
+_ORDERED = {a.name for a in _functions.AGGREGATES if a.ordered}
 
 #: The aggregates that need every value of a group, which `_Lift.holistic`
 #: reads (#53).
-_HOLISTIC = {"median", "quantile_cont", "quantile_disc", "mode", "arg_min", "arg_max"}
+_HOLISTIC = {a.name for a in _functions.AGGREGATES if a.holistic}
 
 #: The variance family's population measures; the others are a sample's.
 _POPULATION = (sge.VariancePop, sge.StddevPop)
 
 #: Aggregates of a pair of values.
-_PAIRED = {"covar_samp", "covar_pop", "corr"}
+_PAIRED = {a.name for a in _functions.AGGREGATES if a.paired}
 
 #: Joins with a condition, by SQLGlot's (side, kind).
 #: The arguments of a table or subquery in FROM that the lift reads.
@@ -1645,7 +1615,9 @@ class _Lift:
             # A WITH in front of a set operation covers all its branches.
             if with_.args.get("recursive"):
                 raise Unsupported(
-                    "WITH RECURSIVE is not supported yet (#320)", construct="WITH RECURSIVE"
+                    "WITH RECURSIVE is not supported yet (#320)",
+                    issue=320,
+                    construct="WITH RECURSIVE",
                 )
             saved = self.ctes
             self.ctes = dict(saved)
@@ -2435,7 +2407,8 @@ class _Lift:
                 )
         nested = (sge.Subquery, sge.Exists, sge.Select, sge.Window, *_AGGREGATES)
         for c, r in zip(parts, reads, strict=True):
-            if r and any(c.find(t) is not None for t in nested):
+            # One walk of `c` for every node type, not one walk per type.
+            if r and c.find(*nested) is not None:
                 raise SqlUnsupported(
                     f"{_shown(c)}: a subquery, window or aggregate in a condition on the "
                     "outer query's columns is not supported yet",
@@ -3224,6 +3197,7 @@ class _Lift:
             raise SqlUnsupported(
                 f"{what} of a timestamp with a time zone and another type follows the session "
                 "time zone in DuckDB; convert with x AT TIME ZONE 'UTC' (#1725)",
+                issue=1725,
                 construct="TIMESTAMP WITH TIME ZONE",
             )
         if all(t.is_temporal() and not t.is_time() for t in ts):

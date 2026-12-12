@@ -49,7 +49,7 @@ import types as _types
 from typing import TYPE_CHECKING as _TYPE_CHECKING
 from typing import Any as _Any
 
-from sverify import _meta, _renamed
+from sverify import _meta
 
 if _TYPE_CHECKING:
     from sverify.asof import asof_join
@@ -115,7 +115,7 @@ def __getattr__(name: str) -> _Any:
     except ModuleNotFoundError as e:
         if e.name != f"{__name__}.{name}":
             raise
-        raise _renamed.missing(__name__, name) from None
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from None
 
 
 class _Module(_types.ModuleType):

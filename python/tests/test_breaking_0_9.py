@@ -1,10 +1,10 @@
 """0.9.0's breaking changes, each through its 0.8.0 spelling (#2577).
 
 `docs/stability.md` asks that a break be loud and caught by a unit test of
-the old form. Each test here uses the old form and checks that it raises;
-where the error can name the replacement, it does (an attribute of a module,
-not a `from … import`, whose `ImportError` is Python's own). `docs/upgrading.md`
-has each migration note with an example.
+the old form. Each test here uses the old form and checks that it raises. The
+errors that named the replacement lasted through 0.10 (#3390); now each is
+Python's own, and `docs/upgrading.md` has each migration note with an
+example.
 
 Tested elsewhere: the exception names and the checker's environment
 variables (`test_api_1_0.py`), `Report`'s internal fields and `needed`
@@ -30,35 +30,28 @@ def _fields(cls: type) -> set[str]:
     return {f.name for f in dataclasses.fields(cls)}
 
 
-# -- module-level names: the error names the replacement ----------------------
+# -- module-level names: the old name is gone ----------------------------------
 
 
 @pytest.mark.parametrize(
-    ("module", "old", "new"),
+    ("module", "old"),
     [
-        (sverify.types, "Observation", "sverify.types.Lenses"),
-        (sverify.types, "CheckedCondition", "sverify.types.Postcondition"),
-        (sverify.types, "RefreshReport", "sverify.types.BatchRefresh"),
-        (sverify.errors, "SqlError", "sverify.errors.SQLError"),
-        (sverify.odcs, "OdcsContract", "sverify.odcs.ODCSContract"),
-        (sv, "Changes", "sverify.io.Changes"),
-        (sv, "from_substrait", "sverify.Report.from_substrait"),
+        (sverify.types, "Observation"),
+        (sverify.types, "CheckedCondition"),
+        (sverify.types, "RefreshReport"),
+        (sverify.errors, "SqlError"),
+        (sverify.odcs, "OdcsContract"),
+        (sv, "Changes"),
+        (sv, "from_substrait"),
     ],
 )
-def test_a_renamed_module_name_raises_naming_the_new_one(module, old, new):
-    with pytest.raises(AttributeError, match=f"renamed it {new}$"):
+def test_a_renamed_module_name_is_gone(module, old):
+    message = f"^module '{module.__name__}' has no attribute '{old}'$"
+    with pytest.raises(AttributeError, match=message):
         getattr(module, old)
 
 
-def test_an_unknown_name_says_no_more_than_python_does():
-    with pytest.raises(AttributeError, match=r"^module 'sverify.types' has no attribute 'Nope'$"):
-        getattr(sverify.types, "Nope")  # noqa: B009
-
-
 def test_an_import_of_a_renamed_name_fails_with_pythons_message():
-    """`from m import name` turns the module's `AttributeError` into Python's
-    own `ImportError`, which drops its message: the import fails, and the
-    attribute's error and `docs/upgrading.md` name the replacement."""
     message = r"^cannot import name 'Observation' from 'sverify\.types'"
     with pytest.raises(ImportError, match=message):
         exec("from sverify.types import Observation")
@@ -184,14 +177,12 @@ def test_arrives_within_takes_a_duration():
 # -- the command line -------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    ("old", "new"), [("--output-format", "--format X"), ("--json", "--format json")]
-)
-def test_a_removed_flag_names_its_replacement(old, new, tmp_path, capsys):
+@pytest.mark.parametrize("old", ["--output-format", "--json"])
+def test_a_removed_flag_is_a_usage_error(old, tmp_path, capsys):
     from sverify.cli import ExitCode, main
 
     path = tmp_path / "p.py"
     path.write_text("")
     argv = ["check", str(path), old, *(["json"] if old == "--output-format" else [])]
     assert main(argv) == ExitCode.USAGE
-    assert f"sverify 0.9.0 removed {old}: write {new}" in capsys.readouterr().err
+    assert f"unrecognized arguments: {old}" in capsys.readouterr().err

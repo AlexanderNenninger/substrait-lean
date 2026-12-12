@@ -1,4 +1,4 @@
-"""Aggregates (`sql_lift/_base.py`'s `_AGGREGATES`)."""
+"""Aggregates (`sverify._functions.AGGREGATES`, which the lift reads)."""
 
 from __future__ import annotations
 

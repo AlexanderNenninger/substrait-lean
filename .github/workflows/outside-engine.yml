@@ -16,9 +16,9 @@ name: Outside engine
 # --ref <branch>`), never on pull requests: it is a full build of the
 # dependency. It restores main's lake cache into the cloned dependency, so
 # only what changed since that cache is rebuilt, and saves nothing. The
-# lakefile takes the generated entries as proved, as main's cache has them
-# (CI's `lean` job checks them); checking them here rebuilt every generated
-# module and took 12 minutes in place of 1 (#2978).
+# lakefile takes the generated entries as proved: main's cache holds them
+# checked (lean-cache.yml), so they rebuild here unchecked, about a minute,
+# where checking them took 12 (#2978).
 
 on:
   push:

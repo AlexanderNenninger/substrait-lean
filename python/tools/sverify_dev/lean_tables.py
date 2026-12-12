@@ -5,10 +5,11 @@ Maintainer tooling (`sverify_dev`): not in the wheel, and not part of sverify's
 API.
 
 Lean's tables are written once, in Lean: the options and the profiles' choices
-(`substrait-check --options`), the function rows (`--functions`) and the black
-boxes (`--black-boxes`). The snapshot holds each export as the checker prints it,
-in a file named after the export's flag (`options.json`, …), so a module of the
-wheel reads the export it needs without a checker call (`sverify._lean_tables`).
+(`substrait-check --options`), the function rows (`--functions`), the black
+boxes (`--black-boxes`) and the issue kinds (`--issues`). The snapshot holds
+each export as the checker prints it, in a file named after the export's flag
+(`options.json`, …), so a module of the wheel reads the export it needs without
+a checker call (`sverify._lean_tables`).
 
 `python -m sverify_dev.lean_tables` (or `--check`) compares the snapshot with the
 checker's exports and exits 1 when it is stale; `--write` rewrites it. Rewrite it

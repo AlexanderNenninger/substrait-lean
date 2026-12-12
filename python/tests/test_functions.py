@@ -51,17 +51,6 @@ def lean_options() -> dict:
     return _lean_tables.export("options")
 
 
-@pytest.mark.parametrize("f", fns.FUNCTIONS, ids=lambda f: f.name)
-def test_rows_are_lean_functions(f: fns.Fn) -> None:
-    """Each row is Lean's: its area, anchor, group and the group's options,
-    for every type Lean models the function at."""
-    rows = [r for r in lean_rows() if r["name"] == f.name]
-    assert rows, f.name
-    for r in rows:
-        assert (r["area"], r["anchor"], r["group"]) == (f.area, f.anchor, f.group)
-        assert tuple(r["options"]) == f.options
-
-
 def test_tools_and_observations() -> None:
     """The tool table (D9) has one row per option, a raise with its
     precondition; the reference refines itself exactly at every option (D15)."""
@@ -120,27 +109,22 @@ def test_lean_facts_exist() -> None:
         assert (_facts().facts_dir(engine) / f"{fact}.json").exists(), fact
 
 
-def test_strings_complete() -> None:
-    """Every string function Lean writes has a row."""
-    lean = {r["name"] for r in lean_rows() if r["area"] == "strings"}
-    assert {f.name for f in fns.area("strings")} == lean
-
-
-def test_groups_complete() -> None:
-    """Every function Lean models in the table's groups alone has a row
-    (`power` is also `int.arith`)."""
+def test_rows_complete() -> None:
+    """Every string function Lean writes has a row, and so does every function
+    Lean models in the table's groups alone (`power` is also `int.arith`). Each
+    row's area and group are its Lean row's (`Fn.area`, `Fn.group`)."""
     groups: dict[str, set[str]] = {}
     for r in lean_rows():
         groups.setdefault(r["name"], set()).add(r["group"])
     table = {f.group for f in fns.FUNCTIONS}
     lean = {name for name, gs in groups.items() if gs <= table}
+    lean |= {r["name"] for r in lean_rows() if r["area"] == "strings"}
     assert {f.name for f in fns.FUNCTIONS} == lean
 
 
 def test_rows_unique() -> None:
     names = [n for f in fns.FUNCTIONS for n in (f.name, *f.aliases)]
     assert len(names) == len(set(names))
-    assert len({f.anchor for f in fns.FUNCTIONS}) == len(fns.FUNCTIONS)
 
 
 @needs_repo
@@ -223,3 +207,8 @@ def test_consumers_exist() -> None:
         assert all(isinstance(getattr(ops, n, None), type) for n in f.ibis), f.name
         assert all(isinstance(getattr(sge, n, None), type) for n in f.lift), f.name
         assert not (f.expr or f.call) or f.op, f.name
+    # An aggregate has one row, and a SQLGlot node lifts to one aggregate.
+    nodes = [n for a in fns.AGGREGATES for n in a.lift]
+    assert len(set(nodes)) == len(nodes)
+    assert len({a.name for a in fns.AGGREGATES}) == len(fns.AGGREGATES)
+    assert all(isinstance(getattr(sge, n, None), type) for n in nodes)

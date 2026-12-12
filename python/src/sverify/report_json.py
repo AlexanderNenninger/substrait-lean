@@ -19,6 +19,7 @@ from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
+from sverify._lean_tables import export
 from sverify._meta import VERSION
 
 if TYPE_CHECKING:
@@ -232,20 +233,9 @@ def suggested(needs: Any) -> dict[str, list[Any]]:
 
 # -- findings: SARIF's result shape (#793) --------------------------------------
 
-#: The issues' kinds, by their rule ids.
-_KINDS = {
-    k.lower().replace(" ", "_"): k
-    for k in (
-        "division by zero",
-        "overflow",
-        "cast out of range",
-        "negative exponent",
-        "domain error",
-        "SUM overflow",
-        "overflow to infinity",
-        "source_threshold",
-    )
-}
+#: The issues' kinds, by their rule ids (`Issue.rule`), and the DuckDB `AVG`
+#: decision's (`report.SOURCE_THRESHOLD`).
+_KINDS = {i["rule"]: i["name"] for i in export("issues")} | {"source_threshold": "source_threshold"}
 
 
 #: The rule ids of the reasons whose Python name differs (B3).

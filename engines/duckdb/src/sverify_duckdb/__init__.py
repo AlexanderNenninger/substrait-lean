@@ -21,14 +21,13 @@ check of DuckDB's source.
 from __future__ import annotations
 
 import json
-import threading
 from collections.abc import Sequence
 
 # An engine built from main beside PyPI's sverify of the same version number
 # fails deep inside sverify with a TypeError (#1585): check the interface first.
 from importlib.metadata import version as _version
 from importlib.util import find_spec
-from typing import TYPE_CHECKING, Any, Literal
+from typing import Any, Literal
 
 import pyarrow as pa
 from ibis.backends.sql.datatypes import DuckDBType
@@ -51,109 +50,76 @@ from sverify.profiles import Finite, Profile, ProfilePlugin, Runtime, Setting, S
 from sverify_duckdb.declared import refuse_base_table
 from sverify_duckdb.scan import duckdb_types
 
-if TYPE_CHECKING:
-    import duckdb
-
-_R15 = tuple(
-    f"duckdb-R15-{n}"
-    for n in (
-        "atan2",
-        "digests",
-        "double-arith",
-        "double-modulus",
-        "elementary",
-        "int-arith",
-        "int-divide",
-        "int-modulus",
-        "math-domain",
-        "regexp",
-        "round-digits",
-        "round",
-        "shift-left",
-        "shift-right",
-    )
-)
-
 #: The settings DuckDB's profile assumes.
 SETTINGS: tuple[Setting, ...] = (
     Setting(
         "default_null_order",
         ("nulls_last",),
         "refuse",
-        ("duckdb-F2",),
-        "where NULLs sort in a key without a placement (null_order), and in "
+        affects="where NULLs sort in a key without a placement (null_order), and in "
         "FIRST/LAST(... ORDER BY) and list_sort",
-        ("null_order", "list_null_order"),
+        options=("null_order", "list_null_order"),
     ),
     Setting(
         "default_order",
         ("ascending", "asc"),
         "refuse",
-        (),
-        "the direction of a sort key without one",
-        ("null_order", "list_null_order"),
+        affects="the direction of a sort key without one",
+        options=("null_order", "list_null_order"),
     ),
     Setting(
         "integer_division",
         (False,),
         "refuse",
-        ("duckdb-F1",),
-        "whether `/` of integers divides as integers (division_type)",
-        ("division_type",),
+        affects="whether `/` of integers divides as integers (division_type)",
+        options=("division_type",),
     ),
     Setting(
         "error_on_division_by_zero",
         (True,),
         "refuse",
-        ("duckdb-R2", "duckdb-R3", "duckdb-R4", *_R15),
-        "what a division by zero gives (on_division_by_zero): `//` and `%` give NULL "
+        affects="what a division by zero gives (on_division_by_zero): `//` and `%` give NULL "
         "instead of raising; deprecated in DuckDB 2.0.0, still read and still in "
         "effect there",
-        ("on_division_by_zero",),
+        options=("on_division_by_zero",),
     ),
     Setting(
         "ieee_floating_point_ops",
         (True,),
         "refuse",
-        ("duckdb-R4", "duckdb-R5", *_R15),
-        "NaN and ±inf from double operations (nan_creation)",
-        ("nan_creation", "float_overflow"),
+        affects="NaN and ±inf from double operations (nan_creation)",
+        options=("nan_creation", "float_overflow"),
     ),
     Setting(
         "default_collation",
         ("",),
         "refuse",
-        ("engines/duckdb/replay/collate.json", "duckdb-default-collation-matching"),
-        "how strings compare; NOCASE changes `=`, sorting and grouping, and from 2.0.1 `LIKE`, "
-        "`contains`, `starts_with` and `strpos` too (`replace` is unchanged)",
+        affects="how strings compare; NOCASE changes `=`, sorting and grouping, and from "
+        "2.0.1 `LIKE`, `contains`, `starts_with` and `strpos` too (`replace` is unchanged)",
     ),
     Setting(
         "scalar_subquery_error_on_multiple_rows",
         (True,),
         "refuse",
-        ("engines/duckdb/replay/subquery.json",),
-        "whether a scalar subquery with several rows raises or takes one",
+        affects="whether a scalar subquery with several rows raises or takes one",
     ),
     Setting(
         "enable_optimizer",
         (True,),
         "refuse",
-        ("engines/duckdb/replay/settings.json",),
-        "which rows a raising expression sees",
+        affects="which rows a raising expression sees",
     ),
     Setting(
         "disabled_optimizers",
         ("",),
         "refuse",
-        ("engines/duckdb/replay/settings.json",),
-        "which rows a raising expression sees",
+        affects="which rows a raising expression sees",
     ),
     Setting(
         "preserve_insertion_order",
         (True,),
         "warn",
-        ("engines/duckdb/replay/order.json",),
-        "the order of rows without an ORDER BY, which no route relies on",
+        affects="the order of rows without an ORDER BY, which no route relies on",
     ),
 )
 
@@ -238,21 +204,14 @@ class DuckDBStore(Runtime[Any]):
     weight, as a full merge leaves it."""
 
     keep = True
-    _db: duckdb.DuckDBPyConnection | None = None
 
     def reads(self, scan: Scan, engine: object) -> bool:
         return True
 
-    _lock = threading.Lock()
-
     def _sql(self, sql: str, *, kind: str = "TABLE", reads: tuple[Resident, ...] = ()) -> Resident:
         """A new resident holding the result of `sql` (or with `kind`
         "VIEW", a view of it)."""
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
-            _duckdb.collect(db)
+        with _duckdb.shared_cursor("sverify_duckdb.store", sweep=True) as db:
             name = Resident.new_name()
             db.execute(f"CREATE {kind} main.{_q(name)} AS {sql}")
             schema = db.sql(f"SELECT * FROM main.{_q(name)} LIMIT 0").to_arrow_table().schema
@@ -279,11 +238,7 @@ class DuckDBStore(Runtime[Any]):
 
     def keep_table(self, table: pa.Table) -> Resident:
         """An Arrow table, held by DuckDB."""
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
-            _duckdb.collect(db)
+        with _duckdb.shared_cursor("sverify_duckdb.store", sweep=True) as db:
             name = Resident.new_name()
             db.register("__sverify_keep", table)
             try:
@@ -321,10 +276,8 @@ class DuckDBStore(Runtime[Any]):
         typed NULLs, so plans read the table's own columns (`Rel.pruneRead`)."""
         if not isinstance(rows, Resident):
             return super().widen(rows, schema)
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            types = duckdb_types(DuckDBStore._db, schema)
+        with _duckdb.shared_cursor("sverify_duckdb.store") as db:
+            types = duckdb_types(db, schema)
         have = set(rows.schema.names)
         cols = ", ".join(
             f"s.{_q(f.name)}" if f.name in have else f"CAST(NULL AS {t}) AS {_q(f.name)}"
@@ -340,11 +293,7 @@ class DuckDBStore(Runtime[Any]):
         """For each `(state, change, merged)`, in one transaction: delete
         the rows of `state` equal to a row of `change`, and insert `merged`
         (those rows plus the change, by the merge plan)."""
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
-            _duckdb.collect(db)
+        with _duckdb.shared_cursor("sverify_duckdb.store", sweep=True) as db:
             db.execute("BEGIN TRANSACTION")
             try:
                 for state, change, merged in updates:
@@ -374,10 +323,7 @@ class DuckDBStore(Runtime[Any]):
         z = view.state
         if not isinstance(z, Resident):
             return super().retire(view, column, cutoff)
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
+        with _duckdb.shared_cursor("sverify_duckdb.store") as db:
             where = f"{_q(column)} <= ?"
             row = db.execute(
                 f"SELECT count(DISTINCT {_q(column)}) FROM {z.ref} WHERE {where}", [cutoff]
@@ -390,10 +336,7 @@ class DuckDBStore(Runtime[Any]):
         """`Runtime.with_keys` in DuckDB: a semi-join with NULLs equal."""
         if not isinstance(z, Resident):
             return super().with_keys(z, columns, keys)
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
+        with _duckdb.shared_cursor("sverify_duckdb.store") as db:
             on = " AND ".join(
                 f"s.{_q(c)} IS NOT DISTINCT FROM k.{_q(k)}"
                 for c, k in zip(columns, keys.column_names, strict=True)
@@ -419,7 +362,6 @@ class DuckDBStore(Runtime[Any]):
 
 
 # A new process database (`_duckdb.reset`) needs a new cursor.
-_duckdb.on_reset(lambda: setattr(DuckDBStore, "_db", None))
 
 
 def _lift(query: str, schemas: Any, semantics: str) -> Any:

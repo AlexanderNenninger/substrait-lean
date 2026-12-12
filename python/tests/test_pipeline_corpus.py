@@ -20,7 +20,6 @@ each node started after each restart. `SVERIFY_UPDATE_SNAPSHOTS=1` rewrites
 it; run it so without xdist (`-p no:xdist`), as each case writes the file."""
 
 import json
-import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -41,7 +40,6 @@ from sverify.routes import RouteError
 pytest.importorskip("polars")
 
 LEDGER = Path(__file__).with_name("pipeline_corpus.json")
-UPDATE = os.environ.get("SVERIFY_UPDATE_SNAPSHOTS") == "1"
 CDF = {"delta.enableChangeDataFeed": "true"}
 #: What a release that changes a plan's meaning adds to `MEANING_CHANGES`.
 NEXT_CHANGE = "#corpus"
@@ -280,17 +278,12 @@ def _ledger() -> dict:
 
 @pytest.mark.parametrize("engine", DUCKDB_POLARS)
 @pytest.mark.parametrize("shape", sorted(SHAPES))
-def test_a_pipeline_survives_restarts_and_upgrades(shape, engine, tmp_path, monkeypatch):
-    got = _run(shape, engine, _lake(tmp_path), monkeypatch)
-    if UPDATE:
-        ledger = _ledger()
-        ledger.setdefault(shape, {})[engine] = got
-        LEDGER.write_text(json.dumps(ledger, indent=2, sort_keys=True) + "\n")
-        return
-    assert got == _ledger().get(shape, {}).get(engine), (
-        f"{shape} on {engine} differs from pipeline_corpus.json; "
-        "SVERIFY_UPDATE_SNAPSHOTS=1 rewrites it"
-    )
+def test_a_pipeline_survives_restarts_and_upgrades(shape, engine, tmp_path, monkeypatch, snapshot):
+    """The ledger with this case's entry replaced is the ledger exactly when the
+    entry is."""
+    ledger = _ledger()
+    ledger.setdefault(shape, {})[engine] = _run(shape, engine, _lake(tmp_path), monkeypatch)
+    snapshot(LEDGER, json.dumps(ledger, indent=2, sort_keys=True) + "\n")
 
 
 def test_the_ledger_has_every_shape_on_every_engine():

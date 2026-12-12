@@ -78,6 +78,7 @@ from typing import Any, Literal
 import pyarrow as pa
 
 from sverify import _case_tables, _decimals, _plan_read, _support
+from sverify._lean_tables import export, issue_name
 from sverify._plan_read import REPEAT_MAX, US_PER_DAY, unicode_classes
 from sverify._support import DUCKDB_ONLY
 from sverify._unsupported import DECIMAL_MOD_38
@@ -146,7 +147,7 @@ class IntegerOverflow(RuntimeIssue):
 class SumOverflow(IntegerOverflow):
     """An integer `SUM` left 64 bits (`Issue.sumWraps`); Polars wraps."""
 
-    issue = "SUM overflow"
+    issue = issue_name("sumWraps")
 
 
 class Overflow(RuntimeIssue):
@@ -213,7 +214,7 @@ class InfiniteResult(RuntimeIssue):
     inferred precondition (`Report.assumed`) that the job checks on the data.
     Checked with or without guards, as a `SUM`'s overflow is."""
 
-    issue = "overflow to infinity"
+    issue = issue_name("infinite")
 
 
 class InfiniteAggregate(InfiniteResult):
@@ -244,21 +245,19 @@ class VarianceNaN(RuntimeIssue):
     issue = "variance computed as NaN"
 
 
-#: The issues `guards=True` checks: every one.
-ALL_GUARDS = frozenset(
-    {"overflow", "SUM overflow", "division by zero", "negative exponent", "cast out of range",
-     "invalid regular expression", "domain error", "raised by a guard", "overflow to infinity",
-     "aggregate overflow to infinity",
-     "subnormal divisor", "variance computed as NaN",
-     "non-ASCII text", "text the engines' case mapping treats differently"}
-)  # fmt: skip
+#: The issues `guards=True` checks: every one, Lean's (`Issue.name`) and Polars's own.
+ALL_GUARDS = frozenset(i["name"] for i in export("issues")) | {
+    "aggregate overflow to infinity",
+    "subnormal divisor",
+    "variance computed as NaN",
+}
 #: `guards=False`: the checks of the preconditions a `guard_free` report
 #: assumes (`Issue.assumed`): integer `SUM`s fit, and no operation on finite
 #: doubles gives `±∞` (#575).
 NO_GUARDS = frozenset(
     {
-        "SUM overflow",
-        "overflow to infinity",
+        issue_name("sumWraps"),
+        issue_name("infinite"),
         "aggregate overflow to infinity",
         "subnormal divisor",
         "variance computed as NaN",

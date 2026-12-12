@@ -26,8 +26,9 @@ An entry with `bug` records an outcome that is wrong, and the issue to file;
 the test pins it, so a fix shows as a changed ledger.
 
 `python -m sverify_dev.sql_files_lineage` prints the totals; `--write`
-rewrites the ledger `python/tests/sql_files_lineage.json`;
-`tests/test_sql_files_lineage.py` compares a fresh run with it.
+rewrites the ledger `python/tests/sql_files_lineage.json` and `--check` exits
+1 if it is stale; `tests/test_sql_files_lineage.py` compares a fresh run with
+it.
 """
 
 from __future__ import annotations
@@ -45,6 +46,8 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from sverify_dev.generated import write_or_check
 
 ROOT = Path(__file__).resolve().parents[3]
 SQL_DIR = ROOT / "python" / "tests" / "sql_files"
@@ -134,19 +137,21 @@ SQL_CASES: tuple[SqlCase, ...] = (
     ),
 )
 
-#: What each kind of refusal waits on: an issue, or why sverify refuses by design.
-WAITS_ON: tuple[tuple[str, dict[str, Any]], ...] = (
-    ("one query per file", {"design": "a .sql target is one query (#1362)"}),
-    ("reads no table", {"design": "a .sql target is a query over the schema's tables (#3133)"}),
-    ("cannot parse the SQL", {"design": "the file is not SQL of the dialect: compile it first"}),
-    ("Spark SQL", {"issue": 866}),
-    ("of float32", {"issue": 417}),
-    ("unknown function", {"design": "another dialect's function, which DuckDB lacks"}),
+#: Why sverify refuses by design, by a phrase of a refusal that has no issue.
+DESIGNS: tuple[tuple[str, str], ...] = (
+    ("one query per file", "a .sql target is one query (#1362)"),
+    ("reads no table", "a .sql target is a query over the schema's tables (#3133)"),
+    ("cannot parse the SQL", "the file is not SQL of the dialect: compile it first"),
+    ("unknown function", "another dialect's function, which DuckDB lacks"),
 )
 
 
-def waits_on(reason: str) -> dict[str, Any]:
-    return next((dict(w) for match, w in WAITS_ON if match in reason), {})
+def waits_on(error: dict[str, Any], reason: str) -> dict[str, Any]:
+    """What the refusal `error` (with its first line `reason`) waits on: its
+    issue, or its design reason."""
+    if "issue" in error:
+        return {"issue": error["issue"]}
+    return next(({"design": why} for phrase, why in DESIGNS if phrase in reason), {})
 
 
 def _catalogue(qid: str, tmp: Path) -> tuple[Path, Path]:
@@ -197,7 +202,7 @@ def check(case: SqlCase) -> dict[str, Any]:
         reason = _first_line(doc["error"]["message"])
         entry["refused"] = {"code": doc["error"]["code"], "reason": reason}
         if not case.bug:
-            entry["refused"].update(waits_on(reason))
+            entry["refused"].update(waits_on(doc["error"], reason))
     for item in doc.get("items", []):
         r = item["report"]
         entry["verdict"] = r["verdict"]
@@ -648,12 +653,14 @@ def ledger() -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--write", action="store_true", help="rewrite the ledger")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true", help="rewrite the ledger")
+    mode.add_argument("--check", action="store_true", help="exit 1 if the ledger is stale")
     args = ap.parse_args(argv)
     fresh = ledger()
     print(json.dumps(fresh["summary"], indent=1))
-    if args.write:
-        LEDGER.write_text(json.dumps(fresh, indent=2, ensure_ascii=False) + "\n")
+    if args.write or args.check:
+        return write_or_check(LEDGER, fresh, check=args.check)
     return 0
 
 

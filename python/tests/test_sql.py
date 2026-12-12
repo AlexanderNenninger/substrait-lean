@@ -11,7 +11,6 @@ import copy
 import datetime as dt
 import json
 import math
-import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -768,20 +767,14 @@ SNAPSHOT_FIXTURES = sorted(
 
 @needs_fixtures
 @pytest.mark.parametrize("name", SNAPSHOT_FIXTURES)
-def test_sql_snapshot(name):
+def test_sql_snapshot(name, snapshot):
     """DuckDB's SQL, in Lean's row order (`rows="sequence"`, its default): the
-    multiset writer's shortcuts leave it as it was (#2186, ruling 217 S2). Set
-    SVERIFY_UPDATE_SNAPSHOTS=1 to re-record."""
+    multiset writer's shortcuts leave it as it was (#2186, ruling 217 S2)."""
     try:
         sql = to_sql(fixture(name), DUCKDB) + "\n"
     except Unsupported as e:
         sql = f"-- Unsupported: {e}\n"
-    path = SNAPSHOTS / f"{name}.duckdb.sql"
-    # As bytes: a `\r` in a string literal stays one (`read_text` reads it as `\n`).
-    if os.environ.get("SVERIFY_UPDATE_SNAPSHOTS"):
-        SNAPSHOTS.mkdir(exist_ok=True)
-        path.write_bytes(sql.encode())
-    assert path.read_bytes().decode() == sql
+    snapshot(SNAPSHOTS / f"{name}.duckdb.sql", sql)
 
 
 EVENTS = pa.table(

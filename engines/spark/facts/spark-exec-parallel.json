@@ -25,7 +25,8 @@
     ]
   },
   "description": [
-    "Spark runs each partition's partial aggregate in a task and merges them in the order the tasks finish, so these depend on the partitioning and can change from run to run: the order of a double `sum` and `avg` (spark-sum-double), whether a `BIGINT` partial sum overflows (spark-sum-int), the row `first`, `last`, `any_value` take and the order `collect_list` and `string_agg` keep (spark-first-last), and the order of ties in sorts and windows (spark-sort-stability, spark-window-values). The probes caught a sort's ties in a different order on two runs."
+    "Spark runs each partition's partial aggregate in a task and merges them in the order the tasks finish, so these depend on the partitioning and can change from run to run: the order of a double `sum` and `avg` (spark-sum-double), whether a `BIGINT` partial sum overflows (spark-sum-int), the row `first`, `last`, `any_value` take and the order `collect_list` and `string_agg` keep (spark-first-last), and the order of ties in sorts and windows (spark-sort-stability, spark-window-values). The probes caught a sort's ties in a different order on two runs.",
+    "Spark's SQL query tests at tag v4.3.0 hold no case that settles this: each query runs once, on one local partitioning."
   ],
   "reference": "The reference compares results as bags, so row order outside a sort is free; `sum_order` is open and allowed within the plan's bound; `tie_pick` and `tie_order` allow any choice. Every Spark behaviour here is allowed but for the `BIGINT` sum, which `sverify_spark.dialect` computes in decimals.",
   "status": "open",
