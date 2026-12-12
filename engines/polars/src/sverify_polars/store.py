@@ -21,6 +21,7 @@ from sverify._parts import Backend, Lazy, Part, PartsStore
 from sverify._scan import Scan
 from sverify._store import MERGE_A, MERGE_B
 from sverify._weighted import WEIGHT
+from sverify_duckdb.scan import reaches, read_scan
 from sverify_duckdb.weighted import WeightedSQL
 
 # Polars loads where a store runs, not when sverify reads the plugins.
@@ -173,4 +174,12 @@ class PolarsStore(WeightedSQL, PartsStore):
         return BACKEND
 
     def reads(self, scan: Scan, engine: object) -> bool:
-        return True
+        return reaches(scan)
+
+    def read(self, scan: Scan) -> pa.Table:
+        return read_scan(scan)
+
+    def ibis(self) -> Any:
+        from sverify_duckdb.engine import ibis_tables
+
+        return ibis_tables()

@@ -19,13 +19,15 @@ from __future__ import annotations
 
 import weakref
 from collections.abc import Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pyarrow as pa
 import pyarrow.compute as pc
 
 from sverify._keys import canonical_key
-from sverify._scan import Native
+
+if TYPE_CHECKING:
+    from sverify._scan import Native
 
 WEIGHT = "__weight"
 _ROW = "__sverify_row"
@@ -217,7 +219,7 @@ def instants_in_utc(table: pa.Table) -> pa.Table:
 
 
 def arrow_of(z: pa.Table | Native) -> pa.Table:
-    return instants_in_utc(z.to_arrow() if isinstance(z, Native) else z)
+    return instants_in_utc(z if isinstance(z, pa.Table) else z.to_arrow())
 
 
 def by_keys(

@@ -640,6 +640,18 @@ def _outcome_code(outcome: str) -> int:
     )
 
 
+def _memory_note(engine: str | None) -> str | None:
+    """The note of `engine`'s runtime on the memory limit (`Runtime.limits`),
+    where one is set and the engine does not apply it."""
+    from sverify import profiles
+
+    limit = os.environ.get("SVERIFY_MEMORY_LIMIT", "").strip()
+    plugin = profiles.find(engine) if limit and engine is not None else None
+    if plugin is None or plugin.runtime is None:
+        return None
+    return plugin.runtime.limits(limit)
+
+
 def cmd_refresh(args: argparse.Namespace) -> int:
     from sverify._hooks import planned
     from sverify.errors import RouteError
@@ -655,12 +667,8 @@ def cmd_refresh(args: argparse.Namespace) -> int:
     d = Discovery(path)
     budget.on_hard_stop = _on_hard_stop(args, d, target, budget)
     result: dict[str, Any] = {"file": str(path), "target": target, "nodes": [], "error": None}
-    if args.engine == "polars" and os.environ.get("SVERIFY_MEMORY_LIMIT", "").strip():
-        # Polars has no memory cap sverify can set (#783): say so once.
-        print(
-            "note: the memory limit bounds DuckDB and Spark's driver; it does not reach Polars",
-            file=sys.stderr,
-        )
+    if (note := _memory_note(args.engine)) is not None:
+        print(f"note: {note}", file=sys.stderr)  # said once
     try:
         with planned(budget.disarm), budget.armed():
             load(path, d)

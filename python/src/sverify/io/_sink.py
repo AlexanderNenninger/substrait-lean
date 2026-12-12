@@ -14,11 +14,11 @@ from abc import ABC, abstractmethod
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from functools import cached_property
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, Protocol
 
 import pyarrow as pa
 
-from sverify._scan import Resident, widens
+from sverify._scan import Native, Scan, widens
 from sverify._state import arrow_of
 from sverify._unsupported import SverifyWarning
 from sverify._weighted import ChangeLog, expanded, split, weighted
@@ -37,13 +37,53 @@ from sverify.io._common import (
 from sverify.io._credentials import declared
 from sverify.io._secrets import Secret
 from sverify.observation import PLAN_BOUND, Lenses
-from sverify_duckdb import DuckDBStore
 
 if TYPE_CHECKING:
     from sverify.incremental import IncrementalView
 
 KEEP = 64
 """Writes the in-memory table of a sink keeps for the nodes reading it."""
+
+
+class _SinkWriter(Protocol):
+    """An engine's writer of a sink's Parquet files from tables it holds
+    (`Runtime.sink_writer`, #173): DuckDB's (`sverify_duckdb.sink`) is the one.
+    `rows`, `change` and `delta` are tables the engine holds (`Native`), `sql`
+    a query of its SQL over them; a change is weighted (`sverify._weighted`).
+    Internal, outside `PLUGIN_API`."""
+
+    def copy(
+        self, sql: str, path: str, schema: pa.Schema, field_ids: dict[str, int] | None = None
+    ) -> int: ...
+    def rewrite(
+        self, path: str, gone: pa.Table, new: str, field_ids: dict[str, int] | None = None
+    ) -> int: ...
+    def rows_sql(self, rows: Any, schema: pa.Schema) -> str: ...
+    def inserts_sql(self, change: Any, schema: pa.Schema) -> str: ...
+    def counts(self, change: Any) -> tuple[int, int]: ...
+    def rows_count(self, rows: Any) -> int: ...
+    def positions(self, scan: Scan, change: Any) -> pa.Table | None: ...
+    def deletes_by_file(self, scan: Scan | None, change: Any) -> dict[str, list[int]] | None: ...
+    def float_bounds(self, path: str, schema: pa.Schema) -> dict[str, tuple[float, float]]: ...
+    def delta_stats(self, path: str, schema: pa.Schema) -> str: ...
+    def breaking(self, sql: str, conditions: dict[str, str]) -> dict[str, int] | None: ...
+    def breaking_rows(
+        self, rows: pa.Table, conditions: dict[str, str]
+    ) -> dict[str, int] | None: ...
+
+
+def breaking_rows(rows: pa.Table, conditions: dict[str, str]) -> dict[str, int] | None:
+    """How many of the Arrow `rows` break each of `conditions` (`_SinkWriter`),
+    by the writer of the default engine's runtime: Arrow rows belong to no
+    engine (ruling 403, E-2). None where there is none, or it cannot
+    evaluate a condition."""
+    from sverify._store import default_runtime
+
+    try:
+        writer = default_runtime().sink_writer()
+    except ValueError:  # no engine that runs plans is the default
+        return None
+    return None if writer is None else writer.breaking_rows(rows, conditions)
 
 
 class SinkChange:
@@ -92,22 +132,32 @@ class SinkChange:
         return self._change
 
     @cached_property
-    def _native(self) -> tuple[Resident, Resident] | None:
-        """The state and the change as tables DuckDB holds, when the view
-        keeps its state in DuckDB (`sverify._state.DuckDBStore`): the new
-        state's rows (a DuckDB view), and the weighted change since the
-        state written last (with `replace`, the whole state), computed by
-        the view's merge plan in DuckDB. None otherwise: write the Arrow
+    def _writer(self) -> _SinkWriter | None:
+        """The sink writer of the view's engine (`Runtime.sink_writer`); None:
+        write the Arrow tables."""
+        return self._view.store.sink_writer()
+
+    @cached_property
+    def _native(self) -> tuple[Native, Native] | None:
+        """The state and the change as tables the view's engine holds, where
+        it writes the sink's files (`_writer`): the new state's rows, and the
+        weighted change since the state written last (with `replace`, the
+        whole state), computed by the view's merge plan on the engine. None
+        otherwise, or where the state is an Arrow table: write the Arrow
         tables."""
         view = self._view
         state = view.state
-        if not isinstance(state, Resident):
+        if self._writer is None or isinstance(state, pa.Table):
             return None
         rows = view.store.expanded(state)
-        assert isinstance(rows, Resident)
         if self._change is None:
             return rows, state
-        return rows, DuckDBStore().keep_table(self._change)
+        return rows, view.store.kept(self._change)
+
+    def _scan(self, scan: Scan | None) -> Scan | None:
+        """`scan` where the view's engine reaches its files (`Runtime.reads`), else None."""
+        view = self._view
+        return scan if scan is not None and view.store.reads(scan, view.engine) else None
 
     @cached_property
     def _split(self) -> tuple[pa.Table, pa.Table]:

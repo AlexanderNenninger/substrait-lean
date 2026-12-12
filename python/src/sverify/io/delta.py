@@ -59,7 +59,6 @@ from sverify._scan import Native, Scan, ScanSnapshot, local_path
 from sverify._weighted import WEIGHT, expanded, rows_of
 from sverify.contracts import Fact
 from sverify.incremental import Snapshot, SourceBatch, Stored, first_line
-from sverify.io import _engine
 from sverify.io._common import (
     ColumnStats,
     Contract,
@@ -71,7 +70,7 @@ from sverify.io._common import (
     public_uri,
     q,
 )
-from sverify.io._sink import SinkChange, _TableSink
+from sverify.io._sink import SinkChange, _SinkWriter, _TableSink, breaking_rows
 from sverify.io._storage import Options, Storage, resolve
 from sverify.observation import Lenses
 
@@ -282,13 +281,6 @@ def _file_uris(root: str, paths: Iterable[str]) -> dict[str, str] | None:
 
 def _storage(options: Options) -> Storage:
     return options if isinstance(options, Storage) else Storage(options)
-
-
-def _store_readable(options: Options) -> bool:
-    """Whether DuckDB can read an S3 table opened with `options` (its extensions)."""
-    from sverify_duckdb.scan import readable_here
-
-    return readable_here(_storage(options).options())
 
 
 def _constant_type(t: pa.DataType) -> bool:
@@ -520,13 +512,11 @@ class DeltaSource(_TableSource):
         deletion vectors, and the same facts as `snapshot`. None where
         reading the files may not give delta-rs's rows: other reader
         features, partition columns of types the log's values do not give
-        exactly, column mapping over nested columns, and object stores."""
+        exactly, and column mapping over nested columns. Whether an engine
+        reaches the files in their store is its runtime's question
+        (`Runtime.reads`)."""
         root = local_path(self.uri)
         remote = root is None
-        if remote and (
-            urlparse(self.uri).scheme != "s3" or not _store_readable(self.storage_options)
-        ):
-            return None
         dt = self._read_at(self._at(version))
         meta = dt.metadata()
         features = set(dt.protocol().reader_features or [])
@@ -798,8 +788,8 @@ def _refuse_misread(
         )
 
 
-def _add_action(name: str, path: str, schema: pa.Schema) -> AddAction:
-    """The add action of a file DuckDB wrote at `path` (`name` in the
+def _add_action(writer: _SinkWriter, name: str, path: str, schema: pa.Schema) -> AddAction:
+    """The add action of a file `writer` wrote at `path` (`name` in the
     table's directory), with its statistics."""
     return AddAction(
         name,
@@ -807,7 +797,7 @@ def _add_action(name: str, path: str, schema: pa.Schema) -> AddAction:
         {},
         int(time.time() * 1000),
         True,
-        _engine.delta_stats(path, schema),
+        writer.delta_stats(path, schema),
     )
 
 
@@ -1270,7 +1260,7 @@ class DeltaSink(_TableSink[DeltaTable]):
             # the rows are in: check them first, as the native path does.
             # Where DuckDB cannot read one (None), delta-rs's check is the
             # only one.
-            broken = _engine.breaking_rows(rows, _row_checks(contract))
+            broken = breaking_rows(rows, _row_checks(contract))
             if broken:
                 raise _breaks_constraints(self.location, contract, broken)
             self._check(dt, contract, read)
@@ -1328,6 +1318,8 @@ class DeltaSink(_TableSink[DeltaTable]):
         assert change._native is not None
         started = time.monotonic()
         rows, delta = change._native
+        writer = change._writer
+        assert writer is not None
         schema = change.schema
         actions: list[AddAction | RemoveAction] = []
         copied = 0
@@ -1335,9 +1327,9 @@ class DeltaSink(_TableSink[DeltaTable]):
         def add(sql: str) -> int:
             name = f"part-{uuid.uuid4()}-sverify.parquet"
             path = os.path.join(root, name)
-            n = _engine.copy(sql, path, schema)
+            n = writer.copy(sql, path, schema)
             if n:
-                actions.append(_add_action(name, path, schema))
+                actions.append(_add_action(writer, name, path, schema))
             else:
                 os.remove(path)
             return n
@@ -1347,11 +1339,11 @@ class DeltaSink(_TableSink[DeltaTable]):
         # (#3122). DuckDB checks them in one scan; where it cannot read one,
         # the Arrow path writes, and delta-rs checks them.
         inserting = (
-            _engine.rows_sql(rows, schema)
+            writer.rows_sql(rows, schema)
             if mode == "created"
-            else _engine.inserts_sql(delta, schema)
+            else writer.inserts_sql(delta, schema)
         )
-        broken = _engine.breaking(inserting, _row_checks(change.contract))
+        broken = writer.breaking(inserting, _row_checks(change.contract))
         if broken is None:
             return None
         if broken:
@@ -1360,15 +1352,17 @@ class DeltaSink(_TableSink[DeltaTable]):
             # An empty table: adding its constraints reads no rows.
             if missing:
                 dt.alter.add_constraint(missing)
-            inserted, deleted = add(_engine.rows_sql(rows, schema)), 0
+            inserted, deleted = add(writer.rows_sql(rows, schema)), 0
         else:
-            inserted, deleted = _engine.counts(delta)
+            inserted, deleted = writer.counts(delta)
             if not inserted and not deleted:
                 return 0, 0
             gone: dict[str, list[int]] = {}
             if deleted:
                 snap = DeltaSource(self.uri, storage_options=self.storage_options)._native()
-                found = _engine.deletes_by_file(None if snap is None else snap.scan, delta)
+                found = writer.deletes_by_file(
+                    change._scan(None if snap is None else snap.scan), delta
+                )
                 if found is None:
                     return None
                 gone = found
@@ -1382,10 +1376,10 @@ class DeltaSink(_TableSink[DeltaTable]):
                     name = f"part-{uuid.uuid4()}-sverify.parquet"
                     path = os.path.join(root, name)
                     pos = pa.table({"pos": pa.array(at, pa.int64())})
-                    kept = _engine.rewrite(file, pos, path)
+                    kept = writer.rewrite(file, pos, path)
                     copied += kept
                     if kept:
-                        actions.append(_add_action(name, path, schema))
+                        actions.append(_add_action(writer, name, path, schema))
                     else:
                         os.remove(path)
                     now = int(time.time() * 1000)
@@ -1393,7 +1387,7 @@ class DeltaSink(_TableSink[DeltaTable]):
                         RemoveAction(by_local[file], True, now, os.path.getsize(file), {})
                     )
             if inserted:
-                add(_engine.inserts_sql(delta, schema))
+                add(writer.inserts_sql(delta, schema))
         self._check(dt, change.contract, self._read)
         added = sum(isinstance(a, AddAction) for a in actions)
         metrics = _native_metrics(

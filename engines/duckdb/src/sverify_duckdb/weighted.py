@@ -31,6 +31,7 @@ from sverify._weighted import (
     negative,
     rows_of,
 )
+from sverify_duckdb.scan import attach
 
 if TYPE_CHECKING:
     import duckdb
@@ -46,7 +47,7 @@ def _sql(sql: str, **tables: pa.Table | Native) -> pa.Table:
         try:
             for name, table in tables.items():
                 if isinstance(table, Native):
-                    drops.append(table.attach(db, name))
+                    drops.append(attach(table, db, name))
                 else:
                     db.register(name, table)
                     drops.append(functools.partial(_unregister, db, name))

@@ -230,19 +230,6 @@ class Scan(Native):
     partitions: pa.Table | None = None
     storage: Storage | None = None
 
-    def attach(
-        self,
-        db: duckdb.DuckDBPyConnection,
-        name: str,
-        *,
-        table: bool = False,
-        positions: bool = False,
-    ) -> Callable[[], None]:
-        """DuckDB's view or table of the rows (`sverify_duckdb.scan.attach_scan`)."""
-        from sverify_duckdb.scan import attach_scan
-
-        return attach_scan(self, db, name, table=table, positions=positions)
-
     def check_schema(self, expected: pa.Schema) -> list[Mismatch]:
         """How the table's schema at this version differs from `expected`
         (`schema_mismatches`): from metadata, before any file is opened."""
@@ -255,10 +242,11 @@ class Scan(Native):
 
     def to_arrow(self) -> pa.Table:
         """The rows as an Arrow table in the scan's schema: the reference reader,
-        what an engine's scan of this descriptor must equal."""
-        from sverify_duckdb.scan import read_scan
+        what an engine's scan of this descriptor must equal, as the default
+        engine's runtime reads it (`Runtime.read`)."""
+        from sverify._store import default_runtime
 
-        return read_scan(self)
+        return default_runtime().read(self)
 
 
 @dataclass(frozen=True)

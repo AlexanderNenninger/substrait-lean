@@ -89,6 +89,11 @@ class Setting:
 #: The entry-point group a package registers its profile under.
 GROUP = "sverify.profiles"
 
+#: The dialect of a SQL string: `verify`'s, a SQL condition's and `sv.sql`'s
+#: default. A SQL string is DuckDB's SQL (#3396 Q1, ruling 405), read through
+#: the front-end of this name (`sql_front_end`).
+SQL_DIALECT = "duckdb"
+
 #: The warning when sverify's own engines are not in its metadata: an
 #: editable install from before they were plugins, or a borrowed venv.
 MISSING_BUILTINS = (
@@ -251,6 +256,39 @@ class Runtime[S](ABC):
         pipeline holds such a source as those files and keeps no copy of it
         (#2907). Default: no."""
         return False
+
+    @classmethod
+    def limits(cls, budget: str) -> str | None:
+        """What the engine makes of the memory limit `budget`
+        (`SVERIFY_MEMORY_LIMIT`, such as `4GB`): None where it applies it, else
+        a note saying why it does not, which `sverify refresh` prints once.
+        Default: None."""
+        return None
+
+    def read(self, scan: Any) -> pa.Table:
+        """The rows of `scan` (`sverify._scan.Scan`, a table format's version
+        as its files) as an Arrow table in its schema: the reference reader,
+        which an engine's own scan of the files must equal (`Scan.to_arrow`).
+        Default: none."""
+        raise NotImplementedError(f"{type(self).__name__} reads no table format's files")
+
+    def ibis(self) -> Any:
+        """The Ibis backend a connection's own Ibis queries and the pipelines'
+        state tables run on, holding the connection's tables
+        (`sverify.engine.Connection`), as an object with the backend's `name`,
+        the `backend`, made on first need, and `put(name, table)` and
+        `drop(name)` for the tables. A connection's tables belong to no engine,
+        so a connection asks the default engine's runtime (ruling 403,
+        amendment F). Default: None, and an Ibis query over a connection's
+        tables is refused."""
+        return None
+
+    def sink_writer(self) -> Any:
+        """The engine's writer of a Delta or Iceberg sink's Parquet files from
+        its state (#173), a private protocol of the core (`sverify.io._sink`,
+        `_SinkWriter`). Default: None, and a sink writes the Arrow tables
+        through delta-rs or pyiceberg."""
+        return None
 
     @abstractmethod
     def merge(self, plan: str, schema: pa.Schema, a: S, b: S, *, keep: bool) -> S | pa.Table:
