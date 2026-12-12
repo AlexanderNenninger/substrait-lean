@@ -4,10 +4,10 @@
  "license": "Apache-2.0",
  "file": "results/postgreSQL/int4.sql.out",
  "summary": {
-  "agree": 7,
+  "agree": 9,
   "disagree": 0,
   "refused": 8,
-  "skipped": 31
+  "skipped": 29
  },
  "agree_ambiguous": 0,
  "results": [
@@ -239,14 +239,12 @@
   {
    "line": 504,
    "query": "b8fd3a8ec7cc4e99",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 512,
    "query": "78fd84442fee02db",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 520,

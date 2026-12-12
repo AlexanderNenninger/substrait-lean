@@ -4,10 +4,10 @@
  "license": "Apache-2.0",
  "file": "results/postgreSQL/numeric.sql.out",
  "summary": {
-  "agree": 1,
+  "agree": 4,
   "disagree": 0,
   "refused": 58,
-  "skipped": 26
+  "skipped": 23
  },
  "agree_ambiguous": 0,
  "results": [
@@ -472,8 +472,7 @@
   {
    "line": 5039,
    "query": "ac41eae1d200701d",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 5047,
@@ -506,14 +505,12 @@
   {
    "line": 5079,
    "query": "9ddb32fa89eafcef",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 5087,
    "query": "f6b11afef501f4c4",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 5095,
