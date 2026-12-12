@@ -18,7 +18,10 @@
       false
     ]
   },
-  "description": "sverify runs plans as batch SQL on a Spark session (`sverify_spark.engine`). Spark has no streaming engine that hands operations to another one: Structured Streaming is a separate API with its own incremental execution, and sverify does not use it.",
+  "description": [
+    "sverify runs plans as batch SQL on a Spark session (`sverify_spark.engine`). Spark has no streaming engine that hands operations to another one: Structured Streaming is a separate API with its own incremental execution, and sverify does not use it.",
+    "Spark's SQL query tests at tag v4.3.0 hold no case that settles this: the SQL tests run batch queries only, so the source at the tag is the evidence instead."
+  ],
   "reference": "The reference has no engines; a fact holds for the engine it was probed on. Spark's batch engine is the only one in question.",
   "status": "no-finding",
   "evidence": "source",
