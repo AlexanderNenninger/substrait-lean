@@ -105,7 +105,7 @@ type. A query enters the gate only where sverify's own Spark session, under
 one per golden file:
 
 <!-- replay:start -->
-Totals over 16290 queries of Spark's `v4.3.0` golden files: 823 agree, 0 disagree, 9064 refused, 6403 skipped; skipped by reason: settings 4304, setup 1879, nondeterministic 118, ties 51, error 38, unparsed 13; refused by what each waits on: #866 7661, design 954, #1725 265, #27 103, #320 33, SG-12 31, SG-15 17. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`). Spark, running the lowered plan, gives the golden rows for 780 of the 822 agreements on rows ([engine.json](../replay/engine.json)); refused 42.
+Totals over 16290 queries of Spark's `v4.3.0` golden files: 841 agree, 0 disagree, 9055 refused, 6394 skipped; skipped by reason: settings 4304, setup 1879, nondeterministic 118, ties 54, error 39; refused by what each waits on: #866 7651, design 955, #1725 265, #27 103, #320 33, SG-12 31, SG-15 17. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`). Spark, running the lowered plan, gives the golden rows for 798 of the 840 agreements on rows ([engine.json](../replay/engine.json)); refused 42.
 
 | File | Agree | Disagree | Refused | Skipped | Refused by |
 |---|---:|---:|---:|---:|---|
@@ -115,6 +115,7 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 823 agree, 0 disagre
 | [column-resolution-sort](../replay/column-resolution-sort.json) | 1 | 0 | 2 | 0 | #866 2 |
 | [columnresolution-views](../replay/columnresolution-views.json) | 6 | 0 | 0 | 7 |  |
 | [comments](../replay/comments.json) | 9 | 0 | 0 | 0 |  |
+| [conditional-functions](../replay/conditional-functions.json) | 6 | 0 | 4 | 6 | #866 4 |
 | [cte](../replay/cte.json) | 4 | 0 | 24 | 19 | #866 17, design 7 |
 | [cte-command](../replay/cte-command.json) | 2 | 0 | 0 | 4 |  |
 | [cte-legacy](../replay/cte-legacy.json) | 2 | 0 | 11 | 11 | #866 11 |
@@ -133,9 +134,9 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 823 agree, 0 disagre
 | [having](../replay/having.json) | 6 | 0 | 40 | 3 | #866 35, design 5 |
 | [inner-join](../replay/inner-join.json) | 1 | 0 | 0 | 0 |  |
 | [intersect-all](../replay/intersect-all.json) | 6 | 0 | 4 | 7 | #866 3, design 1 |
-| [literals](../replay/literals.json) | 15 | 0 | 42 | 4 | #866 25, design 8, SG-12 7, #1725 2 |
+| [literals](../replay/literals.json) | 15 | 0 | 41 | 5 | #866 23, design 9, SG-12 7, #1725 2 |
 | [natural-join](../replay/natural-join.json) | 8 | 0 | 21 | 1 | #866 10, SG-15 8, design 3 |
-| [operators](../replay/operators.json) | 12 | 0 | 57 | 8 | #866 52, SG-12 4, design 1 |
+| [operators](../replay/operators.json) | 13 | 0 | 57 | 7 | #866 52, SG-12 4, design 1 |
 | [order-by](../replay/order-by.json) | 2 | 0 | 23 | 10 | #866 19, design 4 |
 | [order-by-alias](../replay/order-by-alias.json) | 3 | 0 | 11 | 3 | #866 10, design 1 |
 | [order-by-and-having-on-top-of-aggregate-with-join](../replay/order-by-and-having-on-top-of-aggregate-with-join.json) | 18 | 0 | 80 | 46 | design 80 |
@@ -143,12 +144,12 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 823 agree, 0 disagre
 | [parse-query-correctness](../replay/parse-query-correctness.json) | 21 | 0 | 10 | 0 | design 10 |
 | [pipe-operators](../replay/pipe-operators.json) | 1 | 0 | 248 | 35 | design 219, #866 29 |
 | [postgreSQL__boolean](../replay/postgreSQL__boolean.json) | 3 | 0 | 37 | 31 | #866 37 |
-| [postgreSQL__case](../replay/postgreSQL__case.json) | 6 | 0 | 2 | 13 | #866 2 |
+| [postgreSQL__case](../replay/postgreSQL__case.json) | 8 | 0 | 0 | 13 |  |
 | [postgreSQL__comments](../replay/postgreSQL__comments.json) | 5 | 0 | 0 | 1 |  |
 | [postgreSQL__create_view](../replay/postgreSQL__create_view.json) | 2 | 0 | 0 | 2 |  |
-| [postgreSQL__int4](../replay/postgreSQL__int4.json) | 7 | 0 | 8 | 31 | #866 8 |
+| [postgreSQL__int4](../replay/postgreSQL__int4.json) | 9 | 0 | 8 | 29 | #866 8 |
 | [postgreSQL__join](../replay/postgreSQL__join.json) | 7 | 0 | 31 | 84 | #866 25, design 6 |
-| [postgreSQL__numeric](../replay/postgreSQL__numeric.json) | 1 | 0 | 58 | 26 | #866 53, design 4, #27 1 |
+| [postgreSQL__numeric](../replay/postgreSQL__numeric.json) | 4 | 0 | 58 | 23 | #866 53, design 4, #27 1 |
 | [postgreSQL__select](../replay/postgreSQL__select.json) | 6 | 0 | 5 | 20 | #866 5 |
 | [postgreSQL__select_distinct](../replay/postgreSQL__select_distinct.json) | 12 | 0 | 0 | 5 |  |
 | [postgreSQL__select_having](../replay/postgreSQL__select_having.json) | 2 | 0 | 8 | 0 | design 5, #866 3 |
@@ -163,6 +164,7 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 823 agree, 0 disagre
 | [string-functions](../replay/string-functions.json) | 1 | 0 | 282 | 2 | #866 278, design 4 |
 | [typeCoercion__native__caseWhenCoercion](../replay/typeCoercion__native__caseWhenCoercion.json) | 4 | 0 | 140 | 0 | #866 123, #1725 17 |
 | [typeCoercion__native__decimalPrecision](../replay/typeCoercion__native__decimalPrecision.json) | 440 | 0 | 704 | 0 | #866 556, #1725 80, #27 68 |
+| [typeCoercion__native__division](../replay/typeCoercion__native__division.json) | 4 | 0 | 140 | 0 | #866 108, #27 16, #1725 16 |
 | [typeCoercion__native__ifCoercion](../replay/typeCoercion__native__ifCoercion.json) | 4 | 0 | 140 | 0 | #866 123, #1725 17 |
 | [typeCoercion__native__implicitTypeCasts](../replay/typeCoercion__native__implicitTypeCasts.json) | 3 | 0 | 40 | 3 | #866 26, design 12, #27 2 |
 | [typeCoercion__native__inConversion](../replay/typeCoercion__native__inConversion.json) | 22 | 0 | 266 | 0 | #866 226, #1725 35, design 5 |

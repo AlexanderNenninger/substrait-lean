@@ -1190,6 +1190,15 @@ def _execution_probes() -> list[Obs]:
         Obs("and-guard", f"SELECT a {t} WHERE b <> 0 AND a div b > 1"),
         Obs("and-guard-reversed", f"SELECT a {t} WHERE a div b > 1 AND b <> 0"),
         Obs("coalesce-guard", f"SELECT coalesce(a, a div b) {t}"),
+        # COALESCE evaluates an argument only where the ones before it are NULL, for
+        # doubles and strings too; where they are NULL it reaches the next and raises.
+        Obs("coalesce-guard-double", f"SELECT coalesce(a / 1D, a / (b * 0D)) {t}"),
+        Obs("coalesce-guard-string", f"SELECT coalesce(c, CAST(CAST(c AS INT) AS STRING)) {t}"),
+        Obs(
+            "coalesce-guard-chain",
+            f"SELECT coalesce(CAST(NULL AS INT), if(b = 0, a, NULL), a div b) {t}",
+        ),
+        Obs("coalesce-reaches", f"SELECT coalesce(if(b = 0, NULL, a), a div b) {t}"),
         Obs("case-guard-cast", f"SELECT CASE WHEN c RLIKE '^[0-9]+$' THEN CAST(c AS INT) END {t}"),
         Obs(
             "case-guard-cse",
