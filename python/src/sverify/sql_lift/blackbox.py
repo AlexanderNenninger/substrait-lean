@@ -194,7 +194,9 @@ def _scalar(lf: _Lift, node: BlackBoxCall, sub: Sub, scope: list[Column]) -> E:
         if row.name == "bit_count" and not e.type.is_int64():
             # DuckDB counts the bits of the argument's own width.
             raise Unsupported(
-                f"bit_count of a {e.type}: cast it to BIGINT (#326)", construct="function bit_count"
+                f"bit_count of a {e.type}: cast it to BIGINT (#326)",
+                issue=326,
+                construct="function bit_count",
             )
         js.append(lf.to(e, _TYPES[ty]).json if ty in _CONVERTED else e.json)
     out = _TYPES[row.result]

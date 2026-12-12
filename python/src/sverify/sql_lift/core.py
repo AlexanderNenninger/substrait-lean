@@ -139,6 +139,7 @@ def _date_plus_days(name: str, a: E, b: E) -> E:
         raise SqlUnsupported(
             f"DATE {'+' if name == 'add' else '-'} an integer that is not a constant is not "
             "supported yet (#319); write the interval, DATE + INTERVAL 1 DAY",
+            issue=319,
             construct=name.upper(),
         )
     if abs(int(b.value)) > 3_000_000:  # a date's range is about 5.8 million years
@@ -184,8 +185,11 @@ def _arith(lf: _Lift, node: sge.Expression, sub: Sub, scope: list[Column]) -> E:
             )
         return E(_fn("date_diff", [a.json, b.json], dt.int64), dt.int64)
     if not (_numeric(a.type) or a.type.is_null()) or not (_numeric(b.type) or b.type.is_null()):
+        # Arithmetic of a FLOAT rounds to 32 bits, which the model lacks (#417).
         raise SqlUnsupported(
-            f"{name} of {a.type} and {b.type} is not supported yet", construct=name.upper()
+            f"{name} of {a.type} and {b.type} is not supported yet",
+            issue=417 if a.type.is_float32() or b.type.is_float32() else None,
+            construct=name.upper(),
         )
     t = lf.common([a, b], name, sum_digits=name != "multiply")
     if t.is_null():
@@ -323,7 +327,7 @@ def _operands(lf: _Lift, es: list[E], what: str) -> list[Json]:
     if any(t.is_decimal() for t in ts) and all(t.is_decimal() or t.is_integer() for t in ts):
         t = lf.common(es, what)
         return [(e if not e.type.is_null() else lf.to(e, t)).json for e in es]
-    es = _temporal_literals(es)
+    es = _temporal_literals(es, lf.surface.issue)
     t = lf.common(es, what)
     # An integer column against integer constants that fit its type: the
     # constants at the column's type, as DuckDB binds them, so the
@@ -474,7 +478,7 @@ def _in(lf: _Lift, node: sge.In, sub: Sub, scope: list[Column]) -> E:
         x = lf.to(needle, t).json
         return E({"subquery": {"inPredicate": {"needles": [x], "haystack": rel}}}, dt.boolean)
     es = [sub(node.this), *(sub(o) for o in node.expressions)]
-    es = _temporal_literals(es)
+    es = _temporal_literals(es, lf.surface.issue)
     t = lf.common(es, "IN")
     if t.is_null():
         t = dt.int32

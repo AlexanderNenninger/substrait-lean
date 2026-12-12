@@ -74,11 +74,14 @@ def _item(c: Checked) -> dict[str, Any]:
 
 def _error(code: str, e: BaseException | str, kind: str | None = None) -> dict[str, Any]:
     message = e if isinstance(e, str) else str(e)
-    return {
+    error = {
         "code": code,
         "type": kind or (type(e).__name__ if not isinstance(e, str) else "Error"),
         "message": message,
     }
+    if (issue := getattr(e, "issue", None)) is not None:
+        error["issue"] = issue
+    return error
 
 
 def _classify(e: BaseException) -> tuple[int, str]:

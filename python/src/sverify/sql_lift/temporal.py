@@ -40,13 +40,14 @@ from sverify.sql_lift._base import (
 from sverify.sql_lift.strings import _ANONYMOUS_STRINGS
 
 
-def _temporal_literals(es: list[E]) -> list[E]:
+def _temporal_literals(es: list[E], issue: int | None) -> list[E]:
     """String constants next to a date, timestamp or time of day read as one,
-    as DuckDB casts them."""
+    as DuckDB casts them. A string the lift cannot read waits on `issue`, the
+    surface's."""
     temporal = [e.type for e in es if e.type.is_date() or e.type.is_timestamp() or e.type.is_time()]
     if not temporal:
         return es
-    es = [_temporal(e, temporal[0]) if e.type.is_string() and e.constant else e for e in es]
+    es = [_temporal(e, temporal[0], issue) if e.type.is_string() and e.constant else e for e in es]
     # Next to a DATE column, a timestamp constant at midnight compares as its
     # date (exactly); at another time, the column is cast to a timestamp.
     if any(e.type.is_date() and not e.constant for e in es):
@@ -67,28 +68,31 @@ def _as_date(e: E) -> E:
 _TIME = re.compile(r"\s*(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,6}))?)?\s*")
 
 
-def _time(e: E) -> E:
+def _time(e: E, issue: int | None) -> E:
     """A string constant as a TIME literal, in microseconds since midnight
     (#386). What DuckDB raises on, and what it reads that the model has no
     value for (`24:00:00`, an offset, digits past microseconds), is refused."""
     m = _TIME.fullmatch(e.value) if isinstance(e.value, str) else None
     if m is None:
         raise Unsupported(
-            f"cannot read {e.value!r} as a TIME; write it as HH:MM:SS[.ffffff]", construct="CAST"
+            f"cannot read {e.value!r} as a TIME; write it as HH:MM:SS[.ffffff]",
+            issue=issue,
+            construct="CAST",
         )
     h, mi, sec = int(m[1]), int(m[2]), int(m[3] or 0)
     if h > 23 or mi > 59 or sec > 59:
         raise Unsupported(
             f"cannot read {e.value!r} as a TIME: out of range (00:00:00 to 23:59:59.999999)",
+            issue=issue,
             construct="CAST",
         )
     v = dt_.time(h, mi, sec, int((m[4] or "0").ljust(6, "0")))
     return E(literal(v, dt.time), dt.time, v)
 
 
-def _temporal(e: E, t: Any) -> E:
+def _temporal(e: E, t: Any, issue: int | None) -> E:
     if t.is_time():
-        return _time(e)
+        return _time(e, issue)
     # DuckDB reads a date with spaces around it, and a timestamp with spaces
     # before it, or after it if it has a time of day (DD-16).
     text = e.value
@@ -96,7 +100,9 @@ def _temporal(e: E, t: Any) -> E:
         if t.is_date() or re.search(r"\d[ T]\d", text.strip()):
             text = text.strip()
         elif text != text.rstrip():
-            raise Unsupported(f"DuckDB cannot read {text!r} as a {t}", construct="CAST")
+            raise Unsupported(
+                f"DuckDB cannot read {text!r} as a {t}", issue=issue, construct="CAST"
+            )
         text = text.lstrip()
     try:
         if t.is_date():
@@ -104,13 +110,14 @@ def _temporal(e: E, t: Any) -> E:
             return E(literal(v, dt.date), dt.date, v)
         v = dt_.datetime.fromisoformat(text)
     except (TypeError, ValueError) as err:
-        raise Unsupported(f"cannot read {text!r} as a {t}", construct="CAST") from err
+        raise Unsupported(f"cannot read {text!r} as a {t}", issue=issue, construct="CAST") from err
     if t.is_timestamp() and t.timezone is not None:
         # A TIMESTAMPTZ literal (D53): an instant only where its text says which, by an offset.
         if v.tzinfo is None:
             raise SqlUnsupported(
                 f"{text!r} as a TIMESTAMPTZ reads the session time zone; write an offset "
                 "('2024-01-01 12:00:00+00') or the timestamp's AT TIME ZONE 'UTC' (#1725)",
+                issue=1725,
                 construct="TIMESTAMPTZ",
             )
         it = dt.Timestamp(timezone="UTC", scale=6)
@@ -119,6 +126,7 @@ def _temporal(e: E, t: Any) -> E:
         raise SqlUnsupported(
             f"{text!r} has a time zone, which a TIMESTAMP does not: write TIMESTAMPTZ "
             f"or the timestamp's AT TIME ZONE 'UTC' (#1725)",
+            issue=1725,
             construct="TIMESTAMP",
         )
     ts = dt.timestamp(scale=6)
@@ -183,6 +191,7 @@ def _at_time_zone(lf: _Lift, node: sge.AtTimeZone, sub: Sub, scope: list[Column]
         raise SqlUnsupported(
             f"AT TIME ZONE {_sql(zone) if zone is not None else '?'}: only 'UTC' is "
             f"read, in the same way as a timestamp with a time zone {INSTANT_NOTE}",
+            issue=1725,
             construct="AT TIME ZONE",
         )
     a = sub(node.this)
@@ -200,6 +209,7 @@ def _at_time_zone(lf: _Lift, node: sge.AtTimeZone, sub: Sub, scope: list[Column]
     else:
         raise SqlUnsupported(
             f"AT TIME ZONE 'UTC' of a {a.type} is not supported {INSTANT_NOTE}",
+            issue=1725,
             construct="AT TIME ZONE",
         )
     return E(cast_json(a.json, out), out, None if a.value is None else a.value)

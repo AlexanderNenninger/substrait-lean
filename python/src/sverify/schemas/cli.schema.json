@@ -165,7 +165,8 @@
       "properties": {
         "code": {"description": "A code `sverify explain` takes: usage, unsupported, refused, not_proved, timeout, memory or error. 1.x may add values.", "type": "string"},
         "type": {"description": "The exception's class.", "type": "string"},
-        "message": {"type": "string"}
+        "message": {"type": "string"},
+        "issue": {"description": "A refusal's open issue, whose work would lift it, as its number; absent where none does.", "type": "integer"}
       }
     }
   }

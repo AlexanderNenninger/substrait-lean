@@ -206,7 +206,9 @@ class Surface:
             A translation may call the shared rule (`RULES`) where it doesn't
             change the meaning.
         issue: The issue a refusal of a construct the dialect doesn't read yet
-            names (#866 for DuckDB's and Spark's lift, #3016 for T-SQL's).
+            names (#866 for Spark's lift, #3016 for T-SQL's). None for DuckDB's,
+            where such a refusal is DuckDB's own: it raises on a string it
+            cannot read.
     """
 
     read: str
@@ -233,7 +235,7 @@ class Surface:
     partial_sums: Callable[[str, Any], tuple[Any, str] | None] = lambda name, t: None
     context: Mapping[str, Any] | None = None
     translations: Mapping[type, Callable[..., Any]] = dataclasses.field(default_factory=dict)
-    issue: int = 866
+    issue: int | None = 866
 
     @property
     def profiles(self) -> dict[str, Profile]:
@@ -727,6 +729,7 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
                 f"{f.name.lower()}() is not supported yet: {_UNREAD_AGGREGATES[f.name.lower()]} "
                 "(#326)",
                 hint="write the step in Ibis, or compute it from other aggregates",
+                issue=326,
                 construct=f"function {f.name.lower()}",
                 sql=_shown(f),
             )
@@ -1645,7 +1648,9 @@ class _Lift:
             # A WITH in front of a set operation covers all its branches.
             if with_.args.get("recursive"):
                 raise Unsupported(
-                    "WITH RECURSIVE is not supported yet (#320)", construct="WITH RECURSIVE"
+                    "WITH RECURSIVE is not supported yet (#320)",
+                    issue=320,
+                    construct="WITH RECURSIVE",
                 )
             saved = self.ctes
             self.ctes = dict(saved)
@@ -3224,6 +3229,7 @@ class _Lift:
             raise SqlUnsupported(
                 f"{what} of a timestamp with a time zone and another type follows the session "
                 "time zone in DuckDB; convert with x AT TIME ZONE 'UTC' (#1725)",
+                issue=1725,
                 construct="TIMESTAMP WITH TIME ZONE",
             )
         if all(t.is_temporal() and not t.is_time() for t in ts):

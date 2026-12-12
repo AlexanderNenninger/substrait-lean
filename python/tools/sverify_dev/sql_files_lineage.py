@@ -134,19 +134,21 @@ SQL_CASES: tuple[SqlCase, ...] = (
     ),
 )
 
-#: What each kind of refusal waits on: an issue, or why sverify refuses by design.
-WAITS_ON: tuple[tuple[str, dict[str, Any]], ...] = (
-    ("one query per file", {"design": "a .sql target is one query (#1362)"}),
-    ("reads no table", {"design": "a .sql target is a query over the schema's tables (#3133)"}),
-    ("cannot parse the SQL", {"design": "the file is not SQL of the dialect: compile it first"}),
-    ("Spark SQL", {"issue": 866}),
-    ("of float32", {"issue": 417}),
-    ("unknown function", {"design": "another dialect's function, which DuckDB lacks"}),
+#: Why sverify refuses by design, by a phrase of a refusal that has no issue.
+DESIGNS: tuple[tuple[str, str], ...] = (
+    ("one query per file", "a .sql target is one query (#1362)"),
+    ("reads no table", "a .sql target is a query over the schema's tables (#3133)"),
+    ("cannot parse the SQL", "the file is not SQL of the dialect: compile it first"),
+    ("unknown function", "another dialect's function, which DuckDB lacks"),
 )
 
 
-def waits_on(reason: str) -> dict[str, Any]:
-    return next((dict(w) for match, w in WAITS_ON if match in reason), {})
+def waits_on(error: dict[str, Any], reason: str) -> dict[str, Any]:
+    """What the refusal `error` (with its first line `reason`) waits on: its
+    issue, or its design reason."""
+    if "issue" in error:
+        return {"issue": error["issue"]}
+    return next(({"design": why} for phrase, why in DESIGNS if phrase in reason), {})
 
 
 def _catalogue(qid: str, tmp: Path) -> tuple[Path, Path]:
@@ -197,7 +199,7 @@ def check(case: SqlCase) -> dict[str, Any]:
         reason = _first_line(doc["error"]["message"])
         entry["refused"] = {"code": doc["error"]["code"], "reason": reason}
         if not case.bug:
-            entry["refused"].update(waits_on(reason))
+            entry["refused"].update(waits_on(doc["error"], reason))
     for item in doc.get("items", []):
         r = item["report"]
         entry["verdict"] = r["verdict"]
