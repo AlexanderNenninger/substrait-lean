@@ -32,11 +32,13 @@ other pages link to it.
 core       every value, every behaviour of every option
    │       a profile picks a refinement: one choice per option
    ▼
-profiles   reference · Substrait · DuckDB · Polars · Spark · Snowflake
+profiles   reference · Substrait · DuckDB · Polars · Spark
    │       an engine runs its profile; Engine.Refines, Engine.Sound per plan
    ▼
-engines    DuckDB · Polars · Spark · Snowflake
+engines    DuckDB · Polars · Spark
 ```
+
+Snowflake support is out of tree ([the engines](stability.md#engines)).
 
 - The core computes on the full value space. A double is an IEEE 754
   binary64 code, `-0.0` and the negative NaN included

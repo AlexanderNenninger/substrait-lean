@@ -216,13 +216,13 @@ sverify-dbt checks a dbt-duckdb project's data tests and model contracts.
 :::
 
 ::: {.svl-row}
-[GitHub Action](how-to-command-line.md#in-github-actions){.svl-row-name}
+[GitHub Action](action-check.md){.svl-row-name}
 
 Runs sverify check and uploads its findings to code scanning as SARIF.
 :::
 
 ::: {.svl-row}
-[Docker](how-to-install.md#container-image){.svl-row-name}
+[Docker](image.md){.svl-row-name}
 
 An image with sverify and its checker, built from `distribution/docker`.
 :::

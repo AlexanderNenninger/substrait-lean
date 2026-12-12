@@ -5128,6 +5128,7 @@ dev = [
     { name = "pyrefly" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "sverify-spark" },
 ]
 
 [package.metadata]
@@ -5147,6 +5148,7 @@ dev = [
     { name = "pyrefly", specifier = ">=1.4.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.3" },
+    { name = "sverify-spark", editable = "engines/spark" },
 ]
 
 [[package]]

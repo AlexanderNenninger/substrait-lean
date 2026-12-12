@@ -8,6 +8,9 @@ import pytest
 from sverify._unsupported import Unsupported
 from sverify_spark.engine import parse_sql
 
+#: No JVM: in `core`, so `poe test` runs it.
+pytestmark = pytest.mark.backend("core")
+
 
 class _Spark:
     version = "4.3.0"
