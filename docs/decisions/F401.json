@@ -1,0 +1,13 @@
+{
+  "id": "F401",
+  "date": "2026-12-11",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "Of the global-simplification survey's architecture candidates A–H, only G is 1.0 work (F243, plus the build-speed priority). A and B wait for #904 After 1.0, and A lands only if net Lean rebuilds do not rise. C is a definitional equation named as deviations over the reference, After 1.0. D fits the core if checker speed holds. E is not a TLA+ mirror and waits for #1945. F is dropped. H follows G.",
+  "issues": [
+    904
+  ],
+  "source": "fable-ruling-401-global-simplifications.md",
+  "note": "After 1.0 does not stop an exact duplicate from landing earlier as a PR's improvement. G's steps keep the #1189 layer rules; its step 4 waits for #3260 and #3261. A runs the import simulation first, since the flip puts `KeysAllowed`/`AllowedSound` on 36 modules' rebuild path. No D-number, no core change."
+}

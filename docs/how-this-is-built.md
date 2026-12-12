@@ -51,7 +51,7 @@ check.
   when they disagree.
 - What sverify refuses. A construct the proof can't cover is refused with
   its exit; a person decides which refusals stay short and enumerable
-  ([the rejection set](rejections.md)).
+  ([the raise set](rejections.md)).
 
 ## How a change lands
 

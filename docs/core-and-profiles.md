@@ -4,7 +4,8 @@ Sverify proves things about an idealised machine, the core. Every real
 system it knows, the reference, each engine and Substrait, is that machine
 with its options narrowed: a profile.
 [The reference semantics](reference-semantics.md) states what each option
-does under the reference.
+does under the reference, and [Terminology](core-semantics.md#terminology)
+states each term of the design in full.
 
 ## The core: an abstract machine
 
@@ -14,10 +15,9 @@ core allows every value of every option at once. Integer overflow may
 raise, wrap or saturate there; `-0.0` and `0.0` may be one value or two;
 a sum of doubles may add in any order.
 
-The core works on the full value space. A double is an IEEE 754 binary64
-code, `-0.0` and the negative NaN included, and `+ - × ÷` are the exact
-result rounded once. The core is a formal Lean specification in `core/`,
-and it holds no engine's workaround: no shim, no quirk, no engine version.
+The core is a Lean specification in `core/`, on the full value space
+([Terminology](core-semantics.md#terminology)), and it holds no engine's
+workaround: no shim, no quirk, no engine version.
 
 ## A profile: the core narrowed
 
@@ -41,7 +41,8 @@ belongs to no engine.
 
 - It is strict where engines disagree. Integer overflow, division by zero,
   a domain error, a double operation that overflows to `±∞` or creates a
-  NaN, an out-of-range cast or date: each raises. A proved plan's
+  NaN, an out-of-range cast or date: each raises
+  ([the raise set](rejections.md) lists every case). A proved plan's
   preconditions, stated or inferred, rule these out, so the plan never
   reaches them on any engine.
 - Where it picks a value, it picks one every engine gives natively or with
@@ -106,4 +107,3 @@ changes no proof about the core.
 [The trusted base](trusted-base.md) lists what each result rests on;
 [Engine profiles](engine-profiles.md) has each engine's translation and
 shims.
-

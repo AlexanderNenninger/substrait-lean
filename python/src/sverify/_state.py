@@ -18,7 +18,7 @@ other plan, so each engine's lowering groups rows as the model compares them
 (one NaN, `-0.0` equal to `0.0`, NULLs equal to each other, lists by their
 elements), and a store for another engine runs the same plan there. Where a
 lowering refuses it (struct columns, #94), the rows are added up in Arrow
-with `_weighted.consolidated`, which groups them the same way.
+with the store's `Runtime.consolidated`, which groups them the same way.
 
 The store's other operations (setting, negating and expanding weights)
 compare no values, so each store does them its own way.
@@ -29,7 +29,7 @@ from __future__ import annotations
 import pyarrow as pa
 
 from sverify._store import MERGE_A, MERGE_B, State, store_for
-from sverify._weighted import WEIGHT, arrow_of, by_keys, consolidated
+from sverify._weighted import WEIGHT, arrow_of, by_keys
 from sverify.profiles import Runtime
 
 __all__ = ["Merger", "State", "arrow_of", "by_keys", "store_for"]
@@ -84,7 +84,9 @@ class Merger:
                 return self.store.merge(plan, self.schema, a, b, keep=keep)
             except Unsupported as e:
                 self.refused = f"{type(e).__name__}: {e}"
-        merged = consolidated(arrow_of(a).cast(self.schema), arrow_of(b).cast(self.schema))
+        merged = self.store.consolidated(
+            arrow_of(a).cast(self.schema), arrow_of(b).cast(self.schema)
+        )
         if keep:
             return self.store.kept(merged)
         return merged

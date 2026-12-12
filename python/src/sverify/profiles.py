@@ -351,6 +351,68 @@ class Runtime[S](ABC):
 
         return by_keys(arrow_of(z), columns, arrow_of(keys), keep=False)  # type: ignore[arg-type, return-value]
 
+    # The operations below group rows or match whole rows (ruling 403,
+    # amendment C, C-2): the engine's, with no default here, so the model's
+    # equality for grouping is written once per engine and not a second time
+    # in pyarrow. Each takes Arrow tables, and where noted a handle of the
+    # engine's (a `Scan` DuckDB reads), and gives Arrow.
+    # `sverify_duckdb.weighted.WeightedSQL` is DuckDB's.
+
+    @abstractmethod
+    def consolidated(self, *parts: pa.Table) -> pa.Table:
+        """The weighted tables added up: the weights of equal rows summed,
+        rows of weight 0 left out."""
+
+    @abstractmethod
+    def matching(self, z: Any, rows: pa.Table) -> pa.Table:
+        """The rows of the weighted table `z` (or handle) equal to some row
+        of `rows`, with their weights."""
+
+    @abstractmethod
+    def split_matching(self, table: pa.Table, rows: pa.Table) -> tuple[pa.Table, pa.Table]:
+        """The rows of `table` equal to some row of `rows`, and the others."""
+
+    @abstractmethod
+    def missing(self, table: Any, change: pa.Table) -> pa.Table:
+        """The rows the weighted table `change` deletes more copies of than
+        `table` (or handle) holds, each weighted by the copies it lacks."""
+
+    @abstractmethod
+    def weights_in(self, z: Any, rows: pa.Table) -> pa.Array:
+        """The weight in `z` (or handle) of each row of `rows`, 0 where `z`
+        lacks it."""
+
+    @abstractmethod
+    def duplicate_keys(self, table: Any, cols: Sequence[str], among: pa.Table | None = None) -> int:
+        """How many copies beyond the first the keys `cols` of `table` (or
+        handle) have, over all keys or only those of `among`; NULLs equal."""
+
+    @abstractmethod
+    def duplicate_key_rows(
+        self, table: Any, cols: Sequence[str], among: pa.Table | None, limit: int
+    ) -> pa.Table:
+        """Up to `limit` rows of `table` (or, with `among`, of `among`) whose
+        key `cols` occurs more than once in `table`; NULLs equal."""
+
+    @abstractmethod
+    def key_counts(self, z: pa.Table, cols: Sequence[str]) -> list[int]:
+        """For each row of the weighted table `z`, the copies over all rows
+        with its key `cols`; NULLs equal."""
+
+    @abstractmethod
+    def key_indices(self, z: pa.Table, cols: Sequence[str], keys: pa.Table) -> pa.Array:
+        """The positions of the rows of `z` whose `cols` equal a row of
+        `keys`, NULLs equal, in `z`'s order."""
+
+    def row_count(self, table: Any) -> int:
+        """How many rows `table` has: an Arrow table's here, an engine
+        handle's in the store that reads it."""
+        import pyarrow as pa
+
+        if isinstance(table, pa.Table):
+            return table.num_rows
+        raise NotImplementedError(f"{type(self).__name__} counts no rows of {type(table).__name__}")
+
 
 @dataclass(frozen=True)
 class ProfilePlugin:

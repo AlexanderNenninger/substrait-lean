@@ -1,0 +1,16 @@
+{
+  "id": "F404",
+  "date": "2026-12-12",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "A reading, with no semantic change: PR #3463's merge of core-semantics.md's design sections into \"Terminology\" keeps every statement's meaning except one, where \"its values\" came to attach to an option instead of the core's value domain; the line is restated so that the core computes on the full value space (a double is an IEEE 754 binary64 code, −0.0 and the negative NaN included).",
+  "issues": [
+    3385
+  ],
+  "prs": [
+    3463
+  ],
+  "source": "fable-ruling-404-3463-design-wording.md",
+  "note": "Asked for #3385 item 3 by the #3346 session. The fix and the CLAUDE.md wording were applied at 34c0534ef and checked. Recorded because CLAUDE.md gives every theory advisor ruling an entry; it decides nothing new."
+}

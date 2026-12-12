@@ -22,6 +22,7 @@ from sverify._parts import Backend, Lazy, Part, PartsStore
 from sverify._scan import Scan, local_path
 from sverify._store import MERGE_A, MERGE_B
 from sverify._weighted import WEIGHT
+from sverify_duckdb.weighted import WeightedSQL
 
 #: The bytes of state one shuffle partition of a consolidation holds.
 PARTITION_BYTES = 128 * 2**20
@@ -161,7 +162,7 @@ def lazy_plan(df: Any, spark: Any) -> Lazy:
     return Lazy(df, df.limit(0).toArrow().schema, SparkBackend(spark))
 
 
-class SparkStore(PartsStore):
+class SparkStore(WeightedSQL, PartsStore):
     """A view's state as parts of Parquet files that Spark writes."""
 
     def default_backend(self) -> Backend:

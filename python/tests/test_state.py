@@ -2,7 +2,7 @@
 
 The merge plan (`sverify._state.Merger`) must group rows as the model
 compares them on every engine: these tests run it on each engine and compare
-with `_weighted.consolidated`, the Arrow grouping it replaces. Then views on
+with DuckDB's `consolidated` (`sverify_duckdb.weighted`), the grouping it replaces. Then views on
 DuckDB keep their state in DuckDB, views on other engines in Arrow, and both
 give the rows a recomputation gives."""
 
@@ -22,12 +22,13 @@ from sverify import _duckdb
 from sverify._parts import PartsState
 from sverify._scan import Resident
 from sverify._state import Merger, arrow_of
-from sverify._weighted import WEIGHT, consolidated, negated
+from sverify._weighted import WEIGHT, negated
 from sverify.engine import put_table, run_plan
 from sverify.incremental import Pipeline
 from sverify.io import Changes
 from sverify.testing import installed_engines
 from sverify_duckdb import DuckDBStore
+from sverify_duckdb.weighted import consolidated
 
 NAN = float("nan")
 
