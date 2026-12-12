@@ -179,7 +179,7 @@ def _semantics(dialect: str, semantics: str) -> Semantics:
     try:
         plugin, _ = profiles.sql_front_end(dialect)
     except ValueError as e:
-        raise profiles.not_installed(dialect) or ValueError(f"sverify.sql: {e}") from None
+        raise ValueError(f"sverify.sql: {e}") from None
     from sverify.contracts import semantics_names
 
     # Portable semantics, and the profile of each engine that reads SQL that `verify`

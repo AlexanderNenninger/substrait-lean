@@ -323,7 +323,6 @@ reference:
       - errors.ExportError
       - errors.MemoryLimitError
       - errors.CheckerVersionError
-      - errors.EngineMissingError
       - errors.EngineVersionError
       - errors.EngineSettingsError
       - errors.SecretError

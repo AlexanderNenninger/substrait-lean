@@ -181,15 +181,6 @@ class MemoryLimitError(SverifyError, MemoryError):
         engine) or `SVERIFY_CHECKER_MEMORY_MB` (the checker)."""
 
 
-class EngineMissingError(SverifyError, ImportError):
-    """An engine a call names, as the engine to run on, the dialect to read
-    or the semantics to verify under, is an extra that is not installed
-    (ruling 405): the message names `pip install 'sverify[<engine>]'`.
-    An `ImportError`."""
-
-    code = "engine_missing"
-
-
 class SverifyWarning(UserWarning):
     """The base of every warning sverify issues. In a CI job,
     `warnings.filterwarnings("error", category=SverifyWarning)` (or pytest's
