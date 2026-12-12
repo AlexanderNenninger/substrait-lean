@@ -203,12 +203,15 @@ def test_the_map_names_each_page_s_site_section(pages):
     sections = re.findall(r"^  - title: (.+)\n    dir: (\S+)$", config, re.M)
     titles = {folder: title for title, folder in sections} | {"": "landing page"}
     site = module.site_names()
+    checked = 0
     for line in (ROOT / "docs" / "README.md").read_text(encoding="utf-8").splitlines():
         row = re.match(r"^\| \[[^\]]+\]\(([a-z0-9-]+\.md)\) \|.*\| ([^|]*) \|$", line)
         if row:
             page, cell = f"docs/{row[1]}", row[2].strip()
             expected = titles[site[page][0]] if page in site else ""
             assert cell == expected, (page, cell, expected)
+            checked += 1
+    assert checked > 40, checked
 
 
 def test_the_examples_page_is_getting_started(pages):
