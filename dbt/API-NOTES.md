@@ -299,7 +299,7 @@ matched as DuckDB resolves names (catalog, schema, table, with the defaults
 ### 15. No key that lets NULLs repeat
 
 dbt's `unique` test, and a SQL `UNIQUE` constraint, let several rows have
-NULL; `sv.unique` counts NULLs as one value (`_weighted.duplicate_keys`:
+NULL; `sv.unique` counts NULLs as one value (`Runtime.duplicate_keys`:
 "NULLs equal"). Proving `sv.unique` implies dbt's test, but assuming it
 from dbt's test is unsound for a nullable column.
 

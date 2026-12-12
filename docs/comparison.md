@@ -14,7 +14,7 @@ claim about sverify below links to the doc, test or issue that backs it;
 | What does a pass say? | These rows pass | These rows pass | The columns and types match | The postcondition holds on every such input |
 
 A rule sverify proves can be left out of `dbt build`:
-[sverify-dbt](../dbt/README.md#how-a-project-becomes-contracts) reads a
+[sverify-dbt](dbt-reference.md#how-a-project-becomes-contracts) reads a
 project's tests as preconditions and postconditions and reports which
 hold on every run. Many tests hold by construction (`unique` on a `GROUP BY`
 key, `not_null` on a filtered column), and those are the cheap ones to prove.
@@ -60,8 +60,8 @@ preconditions ([contracts theorems](proved-theorems.md#contracts)).
   ([README](../python/README.md)).
 - It reads a subset of SQL and a subset of Ibis; the rest is refused with the
   construct named ([what the SQL lift reads](reference-semantics.md)).
-- It reads DuckDB projects in dbt; singular and unit tests are listed as not
-  checked ([sverify-dbt's limits](../dbt/README.md#limits)).
+- It reads DuckDB and Spark projects in dbt; singular and unit tests are listed as not
+  checked ([sverify-dbt's limits](dbt-reference.md#limits)).
 
 ## Using them together
 

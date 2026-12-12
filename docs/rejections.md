@@ -1,7 +1,7 @@
-# The rejection set
+# The raise set
 
-The reference raises on a short list of edge cases, the ones where engines
-disagree on the answer. Each has a precondition that rules it out, and
+The reference raises on a short list of edge cases, its raise set: the ones
+where engines disagree on the answer. Each has a precondition that rules it out, and
 sverify works most of them out for you.
 
 ## Where the reference raises
@@ -64,7 +64,7 @@ Where the engine's recorded facts show it gives a value the reference raises
 on, or raises where the reference gives one, its profile says so, and the
 matching precondition still rules the raise out. DuckDB's profile records
 its probed double and integer behaviour, and Polars's floors integer `//`
-and `%`. An engine's rejection set differs from the reference's only where
+and `%`. An engine's raise set differs from the reference's only where
 its facts record a difference
 ([the ledgers](https://alexandernenninger.github.io/sverify/ledgers/)).
 

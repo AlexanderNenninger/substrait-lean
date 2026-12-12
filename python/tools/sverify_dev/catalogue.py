@@ -363,9 +363,9 @@ def contract(q: Query, schemas: dict[str, Any], profile: Profile) -> tuple[dict,
 def requires_hold(con: Connection, requires: dict) -> str | None:
     """None if the synthetic tables meet the preconditions, else the first
     that fails."""
-    from sverify._weighted import duplicate_keys
     from sverify.conditions import Unique
     from sverify.contracts import discharge
+    from sverify_duckdb.weighted import duplicate_keys
 
     for t, conds in requires.items():
         for c in conds:

@@ -972,7 +972,7 @@ def _(mo):
     Snowflake SQL; Snowflake's profile and running plans on it come before
     1.0.
     [The engines](https://github.com/AlexanderNenninger/sverify/blob/main/docs/stability.md#engines) has the details. Lean's reference profile is the reference,
-    one of the [profiles that refine the core](https://github.com/AlexanderNenninger/sverify/blob/main/docs/core-semantics.md#core-profiles-and-engines),
+    one of the [profiles that refine the core](https://github.com/AlexanderNenninger/sverify/blob/main/docs/core-semantics.md#terminology),
     and the tests use DuckDB as their default oracle. DuckDB and Polars are
     characterized fact by fact, each fact with its evidence
     ([the ledgers](https://alexandernenninger.github.io/sverify/ledgers/)). DuckDB and Polars run Lean's
@@ -1453,7 +1453,7 @@ def _(mo):
     zero: −0.0 equals 0.0, so `-0.0 >= 0` holds, and a result may show
     either. Lean's core keeps both zeros and signed NaNs, and the reference
     profile reads them this way
-    ([core, profiles and engines](https://github.com/AlexanderNenninger/sverify/blob/main/docs/core-semantics.md#core-profiles-and-engines)).
+    ([terminology](https://github.com/AlexanderNenninger/sverify/blob/main/docs/core-semantics.md#terminology)).
     An order like Rust's `f64::total_cmp` splits both
     ([`docs/how-it-works.md`](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-it-works.md#doubles-under-the-reference-profile)).
     Here is a table with both zeros and NaN:

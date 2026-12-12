@@ -23,7 +23,7 @@ resolve and that no page names the old place of the engine facts.
 | [landing.md](landing.md) | everyone: what sverify checks in one example, the three ways in, the engines, install | landing page |
 | [python/README.md](../python/README.md) | users: what sverify does, install, a first contract | PyPI page |
 | [README.md](../README.md) | contributors: the parts, the Lean project, development | |
-| [dbt/README.md](../dbt/README.md) | analytics engineers: sverify-dbt | |
+| [dbt/README.md](../dbt/README.md) | analytics engineers: what sverify-dbt does, install, a first check | PyPI page |
 | [templates/pipelines/README.md](templates/pipelines/README.md) | platform teams: the pipelines template | |
 
 ## Tutorial
@@ -81,6 +81,8 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [engine-duckdb.md](engine-duckdb.md) | DuckDB: when you need it, install and version, what is proved, shims, known differences, settings, limits | Engines |
 | [engine-polars.md](engine-polars.md) | Polars, on its streaming engine: the same entries | Engines |
 | [engine-spark.md](engine-spark.md) | Spark 4: the same entries | Engines |
+| [dbt-reference.md](dbt-reference.md) | What sverify-dbt reads: its adapters, how a model's tests become its contract, each dbt test with its condition, materializations, limits, the replay of dbt's suites | dbt |
+| [dbt-measurements.md](dbt-measurements.md) | sverify-dbt on public dbt projects: models read, tests proved, refusals by cause, time and memory, test queries skipped | dbt |
 | [action-check.md](action-check.md) | The check action: a workflow, inputs and outputs from `action.yml`, SARIF, pinning, permissions | CI and containers |
 | [image.md](image.md) | The container image: contents, build, running `check` | CI and containers |
 | [action-pipelines.md](action-pipelines.md) | The pipelines template's `setup` and `store` actions | CI and containers |
@@ -125,7 +127,6 @@ the test fails a page of more than 600 lines (a tutorial or how-to page) or
 | [layers.md](layers.md) | The layers of the Python package |
 | [teaching.md](teaching.md) | How each feature is taught: its sentence, first contact, notebook and theorem; every refusal with its exit |
 | [build-performance.md](build-performance.md) | The Lean build's time and memory per module, how they are measured, and the budget CI checks |
-| [dbt-measurements.md](dbt-measurements.md) | sverify-dbt on public dbt projects: models read, tests proved, refusals by cause, time and memory, test queries skipped |
 | [CHANGELOG.md](CHANGELOG.md) | What each release changed; the release folds [changelog.d/](changelog.d/README.md)'s fragments into it |
 
 ## Where each topic lives

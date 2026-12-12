@@ -480,6 +480,14 @@ def caseChain (c t e : Json) : Json :=
     | _, _ => obj [("ifThen", obj [("ifs", Json.arr #[first]), ("else", e)])]
   | _ => obj [("ifThen", obj [("ifs", Json.arr #[first]), ("else", e)])]
 
+/-- The options of `v IN (o₁, …, oₙ)` as `Parse` reads it,
+`((v = o₁ OR v = o₂) OR …) OR v = oₙ`, from the chain's left operand `e`
+down, with the options above it in `acc`; `none` for any other expression. -/
+def inOptions (v : Expr) (acc : List Value) : Expr → Option (List Value)
+  | .bin .or a (.bin .eq v' (.lit o)) => if v' == v then inOptions v (o :: acc) a else none
+  | .bin .eq v' (.lit o) => if v' == v then some (o :: acc) else none
+  | _ => none
+
 /-- Write `e` over input columns of kinds `cols`; `ctx` is the kind a literal
 at the top should be written as. -/
 def writeExpr (cols : List WKind) (ctx : WKind) : Expr → Json
@@ -769,6 +777,24 @@ def writeExpr (cols : List WKind) (ctx : WKind) : Expr → Json
       | _, _ =>
         let (ka, kb) := if isConst a && isConst b then (ctx, ctx) else (ka, kb)
         call (BinFn.anchor f) [writeExpr cols ka a, writeExpr cols kb b]
+    -- `v IN (o₁, …)` as one `or` of its equalities, which `Parse` reads back
+    -- as the same chain: flat, where the chain of `OR`s nests a level per
+    -- option (#3370), and `v` written once, where each level would ask the
+    -- kind of the chain below it (#1902). Each equality is the one the
+    -- chain's own level writes. A `singularOrList` would need its options'
+    -- nullability to match `v`'s, which the writer does not know.
+    | .or =>
+      let dflt := fun (_ : Unit) => call (BinFn.anchor f) [writeExpr cols ka a, writeExpr cols kb b]
+      match b with
+      | .bin .eq v (.lit o) =>
+        let chain := if isConst v || v matches .un (.dkind _ _) _ then none else inOptions v [o] a
+        match chain with
+        | some os =>
+          let k := wkind cols v
+          let wv := writeExpr cols k v
+          call (BinFn.anchor .or) (os.map fun o => call (BinFn.anchor .eq) [wv, writeLit k o])
+        | none => dflt ()
+      | _ => dflt ()
     | _ => call (BinFn.anchor f) [writeExpr cols ka a, writeExpr cols kb b]
   -- A double's negation and `ABS`, as the parser reads `negate` and `abs` of a
   -- double (`Parse.mkFloatCall`): written as those calls, so that they read

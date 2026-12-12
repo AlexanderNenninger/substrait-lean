@@ -32,6 +32,7 @@ from sverify.observation import Lenses
 if TYPE_CHECKING:
     import pyarrow as pa
 
+    from sverify.profiles import Runtime
     from sverify.report import Condition, Needed, UnprovedReason
 
 
@@ -102,10 +103,13 @@ class TableCondition:
         `key` gives the next key result and its counterexample."""
         raise NotImplementedError
 
-    def check_batch(self, t: str, inserts: pa.Table, new: pa.Table | Any) -> Discharged | None:
+    def check_batch(
+        self, t: str, inserts: pa.Table, new: pa.Table | Any, *, runtime: Runtime
+    ) -> Discharged | None:
         """Check it on a batch of source `t` that inserts `inserts`, against
         the `new` table, raising `PreconditionError`; None if the batch is
-        checked elsewhere."""
+        checked elsewhere. `runtime` is the pipeline's, which reads `new`
+        where its engine holds it (ruling 403, amendment E)."""
         return None
 
 
@@ -161,15 +165,15 @@ class Unique(TableCondition):
         value = "a key" if ok else "not shown to be a key"
         return Postcondition(self.label, ok, value, cex)
 
-    def check_batch(self, t: str, inserts: pa.Table, new: pa.Table | Any) -> Discharged | None:
-        from sverify._weighted import duplicate_keys
-
-        if inserts.num_rows and (clash := duplicate_keys(new, self.cols, inserts)):
+    def check_batch(
+        self, t: str, inserts: pa.Table, new: pa.Table | Any, *, runtime: Runtime
+    ) -> Discharged | None:
+        if inserts.num_rows and (clash := runtime.duplicate_keys(new, self.cols, inserts)):
             raise PreconditionError(
                 f"{clash} inserted key(s) of {t} violate {self.label}{ROWS_ASIDE}",
                 source=t,
                 condition=self,
-                rows=_duplicate_rows(inserts, new, self.cols),
+                rows=_duplicate_rows(inserts, new, self.cols, runtime=runtime),
             )
         return Discharged(t, self.label, ON_DATA)
 
@@ -634,10 +638,10 @@ class MaxRows(TableCondition):
         value = "no bound on the rows" if n is None else f"at most {n:,} rows"
         return Postcondition(self.label, n is not None and n <= self.n, value)
 
-    def check_batch(self, t: str, inserts: pa.Table, new: pa.Table | Any) -> Discharged | None:
-        from sverify._weighted import row_count
-
-        if (n := row_count(new)) > self.n:
+    def check_batch(
+        self, t: str, inserts: pa.Table, new: pa.Table | Any, *, runtime: Runtime
+    ) -> Discharged | None:
+        if (n := runtime.row_count(new)) > self.n:
             raise PreconditionError(
                 f"{n - self.n} row(s) of {t} violate {self.label}{ROWS_HELD}",
                 source=t,
@@ -1540,14 +1544,17 @@ ROWS_SHOWN = 10
 
 
 def _duplicate_rows(
-    inserts: pa.Table, new: pa.Table | Any, cols: Sequence[str], limit: int = ROWS_SHOWN
+    inserts: pa.Table,
+    new: pa.Table | Any,
+    cols: Sequence[str],
+    limit: int = ROWS_SHOWN,
+    *,
+    runtime: Runtime,
 ) -> pa.Table | None:
     """Up to `limit` inserted rows whose key `cols` occurs more than once in
     the `new` table (None if they cannot be fetched)."""
     try:
-        from sverify._weighted import duplicate_key_rows
-
-        return duplicate_key_rows(new, cols, inserts, limit)
+        return runtime.duplicate_key_rows(new, cols, inserts, limit)
     except Exception:
         return None
 

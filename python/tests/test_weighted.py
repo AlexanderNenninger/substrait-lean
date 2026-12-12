@@ -10,13 +10,12 @@ import pytest
 
 from sverify._weighted import (
     WEIGHT,
-    consolidated,
-    duplicate_keys,
     expanded,
     negated,
     weighted,
 )
 from sverify.incremental import _apply_change, arrow_rows, row_key, snapshot_diff
+from sverify_duckdb.weighted import consolidated, duplicate_keys
 
 
 def z(rows: list[tuple], weights: list[int], schema: pa.Schema) -> pa.Table:
@@ -72,6 +71,38 @@ def test_expanded():
     assert arrow_rows(expanded(z([(1,), (2,), (3,)], [2, 0, 1], s))) == [(1,), (1,), (3,)]
     with pytest.raises(ValueError):
         expanded(z([(1,)], [-1], s))
+
+
+def test_expanded_repeats_rows_as_the_sql_did():
+    """`expanded` in pyarrow (ruling 403, C-1) gives what DuckDB's
+    `SELECT row FROM idx, range(weight) ORDER BY 1` gave: the same rows, each
+    as many times, in the same order, values bit for bit (`-0.0`, a NaN
+    payload, NULLs, lists)."""
+    import struct
+
+    import duckdb
+
+    payload = struct.unpack("<d", struct.pack("<Q", 0x7FF8000000000123))[0]
+    rows = pa.table(
+        {
+            "x": [1.0, -0.0, math.nan, payload, None, 2.5],
+            "l": [[1], [2, 3], None, [], [4], [5]],
+            WEIGHT: pa.array([2, 0, 3, 1, 1, 4], pa.int64()),
+        }
+    )
+    idx = pa.table({"i": pa.array(range(rows.num_rows), pa.int64()), "w": rows.column(WEIGHT)})
+    con = duckdb.connect()
+    con.register("idx", idx)
+    take = con.sql("SELECT i FROM idx, range(w) ORDER BY 1").to_arrow_table().column("i")
+    want = rows.drop_columns([WEIGHT]).take(take)
+    got = expanded(rows)
+    assert got.schema == want.schema
+    assert got.column("l").to_pylist() == want.column("l").to_pylist()
+
+    def bits(t: pa.Table) -> list[bytes | None]:
+        return [None if v is None else struct.pack("<d", v) for v in t.column("x").to_pylist()]
+
+    assert bits(got) == bits(want)
 
 
 def test_snapshot_diff_is_the_bag_difference():

@@ -13,7 +13,6 @@ from pyiceberg.table.snapshots import Operation
 import sverify as sv
 from _pipelines import batch, discharged, recomputed, rows
 from sverify import routes
-from sverify._weighted import consolidated
 from sverify.conditions import ON_DATA
 from sverify.contracts import SCHEMA
 from sverify.errors import PreconditionError
@@ -21,6 +20,7 @@ from sverify.incremental import arrow_rows, change_table, snapshot_diff
 from sverify.io import IcebergSink, IcebergSource
 from sverify.io._common import ColumnStats, stats_facts
 from sverify.io.iceberg import CONTRACT
+from sverify_duckdb.weighted import consolidated
 
 SCHEMA_ORDERS = pa.schema(
     [

@@ -291,8 +291,25 @@ def test_the_state_store_is_the_engine_s(installed: None) -> None:
     assert isinstance(store_for("duckdb"), DuckDBStore)
     with pytest.raises(TypeError):
         Runtime()  # type: ignore[abstract]
-    with pytest.raises(ValueError, match=r"'snowflake' has no runtime .*'duckdb'"):
+    with pytest.raises(ValueError, match=r"'snowflake' keeps no pipeline state .*'duckdb'"):
         store_for("snowflake")
+
+
+def test_a_runtime_that_only_runs_plans_keeps_no_state() -> None:
+    """A runtime that leaves the operations that group rows abstract (an
+    engine that runs plans and keeps no pipeline state, as an out-of-tree
+    one may) is refused by name, not with Python's `TypeError` (ruling 403,
+    amendment C)."""
+    from sverify._store import _keeps_state
+    from sverify.profiles import Runtime
+
+    class RunsOnly(Runtime):
+        def merge(self, plan, schema, a, b, *, keep):
+            raise NotImplementedError
+
+    assert not _keeps_state(RunsOnly)
+    assert not _keeps_state(None)
+    assert _keeps_state(DummyRuntime)
 
 
 @pytest.mark.parametrize("engine", ["duckdb", "polars", "spark"])
@@ -314,7 +331,7 @@ def test_an_engine_beside_a_sverify_of_another_build_says_which_to_align(engine)
 
 #: PLUGIN_API and ProfilePlugin's fields; change both together.
 PINNED = (
-    8,
+    9,
     (
         "engine",
         "title",

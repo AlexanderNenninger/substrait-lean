@@ -52,6 +52,20 @@ def test_set_version_moves_every_place_at_once(tmp_path, version):
 
 
 @needs_repo
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+def test_set_version_moves_the_duckdb_pin_of_an_engine(tmp_path, engine):
+    """Polars's and Spark's `run` extras pin `sverify-duckdb[run]` (ruling 403,
+    C-3): the bump moves it with their `sverify` pin."""
+    mod = _script()
+    name = f"engines/{engine}/pyproject.toml"
+    (tmp_path / name).parent.mkdir(parents=True)
+    shutil.copy(REPO / name, tmp_path / name)
+    text = mod.rewrite((tmp_path / name).read_text(), "9.9.9", mod.PINS[name])
+    assert '"sverify-duckdb[run]==9.9.9"' in text
+    assert '"sverify==9.9.9"' in text
+
+
+@needs_repo
 def test_set_version_refuses_what_is_no_version(tmp_path):
     with pytest.raises(SystemExit):
         _script().set_version("main", tmp_path)

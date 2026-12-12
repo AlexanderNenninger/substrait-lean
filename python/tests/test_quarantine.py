@@ -26,6 +26,7 @@ from ibis import _
 
 import sverify as sv
 from sverify import _quarantine
+from sverify._store import default_runtime
 from sverify.errors import PreconditionError
 from sverify.incremental import Changes
 from sverify.io import DeltaSink, DeltaSource, StaticSource
@@ -118,7 +119,7 @@ def test_split_batch_matches_split_snapshot():
     con = sv.connect()
     conds, keys = [_.amount >= 0], [sv.unique("id")]
     before = table([(1, 5), (2, -1), (3, 1), (3, 2), (4, None)])
-    k, q = _quarantine.split_snapshot(con, before, conds, keys, 0)
+    k, q = _quarantine.split_snapshot(con, before, conds, keys, 0, runtime=default_runtime())
     assert bag(k) == Counter({(1, 5): 1})
     change = pa.concat_tables(
         [
@@ -126,9 +127,9 @@ def test_split_batch_matches_split_snapshot():
             _quarantine.weighted(table([(3, 2), (2, -1)]), -1),
         ]
     )
-    moves = _quarantine.split_batch(con, k, q, change, conds, keys, 1)
+    moves = _quarantine.split_batch(con, k, q, change, conds, keys, 1, runtime=default_runtime())
     after = table([(1, 5), (3, 1), (4, None), (5, 1), (1, 2)])
-    k2, q2 = _quarantine.split_snapshot(con, after, conds, keys, 1)
+    k2, q2 = _quarantine.split_snapshot(con, after, conds, keys, 1, runtime=default_runtime())
     new_kept = Counter(bag(k)) + Counter(
         {(r["id"], r["amount"]): r["__weight"] for r in moves.kept.to_pylist()}
     )

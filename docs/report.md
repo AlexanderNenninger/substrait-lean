@@ -108,6 +108,6 @@ there too (`UnverifiedRunError`) unless `unverified=True` says otherwise.
 `report.to_substrait()` exports the proved plan with its contract.
 
 [Contracts](how-to-contracts.md#contracts) shows reports in full, and
-[the rejection set](reference-semantics.md#errors) what a report may
-refuse.
+[the raise set](rejections.md) where a plan may raise and how a report
+names what it needs.
 

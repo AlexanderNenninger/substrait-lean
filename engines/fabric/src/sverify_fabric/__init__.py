@@ -15,7 +15,7 @@ from sverify import _meta
 
 # An engine built from main beside PyPI's sverify of the same version number
 # fails deep inside sverify with a TypeError (#1585): check the interface first.
-if getattr(_meta, "PLUGIN_API", None) != 8:
+if getattr(_meta, "PLUGIN_API", None) != 9:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
         f"needs a sverify of its own build, found sverify {_meta.VERSION}: "

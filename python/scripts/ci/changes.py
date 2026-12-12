@@ -94,8 +94,11 @@ AREAS: dict[str, str] = {
     # The `sverify check` action and the pre-commit hook, and the CLI they run.
     "action": r"^(distribution/github-action/|\.pre-commit-hooks\.yaml$|python/src/sverify/cli/)",
     # sverify-dbt reads sverify and what the checker proves; the tour's dbt
-    # notebook runs there too.
-    "dbt-inputs": r"^(docs/notebooks/08_dbt\.py$|python/|core/|analysis/|engines/)",
+    # notebook runs there too, and a test compares the dbt guide's sample output
+    # with a check.
+    "dbt-inputs": (
+        r"^(docs/notebooks/08_dbt\.py$|docs/how-to-dbt\.md$|python/|core/|analysis/|engines/)"
+    ),
     # Both replays call `verify`: any change to the package's own code can
     # move them, its I/O, CLI, skills and schemas cannot.
     "sverify-code": r"^python/src/sverify/(?!(io|cli|skills|schemas)/)",
@@ -232,6 +235,7 @@ def pull_request(files: list[str], head_ref: str, root: Path = ROOT) -> dict[str
         not (area_of(f, "docs") or area_of(f, "ledger"))
         or runs_examples(f, root)
         or area_of(f, "replay-inputs")
+        or (area_of(f, "docs") and area_of(f, "dbt-inputs"))
         for f in files
     )
     out["code"] = code
