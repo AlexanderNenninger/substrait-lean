@@ -259,7 +259,8 @@ class SQLStep(ContractedTransform):
         semantics: str = "portable",
     ):
         self.query, self.as_ = query, as_
-        self.dialect, self.semantics = dialect, _semantics(dialect, semantics)
+        self.dialect = dialect
+        checked = _semantics(dialect, semantics)
         self.tables = query_tables(query, dialect)
         if not self.tables:
             raise NoInputTable("sverify.sql: the query reads no table, so a step has no input")
@@ -270,7 +271,7 @@ class SQLStep(ContractedTransform):
             )
 
         def body(**inputs: ir.Table) -> ir.Table:
-            return sql(query, dialect=dialect, semantics=self.semantics, tables=inputs)
+            return sql(query, dialect=dialect, semantics=checked, tables=inputs)
 
         body.__name__ = body.__qualname__ = "sql"
         try:
@@ -278,7 +279,7 @@ class SQLStep(ContractedTransform):
         except ValueError:  # a name that can't be a parameter, such as "from"
             params = [inspect.Parameter("tables", inspect.Parameter.VAR_KEYWORD)]
         body.__signature__ = inspect.Signature(params)  # type: ignore[attr-defined]
-        super().__init__(body)
+        super().__init__(body, semantics=checked)
 
     def __repr__(self) -> str:
         return f"<sverify.sql step reading {', '.join(self.tables)}>"

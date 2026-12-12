@@ -350,17 +350,19 @@ _RULES: list[str] | None = None
 
 
 def _expr_semantics(transform: Transform) -> Semantics:
-    """The semantics an unstated `verify(semantics=...)` takes: an expression
-    whose SQL (`sverify.sql`) is all lifted with DuckDB's semantics has
-    them (#575: so its report assumes no ±∞ precondition and `Report.run`
-    writes no check of one); anything else, `"portable"`."""
+    """The semantics an unstated `verify(semantics=...)` or
+    `transform(semantics=...)` takes, from the input alone (ruling 405): the
+    one every `sv.sql` step of the expression names, a step on the default
+    counting as `"portable"` (#575: an expression whose SQL is all lifted with
+    DuckDB's semantics has them, so its report assumes no ±∞ precondition and
+    `Report.run` writes no check of one); anything else, `"portable"`. Never
+    what happens to be installed: `sv.sql` checked each step's semantics."""
     if isinstance(transform, str):
         return "portable"
     from sverify.ibis_substrait.relations import SQLModel
 
-    found = transform.op().find(SQLModel)
-    sems = {op.semantics or "portable" for op in found}
-    return "duckdb" if sems == {"duckdb"} else "portable"
+    sems = {op.semantics or "portable" for op in transform.op().find(SQLModel)}
+    return sems.pop() if len(sems) == 1 else "portable"
 
 
 def _refuse_round_digits(plan: Any) -> None:
@@ -811,8 +813,9 @@ def verify(
             operation that would create a NaN raises; or `"duckdb"`, what
             DuckDB computes, NaN and ±inf included. An `sv.sql` expression
             inside an Ibis transformation keeps its own `semantics`. Unstated
-            (None), it is `"duckdb"` for a transformation whose SQL is all
-            `sv.sql(..., semantics="duckdb")`, else `"portable"`.
+            (None), it is the one semantics every `sv.sql` step of the
+            transformation names (`sv.sql(..., semantics="duckdb")`), else
+            `"portable"`.
             `"polars"` and `"spark"` name the engine's own profile: the
             report's `meaning` is the verdict under it, and the rest of the
             report is the portable route's, which runs rest on
@@ -3266,7 +3269,7 @@ class ContractedTransform:
         on_unproved: OnUnproved = "error",
         check_requires: bool = True,
         check_engine: Engine | None = None,
-        semantics: Semantics = "portable",
+        semantics: Semantics | None = None,
         on_inferred: OnInferred = "error",
         on_violation: Policy | None = None,
         schemas: Mapping[str, Any] | None = None,
@@ -3287,8 +3290,9 @@ class ContractedTransform:
         self.on_inferred = _checked_on_inferred(on_inferred)
         """What an inferred precondition does (`transform(on_inferred=)`)."""
         self.on_unproved, self.check_requires = on_unproved, check_requires
-        self.semantics = _checked_semantics(semantics)
-        """The profile the contract is proved under (`transform(semantics=)`)."""
+        self.semantics = None if semantics is None else _checked_semantics(semantics)
+        """The profile the contract is proved under (`transform(semantics=)`);
+        None: inferred from each body's `sv.sql` steps, as `verify` infers it."""
         self.check_engine = check_engine
         """The engine the preconditions are checked on, or None for the
         run's (`transform(check_engine=)`)."""
@@ -3401,7 +3405,7 @@ class ContractedTransform:
                 params=[],
                 infer=infer,
                 inputs=inputs,
-                semantics=self.semantics,
+                semantics=_expr_semantics(body) if self.semantics is None else self.semantics,
                 # Only the postconditions' proof needs the user's bounds; the
                 # links' and conditions' proofs infer as before.
                 on_inferred=self.on_inferred if tag == "ensures" else "ignore",
@@ -3727,7 +3731,7 @@ def transform(
     on_unproved: OnUnproved = "error",
     check_requires: bool = True,
     check_engine: Engine | None = None,
-    semantics: Semantics = "portable",
+    semantics: Semantics | None = None,
     on_inferred: OnInferred = "error",
     on_violation: Policy | None = None,
     schemas: Mapping[str, Any] | None = None,
@@ -3777,7 +3781,9 @@ def transform(
             connection. A table of another Ibis backend is checked by Ibis
             there. `refresh(engine=)` says where a node's plan runs.
         semantics: What the contract's SQL conditions mean in its proofs,
-            as `verify`'s: `"portable"` (the default) or `"duckdb"`.
+            as `verify`'s: `"portable"` or `"duckdb"`. Unstated (None), as
+            `verify` infers it: the one semantics every `sv.sql` step of the
+            body names, else `"portable"`.
         on_inferred: What a precondition sverify infers does, as
             `verify`'s. sverify infers the bounds it needs (`amount * 2` on
             BIGINT needs `_.amount < 2**62`). `"error"` (the default): the
