@@ -90,16 +90,11 @@ one that changes only the ledgers (facts, probes,
 than main or a release branch (a stack) runs `static` only. The header of
 `ci.yml` says which job reads what. The rules come from the tables of
 [changes.py](../python/scripts/ci/changes.py), and
-[test_ci_changes.py](../python/tests/test_ci_changes.py) tests them. To see
-the jobs a pull request from your branch runs:
-
-```bash
-poe ci-changes
-```
-
-It reads the branch's commits against `origin/main` and prints the `changes`
-job's outputs, one `name=value` a line: `proofs=true` when a Lean input
-changed, `code=false` when the commits change only docs.
+[test_ci_changes.py](../python/tests/test_ci_changes.py) tests them.
+`poe ci-changes` prints the jobs a pull request from your branch runs: it
+reads the branch's commits against `origin/main` and prints the `changes`
+job's outputs, one `name=value` a line, such as `proofs=true` when a Lean
+input changed and `code=false` when the commits change only docs.
 
 GitHub runs at most 40 jobs at once for the repository, and a full run is
 about 25, so a second run already waits for slots. Merge main into a
