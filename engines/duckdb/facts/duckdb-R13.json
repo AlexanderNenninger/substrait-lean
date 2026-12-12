@@ -18,7 +18,7 @@
   ],
   "settings": {},
   "description": [
-    "`WRAP_FROM_END` is native, but sverify's SQL normalizes the start for every engine (`CASE WHEN a < 0 THEN a + length + 1`, then the `LEFT_OF_BEGINNING` normalization it already had).",
+    "`WRAP_FROM_END` is native, but sverify's SQL normalizes the start for every engine (`CASE WHEN a < 0 THEN a + length + 1`, then the `LEFT_OF_BEGINNING` normalization it already had). `LEFT_OF_BEGINNING` is not native, so the SQL always writes it out.",
     "DataFusion's own `substring` is `LEFT_OF_BEGINNING`, so a wrapping one whose start is not a constant ≥ 0 is refused there.",
     "`substring` counts code points from 1 (`ONE_BASED_CHARS`): DuckDB's tests take `substring(s, 1, 1)` and `substring(s, 2, 1)` of emoji strings, `substring('A3🦤u🦆f', -3, 3)` = `u🦆f` and `substring('🦤🦆f', -3, 2)` = `🦤🦆`, and the replay agrees with the reference on each.",
     "The writer's rendering of the reference's substring (`Writer.substring`) calls `substring` with starts of at least 1 only: from a start below 1 it takes the characters from 1 to `a + n - 1`, and without a length the whole string."

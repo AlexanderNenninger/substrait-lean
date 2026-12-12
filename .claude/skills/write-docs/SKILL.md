@@ -24,10 +24,8 @@ and docstrings, which are the API reference's source.
 
 Out:
 
-- the generated sections CLAUDE.md lists under "Generated files" (the
-  coverage table, the catalogue stats, `docs/realizability.md`,
-  `docs/upstream/REPORT.md`, `docs/ledger.md`, the replay summary). Edit their
-  sources, never the output;
+- the generated files ([development.md, Generated files](../../../docs/development.md#generated-files)
+  lists them). Edit their sources;
 - upstream bug reports and community posts: the `upstream-report` skill;
 - `docs/CHANGELOG.md`: a feature PR adds a fragment to `docs/changelog.d/` (its README).
 
