@@ -34,6 +34,7 @@ from sverify import _context, _decimals, _duckdb, _engines, _hooks
 from sverify import observation as _observation
 from sverify._checker import decode_double, run_checker
 from sverify._dialect import DialectDifference
+from sverify._lean_tables import issue_name
 from sverify._run_schema import declared_columns, int_range, null_message, range_message
 from sverify._run_schema import problems as schema_problems
 from sverify._unsupported import SverifyError, SverifyWarning, UnsupportedError
@@ -368,7 +369,10 @@ FINITE_ASSUMED = (
 
 
 #: The kind of an operation on finite doubles that may give `±∞` (#575).
-INFINITE = "overflow to infinity"
+INFINITE = issue_name("infinite")
+
+#: The kind of a `SUM` that may leave its type.
+SUM_OVERFLOW = issue_name("sumWraps")
 
 
 #: What a report suggests for an operation that may overflow to `±∞` (#575).
@@ -402,7 +406,7 @@ CONSTANT_HINT = (
 
 def _sum(issue: Issue) -> bool:
     """Whether `issue` is a `SUM` that may leave its type."""
-    return issue.kind == "SUM overflow"
+    return issue.kind == SUM_OVERFLOW
 
 
 def _assumption(issue: Issue) -> str:
@@ -1073,7 +1077,7 @@ class Report:
         """The contract `to_substrait` embeds, as JSON, for a sidecar file."""
         return _hooks.export().contract_json(self, shims=shims)
 
-    def to_sql(self, dialect: Any = "duckdb", *, optimize: bool = False) -> str:
+    def to_sql(self, dialect: Any = None, *, optimize: bool = False) -> str:
         """The verified plan as SQL whose meaning is the proof's, in
         `dialect`.
 
@@ -1094,8 +1098,9 @@ class Report:
         (`check_inputs`).
 
         Args:
-            dialect: `"duckdb"` (the default), `"snowflake"` or `"spark"`,
-                or a `Dialect` (`sverify.sql.dialect_of`).
+            dialect: `"duckdb"`, `"snowflake"` or `"spark"`, or a `Dialect`
+                (`sverify.sql.dialect_of`). Default: the default engine's
+                (DuckDB's where it is installed).
             optimize: Write the plan the checker rewrote with the facts of
                 the preconditions (`docs/optimizations.md`, "The gate"), where
                 it gave one. It gives the plan's rows only on data that meets
@@ -2453,7 +2458,7 @@ class Report:
 
     def route(
         self,
-        engine: Any,
+        engine: Any = None,
         route: RouteKind | Literal["auto"] = "auto",
         *,
         reproducible: Lenses | None = None,
@@ -2464,7 +2469,7 @@ class Report:
 
         Args:
             engine: The engine's name (`"duckdb"`, `"polars"`, …) or a Spark
-                session.
+                session. Default: the default engine (`sv.connect()`'s).
             route: `"auto"` (the default) tries the routes in turn; a route
                 by name (`"native"`, `"translated"`, `"transfer"`,
                 `"recheck"`) is taken or refused.
@@ -2481,8 +2486,10 @@ class Report:
             EngineSettingsError: A setting the engine's profile depends on
                 differs from its facts'.
         """
+        from sverify import _engines
         from sverify import routes as _routes
 
+        engine = _engines.default() if engine is None else engine
         return _routes.choose(self, engine, route, reproducible=reproducible)
 
     def _all_hints(self) -> list[str]:

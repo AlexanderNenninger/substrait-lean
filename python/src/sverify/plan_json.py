@@ -67,7 +67,7 @@ class SqlUnsupported(Unsupported):
             where = f" ({_ISSUES}/{issue})" if issue else ""
             tracked = f"tracked in #{issue}{where}; until then, " if issue else ""
             message = f"{message}; {tracked}write this step in Ibis"
-        super().__init__(message, construct=construct, sql=sql)
+        super().__init__(message, construct=construct, sql=sql, issue=issue)
 
 
 class ProducerUnsupported(Unsupported):
@@ -76,12 +76,19 @@ class ProducerUnsupported(Unsupported):
     what the user can do: rewrite the expression with a supported operation
     or a supported column type."""
 
-    def __init__(self, message: str, hint: str | None = None, *, construct: str | None = None):
+    def __init__(
+        self,
+        message: str,
+        hint: str | None = None,
+        *,
+        construct: str | None = None,
+        issue: int | None = None,
+    ):
         if hint:
             message = f"{message}; {hint}"
         elif "#" not in message:
             message = f"{message}; rewrite it with a supported operation or column type"
-        super().__init__(message, construct=construct)
+        super().__init__(message, construct=construct, issue=issue)
 
 
 # --------------------------------------------------------------------------
@@ -119,7 +126,8 @@ def _type_json(dtype: Any) -> Json:
     if dtype.is_unsigned_integer():
         raise Unsupported(
             f"unsigned integers ({dtype}) are not supported yet (#350); cast the column to "
-            "a signed integer before sverify reads the table"
+            "a signed integer before sverify reads the table",
+            issue=350,
         )
     if dtype.is_integer():
         return {f"i{dtype.nbytes * 8}": NULLABLE}
@@ -147,7 +155,8 @@ def _type_json(dtype: Any) -> Json:
         if dtype.timezone is not None and not is_utc(dtype.timezone):
             raise Unsupported(
                 f"timestamps with the time zone {dtype.timezone} are not supported yet "
-                f"{INSTANT_NOTE}; only UTC is read, as an instant"
+                f"{INSTANT_NOTE}; only UTC is read, as an instant",
+                issue=1725,
             )
         # Seconds and milliseconds are encodings of the source: the read widens
         # them to microseconds, exactly. Nanoseconds are a kind of their own,
@@ -155,7 +164,8 @@ def _type_json(dtype: Any) -> Json:
         if dtype.scale not in (None, 0, 3, 6, 9):
             raise Unsupported(
                 "only second, millisecond, microsecond and nanosecond timestamps are "
-                "supported (#323); cast the column to microseconds before sverify reads it"
+                "supported (#323); cast the column to microseconds before sverify reads it",
+                issue=323,
             )
         precision = 9 if dtype.scale == 9 else 6
         if precision == 9 and dtype.timezone is not None:
@@ -225,7 +235,8 @@ def literal(value: Any, dtype: Any) -> Json:
     if dtype.is_binary():
         raise ProducerUnsupported(
             "sverify reads no binary values (#1918): it carries a binary column, but a binary "
-            "constant is not modelled; encode it as text at the source (hex or base64)"
+            "constant is not modelled; encode it as text at the source (hex or base64)",
+            issue=1918,
         )
     if value is None or dtype.is_null():
         return {"literal": {"null": type_json(dtype)}}
@@ -258,7 +269,8 @@ def literal(value: Any, dtype: Any) -> Json:
             # A literal is microseconds (`datetime`); nanoseconds are read from a column (D61).
             raise ProducerUnsupported(
                 "a literal timestamp in nanoseconds is not supported (#2318); nanoseconds "
-                "(1677-09-21 to 2262-04-11) are read from a column"
+                "(1677-09-21 to 2262-04-11) are read from a column",
+                issue=2318,
             )
         if value.tzinfo is not None or dtype.timezone is not None:
             return {"literal": {"precisionTimestampTz": {"precision": 6, "value": _instant(value)}}}

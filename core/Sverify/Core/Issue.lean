@@ -93,6 +93,24 @@ def Issue.name : Issue → String
   | .nonAscii => "non-ASCII text"
   | .caseDiffers => "text the engines' case mapping treats differently"
 
+/-- Every issue, in the order of the constructors. -/
+def Issue.all : List Issue :=
+  [.divByZero, .overflow, .badCast, .negExponent, .badRegex, .wraps, .sumWraps, .domain,
+   .raised, .infinite, .nonAscii, .caseDiffers]
+
+example (i : Issue) : i ∈ Issue.all := by cases i <;> decide
+
+/-- The constructor's name, as a guard names its issue: `divByZero`. -/
+def Issue.ctor (i : Issue) : String :=
+  ((reprStr i).splitOn ".").getLast!
+
+/-- The issue's kind as a rule id: `name` in snake case (`SUM overflow` is
+`sum_overflow`), as a report's findings name it. -/
+def Issue.rule (i : Issue) : String :=
+  (i.name.toLower.replace " " "_").replace "-" "_"
+
+#guard Issue.sumWraps.ctor == "sumWraps" && Issue.sumWraps.rule == "sum_overflow"
+
 /-- The aggregates among a list of window functions. -/
 def WinFn.aggs (fns : List WinFn) : List Measure :=
   fns.filterMap fun

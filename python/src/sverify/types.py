@@ -40,8 +40,6 @@ This module only names them; `import sverify` doesn't import it. What is
 public is defined in `docs/stability.md`.
 """
 
-from typing import TYPE_CHECKING
-
 from sverify._dialect import DialectDifference
 from sverify._quarantine import QuarantineReport
 from sverify._retention import RetentionReport
@@ -103,11 +101,3 @@ __all__ = [
     "Unique",
     "Within",
 ]
-
-
-if not TYPE_CHECKING:  # a type checker keeps flagging names the module lacks
-
-    def __getattr__(name: str) -> object:
-        from sverify._renamed import missing
-
-        raise missing(__name__, name)

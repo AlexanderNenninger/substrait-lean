@@ -223,7 +223,7 @@ class Node:
             )
         return report.to_substrait(format, shims=shims)
 
-    def to_sql(self, dialect: Any = "duckdb") -> str:
+    def to_sql(self, dialect: Any = None) -> str:
         """The node's stage as SQL, in `dialect`: what `refresh` runs for a
         full recompute, with every run-time check, and the meaning the
         proof gives it. Windows of a `deterministic` report need no
@@ -235,8 +235,9 @@ class Node:
         plain function's result) has no proof to check.
 
         Args:
-            dialect: `"duckdb"` (the default), `"snowflake"` or `"spark"`,
-                or a `Dialect` (`sverify.sql.dialect_of`).
+            dialect: `"duckdb"`, `"snowflake"` or `"spark"`, or a `Dialect`
+                (`sverify.sql.dialect_of`). Default: the default engine's
+                (DuckDB's where it is installed).
 
         Returns:
             One SQL query.
@@ -259,8 +260,9 @@ class Node:
         from sverify.sql import dialect_of, to_sql
 
         report = self.report
+        dialect = dialect_of(dialect)
         if report is None:
-            return to_sql(writer_plan(self.internal_plan, dialect), dialect_of(dialect))
+            return to_sql(writer_plan(self.internal_plan, dialect), dialect)
         d = report._sql_route(dialect)[0]
         plan = writer_plan(self.internal_plan, d)
         return to_sql(

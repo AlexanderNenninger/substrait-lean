@@ -49,11 +49,14 @@ def _from_varchar(lf: _Lift, a: E, t: Any, try_: bool) -> E | None:
     BIGINT is the BIGINT cast down, as DuckDB fails (or, trying, is NULL)
     where either does."""
     if t.is_decimal():
-        raise Unsupported(f"a cast of a string to {t} is not supported yet (#27)", construct="CAST")
+        raise Unsupported(
+            f"a cast of a string to {t} is not supported yet (#27)", issue=27, construct="CAST"
+        )
     if t.is_timestamp() and t.timezone is not None:
         raise Unsupported(
             "a cast of a string to a timestamp with a time zone is not supported yet (#1725): "
             "conversions and literals of instants follow",
+            issue=1725,
             construct="CAST",
         )
     for accepts, name, via in _FROM_VARCHAR:
@@ -181,6 +184,7 @@ def _cast(lf: _Lift, node: sge.Cast, sub: Sub, scope: list[Column]) -> E:
             f"{_sql(node)} follows the session time zone in DuckDB; write "
             "x AT TIME ZONE 'UTC' to convert between a timestamp and a timestamp with a "
             "time zone at UTC (#1725)",
+            issue=1725,
             construct="CAST",
         )
     from_string = a.type.is_string() and not t.is_string() and (try_ or not a.constant)
@@ -199,7 +203,7 @@ def _cast(lf: _Lift, node: sge.Cast, sub: Sub, scope: list[Column]) -> E:
         zero = literal(0, a.type)
         return E(_fn("not_equal", [a.json, zero], dt.boolean), dt.boolean)
     if a.constant and a.type.is_string() and (t.is_date() or t.is_timestamp() or t.is_time()):
-        return _temporal(a, t)
+        return _temporal(a, t, lf.surface.issue)
     if a.constant and a.type.is_string() and t.is_decimal():
         text = a.value.strip()
         try:
@@ -253,6 +257,7 @@ def _cast(lf: _Lift, node: sge.Cast, sub: Sub, scope: list[Column]) -> E:
         raise SqlUnsupported(
             f"CAST of a {a.type} to {t} rounds half to even in DuckDB, which the lift states "
             f"for BIGINT only (#322); {hint}",
+            issue=322,
             construct="CAST",
         )
     # A numeric constant becomes a literal of the type, where that is exact

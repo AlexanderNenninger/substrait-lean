@@ -44,8 +44,6 @@ from test_sql_snowflake import (
 )
 from test_time import D32_POINTS, DAY, MAX, MIN, PARTS, TS_MAX, TS_MIN, UNITS, anywhere
 
-pytestmark = pytest.mark.backend("spark")
-
 
 def spark_sql(plan: dict, tie_free: bool = False) -> str:
     """The query, or the reason it is refused, for snapshots."""
@@ -105,13 +103,6 @@ def test_refusals():
 
 
 # ------------------------------------------------------------ on Spark
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def query(sql: str) -> list[tuple]:

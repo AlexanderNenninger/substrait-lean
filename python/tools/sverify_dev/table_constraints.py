@@ -41,8 +41,9 @@ The outcome of a case:
 stores and whether sverify reads the stored text.
 
 `python -m sverify_dev.table_constraints` prints the totals; `--write`
-rewrites the ledger `python/tests/table_constraints.json`;
-`tests/test_table_constraints.py` compares a fresh run with it.
+rewrites the ledger `python/tests/table_constraints.json` and `--check` exits
+1 if it is stale; `tests/test_table_constraints.py` compares a fresh run with
+it.
 """
 
 from __future__ import annotations
@@ -61,6 +62,8 @@ from pathlib import Path
 from typing import Any
 
 import pyarrow as pa
+
+from sverify_dev.generated import write_or_check
 
 ROOT = Path(__file__).resolve().parents[3]
 LEDGER = ROOT / "python" / "tests" / "table_constraints.json"
@@ -863,12 +866,14 @@ def ledger() -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--write", action="store_true", help="rewrite the ledger")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true", help="rewrite the ledger")
+    mode.add_argument("--check", action="store_true", help="exit 1 if the ledger is stale")
     args = ap.parse_args(argv)
     fresh = ledger()
     print(json.dumps(fresh["summary"], indent=1))
-    if args.write:
-        LEDGER.write_text(json.dumps(fresh, indent=2, ensure_ascii=False, default=str) + "\n")
+    if args.write or args.check:
+        return write_or_check(LEDGER, fresh, check=args.check, default=str)
     return 0
 
 

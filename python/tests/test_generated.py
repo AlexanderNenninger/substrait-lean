@@ -38,6 +38,15 @@ def test_an_entry_is_stale_until_written(tmp_path: Path) -> None:
     assert whole.current() == "text\n"
 
 
+def test_a_ledger_is_written_or_checked(tmp_path: Path) -> None:
+    ledger = tmp_path / "ledger.json"
+    assert g.write_or_check(ledger, {"b": "é", "a": [1]}, check=True) == 1
+    assert g.write_or_check(ledger, {"b": "é", "a": [1]}) == 0
+    assert ledger.read_text(encoding="utf-8") == '{\n  "b": "é",\n  "a": [\n    1\n  ]\n}\n'
+    assert g.write_or_check(ledger, {"b": "é", "a": [1]}, check=True) == 0
+    assert g.write_or_check(ledger, {"a": [1], "b": "é"}, check=True, sort_keys=True) == 1
+
+
 def test_names_choose_entries() -> None:
     assert g.chosen(["tables"]) == list(g.TABLES)
     assert g.chosen(["coverage", "tables"])[0].name == "coverage"

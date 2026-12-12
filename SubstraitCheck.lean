@@ -911,6 +911,9 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
      ContractCheck.rulesJson.compress ++ "\n",
    prints "--functions" .tables "the function tables, as JSON (#544)" fun _ =>
      Functions.tableJson.compress ++ "\n",
+   prints "--issues" .tables "the issue kinds: constructor, text and rule id, as JSON (#3381)"
+     fun _ => (Lean.Json.arr (Issue.all.map fun i => Lean.Json.mkObj [("ctor", Lean.toJson i.ctor),
+       ("name", Lean.toJson i.name), ("rule", Lean.toJson i.rule)]).toArray).compress ++ "\n",
    prints "--options" .tables "the options, profiles' choices and observations, as JSON (#444)"
      fun _ => (tablesJson es).compress ++ "\n",
    prints "--realizability" .tables "per engine, the reference's obligations, as JSON (#444)"
