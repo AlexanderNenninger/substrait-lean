@@ -80,6 +80,8 @@ def as_arrow(data: Any) -> pa.Table:
         return data
     if isinstance(data, pa.RecordBatchReader):
         return data.read_all()
+    # Which library made the data, read from its type: a frame's own
+    # conversion, not a branch on the engine that runs the plan.
     module = type(data).__module__.split(".")[0]
     if module == "polars":
         if hasattr(data, "collect"):

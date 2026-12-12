@@ -188,6 +188,9 @@ def _semantics(dialect: str, semantics: str) -> Semantics:
     known = [s for s in semantics_names() if s == "portable" or s in engines]
     known.sort()
     if semantics not in known:
+        # An engine's semantics whose extra is missing names the extra (ruling 405).
+        if (missing := profiles.not_installed(semantics)) is not None:
+            raise missing
         extra = ""
         if semantics == "reference":
             from sverify.report_json import RENAMED
