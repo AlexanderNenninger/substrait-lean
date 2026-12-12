@@ -1,6 +1,6 @@
-"""`docs/development.md` against the root `pyproject.toml`: its task table names every
-poe task, and its table of the tables main keeps is `regen-tables`, command for
-command (#3385)."""
+"""`docs/development.md` against its sources: its task table names every poe task in
+the root `pyproject.toml`, and its table of the tables main keeps is
+`sverify_dev.generated.TABLES`, entry for entry (#3385)."""
 
 import re
 import tomllib
@@ -40,9 +40,16 @@ def test_the_task_table_names_every_task():
     assert set(_tasks()) - named == set()
 
 
-def test_the_tables_main_keeps_are_regen_tables():
-    regen = _tasks()["regen-tables"]["sequence"]
+def test_the_tables_main_keeps_are_the_registry():
+    from sverify_dev.generated import TABLES
+
     rows = re.findall(
-        r"^\|[^|]+\| `(python -m sverify_dev\.[^`]+)` \|$", _section("### Tables main keeps"), re.M
+        r"^\| `([a-z-]+)` \| \S*?`?([\w/.]+\.md)", _section("### Tables main keeps"), re.M
     )
-    assert rows == regen
+    expected = [(g.name, g.path.relative_to(ROOT).as_posix()) for g in TABLES]
+    assert [(name, _doc_path(path)) for name, path in rows] == expected
+
+
+def _doc_path(path: str) -> str:
+    """A path as the table writes it: relative to `docs/` when it is a link."""
+    return path if "/" in path else f"docs/{path}"

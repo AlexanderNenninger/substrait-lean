@@ -3,12 +3,9 @@ struct and map columns nothing mentions, and reads the others by name."""
 
 import ibis
 import pyarrow as pa
-import pytest
 
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
 from sverify.incremental import arrow_rows
-
-pytestmark = pytest.mark.backend("spark")
 
 TABLE = pa.table(
     {

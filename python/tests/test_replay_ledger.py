@@ -1,0 +1,74 @@
+"""The ledger core the engine replays share (#3382): the outcomes' order, the
+gate's rule, the comparison with stored ledgers and the summary table."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from sverify_dev import replay_ledger as rl
+
+
+def test_every_replay_lists_its_outcomes_in_one_order() -> None:
+    assert rl.outcomes() == ("agree", "disagree", "refused", "skipped")
+    assert rl.outcomes("unproved") == ("agree", "disagree", "refused", "unproved", "skipped")
+    assert rl.outcomes("unattributed", "unproved") == rl.OUTCOMES
+    assert sorted(rl.OUTCOMES, key=rl.RANK.__getitem__)[0] == "disagree"
+    assert max(rl.RANK, key=rl.RANK.__getitem__) == "skipped"
+
+
+@pytest.mark.parametrize(
+    ("was", "now", "fails"),
+    [
+        ("agree", "refused", True),
+        (None, "disagree", True),
+        ("refused", "disagree", True),
+        ("refused", "agree", False),
+        ("skipped", "refused", False),
+        (None, "agree", False),
+    ],
+)
+def test_the_gate_fails_on_a_new_disagreement_or_a_lost_agreement(
+    was: str | None, now: str, fails: bool
+) -> None:
+    assert rl.fails(was, now) is fails
+
+
+def test_changes_compare_with_the_stored_ledgers(tmp_path: Path) -> None:
+    stored = {"results": {"a": {"outcome": "agree"}, "b": {"outcome": "refused"}}}
+    (tmp_path / "m.json").write_text(json.dumps(stored))
+    fresh = {
+        "m": {
+            "results": {
+                "a": {"outcome": "refused", "construct": "x"},
+                "b": {"outcome": "agree"},
+                "c": {"outcome": "unattributed", "reason": "r"},
+            }
+        }
+    }
+    failed, notes = rl.changes(
+        fresh,
+        tmp_path,
+        entries=lambda led: led["results"],
+        name=lambda m, t: f"{m}::{t}",
+        finding=lambda r: "untriaged" if r["outcome"] == "unattributed" else None,
+    )
+    assert failed == ["m::a: agree -> refused (x)", "m::c: None -> unattributed (r) [untriaged]"]
+    assert notes == ["m::b: refused -> agree ()"]
+
+
+def test_a_test_takes_its_worst_case() -> None:
+    cases = [{"outcome": "agree"}, {"outcome": "refused", "construct": "x"}]
+    assert rl.worst([*cases, {"outcome": "skipped", "reason": "r"}], "none")["outcome"] == "refused"
+    skipped = [{"outcome": "skipped", "reason": "b"}, {"outcome": "skipped", "reason": "a"}]
+    assert rl.worst(skipped, "none") == {"outcome": "skipped", "reason": "a"}
+    assert rl.worst([], "none") == {"outcome": "skipped", "reason": "none"}
+
+
+def test_the_summary_table_has_a_column_per_outcome() -> None:
+    assert rl.table(("agree", "skipped"), "File", ["Refused by"]) == [
+        "| File | Agree | Skipped | Refused by |",
+        "|---|---:|---:|---|",
+    ]

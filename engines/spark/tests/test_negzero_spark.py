@@ -22,8 +22,6 @@ from sverify_spark.dialect import SPARK
 from sverify_spark.engine import session
 from test_negzero_writer import NEG_ZERO, T, X, model, signed
 
-pytestmark = pytest.mark.backend("spark")
-
 
 def on_spark(expr, rows: list[tuple[int, float]], parts: int = 1) -> list[tuple[int, Any]]:
     sql = to_sql(written_plan(json.dumps(to_substrait(expr))), SPARK)

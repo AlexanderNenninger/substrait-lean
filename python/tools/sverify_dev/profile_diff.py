@@ -14,14 +14,11 @@ fails while the published table is stale.
 from __future__ import annotations
 
 import json
-import re
 import subprocess
 import sys
-from pathlib import Path
 from typing import Any
 
-DOC = Path(__file__).resolve().parents[3] / "docs" / "core-semantics.md"
-START, END = "<!-- substrait-diff:start -->", "<!-- substrait-diff:end -->"
+from sverify_dev import generated
 
 
 def rows() -> list[dict[str, Any]]:
@@ -63,26 +60,15 @@ def table(rs: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def published(text: str | None = None) -> str:
+def published() -> str | None:
     """The table between the doc's markers."""
-    text = DOC.read_text() if text is None else text
-    m = re.search(re.escape(START) + r"\n?(.*?)\n?" + re.escape(END), text, re.S)
-    if m is None:
-        raise ValueError(f"{DOC} has no {START} … {END} block")
-    return m.group(1)
-
-
-def write(rs: list[dict[str, Any]]) -> None:
-    text = DOC.read_text()
-    published(text)
-    pattern = re.compile(re.escape(START) + ".*?" + re.escape(END), re.S)
-    DOC.write_text(pattern.sub(lambda _: f"{START}\n{table(rs)}\n{END}", text))
+    return generated.ENTRIES["profile-diff"].current()
 
 
 def main() -> None:
     rs = rows()
     if "--write" in sys.argv:
-        write(rs)
+        generated.ENTRIES["profile-diff"].write(table(rs))
     else:
         print(table(rs))
 

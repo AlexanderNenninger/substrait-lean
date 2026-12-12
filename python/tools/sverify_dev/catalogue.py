@@ -974,14 +974,15 @@ def stats(
     return "\n".join(out) + "\n"
 
 
-STATS_START, STATS_END = "<!-- stats:start -->", "<!-- stats:end -->"
-
-
 def with_stats(findings: str, table: str) -> str:
-    pattern = re.compile(re.escape(STATS_START) + ".*?" + re.escape(STATS_END), re.S)
-    if not pattern.search(findings):
-        raise ValueError(f"FINDINGS.md has no {STATS_START} … {STATS_END} block")
-    return pattern.sub(lambda _: f"{STATS_START}\n{table}{STATS_END}", findings)
+    """`FINDINGS.md`'s text with `table` between its `stats` markers."""
+    from sverify_dev import generated
+
+    return generated.splice(findings, "stats", table.removesuffix("\n"))
+
+
+def load_status(root: Path = ROOT) -> dict[str, Any]:
+    return json.loads((root / "status.json").read_text())
 
 
 def write(root: Path = ROOT) -> None:
@@ -999,7 +1000,7 @@ def write(root: Path = ROOT) -> None:
 def write_tables(root: Path = ROOT) -> None:
     """Rewrite INDEX.md and FINDINGS.md's tables from the TOML and `status.json`."""
     queries, features, pitfalls = load_queries(root), load_features(root), load_pitfalls(root)
-    status = json.loads((root / "status.json").read_text())
+    status = load_status(root)
     (root / "INDEX.md").write_text(index(queries, features, status))
     findings = root / "FINDINGS.md"
     if findings.exists():

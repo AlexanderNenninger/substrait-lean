@@ -105,7 +105,7 @@ type. A query enters the gate only where sverify's own Spark session, under
 one per golden file:
 
 <!-- replay:start -->
-Totals over 16290 queries of Spark's `v4.3.0` golden files: 381 agree, 0 disagree, 9566 refused, 6343 skipped; skipped by reason: settings 4304, setup 1885, nondeterministic 118, error 18, ties 12, unparsed 6; refused by what each waits on: #866 8414, design 747, #1725 241, #27 83, #320 33, SG-12 31, SG-15 17. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`). Spark, running the lowered plan, gives the golden rows for 370 of the 380 agreements on rows ([engine.json](../replay/engine.json)); refused 10.
+Totals over 16290 queries of Spark's `v4.3.0` golden files: 381 agree, 0 disagree, 9563 refused, 6346 skipped; skipped by reason: settings 4304, setup 1885, nondeterministic 118, error 18, ties 12, unparsed 9; refused by what each waits on: #866 8411, design 747, #1725 241, #27 83, #320 33, SG-12 31, SG-15 17. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`). Spark, running the lowered plan, gives the golden rows for 370 of the 380 agreements on rows ([engine.json](../replay/engine.json)); refused 10.
 
 | File | Agree | Disagree | Refused | Skipped | Refused by |
 |---|---:|---:|---:|---:|---|
@@ -144,7 +144,7 @@ Totals over 16290 queries of Spark's `v4.3.0` golden files: 381 agree, 0 disagre
 | [postgreSQL__create_view](../replay/postgreSQL__create_view.json) | 2 | 0 | 0 | 2 |  |
 | [postgreSQL__int4](../replay/postgreSQL__int4.json) | 5 | 0 | 10 | 31 | #866 10 |
 | [postgreSQL__join](../replay/postgreSQL__join.json) | 7 | 0 | 31 | 84 | #866 25, design 6 |
-| [postgreSQL__numeric](../replay/postgreSQL__numeric.json) | 1 | 0 | 61 | 23 | #866 56, design 4, #27 1 |
+| [postgreSQL__numeric](../replay/postgreSQL__numeric.json) | 1 | 0 | 58 | 26 | #866 53, design 4, #27 1 |
 | [postgreSQL__select](../replay/postgreSQL__select.json) | 6 | 0 | 5 | 20 | #866 5 |
 | [postgreSQL__select_distinct](../replay/postgreSQL__select_distinct.json) | 12 | 0 | 0 | 5 |  |
 | [postgreSQL__select_having](../replay/postgreSQL__select_having.json) | 2 | 0 | 8 | 0 | design 5, #866 3 |

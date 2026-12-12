@@ -4,6 +4,7 @@ import Sverify.DuckDB.LoweringOn.Table
 import Sverify.DuckDB.LoweringOn.Guards
 import Sverify.Core.Allowed
 import Sverify.DuckDB.Tables
+import Sverify.Engines.LoweringRaises
 
 /-!
 # The generated lowering to DuckDB (#241)

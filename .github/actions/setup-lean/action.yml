@@ -2,7 +2,7 @@ name: Set up Lean
 description: Install elan with the toolchain from lean-toolchain and restore the lake build cache.
 inputs:
   cache:
-    description: Restore and save ~/.elan, .lake and each package's .lake (core, analysis, engines)
+    description: Restore and save ~/.elan, .lake and each package's .lake
     default: "true"
   # On an ARM runner (the Hetzner hosts) a pull request's run only restores:
   # each run saving its own ~1 GB lake cache would crowd the repository's
@@ -13,40 +13,34 @@ inputs:
 runs:
   using: composite
   steps:
+    # The cache: ~/.elan and each package's .lake, the packages read from the
+    # root lakefile (python/scripts/lean/packages.py). The key hashes the
+    # packages' manifests and sources: not float-bounds' (a cache of its own),
+    # nor the .lean files under python/ and the outside engine template, which
+    # none of them builds (the Lean inputs of python/scripts/ci/changes.py).
+    - id: cache
+      if: inputs.cache == 'true'
+      shell: bash
+      env:
+        KEY: lean-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-
+        HASH: ${{ hashFiles('**/lake-manifest.json', '**/*.lean', '!float-bounds/**', '!python/**', '!docs/templates/engine/outside/**', '!**/.lake/**') }}
+      run: |
+        { echo 'paths<<EOF'; echo '~/.elan'; python3 python/scripts/lean/packages.py --lake-dirs; echo EOF
+          echo "prefix=$KEY"; echo "key=$KEY$HASH"; } >> "$GITHUB_OUTPUT"
     - name: Cache elan and the lake build
       if: inputs.cache == 'true' && inputs.save == 'true' && (runner.arch == 'X64' || github.event_name != 'pull_request')
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: |
-          ~/.elan
-          .lake
-          core/.lake
-          analysis/.lake
-          frontend/.lake
-          engines/.lake
-          engines/polars/.lake
-          engines/spark/.lake
-          engines/duckdb/.lake
-          engines/substrait/.lake
-        key: lean-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json', 'core/lake-manifest.json', 'analysis/lake-manifest.json', 'frontend/lake-manifest.json', 'engines/lake-manifest.json', 'engines/polars/lake-manifest.json', 'engines/spark/lake-manifest.json', 'engines/duckdb/lake-manifest.json', 'engines/substrait/lake-manifest.json', '**/*.lean') }}
-        restore-keys: lean-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-
+        path: ${{ steps.cache.outputs.paths }}
+        key: ${{ steps.cache.outputs.key }}
+        restore-keys: ${{ steps.cache.outputs.prefix }}
     - name: Restore elan and the lake build
       if: inputs.cache == 'true' && (inputs.save != 'true' || (runner.arch != 'X64' && github.event_name == 'pull_request'))
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
-        path: |
-          ~/.elan
-          .lake
-          core/.lake
-          analysis/.lake
-          frontend/.lake
-          engines/.lake
-          engines/polars/.lake
-          engines/spark/.lake
-          engines/duckdb/.lake
-          engines/substrait/.lake
-        key: lean-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-${{ hashFiles('lake-manifest.json', 'core/lake-manifest.json', 'analysis/lake-manifest.json', 'frontend/lake-manifest.json', 'engines/lake-manifest.json', 'engines/polars/lake-manifest.json', 'engines/spark/lake-manifest.json', 'engines/duckdb/lake-manifest.json', 'engines/substrait/lake-manifest.json', '**/*.lean') }}
-        restore-keys: lean-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain') }}-
+        path: ${{ steps.cache.outputs.paths }}
+        key: ${{ steps.cache.outputs.key }}
+        restore-keys: ${{ steps.cache.outputs.prefix }}
     - name: Install elan
       shell: bash
       run: |

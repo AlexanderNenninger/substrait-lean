@@ -59,13 +59,14 @@ body :not(pre) > code:not(.sourceCode) {
   background-color: var(--gd-code-bg);
 }
 body a > code:not(.sourceCode) { color: var(--gd-link-color); }
-/* Great Docs sets the navbar's colours in a `<style>` after this file, so these go a step deeper. */
-html.quarto-light body .navbar :is(.navbar-title, .nav-link, .nav-link:hover),
-:root[data-bs-theme="light"] body .navbar :is(.navbar-title, .nav-link, .nav-link:hover) {
+/* Great Docs sets the navbar's colours in a `<style>` after this file, so these go a step deeper.
+   They include the items of the navbar's menus (`scripts/ci/docs_navbar.py`). */
+html.quarto-light body .navbar :is(.navbar-title, .nav-link, .nav-link:hover, .dropdown-item),
+:root[data-bs-theme="light"] body .navbar :is(.navbar-title, .nav-link, .nav-link:hover, .dropdown-item) {
   color: var(--sv-ink) !important;
 }
-html.quarto-dark body .navbar :is(.navbar-title, .nav-link, .nav-link:hover),
-:root[data-bs-theme="dark"] body .navbar :is(.navbar-title, .nav-link, .nav-link:hover) {
+html.quarto-dark body .navbar :is(.navbar-title, .nav-link, .nav-link:hover, .dropdown-item),
+:root[data-bs-theme="dark"] body .navbar :is(.navbar-title, .nav-link, .nav-link:hover, .dropdown-item) {
   color: var(--sv-ink-dark) !important;
 }
 
@@ -110,9 +111,9 @@ p a, li a { color: var(--gd-link-color); }
    button, and 1400px: the brand, the links and the tools don't fit in a row there, and the brand
    collapsed to nothing under the links. The brand keeps its width, a link stays on one line
    (Great Docs' sidebar script also puts `<wbr>` into "Getting started"), the GitHub widget drops
-   its counts (its menu still shows them) and the links sit closer; below 1200px the mark stands
-   without the wordmark, the links are a little smaller and the keyboard-shortcuts button goes
-   (its `?` key still works). If a section is added and they still don't fit, at any width from
+   its counts (its menu still shows them) and the links sit closer; up to 1280px the mark stands
+   without the wordmark, and below 1200px the links are a little smaller and the keyboard-shortcuts
+   button goes (its `?` key still works). If a section is added and they still don't fit, at any width from
    992px, the tools wrap to a second row rather than spill off the page. */
 .navbar-brand-container { flex-shrink: 0; }
 .navbar wbr { display: none; }
@@ -120,13 +121,24 @@ p a, li a { color: var(--gd-link-color); }
 @media (min-width: 992px) {
   .navbar > .navbar-container { flex-wrap: wrap !important; }
   .navbar .quarto-navbar-tools { margin-left: auto; }
+  /* Great Docs lets the links scroll sideways instead, and that scroll box clipped the menus. */
+  .navbar #navbarCollapse > ul.navbar-nav.navbar-nav-scroll.me-auto { overflow: visible !important; }
+}
+/* The menus on Ground, the item under the pointer and the current page marked by its ground. */
+.navbar .dropdown-menu {
+  --bs-dropdown-bg: var(--gd-bg-primary);
+  --bs-dropdown-border-color: var(--bs-border-color);
+  --bs-dropdown-link-hover-bg: var(--gd-code-bg);
+  --bs-dropdown-link-active-bg: var(--gd-code-bg);
 }
 @media (min-width: 992px) and (max-width: 1399.98px) {
   #github-widget .gh-stats { display: none; }
   .navbar-nav .nav-link { padding-left: 0.4rem !important; padding-right: 0.4rem !important; }
 }
-@media (min-width: 992px) and (max-width: 1199.98px) {
+@media (min-width: 992px) and (max-width: 1280.98px) {
   .navbar-brand-container .navbar-title { display: none; }
+}
+@media (min-width: 992px) and (max-width: 1199.98px) {
   #gd-navbar-widgets > #gd-keyboard-btn-container { display: none; }
   .navbar-nav .nav-link {
     padding-left: 0.3rem !important;
@@ -134,3 +146,77 @@ p a, li a { color: var(--gd-link-color); }
     font-size: 0.9rem;
   }
 }
+
+/* Body text in Inter: Great Docs names "Open Sans", which it doesn't load, on paragraphs, the
+   navbar's links, tables and the sidebar's entries, so they fell back to the system font; its
+   script also writes it into the API sidebar's index link. The API sidebar's names are in the
+   site's mono, where Great Docs names the system's. */
+p, .nav-link, .table, .doc-reference section.doc-group > dl, #toc-title, #toc-function-reference,
+table.gd-summary-table td:last-child, #quarto-sidebar .sidebar-item-text,
+a.sidebar-item-text.sidebar-link.text-start > span {
+  font-family: "Inter", system-ui, sans-serif;
+}
+.gd-ref-sidebar #quarto-sidebar .sidebar-item-text { font-family: var(--bs-font-monospace); }
+.gd-ref-sidebar #quarto-sidebar a.sidebar-item-text[href$="/"] {
+  font-family: "Inter", system-ui, sans-serif !important;
+}
+
+/* The narrow layout's breadcrumb bar on the page's ground, where Quarto paints it white. */
+nav.quarto-secondary-nav { background-color: var(--gd-bg-primary); }
+
+/* The API reference's kind labels ("function", "class", "method"…) in the link colour, where
+   Great Docs gives each kind a colour of its own, amber and orange among them. */
+.content span[class*="doc-label-"]::after {
+  color: var(--gd-link-color);
+  border-color: currentColor;
+  background-color: transparent;
+}
+
+/* Code blocks from the palette: Ink for names and operators, the accent for keywords, functions
+   and literals, and the mark's slate for strings and comments (comments in italics). Amber stays
+   for counterexamples, so no token is orange. Great Docs colours tokens in dark mode through its
+   `--gd-syn-*` variables, and a signature's with `!important` rules three classes deep, so the
+   variables take the palette too and these rules start from `:root` and two `.sourceCode`s. */
+:root, html.quarto-dark, body.quarto-dark {
+  --gd-syn-class: var(--sv-syn-accent);
+  --gd-syn-name: var(--sv-syn-accent);
+  --gd-syn-none: var(--sv-syn-accent);
+  --gd-syn-bool: var(--sv-syn-accent);
+  --gd-syn-keyword: var(--sv-syn-accent);
+  --gd-syn-function: var(--sv-syn-accent);
+  --gd-syn-number: var(--sv-syn-accent);
+  --gd-syn-operator: var(--sv-syn-text);
+  --gd-syn-builtin: var(--sv-syn-text);
+  --gd-syn-string: var(--sv-syn-quiet);
+  --gd-syn-comment: var(--sv-syn-quiet);
+}
+:root {
+  --sv-syn-text: var(--sv-ink);
+  --sv-syn-accent: var(--sv-cobalt);
+  --sv-syn-quiet: #5B606B;
+}
+html.quarto-dark, body.quarto-dark {
+  --sv-syn-text: var(--sv-ink-dark);
+  --sv-syn-accent: #60A5FA;
+  --sv-syn-quiet: #C9CBD1;
+}
+:root div.sourceCode, :root .doc-signature > div:first-child {
+  background-color: var(--gd-code-bg) !important;
+}
+:root div.sourceCode pre.sourceCode code,
+:root div.sourceCode pre.sourceCode code span {
+  color: var(--sv-syn-text) !important;
+}
+:root div.sourceCode pre.sourceCode code span:is(.kw, .cf) {
+  color: var(--sv-syn-accent) !important;
+  font-weight: 600;
+}
+:root div.sourceCode pre.sourceCode code span:is(
+  .fu, .im, .at, .dv, .bn, .fl, .cn, .dt, .pp, .ex, .cn-none, .cn-bool, .sig-name, .sig-class
+) {
+  color: var(--sv-syn-accent) !important;
+}
+:root div.sourceCode pre.sourceCode code span:is(.st, .ch, .ss, .vs, .sc, .co, .cv, .do, .an, .in) {
+  color: var(--sv-syn-quiet) !important;
+}
+:root div.sourceCode pre.sourceCode code span:is(.co, .cv, .do) { font-style: italic; }

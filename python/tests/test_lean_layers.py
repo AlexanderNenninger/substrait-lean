@@ -7,6 +7,7 @@ the `Sverify` umbrella, and imports only the layers below it. The standalone
 reads the same constraint from the sources, in a second, without Lean.
 """
 
+import importlib.util
 import re
 import tomllib
 from pathlib import Path
@@ -66,6 +67,18 @@ def _lakefile(layer: str) -> tuple[str, list[list[str]], dict[str, str]]:
     roots = [re.findall(r"`([\w.]+)", r) for r in re.findall(r"roots := #\[([^\]]*)\]", text)]
     requires = dict(re.findall(r'^require «([^»]+)» from "([^"]+)"', text, re.M))
     return name, roots, requires
+
+
+def test_every_package_is_a_layer():
+    """The packages the root lakefile requires, which CI builds one by one
+    (`python/scripts/lean/packages.py`), are the layers here."""
+    spec = importlib.util.spec_from_file_location(
+        "lean_packages", ROOT / "python" / "scripts" / "lean" / "packages.py"
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert sorted(module.packages()) == sorted(LAYERS)
 
 
 def test_layers_have_no_cycle():
@@ -152,6 +165,22 @@ def test_the_verdict_imports_no_engine():
     assert "SubstraitLean.IssuesAll" in closure
     assert "Sverify.Core.Rel" in closure  # the walk found the layers' files
     bad = sorted(m for m in closure if m.split(".")[:2] in [e.split(".") for e in engines])
+    assert not bad, bad
+
+
+@pytest.mark.parametrize("layer", ["engines/duckdb", "engines/spark"])
+def test_generated_lowerings_import_no_analysis(layer):
+    """DuckDB's and Spark's generated lowering entries (`LoweringOn/*`, the
+    slowest proofs to check) are about expressions and profiles, so they
+    import the core, the tables' own modules of engines-common and their
+    engine's profile and lemmas: no analysis and no frontend module. An edit
+    to an analysis or to the parser then leaves them built (#3392)."""
+    root = LAYERS[layer][1]
+    generated = [m for m in _modules(layer) if m.startswith(f"{root}.LoweringOn.")]
+    assert generated
+    closure = set().union(*map(_closure, generated))
+    assert "Sverify.Engines.Lowering" in closure  # the walk left the engine's package
+    bad = sorted(m for m in closure if m.startswith(("Sverify.Analysis", "Sverify.Frontend")))
     assert not bad, bad
 
 

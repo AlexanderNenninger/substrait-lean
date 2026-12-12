@@ -1,4 +1,4 @@
-import Sverify.Spark.Shims
+import Sverify.Core.Profile
 
 /-!
 # Spark's profile (#271, #739)

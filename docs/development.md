@@ -39,8 +39,8 @@ Names are verb-object, grouped by their first word:
 | `lint`, `fmt`, `typecheck` | ruff and pyrefly over python/, the notebooks and the engine packages | Seconds | Laptop, before every push |
 | `regen-*` | `regen-lowering`, `regen-lift`, `regen-trusted-base`, `regen-tables` | The lowering and lift searches cap Lean at 8 GB | `regen-lowering` and `regen-lift` on a GitHub runner ([Generated files](#generated-files)) or on homelab (`homelab-run --detach`), whichever is free; `regen-trusted-base` and `regen-tables` on homelab |
 | `bench*` | `bench NAME`, `bench-lean`, `bench-checker`, `bench-memory` | Minutes to hours | Homelab, `--exclusive` |
-| `replay-*`, `fuzz-*` | `replay-duckdb`, `replay-spark`, `replay-ibis`, `replay-substrait`, `fuzz-queries`, `fuzz-duckdb` | Many checker calls, whose memory grows past the laptop's | CI or homelab; the ledgers' re-recordings also on a GitHub runner ([Generated files](#generated-files)) |
-| `docs-*` | `docs-pages`, `docs-build`, `docs-build-versions`, `docs-preview` | Needs [Quarto](https://quarto.org) and `uv sync --group docs` | Laptop |
+| `replay-*`, `fuzz-*` | `replay-duckdb`, `replay-polars`, `replay-spark`, `replay-ibis`, `replay-substrait`, `fuzz-queries`, `fuzz-duckdb` | Many checker calls, whose memory grows past the laptop's | CI or homelab; the ledgers' re-recordings also on a GitHub runner ([Generated files](#generated-files)) |
+| `docs-*` | `docs-pages`, `docs-navbar`, `docs-build`, `docs-build-versions`, `docs-preview` | Needs [Quarto](https://quarto.org) and `uv sync --group docs` | Laptop |
 | `release-*` | `release-set-version`, `release-pin-links`, `release-notebooks`, `release-wheel-notebooks`, `release-check-packages`, `release-check-wheel` | Seconds | The release branch ([the release skill](../.claude/skills/release-sverify/SKILL.md)) |
 | `doctor`, `report-*` | `doctor` checks the setup (elan and Lean, uv and `.venv`, Java, the checker); `report-coverage` summarises `test-cov`'s report as CI does | Seconds | Laptop |
 | `ci-*`, `lean-*` | `ci-changes`: the CI jobs a pull request from this branch runs ([How CI picks jobs](#how-ci-picks-jobs)); `lean-packages`: the Lean packages the root lakefile requires | Seconds | Laptop |
@@ -108,22 +108,27 @@ ledgers' JSON.
 
 The `Generated files` workflow
 ([`generated.yml`](../.github/workflows/generated.yml)) rewrites these on main
-after every merge, with `poe regen-tables`, which runs the commands in this
-order. A feature branch never commits them: it would only conflict with other
-pull requests. After running one locally, `git checkout` its file again.
+after every merge, with `poe regen-tables`. A feature branch never commits
+them: it would only conflict with other pull requests. After writing one
+locally, `git checkout` its file again.
+`python -m sverify_dev.generated --write NAME` writes one,
+`--check NAME` exits 1 when it is stale, and `--list` names every entry
+([`generated.py`](../python/tools/sverify_dev/generated.py), the registry).
 
-| File | Written by |
+| Name | File |
 |---|---|
-| `catalogue/INDEX.md` and `catalogue/FINDINGS.md`, their stats tables | `python -m sverify_dev.catalogue --write-tables` |
-| [coverage.md](coverage.md), the coverage table (`<!-- coverage:start -->` … `<!-- coverage:end -->`) | `python -m sverify_dev.coverage --write` |
-| [realizability.md](realizability.md) | `python -m sverify_dev.realizability --write` |
-| `docs/upstream/REPORT.md`, the upstream bugs to report and the count of each class | `python -m sverify_dev.bugs --write` |
-| [ledger.md](ledger.md), the decisions in force by scope | `python -m sverify_dev.decisions --write` |
-| `engines/duckdb/facts/README.md`, the replay totals and table (`<!-- slt:start -->` … `<!-- slt:end -->`) | `python -m sverify_dev.slt --write-summary` |
-| `engines/polars/facts/README.md`, the replay totals and table (`<!-- replay:start -->` … `<!-- replay:end -->`) | `python -m sverify_dev.polars_tests --write-summary` |
+| `catalogue-index` | `catalogue/INDEX.md` |
+| `catalogue-stats` | `catalogue/FINDINGS.md`, its stats table |
+| `coverage` | [coverage.md](coverage.md), the coverage table |
+| `realizability` | [realizability.md](realizability.md) |
+| `upstream-report` | `docs/upstream/REPORT.md`, the upstream bugs to report and the count of each class |
+| `ledger` | [ledger.md](ledger.md), the decisions in force by scope |
+| `duckdb-replay` | `engines/duckdb/facts/README.md`, the replay totals and table |
+| `polars-replay` | `engines/polars/facts/README.md`, the replay totals and table |
+| `spark-replay` | `engines/spark/facts/README.md`, the replay totals and table |
 
-A test ([`test_development_doc.py`](../python/tests/test_development_doc.py)) keeps
-this table equal to `regen-tables`.
+A test ([`test_development_doc.py`](../python/tests/test_development_doc.py))
+keeps this table equal to the registry's `TABLES`.
 
 ### Sources a pull request regenerates
 
