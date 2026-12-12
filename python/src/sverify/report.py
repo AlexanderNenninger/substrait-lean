@@ -1160,7 +1160,7 @@ class Report:
         type, so the SQL gives what the user's own did. The plan was proved
         for a one-row input with non-null columns (ruling 391, M5): the
         engine's fact gives one value per statement, and says it is never
-        NULL (`ProfilePlugin.context_native`), and the SQL is one statement.
+        NULL (`Dialect.context_native`), and the SQL is one statement.
 
         Raises:
             ValueError: The dialect has no such fact, the SQL is more than one
@@ -1172,20 +1172,20 @@ class Report:
 
         reads = "the plan reads CURRENT_TIMESTAMP or CURRENT_DATE"
         plugin = plugins().get(d.name)
-        if plugin is None or not plugin.context_fact:
+        if plugin is None or plugin.profile is None or not plugin.profile.context_fact:
             raise ValueError(
                 f"{reads}, and {d.name} has no engine fact that gives them one value per "
                 "statement, so its own functions would not be the one-row input the plan was "
                 "proved for; run the plan with report.run, which binds the context"
             )
-        if not plugin.context_native:
+        if not d.context_native:
             raise ValueError(
                 f"{reads}, and the {d.name} fact does not say that they are never NULL, which "
                 "the plan was proved for; run the plan with report.run, which binds the context"
             )
         assert self._context is not None
         for col in self._context:
-            want = plugin.context_native.get(col.name)
+            want = d.context_native.get(col.name)
             if want is None or str(col.type) != want[1]:
                 raise ValueError(
                     f"{reads}: the context's column {col.name!r} has type {col.type}, "
@@ -1198,7 +1198,7 @@ class Report:
                 "own functions could give each its own value; run the plan with report.run"
             )
         columns = ", ".join(
-            f"{plugin.context_native[c.name][0]} AS {d.quote(c.name)}" for c in self._context
+            f"{d.context_native[c.name][0]} AS {d.quote(c.name)}" for c in self._context
         )
         cte = f"{d.quote(_context.CONTEXT)} AS (SELECT {columns})"
         note = (
@@ -1290,7 +1290,7 @@ class Report:
         shared: Shared | None = None,
     ) -> tuple[Literal["multiset"] | None, str | None]:
         """What a run on `target` hands a runner that numbers the rows to keep
-        Lean's order (`ProfilePlugin.rows`), and why it keeps the numbering
+        Lean's order (`Dialect.rows`), and why it keeps the numbering
         where it does (ruling 223 O2, ruling 300 Q4).
 
         - Under a lens whose `rows` is not `"sequence"`, and without a
@@ -1382,7 +1382,7 @@ class Report:
             or streaming == "require"
             or self._asof_checks
             or plugin is None
-            or plugin.rows != "sequence"
+            or _engines.rows(plugin) != "sequence"
             or self.internal_plan is None
             or plan != written_plan(self.internal_plan)
         ):
@@ -1877,7 +1877,7 @@ class Report:
             self._check_schema(con, target)
         self._check_asof_pairs(con, engine, skip=self._native_asof(plan, run_engine))
         plugin = profiles.find(target)
-        fallbacks = plugin.fallbacks if plugin is not None else None
+        fallbacks = plugin.runtime.fallbacks if plugin is not None and plugin.runtime else None
         if (
             plugin is not None
             and fallbacks is not None
@@ -1956,10 +1956,10 @@ class Report:
                     con, engine, str(target), plan, reproducible, streaming, finite
                 )
                 self._check_margins(con, engine, target, reproducible is not None, shared)
-            # A runner that numbers the rows to keep Lean's order (`ProfilePlugin.rows`)
+            # A runner that numbers the rows to keep Lean's order (`Dialect.rows`)
             # leaves the numbering out where the observation doesn't read the order
             # (`_run_rows`, ruling 300 Q4).
-            if plugin is not None and plugin.rows == "sequence":
+            if plugin is not None and _engines.rows(plugin) == "sequence":
                 rows, kept = self._run_rows(
                     str(target), checked=checked, reproducible=reproducible, shared=shared
                 )
@@ -2095,14 +2095,14 @@ class Report:
                 if deterministic:
                     raise PreconditionError(msg)
                 warnings.warn(InferredWarning(msg, self), stacklevel=3)
-            # Where the runner leaves ties and a LIMIT's rows open (`ProfilePlugin.rows`),
+            # Where the runner leaves ties and a LIMIT's rows open (`Dialect.rows`),
             # the check and the run each pick their own: its count says nothing
             # about the run's sums. The ordinal of `rows="sequence"` makes them one,
             # and `Report.run` keeps it for such a check (`_run_rows`).
             runner = profiles.find(target)
             if (
                 runner is not None
-                and runner.rows == "multiset"
+                and _engines.rows(runner) == "multiset"
                 and (what := self._margin_choices(target, shared))
             ):
                 if self._on_inferred != "warn":
@@ -2161,7 +2161,7 @@ class Report:
         plan_text: str,
     ) -> None:
         """Record the nodes of the plan the engine runs outside its chosen
-        executor (`ProfilePlugin.fallbacks`: Polars's in-memory nodes of its
+        executor (`Runtime.fallbacks`: Polars's in-memory nodes of its
         streaming plan) in its route, and refuse it with
         `streaming="require"` if it has any."""
         from sverify import routes

@@ -98,7 +98,7 @@ def test_refusals():
         with pytest.raises(Unsupported, match=r'no row order.*rows="multiset"'):
             to_sql(NAMED_ORDERED[name], SPARK, rows="sequence")
         # Ties and a LIMIT's rows are open under the default observation (#1608), which
-        # is what `to_sql` writes for Spark when it is not told (`ProfilePlugin.rows`).
+        # is what `to_sql` writes for Spark when it is not told (`Dialect.rows`).
         multiset = to_sql(NAMED_ORDERED[name], SPARK, rows="multiset")
         assert multiset and to_sql(NAMED_ORDERED[name], SPARK) == multiset
 

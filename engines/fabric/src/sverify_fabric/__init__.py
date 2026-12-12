@@ -15,7 +15,7 @@ from sverify import _meta
 
 # An engine built from main beside PyPI's sverify of the same version number
 # fails deep inside sverify with a TypeError (#1585): check the interface first.
-if getattr(_meta, "PLUGIN_API", None) != 7:
+if getattr(_meta, "PLUGIN_API", None) != 8:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
         f"needs a sverify of its own build, found sverify {_meta.VERSION}: "
@@ -27,7 +27,6 @@ from sverify_fabric.sql import ASSUMES, MSSQLType, lift_tsql
 
 PLUGIN = ProfilePlugin(
     "fabric",
-    sql=SQLFrontEnd("tsql", lift_tsql, assumes=ASSUMES, types=MSSQLType),
     title="Fabric Warehouse",
-    profile=False,
+    sql=SQLFrontEnd("tsql", lift_tsql, assumes=ASSUMES, types=MSSQLType),
 )

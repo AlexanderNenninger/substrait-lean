@@ -129,8 +129,8 @@ def shim_text(name: str) -> str:
     from sverify import profiles as plugged
 
     for p in plugged.plugins().values():
-        if name in p.shim_text:
-            return p.shim_text[name]
+        if p.profile is not None and name in p.profile.shim_text:
+            return p.profile.shim_text[name]
     return name.replace("_", " ")
 
 
@@ -357,10 +357,10 @@ def installed_version(engine: str) -> str | None:
     from sverify import profiles as plugged
 
     p = plugged.find(engine)
-    if p is None or p.installed_version is None:
+    if p is None or p.runtime is None or p.runtime.version is None:
         return None
     try:
-        return p.installed_version()
+        return p.runtime.version()
     except ImportError:
         return None
 
@@ -552,8 +552,9 @@ def profiles() -> dict[str, EngineProfile]:
 
     out: dict[str, EngineProfile] = {}
     for e, p in plugged.plugins().items():
-        if p.versions:  # a profile from outside; sverify's own are the checker's
-            out[e] = EngineProfile(e, p.versions)
+        if p.profile is not None and p.profile.versions:
+            # A profile from outside; sverify's own are the checker's.
+            out[e] = EngineProfile(e, p.profile.versions)
     for name, p in (_options_json().get("profiles") or {}).items():
         if isinstance(p, dict) and p.get("engine"):
             out[name] = EngineProfile(p["engine"], tuple(p.get("versions") or ()))
@@ -1057,7 +1058,7 @@ TIES = (
 
 def engine_name(engine: Any) -> str:
     """An engine's name: a string as given, lower case; a session, the
-    engine's that recognises it (`ProfilePlugin.session`: a Spark session).
+    engine's that recognises it (`Runtime.session`: a Spark session).
 
     Raises:
         ValueError: No installed engine recognises the session.
