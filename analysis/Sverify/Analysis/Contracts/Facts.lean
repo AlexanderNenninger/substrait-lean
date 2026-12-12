@@ -1643,20 +1643,49 @@ proves `x >= 0 OR x IS NULL` for a column `x` that may be NULL. -/
 def orSplitNull (ap bq : AVal) : AVal :=
   (orSplit ap bq).join (if ap.null then bq.orNull else AVal.bot)
 
+/-- What a row on which an expression is not TRUE satisfies, by two
+refinements: `(NOT e).refine` (FALSE) and `e.refineNeg` (FALSE or NULL).
+Each is computed when first asked for and kept: a chain of `OR`s asks each
+level's at the level above (`Expr.negsBin`), and a closure would compute the
+chain's again at every level (#1902). -/
+abbrev Negs := Thunk (List AVal) × Thunk (List AVal)
+
+/-- The refinements of `Negs` for `e` under `env`. -/
+def Expr.negs (env : List AVal) (e : Expr) : Negs :=
+  (Thunk.mk fun _ => (Expr.un .not e).refine env, Thunk.mk fun _ => e.refineNeg env)
+
+/-- `Expr.negs` of `.bin f a b`, from `a`'s (`na`): an `OR` refines `a`'s by
+`b` alone, so a chain of them (`x IN (...)`) is walked once (#1902). -/
+def Expr.negsBin (env : List AVal) (f : BinFn) (a b : Expr) (na : Negs) : Negs :=
+  if f = .or then
+    (Thunk.mk fun _ => (Expr.un .not b).refine na.1.get, Thunk.mk fun _ => b.refineNeg na.2.get)
+  else Expr.negs env (.bin f a b)
+
+omit [Boxes.Ambient] in
+theorem Expr.negsBin_negs (env : List AVal) (f : BinFn) (a b : Expr) :
+    Expr.negsBin env f a b (Expr.negs env a) = Expr.negs env (.bin f a b) := by
+  unfold negsBin
+  split
+  · subst_vars; simp [negs, Thunk.get, Expr.refine_not_or, Expr.refineNeg_or]
+  · rfl
+
 /-- `Expr.absD` of `.bin f a b`, from the left operand's value `aa`, the right
 operand's value `ab` (asked for only off the `OR` paths) and `bAt`, the right
 operand's value in another environment under more assumptions. `Expr.absD`
 and `Expr.mayIssuesA` (`Safety.lean`) both take it. Each operand's value is
 computed once: an `OR` chain (`x IN (...)`) nests its left operand, a chain of
 `AND`s or sums may nest its right one, and evaluating an operand once per use
-multiplied the work at every level (#1877). -/
+multiplied the work at every level (#1877). `negA` is what a row on which
+the left operand is not TRUE satisfies (`Expr.negs`), which a chain can also
+build from its left operand's (`Expr.absDA`, #1902). -/
 def Expr.absBin (env : List AVal) (fs : List Fact) (ks : Assumptions) (f : BinFn) (a b : Expr)
-    (aa : AVal) (ab : Unit → AVal) (bAt : List AVal → Assumptions → AVal) : AVal :=
+    (aa : AVal) (ab : Unit → AVal) (bAt : List AVal → Assumptions → AVal)
+    (negA : Negs := Expr.negs env a) : AVal :=
   narrowAll ks (.bin f a b) <|
     if f = .or ∧ aa.nonBool = false then
-      orSplit aa (bAt (useFacts fs ((Expr.un .not a).refine env)) (a.cstrs false ++ ks))
+      orSplit aa (bAt (useFacts fs negA.1.get) (a.cstrs false ++ ks))
     else if f = .or ∧ aa.int.isNone = true ∧ aa.str = false ∧ aa.nested = false then
-      orSplitNull aa (bAt (useFacts fs ((a.refineNeg env).map AVal.prune)) (a.cstrs false ++ ks))
+      orSplitNull aa (bAt (useFacts fs (negA.2.get.map AVal.prune)) (a.cstrs false ++ ks))
     else
       let vb := ab ()
       sharpen fs f a b aa vb (f.abs aa vb)
@@ -2031,7 +2060,7 @@ theorem Expr.absD_sound {env : List AVal} {fs : List Fact} {ks : Assumptions} {r
   | .field i => narrowAll_sound hks (h i)
   | .un f a => narrowAll_sound hks (UnFn.abs_sound f (Expr.absD_sound h hfs hks a))
   | .bin f a b => by
-      simp only [absD, absBin]
+      simp only [absD, absBin, negs, Thunk.get]
       refine narrowAll_sound hks ?_
       simp only [eval]
       split
@@ -2128,6 +2157,64 @@ theorem Expr.absD_sound {env : List AVal} {fs : List Fact} {ks : Assumptions} {r
   | .hof f l b => narrowAll_sound hks
       (HoFn.abs_sound f (Expr.absD_sound h hfs hks l) fun _ hx =>
         Expr.absD_sound (h.cons hx) (by simp [FactsHold]) (by simp [KsHold]) b)
+
+/-! ### `absD` in linear time (#1902)
+
+At each `OR`, `Expr.absBin` evaluates the right operand where the left one is
+not TRUE, which takes the left operand's refinements. `x IN (...)` is a chain
+of `OR`s nested on the left, and refining by the whole chain at every level
+was quadratic in the list's length. `Expr.absDA` returns each subterm's
+refinements with its value, and an `OR` builds its own from its left
+operand's (`Expr.negsBin`). The `@[csimp]` lemma makes compiled code run it;
+the proofs keep `Expr.absD`. -/
+
+/-- `Expr.absD` and `Expr.negs` of an expression together (`Expr.absDA_eq`). -/
+def Expr.absDA (env : List AVal) (fs : List Fact) (ks : Assumptions) : Expr → AVal × Negs
+  | .lit v => (AVal.ofValue v, Expr.negs env (.lit v))
+  | .field i => (narrowAll ks (.field i) (env.getD i AVal.top), Expr.negs env (.field i))
+  | .un f a => (narrowAll ks (.un f a) (f.abs (a.absDA env fs ks).1), Expr.negs env (.un f a))
+  | .bin f a b =>
+      let ra := a.absDA env fs ks
+      (Expr.absBin env fs ks f a b ra.1 (fun _ => (b.absDA env fs ks).1)
+          (fun env' ks' => (b.absDA env' fs ks').1) ra.2,
+        Expr.negsBin env f a b ra.2)
+  | .ifThen c t e =>
+      let rc := c.absDA env fs ks
+      (narrowAll ks (.ifThen c t e) <|
+        (if rc.1.tt then (t.absDA (useFacts fs (c.refine env)) fs (c.cstrs true ++ ks)).1
+         else AVal.bot).join
+        (if rc.1.nonBool || rc.1.ff then
+           (e.absDA (useFacts fs rc.2.2.get) fs (c.cstrs false ++ ks)).1
+         else AVal.bot),
+        Expr.negs env (.ifThen c t e))
+  | .hof f l b =>
+      let al := (l.absDA env fs ks).1
+      (narrowAll ks (.hof f l b) (f.abs al (b.absDA (al.elemsOf :: env) [] []).1),
+        Expr.negs env (.hof f l b))
+
+theorem Expr.absDA_eq (fs : List Fact) :
+    ∀ (e : Expr) (env : List AVal) (ks : Assumptions),
+      e.absDA env fs ks = (e.absD env fs ks, Expr.negs env e)
+  | .lit _, _, _ | .field _, _, _ => rfl
+  | .un f a, env, ks => by simp only [absDA, absD, Expr.absDA_eq fs a env ks]
+  | .bin f a b, env, ks => by
+      have hb := Expr.absDA_eq fs b
+      simp only [absDA, absD, Expr.absDA_eq fs a env ks, hb, Expr.negsBin_negs]
+  | .ifThen c t e, env, ks => by
+      have ht := Expr.absDA_eq fs t
+      have he := Expr.absDA_eq fs e
+      simp only [absDA, absD, Expr.absDA_eq fs c env ks, ht, he, negs, Thunk.get]
+  | .hof f l b, env, ks => by
+      have hb := Expr.absDA_eq [] b
+      simp only [absDA, absD, Expr.absDA_eq fs l env ks, hb]
+
+/-- `Expr.absD` by `Expr.absDA`. -/
+def Expr.absDFast (env : List AVal) (fs : List Fact) (ks : Assumptions := []) (e : Expr) : AVal :=
+  (e.absDA env fs ks).1
+
+omit [Boxes.Ambient] in
+@[csimp] theorem Expr.absD_csimp : @Expr.absD = @Expr.absDFast := by
+  funext _ env fs ks e; rw [Expr.absDFast, Expr.absDA_eq]
 
 /-- `absD`, and TRUE for a condition the facts carry whole (#597): an
 `ensures` that restates a `requires` the plan keeps. -/
