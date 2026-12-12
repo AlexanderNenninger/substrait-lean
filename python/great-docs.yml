@@ -255,6 +255,10 @@ reference:
       - cli.Discovery
       - cli.Checked
       - cli.ExitCode
+      - cli.budget
+      - cli.github
+      - cli.sarif
+      - cli.junit
 
   - title: Standards
     desc: >

@@ -571,7 +571,7 @@ class _Checker:
                 tr.would_hold = {}
                 for n in c.needs:
                     tests = tr.would_hold.setdefault(_user_table(n.table, self), [])
-                    tests.append(mapping.as_dbt_test(n.sql))
+                    tests.append(mapping.needed_test(n))
             if tr.status == "proved" and tr.test:
                 self.proved.add(tr.test)
         if m.materialized == "incremental":
@@ -781,15 +781,17 @@ def _refusal(e: BaseException) -> str:
         "or a `{{ var() }}`, which dbt compiles to a constant",
         msg,
     )
-    m = re.match(r"(.*?) is not supported(?: yet)?;?(.*)", msg)
-    if m:
-        what = m[1].strip()
+    head, sep, tail = msg.partition(" is not supported")
+    if sep:
+        # The refusal names its construct (`UnsupportedError.construct`); what
+        # follows the sentence "… is not supported yet" is the lift's own hint.
+        what = (getattr(e, "construct", None) or head).strip()
         if len(what) > 70:
             what = what[:67] + "..."
-        rest = m[2].strip()
-        if rest and not rest.startswith("("):
-            rest = f"({rest})"
-        return f"sverify cannot read {what} yet" + (f" {rest}" if rest else "")
+        hint = tail.removeprefix(" yet").lstrip("; ").strip()
+        if hint and not hint.startswith("("):
+            hint = f"({hint})"
+        return f"sverify cannot read {what} yet" + (f" {hint}" if hint else "")
     return f"sverify cannot check it: {msg}"
 
 
@@ -814,9 +816,9 @@ def _why(c: Any, engine: str) -> str:
     """Why a condition is not proved, in a dbt user's terms
     (`Postcondition.reason`; its `why` speaks of `sv.unique` and
     `requires`)."""
-    if c.reason == "profile_open" and getattr(c, "_profile_why", None):
+    if c.reason == "profile_open":
         # Names the options, pinned or open (#3175).
-        return c._profile_why
+        return c.why
     why = _WHY.get(c.reason)
     return why.format(engine=engine) if why else f"sverify only knows it is {c.value}"
 

@@ -1,11 +1,13 @@
 """`check`'s output for CI systems (#793): GitHub's workflow commands
-(annotations on a pull request's lines) and SARIF 2.1.0 (code scanning).
-Each is a view of the same findings."""
+(annotations on a pull request's lines), SARIF 2.1.0 (code scanning) and
+JUnit XML. The first two are views of the same findings."""
 
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable, Mapping
 from typing import Any
+from xml.sax.saxutils import escape, quoteattr
 
 from sverify.cli import _explain
 
@@ -22,15 +24,25 @@ def _escape_property(s: str) -> str:
     return _escape_data(s).replace(":", "%3A").replace(",", "%2C")
 
 
-def _title(f: dict[str, Any]) -> str:
-    return f"sverify {f['code']}: {f['item']}"
+def _title(f: Mapping[str, Any]) -> str:
+    return f"sverify {f['code']}" + (f": {f['item']}" if f.get("item") else "")
 
 
-def github(file: str, findings: list[dict[str, Any]], error: dict | None) -> str:
-    """One workflow command per finding: `::error file=…,line=…,title=…::…`."""
+def github(findings: Iterable[Mapping[str, Any]]) -> str:
+    """One workflow command per finding: `::error file=…,line=…,title=…::…`,
+    which GitHub shows as an annotation on a pull request's lines.
+
+    Args:
+        findings: What is wrong, one mapping each, with the keys of a finding
+            in `cli.schema.json` (`code`, `level`, `message`, `item`, `line`,
+            `counterexample`) and the `file` it is in.
+
+    Returns:
+        The commands, one per line.
+    """
     lines = []
     for f in findings:
-        props = [f"file={_escape_property(file)}"]
+        props = [f"file={_escape_property(f['file'])}"]
         if f.get("line"):
             props.append(f"line={f['line']}")
         props.append(f"title={_escape_property(_title(f))}")
@@ -38,11 +50,6 @@ def github(file: str, findings: list[dict[str, Any]], error: dict | None) -> str
             f"\ncounterexample: {f['counterexample']}" if "counterexample" in f else ""
         )
         lines.append(f"::{_GITHUB_LEVEL[f['level']]} {','.join(props)}::{_escape_data(text)}")
-    if error is not None:
-        title = _escape_property(f"sverify {error['code']}")
-        lines.append(
-            f"::error file={_escape_property(file)},title={title}::{_escape_data(error['message'])}"
-        )
     return "\n".join(lines)
 
 
@@ -67,22 +74,28 @@ def _fix(file: str, edits: list[tuple[int, int, str]]) -> dict[str, Any]:
 
 
 def sarif(
-    file: str,
+    findings: Iterable[Mapping[str, Any]],
+    *,
     version: str,
-    findings: list[dict[str, Any]],
-    error: dict | None,
-    fixes: dict[str, list[tuple[int, int, str]]] | None = None,
+    tool: str = "sverify",
+    fixes: Mapping[str, list[tuple[int, int, str]]] | None = None,
 ) -> str:
     """A SARIF 2.1.0 log with one run: sverify's rules (its codes, with
-    `explain`'s text) and one result per finding. `fixes` are the edits that
-    place each transform's needed preconditions, by transform: the first
-    `needs` result of the transform carries them as a SARIF fix."""
+    `explain`'s text) and one result per finding.
+
+    Args:
+        findings: As `github` takes them.
+        version: The tool's version.
+        tool: The tool's name in the log.
+        fixes: The edits that place each transform's needed preconditions, by
+            transform: the first `needs` result of the transform carries them
+            as a SARIF fix.
+
+    Returns:
+        The log as JSON text.
+    """
     fixes = dict(fixes or {})
     results = list(findings)
-    if error is not None:
-        results.append(
-            {"code": error["code"], "level": "error", "message": error["message"], "item": None}
-        )
     codes = sorted({r["code"] for r in results})
     rules = [
         {
@@ -98,6 +111,7 @@ def sarif(
     index = {code: i for i, code in enumerate(codes)}
     out = []
     for r in results:
+        file = r["file"]
         loc: dict[str, Any] = {"artifactLocation": {"uri": file}}
         if r.get("line"):
             loc["region"] = {"startLine": r["line"]}
@@ -118,24 +132,48 @@ def sarif(
         if r["code"] == "needs" and (edits := fixes.pop(str(r.get("item")), None)):
             result["fixes"] = [_fix(file, edits)]
         out.append(result)
+    driver = {"name": tool, "version": version, "informationUri": INFO_URI, "rules": rules}
     log = {
         "$schema": SARIF_SCHEMA,
         "version": "2.1.0",
-        "runs": [
-            {
-                "tool": {
-                    "driver": {
-                        "name": "sverify",
-                        "version": version,
-                        "informationUri": INFO_URI,
-                        "rules": rules,
-                    }
-                },
-                "results": out,
-            }
-        ],
+        "runs": [{"tool": {"driver": driver}, "results": out}],
     }
     return json.dumps(log, indent=2)
+
+
+def junit(suites: Mapping[str, Iterable[Mapping[str, Any]]]) -> str:
+    """JUnit XML: a suite per key, a case per entry.
+
+    Args:
+        suites: The cases of each suite, by the suite's name. A case has a
+            `name`, a `status` (`"passed"`, `"failed"` or `"skipped"`), a
+            `message` for the other two and the `text` of a failure.
+
+    Returns:
+        The document.
+    """
+    out = []
+    for suite, cases in suites.items():
+        xml = []
+        failures = skipped = 0
+        cls = quoteattr(suite)
+        for c in cases:
+            head = f"<testcase classname={cls} name={quoteattr(c['name'])}"
+            msg = quoteattr(c.get("message") or c["status"])
+            if c["status"] == "failed":
+                failures += 1
+                text = escape(c["text"]) if c.get("text") else ""
+                xml.append(f"{head}><failure message={msg}>{text}</failure></testcase>")
+            elif c["status"] == "skipped":
+                skipped += 1
+                xml.append(f"{head}><skipped message={msg}/></testcase>")
+            else:
+                xml.append(f"{head}/>")
+        out.append(
+            f'<testsuite name={cls} tests="{len(xml)}" failures="{failures}" '
+            f'skipped="{skipped}">' + "".join(xml) + "</testsuite>"
+        )
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<testsuites>' + "".join(out) + "</testsuites>"
 
 
 def merge_sarif(logs: list[dict[str, Any]]) -> dict[str, Any]:
