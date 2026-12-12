@@ -779,9 +779,23 @@ _CLOCK_HINT = (
 )
 
 
-def _clock(construct: str | None) -> bool:
-    """Is `construct` (`UnsupportedError.construct`) a clock function's?"""
-    return construct is not None and any(w in construct for w in ("time", "date", "now", "today"))
+#: The constructs of the clock functions the lift refuses as giving another
+#: value on every run (`sql_lift`'s `_NONDETERMINISTIC` and
+#: `_NONDETERMINISTIC_NAMES`, less `random()` and `uuid()`).
+_CLOCKS = frozenset(
+    f"function {name}"
+    for name in (
+        "current_timestamp",
+        "current_date",
+        "current_time",
+        "current_datetime",
+        "now",
+        "today",
+        "get_current_timestamp",
+        "get_current_time",
+        "transaction_timestamp",
+    )
+)
 
 
 def _field(e: BaseException, name: str) -> Any:
@@ -797,7 +811,7 @@ def _refusal(e: BaseException) -> str:
     construct = _field(e, "construct")
     # The lift's hint for a clock function, in dbt's terms; `random()` and
     # `uuid()` keep the lift's own.
-    if (hint := _field(e, "hint")) and _clock(construct):
+    if (hint := _field(e, "hint")) and construct in _CLOCKS:
         msg = msg.removesuffix(" ".join(hint.split())) + _CLOCK_HINT
     head, sep, tail = msg.partition(" is not supported")
     if sep:

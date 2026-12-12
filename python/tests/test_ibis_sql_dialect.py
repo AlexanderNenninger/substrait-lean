@@ -75,6 +75,26 @@ def test_a_view_on_duckdb_is_read_as_duckdb_under_the_plans_semantics(lifts, sem
     assert lifts == [(semantics, "duckdb")]
 
 
+def test_a_transpiled_view_is_read_as_the_text_ibis_stores(monkeypatch) -> None:
+    """`Table.sql(query, dialect="postgres")` stores SQLGlot's transpilation
+    into the backend's SQL, and only that (SG-2): the producer reads the
+    stored text, the SQL the backend runs, in the backend's dialect."""
+    import sqlglot as sg
+
+    (stored,) = sg.transpile("SELECT a::TEXT AS b FROM v", read="postgres", write="duckdb")
+    seen: list[tuple[str, ...]] = []
+    real = relations._lift
+
+    def spy(query: str, tables: Any, *read: str) -> Any:
+        seen.append((query, *read))
+        return real(query, tables, *read)
+
+    monkeypatch.setattr(relations, "_lift", spy)
+    to_substrait(_view(_bound("t", _Backend("duckdb")), stored), "duckdb")
+    # The view's schema, built outside a plan, then its plan.
+    assert seen == [(stored, "portable", "duckdb"), (stored, "duckdb", "duckdb")]
+
+
 def test_a_query_result_is_read_in_its_backends_dialect(lifts) -> None:
     expr = ops.SQLQueryResult("SELECT a FROM t", T.schema(), _Backend("duckdb")).to_expr()
     to_substrait(expr, "duckdb")

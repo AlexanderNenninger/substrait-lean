@@ -1157,3 +1157,20 @@ def test_a_python_model_is_refused_and_its_tests_left_to_dbt(make_project) -> No
         "dbt still runs its tests)"
     )
     assert statuses(res["after"]) == {"not_null(id)": "not_checked"}
+
+
+@pytest.mark.parametrize(
+    ("construct", "clock"),
+    [("function current_time", True), ("function now", True), ("function dateadd", False)],
+)
+def test_only_a_clock_refusal_points_to_run_started_at(construct, clock) -> None:
+    """A refusal of another function whose name holds a clock's word keeps
+    its own hint (`check._CLOCKS`)."""
+    from sverify.errors import UnsupportedError
+
+    from sverify_dbt.check import _refusal
+
+    e = UnsupportedError(f"{construct} is not supported; its own hint", construct=construct)
+    e.hint = "its own hint"  # type: ignore[attr-defined]
+    got = _refusal(e)
+    assert ("run_started_at" in got) is clock and ("its own hint" in got) is not clock
