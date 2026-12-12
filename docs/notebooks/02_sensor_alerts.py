@@ -476,8 +476,9 @@ def _(mo):
     broken, and a NaN reading would have paged someone. The key is checked
     on every batch, so a sensor that sends twice stops the job and leaves
     the alerts as they were. The same plan runs on DuckDB and Polars.
-    Sverify writes Snowflake or Spark SQL once the tie-freedom it needs is
-    proved. The window node says how it stays up to date, and its change is
+    Sverify writes Snowflake or Spark SQL for the naive rule and the
+    contracted one, and the key proves the contracted rule's SQL
+    deterministic. The window node says how it stays up to date, and its change is
     written to the sink.
 
     Next up: [An orders mart in SQL and Ibis](?file=03_orders_mart.py),

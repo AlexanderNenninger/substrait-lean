@@ -990,20 +990,20 @@ def _(mo):
     A proof is about the Lean model. Whether an engine computes what the
     model says is a separate question. Engines disagree about NULL join
     keys, NaN, integer overflow, the rounding of integer division and the
-    order of ties. Plans come from one producer: the vendored Ibis
-    producer, or sverify's lift of DuckDB's SQL (SQLGlot) for SQL strings.
+    order of ties. Each plan comes from one of two producers: the vendored
+    Ibis producer, or sverify's lift of DuckDB's SQL (SQLGlot) for SQL strings.
 
     Three engines run plans, each with a profile of its own: DuckDB (the
     default), Polars on its streaming engine and Spark 4.3. Sverify writes
-    DuckDB, Spark and Snowflake SQL. Snowflake's profile and running plans
-    on it come before 1.0.
+    DuckDB, Spark and Snowflake SQL. Snowflake runs the SQL sverify writes;
+    its profile comes after 1.0, in a plugin out of tree.
     [The engines](https://github.com/AlexanderNenninger/sverify/blob/main/docs/stability.md#engines) has the details.
 
     Lean's reference profile is the reference, one of the
     [profiles that refine the core](https://github.com/AlexanderNenninger/sverify/blob/main/docs/core-semantics.md#terminology).
-    The tests use DuckDB as their default oracle. DuckDB and Polars are
-    characterized fact by fact, each fact with its evidence
-    ([the ledgers](https://alexandernenninger.github.io/sverify/ledgers/)). DuckDB and Polars run Lean's
+    The tests use DuckDB as their default oracle. DuckDB, Polars and Spark
+    are characterized fact by fact, each fact with its evidence
+    ([the ledgers](https://alexandernenninger.github.io/sverify/ledgers/)). DuckDB, Polars and Spark run Lean's
     written form of the plan. Their translators spell out the reference's
     semantics, whatever the engine's defaults
     ([what a proved run covers](https://github.com/AlexanderNenninger/sverify/blob/main/docs/trusted-base.md#what-a-proved-engine-run-covers)).
@@ -1329,7 +1329,7 @@ def _(mo):
 def _(mo):
     mo.md(r"""
     A stored node also needs a rerun to reproduce its result, since its sink
-    commits each epoch once. The sink states what reproducing means:
+    commits each epoch (the sum of its sources' versions) once. The sink states what reproducing means:
 
     * exact bits, with `reproducible=sv.equivalent()`;
     * doubles within a tolerance, with

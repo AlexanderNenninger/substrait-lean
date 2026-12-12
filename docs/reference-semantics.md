@@ -95,7 +95,7 @@ every arrangement (`window_tieFree`). An order-free aggregate (`MIN`, `MAX`,
 rows by their sort keys' values, so tied rows share it. An inner join's or a
 filter's condition may equate a pair of columns, and a key on one column of
 the pair is a key on the other (`KeyOn.eqVariants`). So a key breaks ties
-through a join from either side; it does not yet flag the other choices.
+through a join from either side.
 
 The reference is not a model of any engine, DuckDB included. It is stricter
 than every engine in most options: where engines disagree on an edge case it
@@ -804,8 +804,9 @@ plan.
   Measures skip NULLs; on no values `COUNT` is 0 and the rest are NULL.
   Integer `SUM` is exact: the reference raises outside 64 bits, checked
   while the job runs. Double `SUM`/`AVG` are the correctly rounded exact sum
-  and mean ([Of doubles](#of-doubles)), and `AVG` of integers is the `AVG`
-  of their conversion to double. `MIN`/`MAX` of doubles compare in the order
+  and mean ([Of doubles](#of-doubles)), and `AVG` of integers follows the
+  declared output type: for `fp64` the `AVG` of their conversion to double,
+  for `i64` the exact mean truncated toward zero (`AggFn.iavg`). `MIN`/`MAX` of doubles compare in the order
   `-∞ < … < +∞ < NaN` with one zero and one NaN, and return either member of
   a class a group holds.
 
@@ -845,9 +846,9 @@ plan.
   Polars and DuckDB running Lean's plans everywhere. A `repeat` of more than
   2³¹ - 1 bytes is an error.
 
-  `UPPER`, `LOWER`, `ILIKE`, regular expressions, `md5` and `sha256` are
-  black boxes (`opaque`): no proof depends on what they compute. Lean's
-  evaluator handles only ASCII case. It evaluates regular expressions with
+  `ILIKE`, regular expressions, `md5` and `sha256` are black boxes
+  (`opaque`): no proof depends on what they compute. Lean's evaluator
+  handles `ILIKE`'s case on ASCII only. It evaluates regular expressions with
   RE2's leftmost-first matching ([Regex.lean](../core/Sverify/Core/Regex.lean))
   where RE2 and Rust agree, checked against DuckDB by
   `python/tests/test_regex.py`. `translate` is refused.
