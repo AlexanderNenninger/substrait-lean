@@ -174,27 +174,32 @@ keeps the laws is a fact of that engine, with evidence in its package.
 The terms a report and its routes use:
 
 - A profile's raise set is where it may raise. The reference's is
-  `verify`'s error issues (`Rel.mayIssues`), a short list of cases that a
-  precondition can rule out; [the raise set](rejections.md) lists each case
-  and what rules it out.
-- A refusal is sverify declining an input it cannot cover: a construct the
-  SQL lift or the Ibis producer cannot read, the model does not cover, or an
-  engine or SQL dialect cannot run (`UnsupportedError`). Its message names
-  the construct and why. A refusal is not a raise.
+  `verify`'s error issues (`Rel.mayIssues`), a short list of cases, each
+  ruled out by a precondition or a change to the plan;
+  [the raise set](rejections.md) lists each case and what rules it out.
+- A refusal is sverify declining an input or a step it cannot vouch for,
+  before the plan meets any data: a construct the SQL lift, the Ibis
+  producer, the checker or a writer cannot read or write
+  (`UnsupportedError`), a run no route reaches (`RouteError`), or an engine
+  version or setting its profile was not probed at. Its message names what
+  it declined and why. A refusal is not a raise: a raise is the plan's
+  evaluation failing on data, at a point in the profile's raise set.
 - A shim is a compensation a writer adds where an engine's value differs
   from the reference's value choice, such as integer division rewritten to
-  truncate on Polars. Each shim has a soundness lemma against the reference
+  truncate on Polars. Each shim has a lemma that, under the engine's
+  profile, it gives the reference's value
   ([Translations](#translations-between-profiles)).
 - A guard is a check the written plan runs on the data, for a precondition
   only checked there, such as a `SUM`'s overflow bound; it raises
   (`raised by a guard`) where the precondition fails. Guard elimination
-  (#83) drops the guards the inferred bounds rule out.
+  (#83) drops each guard whose failure the inferred bounds rule out.
 - A route says how a proof reaches the engine that runs the plan:
   `native`, `translated`, `transfer` or `recheck`, with its class
   ([Routes, classes and profiles](how-to-engines-and-sql.md#routes-classes-and-profiles)).
-- Portable, `semantics="portable"`, the default, verifies a plan under the
-  reference profile; it reaches each engine through that engine's
-  translation ([Verifying](verifying.md)).
+- Portable, `semantics="portable"`, the default where neither the call nor
+  its SQL steps name another, verifies a plan under the reference profile;
+  it reaches each engine through that engine's translation
+  ([Verifying](verifying.md)).
 
 ### What strictness buys
 
