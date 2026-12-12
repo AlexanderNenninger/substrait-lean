@@ -12,6 +12,14 @@ Pass input tables to `sv.sql` in a mapping: `sv.sql(query, orders=orders)` becom
 `sv.sql(query, tables={"orders": orders})`. Keys such as `name` and `dialect` are then
 ordinary table names. A step inside `pipe` still takes its inputs from the pipeline.
 
+`sv.transform` infers its semantics as `sv.verify` does: a body whose SQL is all
+`sv.sql(..., semantics="duckdb")` is verified under DuckDB's semantics. To keep the
+portable semantics there, say so: `@sv.transform(..., semantics="portable")`.
+
+With several engines installed and none marked the default, name the engine a plan
+runs on: `node.refresh(engine="polars")`, `report.run(con, "polars")`. Before, sverify
+took whichever it found first.
+
 ## From 0.9 to 0.10
 
 0.10.0 keeps no deprecated alias: an old spelling raises, and

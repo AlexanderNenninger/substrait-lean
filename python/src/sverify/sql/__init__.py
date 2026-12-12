@@ -13,14 +13,16 @@ from sverify.sql.core import Dialect, Kind, Unsupported, parse_plan, to_sql
 
 def dialect_of(dialect: Any) -> Dialect:
     """The `Dialect` named `dialect` (an installed engine's, `DIALECTS`:
-    `"duckdb"`, `"snowflake"`, `"spark"`), or `dialect` itself when it is
-    one.
+    `"duckdb"`, `"snowflake"`, `"spark"`), `dialect` itself when it is
+    one, or for None the default engine's (`sverify._engines.sql_dialect`).
 
     Raises:
         ValueError: `dialect` names no dialect.
     """
     if isinstance(dialect, Dialect):
         return dialect
+    if dialect is None:
+        return _engines.sql_dialect()()
     from sverify import profiles
 
     p = profiles.find(dialect) if isinstance(dialect, str) else None
