@@ -66,6 +66,7 @@ and Snowflake SQL. [Engines](stability.md#engines)
 says which are in the 1.x promise, with their profiles and translations.
 
 Polars refuses a few things DuckDB runs, among them `md5`, `sha256` and the
-black boxes; [`SUPPORT` and `WINDOW_SUPPORT`](../python/src/sverify/_support.py)
-list the functions. Each message names its reason or links the
+black boxes; its plugin's `functions` and `window_functions`
+([`sverify_polars`](../engines/polars/src/sverify_polars/__init__.py)) list
+the functions it runs. Each message names its reason or links the
 [open coverage issues](https://github.com/AlexanderNenninger/sverify/issues?q=is%3Aopen+label%3Acoverage).

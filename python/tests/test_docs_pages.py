@@ -194,6 +194,23 @@ def test_the_map_lists_every_page_once():
             assert (ROOT / "docs" / target).resolve().exists(), target
 
 
+def test_the_map_names_each_page_s_site_section(pages):
+    """`docs/README.md`'s Site column names the section `docs_pages.py` builds
+    each page into, by its title in `great-docs.yml`, and is empty for a page the
+    site leaves out (#3385)."""
+    module = sys.modules["docs_pages"]
+    config = (ROOT / "python" / "great-docs.yml").read_text(encoding="utf-8")
+    sections = re.findall(r"^  - title: (.+)\n    dir: (\S+)$", config, re.M)
+    titles = {folder: title for title, folder in sections} | {"": "landing page"}
+    site = module.site_names()
+    for line in (ROOT / "docs" / "README.md").read_text(encoding="utf-8").splitlines():
+        row = re.match(r"^\| \[[^\]]+\]\(([a-z0-9-]+\.md)\) \|.*\| ([^|]*) \|$", line)
+        if row:
+            page, cell = f"docs/{row[1]}", row[2].strip()
+            expected = titles[site[page][0]] if page in site else ""
+            assert cell == expected, (page, cell, expected)
+
+
 def test_the_examples_page_is_getting_started(pages):
     page = pages["examples/00-examples.md"]
     assert page.startswith('---\ntitle: "Getting started"')
