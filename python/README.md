@@ -57,8 +57,8 @@ print(big_orders.report)
 # ...
 ```
 
-`print(big_orders.report.details())` goes on with the evidence for each engine, and `sverify check` prints the same contract.
-A postcondition that does not follow is refused before anything runs, with the ranges the checker derived and, where one exists, the precondition to declare
+`print(big_orders.report.details())` adds the evidence for each engine, and `sverify check` prints the same contract.
+Sverify refuses a postcondition that does not follow before anything runs. The refusal gives the ranges the checker derived and, where one exists, the precondition to declare
 ([Contracts](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-to-contracts.md)).
 
 ## Install
@@ -71,9 +71,11 @@ pip install 'sverify[all]'         # with every engine in the 1.x promise and bo
 ```
 
 Linux and macOS (Python 3.12 and later); Windows through WSL2.
-[Install](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-to-install.md) has the extras, the wheels and the nightly builds.
+[Install](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-to-install.md) says what each extra adds, which platforms have wheels, and how to try a nightly build.
 
-In CI, `sverify check pipelines/orders.py` proves every transform and node in the file and exits 0 when all are proved (or their unproved postconditions are checked on the data), 1 when one is not, and 3 when a construct is outside sverify's model; `--format sarif` writes a report for GitHub's code scanning ([the command line](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-to-command-line.md#the-command-line)).
+In CI, `sverify check pipelines/orders.py` proves every transform and node in the file.
+It exits 0 when all are proved (or their unproved postconditions are checked on the data), 1 when one is not, and 3 when a construct is outside sverify's model.
+`--format sarif` writes a report for GitHub's code scanning ([the command line](https://github.com/AlexanderNenninger/sverify/blob/main/docs/how-to-command-line.md#the-command-line)).
 
 ## Go on from here
 

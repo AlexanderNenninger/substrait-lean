@@ -2,9 +2,8 @@
 
 These tools check data. Sverify proves a transformation's contract before any
 data runs, and checks only what it can't prove. The tools overlap in the rules
-they state and differ in when a rule is checked and what it covers. Each
-claim about sverify below links to the doc, test or issue that backs it;
-[prior work](prior-work.md#related-tools) has the fuller survey.
+they state and differ in when a rule is checked and what it covers.
+[Prior work](prior-work.md#related-tools) has the fuller survey.
 
 ## What each one checks
 
@@ -13,24 +12,24 @@ claim about sverify below links to the doc, test or issue that backs it;
 | When is a rule checked? | After the model builds, on its rows ([dbt data tests](https://docs.getdbt.com/docs/build/data-tests)) | While or after a job runs, on its rows ([prior work](prior-work.md#related-tools); [pandera validates at runtime](https://pandera.readthedocs.io/en/stable/)) | At build time, against the schema and constraints ([prior work](prior-work.md#related-tools)) | Before the job runs, for every input that meets the preconditions ([contracts theorems](proved-theorems.md#contracts)) |
 | What does a pass say? | These rows pass | These rows pass | The columns and types match | The postcondition holds on every such input |
 
-A rule sverify proves can be left out of `dbt build`:
-[sverify-dbt](dbt-reference.md#how-a-project-becomes-contracts) reads a
+A rule sverify proves can be left out of `dbt build`.
+[Sverify-dbt](dbt-reference.md#how-a-project-becomes-contracts) reads a
 project's tests as preconditions and postconditions and reports which
 hold on every run. Many tests hold by construction (`unique` on a `GROUP BY`
 key, `not_null` on a filtered column), and those are the cheap ones to prove.
 On jaffle_shop with its seeds' keys and relationships declared, sverify-dbt
-proves 16 of the 36 declared tests, and `dbt build` skips their queries, 0.96 of
-the 2.33 s its tests take on DuckDB
+proves 16 of the 36 declared tests. `dbt build` then skips their queries,
+0.96 of the 2.33 s its tests take on DuckDB
 ([jaffle_shop's measurements](dbt-measurements.md#jaffle_shop-with-source-assumptions)).
 
 Pandera states a dataframe's schema in Python: column types, nullability and
 checks on values. It validates a pandas, Polars, PySpark or Ibis dataframe when
-`validate` runs or a function decorated with `@pa.check_types` is called
-([pandera's decorators](https://pandera.readthedocs.io/en/stable/decorators.html)),
-and it can generate data from a schema with Hypothesis
+`validate` runs or when a function decorated with `@pa.check_types` is called
+([pandera's decorators](https://pandera.readthedocs.io/en/stable/decorators.html)).
+It can also generate data from a schema with Hypothesis
 ([data synthesis](https://pandera.readthedocs.io/en/stable/data_synthesis_strategies.html)).
-A pandera check on a function's output is a postcondition checked on each call;
-sverify proves the same kind of rule once, for every input that meets the
+A pandera check on a function's output is a postcondition checked on each call.
+Sverify proves the same kind of rule once, for every input that meets the
 preconditions ([contracts theorems](proved-theorems.md#contracts)).
 
 ## By bug class
@@ -46,7 +45,7 @@ preconditions ([contracts theorems](proved-theorems.md#contracts)).
 
 ## What sverify does not do
 
-- It does not watch the data's behaviour over time: freshness, volume, schema
+- It does not watch the data's behaviour over time. Freshness, volume, schema
   drift, upstream duplicates and distribution shifts are not contracts of a
   transformation
   ([review finding 6](https://github.com/AlexanderNenninger/sverify/issues/1485)).
@@ -58,13 +57,14 @@ preconditions ([contracts theorems](proved-theorems.md#contracts)).
   ([review finding 6](https://github.com/AlexanderNenninger/sverify/issues/1485)).
 - Its proofs and code need a human audit before anyone relies on them
   ([README](../python/README.md)).
-- It reads a subset of SQL and a subset of Ibis; the rest is refused with the
-  construct named ([what the SQL lift reads](reference-semantics.md)).
-- It reads DuckDB and Spark projects in dbt; singular and unit tests are listed as not
-  checked ([sverify-dbt's limits](dbt-reference.md#limits)).
+- It reads a subset of SQL and a subset of Ibis. It refuses the rest and
+  names the construct ([what the SQL lift reads](reference-semantics.md)).
+- It reads DuckDB and Spark projects in dbt. It lists singular and unit tests
+  as not checked ([sverify-dbt's limits](dbt-reference.md#limits)).
 
 ## Using them together
 
 Keep the data checks that watch the data. Add sverify where a transformation's
-logic is the risk: a contract the proof covers needs no per-run test of the
-same rule, and a rule it can't prove stays a precondition that the run checks.
+logic is the risk. A contract the proof covers needs no per-run test of the
+same rule. A rule sverify can't prove stays a precondition that the run
+checks.
