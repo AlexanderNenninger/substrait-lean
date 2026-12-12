@@ -10,8 +10,7 @@ recorded it in its ledger, `catalogue/status.json`, one part at a time
 - `sql`: read as DuckDB SQL through `sv.sql` under each semantics, verified and
   routed to DuckDB (`sverify_dev.sql_census`);
 - each public engine: the route's pin (`sverify_dev.route_pins.pin`), by
-  default and with each rerun required. The Spark one runs under
-  `backend("spark")`.
+  default and with each rerun required, under that engine's backend.
 
 A change in coverage, in the lift, in the routes, in an engine or in the
 catalogue shows up here as a part that no longer matches; regenerate with
@@ -91,10 +90,8 @@ def con():
 
 def _marks(name: str) -> list[pytest.MarkDecorator]:
     """The probe and the SQL census run engines and lifts: slow. A route is
-    cheap once the query is verified; Spark's needs its backend."""
-    if name in ("status", "sql"):
-        return [pytest.mark.slow]
-    return [pytest.mark.backend(name)] if name == "spark" else []
+    cheap once the query is verified, and runs under its engine's backend."""
+    return [pytest.mark.slow] if name in ("status", "sql") else [pytest.mark.backend(name)]
 
 
 @pytest.mark.parametrize("name", [pytest.param(n, marks=_marks(n)) for n in cat.PARTS])
