@@ -34,6 +34,7 @@ from sverify import _context, _decimals, _duckdb, _engines, _hooks
 from sverify import observation as _observation
 from sverify._checker import decode_double, run_checker
 from sverify._dialect import DialectDifference
+from sverify._lean_tables import issue_name
 from sverify._run_schema import declared_columns, int_range, null_message, range_message
 from sverify._run_schema import problems as schema_problems
 from sverify._unsupported import SverifyError, SverifyWarning, UnsupportedError
@@ -368,7 +369,10 @@ FINITE_ASSUMED = (
 
 
 #: The kind of an operation on finite doubles that may give `±∞` (#575).
-INFINITE = "overflow to infinity"
+INFINITE = issue_name("infinite")
+
+#: The kind of a `SUM` that may leave its type.
+SUM_OVERFLOW = issue_name("sumWraps")
 
 
 #: What a report suggests for an operation that may overflow to `±∞` (#575).
@@ -402,7 +406,7 @@ CONSTANT_HINT = (
 
 def _sum(issue: Issue) -> bool:
     """Whether `issue` is a `SUM` that may leave its type."""
-    return issue.kind == "SUM overflow"
+    return issue.kind == SUM_OVERFLOW
 
 
 def _assumption(issue: Issue) -> str:
