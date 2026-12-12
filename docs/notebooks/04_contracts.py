@@ -1173,8 +1173,8 @@ def _(mo):
     mo.md(r"""
     * `not_null` guarantees too little: `doubled_paid` needs `amount ≥ 0` and
       nothing upstream promises it. The error names both sides of the broken
-      link. Only the contract counts, even though `not_null`'s code would
-      happen to keep negative amounts.
+      link. Only the contract counts. Its code keeps negative amounts too,
+      so `amount ≥ 0` can't be proved from it either.
     * A plain Ibis step carries no contract. What follows from its
       operations is still proved: `amount > 0` implies both preconditions of
       `doubled_paid`. With only `amount IS NOT NULL`, the missing

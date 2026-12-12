@@ -629,7 +629,7 @@ def _(mo):
     ## What you got
 
     You now have a refund queue you can rely on. The checker proved its
-    assumptions before a single row ran. It would have caught a self-join
+    guarantees before a single row ran. It would have caught a self-join
     bug at definition time. The preconditions came from Delta's constraints
     and file statistics where Delta has them, and from the data where it
     doesn't. The same plan gives the same rows on DuckDB and Polars. The

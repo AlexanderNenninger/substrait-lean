@@ -23,8 +23,8 @@ every possible input, or says why it can't
   Where no route applies, sverify refuses the plan with the reason
   ([routes and classes](how-to-engines-and-sql.md#routes-classes-and-profiles)).
 
-  The proofs speak of a model of each engine's scalar functions. DuckDB's
-  lowering and the shims are proved against that model. The writers' SQL
+  The proofs speak of a model of each engine's scalar functions. Each engine's
+  lowering, shims included, is proved against that model. The writers' SQL
   and the Polars translation are tested against the lowered plan
   ([what is trusted](trusted-base.md)). DuckDB, Polars and Spark are
   characterized fact by fact, with the evidence for each
