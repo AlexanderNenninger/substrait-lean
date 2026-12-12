@@ -28,6 +28,11 @@ queries, long streams, replays), and every Spark test, which starts a JVM.
 test-chaos`). A run collects it only when its `-m` expression names
 `chaos`, so `poe test`, `poe test-all` and CI leave it out.
 
+`snapshot(path, text)` checks a test's output against the file at `path`;
+`SVERIFY_UPDATE_SNAPSHOTS=1` writes it there first, so the run re-records
+every snapshot it reaches (the SQL snapshots, the pipeline corpus's ledger).
+Any other value, or none, compares.
+
 `SVERIFY_SHARD=2/3` keeps the second of three shards of the selected tests
 (CI splits `core` three ways and `spark` two); the shards together are the
 whole run. `shards.json` (`core`) and `spark_shards.json` assign the tests CI
@@ -45,6 +50,7 @@ import sys
 import tempfile
 import time
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -238,6 +244,28 @@ def spark() -> Any:
     from spark_session import session
 
     return session()
+
+
+#: `SVERIFY_UPDATE_SNAPSHOTS=1`: `snapshot` writes instead of only comparing.
+UPDATE_SNAPSHOTS = os.environ.get("SVERIFY_UPDATE_SNAPSHOTS") == "1"
+
+
+@pytest.fixture
+def snapshot() -> Callable[[Path, str], None]:
+    """Check `text` against the file at `path`, after writing it there under
+    `SVERIFY_UPDATE_SNAPSHOTS=1`. As bytes: a `\\r` in the text stays one, where
+    `read_text` reads it as `\\n`."""
+
+    def check(path: Path, text: str) -> None:
+        if UPDATE_SNAPSHOTS:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(text.encode())
+        assert path.exists(), f"no snapshot {path.name}; SVERIFY_UPDATE_SNAPSHOTS=1 writes it"
+        assert path.read_bytes().decode() == text, (
+            f"{path.name} differs; SVERIFY_UPDATE_SNAPSHOTS=1 rewrites it"
+        )
+
+    return check
 
 
 @pytest.fixture
