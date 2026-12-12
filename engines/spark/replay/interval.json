@@ -1925,42 +1925,42 @@
    "line": 3828,
    "query": "8328bf3d588a195e",
    "cls": "refused",
-   "construct": "function sign",
+   "construct": "INTERVAL",
    "issue": 3499
   },
   {
    "line": 3836,
    "query": "4e357c1fac27a35b",
    "cls": "refused",
-   "construct": "function sign",
+   "construct": "INTERVAL",
    "issue": 3499
   },
   {
    "line": 3844,
    "query": "6ead81f19390a6eb",
    "cls": "refused",
-   "construct": "function sign",
+   "construct": "INTERVAL",
    "issue": 3499
   },
   {
    "line": 3852,
    "query": "cf4fab4c1435deef",
    "cls": "refused",
-   "construct": "function sign",
+   "construct": "INTERVAL",
    "issue": 3499
   },
   {
    "line": 3860,
    "query": "cb979954ef739316",
    "cls": "refused",
-   "construct": "function sign",
+   "construct": "INTERVAL",
    "issue": 3499
   },
   {
    "line": 3868,
    "query": "891782f3c903aee6",
    "cls": "refused",
-   "construct": "function sign",
+   "construct": "INTERVAL",
    "issue": 3499
   },
   {
