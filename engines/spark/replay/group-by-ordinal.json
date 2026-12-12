@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/group-by-ordinal.sql.out",
  "summary": {
-  "agree": 3,
+  "agree": 9,
   "disagree": 0,
-  "refused": 28,
+  "refused": 22,
   "skipped": 2
  },
  "agree_ambiguous": 0,
@@ -14,30 +14,22 @@
   {
    "line": 17,
    "query": "49b8323769eb15e9",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 27,
    "query": "fe98758189487845",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 35,
    "query": "034c4a7018e629ca",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 45,
    "query": "768d2aa84a140583",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 55,
@@ -52,9 +44,7 @@
   {
    "line": 81,
    "query": "5051574573f6d0f6",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 89,
@@ -230,9 +220,7 @@
   {
    "line": 548,
    "query": "393107cb0efe8086",
-   "cls": "refused",
-   "construct": "function sum",
-   "issue": 866
+   "cls": "agree"
   }
  ]
 }

@@ -4,9 +4,9 @@
  "license": "Apache-2.0",
  "file": "results/except-all.sql.out",
  "summary": {
-  "agree": 13,
+  "agree": 14,
   "disagree": 0,
-  "refused": 6,
+  "refused": 5,
   "skipped": 0
  },
  "agree_ambiguous": 0,
@@ -39,9 +39,7 @@
   {
    "line": 116,
    "query": "bda9fc0ebf78acdf",
-   "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 133,
