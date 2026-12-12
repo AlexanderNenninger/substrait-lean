@@ -11,8 +11,9 @@ import ibis
 import pyarrow as pa
 import pytest
 
+from _oracle import engine_rows, rows_of, written
 from sverify._unsupported import Unsupported
-from sverify.engine import canonical, connect, plan_json, put_table, run_plan, written_plan
+from sverify.engine import canonical, run_plan
 
 T = ibis.table({"k": "int64", "i": "int64", "x": "float64", "n": "int64", "s": "string"}, name="t")
 
@@ -38,15 +39,9 @@ def _rows(groups: int = 30, seed: int = 2540) -> pa.Table:
 ROWS = _rows()
 
 
-def both(query) -> tuple[list, list]:
-    """DuckDB's rows and Polars's, in `i` order within `k`."""
-    con = connect()
-    put_table(con, "t", ROWS)
-    plan = written_plan(plan_json(con, query.order_by(["k", "i"])))
-    return tuple(  # pyrefly: ignore
-        [tuple(r.values()) for r in canonical(run_plan(con, plan, e)).to_pylist()]
-        for e in ("duckdb", "polars")
-    )  # fmt: skip
+def both(query) -> list[list[tuple]]:
+    """DuckDB's rows and Polars's, in `i` order within `k`, one zero and one NaN."""
+    return engine_rows({"t": ROWS}, query.order_by(["k", "i"]), ("duckdb", "polars"), canon=True)
 
 
 def close(a, b) -> bool:
@@ -96,10 +91,8 @@ def test_string_agg_over_a_frame_is_duckdbs(rows):
 def test_a_frame_that_grows_with_its_partition_is_refused(agg, rows):
     # Its values are quadratically many: for `STRING_AGG` 14 times the output
     # at 10⁴ rows in one partition.
-    con = connect()
-    put_table(con, "t", ROWS)
     w = ibis.window(group_by="k", order_by="i", rows=rows)
-    plan = written_plan(plan_json(con, T.mutate(v=agg(w))))
+    con, plan = written({"t": ROWS}, T.mutate(v=agg(w)))
     with pytest.raises(Unsupported, match="grows with its partition"):
         run_plan(con, plan, "polars")
 
@@ -137,14 +130,12 @@ FRAMES = {
 
 
 def _edge_both(table: pa.Table, query) -> tuple[object, object]:
-    """DuckDB's rows and Polars's on `table`, or what each raises."""
-    con = connect()
-    put_table(con, "e", table)
-    plan = written_plan(plan_json(con, query.order_by(["k", "i"])))
+    """DuckDB's rows and Polars's on `table`, one zero, or what each raises."""
+    con, plan = written({"e": table}, query.order_by(["k", "i"]))
     out: list[object] = []
     for e in ("duckdb", "polars"):
         try:
-            out.append([tuple(r.values()) for r in canonical(run_plan(con, plan, e)).to_pylist()])
+            out.append(rows_of(canonical(run_plan(con, plan, e))))
         except Exception as err:  # noqa: BLE001
             out.append(("raised", "NaN" in str(err) or "domain error" in str(err)))
     return out[0], out[1]
