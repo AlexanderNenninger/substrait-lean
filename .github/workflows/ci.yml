@@ -257,8 +257,9 @@ jobs:
       # analysis no engine, the frontend neither engines-common nor an engine,
       # engines-common no single engine, an engine's package (DuckDB,
       # Polars, Spark) no other engine. In the root
-      # workspace such an import would resolve. The root build below reuses
-      # each package's .lake.
+      # workspace such an import would resolve. Each builds with
+      # `check_generated` on, as the root build below does, so the root build
+      # reuses every package's .lake and builds no generated module twice.
       - name: Each package alone
         env: &lean-timings
           LAKE_OVERRIDE_LEAN: "true"
@@ -267,7 +268,7 @@ jobs:
         run: |
           for d in $(python3 python/scripts/lean/packages.py); do
             echo "::group::$d"
-            (cd "$d" && lake build --wfail)
+            (cd "$d" && lake -R -Kcheck_generated=true build --wfail)
             echo "::endgroup::"
           done
       # The core, the analysis and engines-common are parametric in the

@@ -45,11 +45,11 @@ jobs:
         with:
           cache: "false"
       - run: python3 python/scripts/lean/lean_timings.py sysroot "$LEAN_SYSROOT"
-      # As CI's `lean` job builds: each package, then the root with the
+      # As CI's `lean` job builds: each package, then the root, all with the
       # generated proofs checked.
       - run: |
           for d in $(python3 python/scripts/lean/packages.py); do
-            (cd "$d" && lake build)
+            (cd "$d" && lake -R -Kcheck_generated=true build)
           done
           lake -R -Kcheck_generated=true build
       - run: python3 python/scripts/lean/lean_timings.py report --top 15 "$LEAN_TIMINGS" >> "$GITHUB_STEP_SUMMARY"
