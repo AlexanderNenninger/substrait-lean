@@ -146,6 +146,7 @@ def test_prepare_lays_the_brand_over_an_old_tree(dv, tmp_path):
         "Chat": "https://chat.test/",
     }
     assert cfg["site_url"] == ours["Documentation"]
+    assert cfg["seo"]["canonical"]["base_url"] == ours["Documentation"]
     assert "navbar_style" not in cfg and "jupyter" not in cfg
     assert cfg["parser"] == "numpy" and cfg["versions"] == config
     assert cfg["favicon"] == "assets/favicon.svg"
@@ -189,3 +190,44 @@ def test_assemble_serves_archived_schemas_byte_for_byte(dv, tmp_path):
         assert "substrait-lean" in src.read_text(encoding="utf-8")
         digest = hashlib.sha256(src.read_bytes()).hexdigest()
         assert hashlib.sha256(served.read_bytes()).hexdigest() == digest
+
+
+def _canonical_script(tag: str) -> str:
+    """The script Great Docs 0.17 gives an older version's pages, as on the built site."""
+    return (
+        '<script>document.addEventListener("DOMContentLoaded",function(){'
+        'var base="https://alexandernenninger.github.io/sverify";'
+        "var path=window.location.pathname;"
+        f'var prefix="/v/{tag}/";'
+        "if(path.startsWith(prefix)){path=path.slice(prefix.length-1)}"
+        'var link=document.createElement("link");link.rel="canonical";'
+        "link.href=base+path;document.head.appendChild(link)});</script>"
+    )
+
+
+def test_an_older_version_links_the_latest_page_as_canonical(dv, tmp_path):
+    rels = dv.releases(["v0.9.0", "v0.10.1"])
+    store = tmp_path / "store"
+    pages = {
+        "latest": ["index.html", "reference/verify.html"],
+        "v/dev": ["index.html", "reference/verify.html", "new.html", "myindex.html"],
+    }
+    for slot, files in pages.items():
+        for f in files:
+            (store / slot / f).parent.mkdir(parents=True, exist_ok=True)
+            script = _canonical_script("dev") if slot == "v/dev" else ""
+            (store / slot / f).write_text(_page(slot) + script, encoding="utf-8")
+    out = tmp_path / "site"
+    site = "https://alexandernenninger.github.io/sverify/"
+    dv.assemble(store, out, dv.versions_config(rels), rels, site)
+
+    def link(page):
+        text = (out / page).read_text(encoding="utf-8")
+        assert "DOMContentLoaded" not in text
+        return re.findall(r'<link rel="canonical" href="([^"]*)">', text)
+
+    assert link("v/dev/index.html") == [site]
+    assert link("v/dev/reference/verify.html") == [f"{site}reference/verify.html"]
+    assert link("v/dev/new.html") == [f"{site}v/dev/new.html"]
+    assert link("v/dev/myindex.html") == [f"{site}v/dev/myindex.html"]
+    assert link("reference/verify.html") == []
