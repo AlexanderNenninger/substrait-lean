@@ -187,12 +187,12 @@ def test_dbt_excludes_the_proved_tests(shop: Path, result: sverify_dbt.CheckResu
     dbt(shop, "compile")  # the selectors file parses
 
 
-def test_the_readmes_sample_is_what_check_prints(shop: Path) -> None:
-    """Each model's block in the README's sample output is a block of what
+def test_the_guides_sample_is_what_check_prints(shop: Path) -> None:
+    """Each model's block in the dbt guide's sample output is a block of what
     `check` prints on `examples/shop` (#891, 1.7)."""
-    readme = (Path(__file__).parents[1] / "README.md").read_text()
-    start = readme.index("On the sample project in")
-    sample = readme[readme.index("```\n", start) + 4 :].split("\n```")[0]
+    guide = (Path(__file__).parents[2] / "docs" / "how-to-dbt.md").read_text()
+    start = guide.index("The sample project")
+    sample = guide[guide.index("```text\n", start) + 8 :].split("\n```")[0]
     printed = str(sverify_dbt.check(shop, counterexamples=0)).split("\n\n")
     for block in sample.split("\n\n"):
         assert block.strip() in [b.strip() for b in printed], block
