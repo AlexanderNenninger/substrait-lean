@@ -52,7 +52,7 @@ import ibis.expr.operations as ops
 import ibis.expr.types as ir
 import pyarrow as pa
 
-from sverify import counterexample
+from sverify import _engines, counterexample
 from sverify._engines import MODULES
 from sverify._lean_eval import (  # noqa: F401  (re-exported for the tests)
     _ESCAPE,
@@ -470,7 +470,7 @@ def assert_contract(
     data: Mapping[str, Rows],
     *,
     expected: Rows | None = None,
-    engine: str = "duckdb",
+    engine: str | None = None,
 ) -> pa.Table: ...
 
 
@@ -479,7 +479,7 @@ def assert_contract(
     data: Mapping[str, Rows] | None = None,
     *,
     expected: Rows | None = None,
-    engine: str = "duckdb",
+    engine: str | None = None,
 ) -> pa.Table | None:
     """Assert that a node's contract is proved, and that it holds on `data`.
 
@@ -508,8 +508,8 @@ def assert_contract(
             none, which only checks the proof.
         expected: The rows the node should give on `data`: dicts by column
             name, tuples in column order, or an Arrow table.
-        engine: Where to run the node: `"duckdb"` (the default),
-            `"polars"` or `"spark"`.
+        engine: Where to run the node: `"duckdb"`, `"polars"` or
+            `"spark"`. Default: the default engine (`sv.connect()`'s).
 
     Returns:
         The node's output on `data`, or None without `data`.
@@ -561,6 +561,7 @@ def assert_contract(
         if expected is not None:
             raise TypeError("assert_contract(expected=...) needs data=")
         return None
+    engine = engine or _engines.default()
     out, problems = _output(_connection(target, data), target, engine)
     if problems:
         raise AssertionError(

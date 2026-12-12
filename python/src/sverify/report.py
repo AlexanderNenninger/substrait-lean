@@ -1077,7 +1077,7 @@ class Report:
         """The contract `to_substrait` embeds, as JSON, for a sidecar file."""
         return _hooks.export().contract_json(self, shims=shims)
 
-    def to_sql(self, dialect: Any = "duckdb", *, optimize: bool = False) -> str:
+    def to_sql(self, dialect: Any = None, *, optimize: bool = False) -> str:
         """The verified plan as SQL whose meaning is the proof's, in
         `dialect`.
 
@@ -1098,8 +1098,9 @@ class Report:
         (`check_inputs`).
 
         Args:
-            dialect: `"duckdb"` (the default), `"snowflake"` or `"spark"`,
-                or a `Dialect` (`sverify.sql.dialect_of`).
+            dialect: `"duckdb"`, `"snowflake"` or `"spark"`, or a `Dialect`
+                (`sverify.sql.dialect_of`). Default: the default engine's
+                (DuckDB's where it is installed).
             optimize: Write the plan the checker rewrote with the facts of
                 the preconditions (`docs/optimizations.md`, "The gate"), where
                 it gave one. It gives the plan's rows only on data that meets
@@ -2457,7 +2458,7 @@ class Report:
 
     def route(
         self,
-        engine: Any,
+        engine: Any = None,
         route: RouteKind | Literal["auto"] = "auto",
         *,
         reproducible: Lenses | None = None,
@@ -2468,7 +2469,7 @@ class Report:
 
         Args:
             engine: The engine's name (`"duckdb"`, `"polars"`, …) or a Spark
-                session.
+                session. Default: the default engine (`sv.connect()`'s).
             route: `"auto"` (the default) tries the routes in turn; a route
                 by name (`"native"`, `"translated"`, `"transfer"`,
                 `"recheck"`) is taken or refused.
@@ -2485,8 +2486,10 @@ class Report:
             EngineSettingsError: A setting the engine's profile depends on
                 differs from its facts'.
         """
+        from sverify import _engines
         from sverify import routes as _routes
 
+        engine = _engines.default() if engine is None else engine
         return _routes.choose(self, engine, route, reproducible=reproducible)
 
     def _all_hints(self) -> list[str]:
