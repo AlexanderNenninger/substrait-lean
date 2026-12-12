@@ -34,7 +34,7 @@ from ibis.backends.sql.datatypes import DuckDBType
 
 from sverify import _meta
 
-if getattr(_meta, "PLUGIN_API", None) != 9:
+if getattr(_meta, "PLUGIN_API", None) != 10:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
         f"needs a sverify of its own build, found sverify {_meta.VERSION}: "
@@ -227,6 +227,12 @@ def _dialect() -> Any:
     from sverify_duckdb.dialect import DUCKDB
 
     return DUCKDB
+
+
+def _fired_check(error: BaseException) -> str | None:
+    from sverify_duckdb.dialect import fired_check
+
+    return fired_check(error)
 
 
 class DuckDBStore(WeightedSQL, Runtime[Any]):
@@ -482,6 +488,7 @@ PLUGIN = ProfilePlugin(
     # The variance, `first`, `last` and `string_agg` over a frame.
     window_functions=frozenset({"variance", "std_dev", "first", "last", "string_agg"}),
     guards=(RANGE_GUARD, MIN_MOD_GUARD),
+    fired_check=_fired_check,
 )
 
 __all__ = ["PLUGIN", "SETTINGS"]
