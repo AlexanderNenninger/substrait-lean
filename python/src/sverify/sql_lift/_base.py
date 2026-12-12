@@ -343,7 +343,9 @@ _LIFT_TABLE: list[LiftTable] = []
 
 def _function(node: Any) -> str:
     """A refusal's `construct` for a function: `function` and sqlglot's name for it,
-    lower-cased."""
+    or the name a call SQLGlot does not know was written with, lower-cased."""
+    if isinstance(node, sge.Anonymous | sge.AnonymousAggFunc):
+        return f"function {node.name.lower()}"
     name = node.sql_name() if isinstance(node, sge.Func) else node.key
     return f"function {name.lower()}"
 
@@ -2559,7 +2561,10 @@ class _Lift:
         if name in _ORDERED:
             return self.ordered(node, name, where, scope, bound)
         agg_rule = AGG_RULES.get(type(node))
-        arg = node.this
+        # The argument, and any more; a black box's aggregate (`blackbox.py`)
+        # names itself in `this` and takes its argument in `expressions`.
+        boxed = isinstance(node, sge.AnonymousAggFunc)
+        arg, *more = node.expressions if boxed else [node.this, *node.expressions]
         distinct = isinstance(arg, sge.Distinct)
         if distinct:
             if len(arg.expressions) != 1:
@@ -2587,8 +2592,7 @@ class _Lift:
             out = dt.float64
         else:
             # DuckDB's `min(x, n)`: SQLGlot from 30.35 puts `n` in `count`.
-            more = node.expressions or node.args.get("count") is not None
-            if not isinstance(node, sge.Count) and more:
+            if not isinstance(node, sge.Count) and (more or node.args.get("count") is not None):
                 raise SqlUnsupported(
                     f"{_shown(node)} takes one argument",
                     hint="call it with one argument",
@@ -3243,8 +3247,14 @@ Rule = Callable[..., E]
 #: own; `sverify.sql_lift` imports them all.
 RULES: dict[type, Rule] = {}
 
+#: The rules of the calls SQLGlot reads as `Anonymous`, by lower-cased name:
+#: the black boxes' (`blackbox.py`). SQLGlot's compiled build (`sqlglot[c]`)
+#: makes no instance of a subclass of its nodes, so these calls keep the
+#: node SQLGlot gives them and are told apart by name (#3205).
+ANONYMOUS: dict[str, Rule] = {}
+
 #: Rewrites of the parsed tree, before its functions are checked: the black
-#: boxes' (`blackbox.py`, #325) give their calls nodes of their own. Each
+#: boxes' (`blackbox.py`, #325) give their calls nodes under their own names. Each
 #: names the node types it rewrites, and a tree with none of them skips it;
 #: None runs it on every tree.
 PARSE_REWRITES: list[tuple[Callable[[sge.Expr], sge.Expr], tuple[type, ...] | None]] = []

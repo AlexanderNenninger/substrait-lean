@@ -74,30 +74,24 @@ a plain `uv run` may rebuild the package, and its build hook runs a full
 another worktree's tools. A push that changes Lean also builds with
 `lake build --wfail` first.
 
-On pull requests CI runs what the change can affect; pushes to main, merge
-queue entries and retargets run everything. One job builds `substrait-check`
-and the others download it. The generated proofs are checked only when a
-Lean input changes. Engine jobs, duckdb-replay and the notebooks skip changes in
-areas they cannot read (the table in the `changes` job), `dbt/` among them. A pull request that
-changes only facts, probes, `docs/upstream/` or `python/tests/lift_backlog.json`
-(and docs) runs `static` and a `ledger` job: the checkers and the tests that
-read those files. A pull request into a branch other than main or a release branch (a stack)
-runs `static` only and its `qa` fails; retargeting it to main starts the full
-run (`.github/workflows/retarget.yml`). The header of
-`.github/workflows/ci.yml` has the details.
+On a pull request CI runs the jobs the change can affect. Merge batches,
+release branches, retargets and pushes to main run everything, except a push
+to main whose tree a pull request's run already tested, which runs `static`
+only. The header of `.github/workflows/ci.yml` describes the rules, which
+come from the tables of `python/scripts/ci/changes.py`. `poe ci-changes`
+prints the jobs a pull request from your branch runs.
 
-A few jobs read fewer files on a pull request and run in full in a merge
-batch (`batch/*`), on main and on release branches. `outside-repo` runs the
-fast set from a copy of the tests outside the repository, as the release's
-wheel test runs them (`python/scripts/release/wheel_tests.sh`), when the packaging,
-the tests or a data file of the package change. The Ibis and validator
-replays (`evidence`) and the dbt packages' replay step run when the
-package's code (not its I/O, CLI, skills or schemas), an engine package's
-code, the lock files, their own ledgers or a Lean input change. The Wheels
-workflow runs its wheel tests on release branches, tags, merge batches and
-its schedule. Docs builds on a pull request only when its docs, README,
-site config or packaging change, not for code: a docstring that breaks the
-API reference shows on main. The header of `ci.yml` has the paths. A test that reads repository
+A pull request into a branch other than main or a release branch (a stack)
+runs `static` only and its `qa` fails; retargeting it to main starts the
+full run (`.github/workflows/retarget.yml`). The Wheels workflow runs its
+wheel tests on release branches, tags, merge batches and its schedule. Docs
+builds on a pull request only when the site's files change, so a docstring
+that breaks the API reference shows on main.
+
+When the packaging, the tests or a data file of the package change,
+`outside-repo` runs the fast set from a copy of the tests outside the
+repository, as the release's wheel test runs them
+(`python/scripts/release/wheel_tests.sh`). A test that reads repository
 files (docs, the catalogue, facts, Lean sources) carries `needs_repo`
 (`tests/_repo.py`); a test dependency the package doesn't bring goes into
 that script's list, or the test uses `pytest.importorskip`. Run it locally
@@ -345,8 +339,12 @@ lists both, with their commands and where the Lean regenerations run.
 ## Voice
 
 The READMEs, `docs/`, the tour's markdown cells and the docstrings share one
-voice: light, direct and concise. Sverify is the subject; no bold, emojis,
-exclamation marks or opposing pairs; claims link to their support. The
+voice: light, direct and concise, in line with Google's developer
+documentation style. Explanation and reference pages make sverify the
+subject; how-to pages, tutorials and quick starts address the reader as
+"you", in the present tense, with imperative steps and complete examples. No
+bold, emojis, exclamation marks or opposing pairs; claims link to their
+support. The
 `write-docs` skill (`.claude/skills/write-docs/reference/voice.md`) holds the
 full rules, the notebooks' opening and closing, and the workflow; load it for
 any docs change.

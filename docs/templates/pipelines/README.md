@@ -1,9 +1,9 @@
 # Pipelines
 
-Data pipelines you can build from your phone and trust to run. You ask for
-a table, Claude writes the pipeline and opens a pull request, and
+This template holds data pipelines you can build from your phone. You ask
+for a table, Claude writes the pipeline and opens a pull request, and
 [sverify](https://github.com/AlexanderNenninger/sverify) proves its
-contract before any data moves. Merging deploys it; GitHub Actions refresh
+contract before any data moves. Merging deploys it. GitHub Actions refresh
 it on a schedule and publish a catalog of what's stored. Everything runs on
 GitHub.
 
@@ -97,8 +97,8 @@ a recorded response.
 
 ## Where the data lives
 
-Everything in your repository, the default: Delta tables on the `data`
-branch, `production/` and `staging/pr-<n>/`. It suits small public
+By default everything stays in your repository: Delta tables on the `data`
+branch, in `production/` and `staging/pr-<n>/`. That suits small public
 datasets. Its limits:
 
 - GitHub refuses files over 100 MB and asks to keep a repository under a
@@ -109,16 +109,17 @@ datasets. Its limits:
 - the tables are as public as the repository. A public repository's
   catalog reads the `data` branch's files; a private one's carries a copy.
 
-For enterprise: your store, your catalog, your orchestrator, with GitHub
-as the control plane for pull requests, checks, approvals and alerts. Your
-bucket on S3, R2, GCS, Azure or MinIO is reached through OIDC with
-short-lived credentials, switched by the repository variables
-`SVERIFY_STORE` and `SVERIFY_BUCKET`. Same workflows, same catalog.
-[The enterprise guide](docs/for-enterprise.md) has the setup, and the
-variants coming next: AWS, Google Cloud and Azure end to end, and the
-refresh as a job in your cloud next to the bucket (`where: cloud-job` in
-[`refresh.yml`](.github/workflows/refresh.yml), once the sverify container
-image exists, [#770](https://github.com/AlexanderNenninger/sverify/issues/770)).
+An enterprise keeps its own store, catalog and orchestrator, and GitHub
+stays the control plane for pull requests, checks, approvals and alerts.
+The workflows reach your bucket on S3, R2, GCS, Azure or MinIO through OIDC
+with short-lived credentials. The repository variables `SVERIFY_STORE` and
+`SVERIFY_BUCKET` switch it on, and the workflows and the catalog stay the
+same. [The enterprise guide](docs/for-enterprise.md) has the setup and the
+variants coming next. One is AWS, Google Cloud and Azure end to end. The
+other runs the refresh as a job in your cloud next to the bucket
+(`where: cloud-job` in [`refresh.yml`](.github/workflows/refresh.yml)), once
+the sverify container image exists
+([#770](https://github.com/AlexanderNenninger/sverify/issues/770)).
 
 ## Stages and credentials
 

@@ -1,10 +1,11 @@
 # How to
 
-One page per task, listed under [Pages](#pages).
-[Getting started](getting-started.md) is the on-ramp, in ten steps, and
-[on the site](https://alexandernenninger.github.io/sverify/examples/examples.html)
-too. The examples here run in order
-(`python/tests/test_readme.py`), from this setup:
+Each how-to page covers one task, and
+[Finding a page](#finding-a-page) lists them. If you are new to sverify,
+start with [Getting started](getting-started.md), the on-ramp in ten steps,
+also [on the site](https://alexandernenninger.github.io/sverify/examples/examples.html).
+The examples here run in order (`python/tests/test_readme.py`), from this
+setup:
 
 ```python
 import ibis
@@ -20,8 +21,8 @@ orders.apply(Changes(inserts=[(3, "cy", 50)], deletes=[(1, "ada", 30)]))  # now 
 ```
 
 A transform states what it assumes about its inputs (`requires`) and what
-it promises about its output (`ensures`); `refresh` runs it, here on Polars
-by a route that says how the proof carries over
+it promises about its output (`ensures`). `refresh` runs the transform, here
+on Polars. A route says how the proof carries over to that engine
 ([Routes](how-to-engines-and-sql.md#routes-classes-and-profiles)):
 
 ```python
@@ -40,15 +41,16 @@ print(first.to_arrow().to_pylist())
 ```
 
 The [API reference](https://alexandernenninger.github.io/sverify/)
-documents every public function and class, for the released version (built
-from `python/great-docs.yml` with `poe docs-build`), and so do
+documents every public function and class, for the released version.
+`poe docs-build` builds it from `python/great-docs.yml`. The
 [agent skills](https://alexandernenninger.github.io/sverify/skills.html)
-for coding agents that write sverify code (`npx skills add
-https://alexandernenninger.github.io/sverify/`, or `sverify/skills/` in
-the wheel). The [tour](../README.md#the-tour)
-covers each feature in notebooks 4 and 5.
+document the same for coding agents that write sverify code. Install them
+with `npx skills add
+https://alexandernenninger.github.io/sverify/`, or find them in
+`sverify/skills/` in the wheel. The [tour](../README.md#the-tour) covers
+each feature in notebooks 4 and 5.
 
-## The API in brief
+## Using the API, in brief
 
 ```python
 import ibis
@@ -68,51 +70,52 @@ first.to_sql("snowflake")
 ```
 
 * `@sv.transform(requires=..., ensures=..., on_unproved="error" | "check" | "warn")`
-  proves a contract on each call; `.report` says what was proved and
+  proves a contract on each call. Its `.report` says what was proved and
   what is known about every output column. `sv.unique(...)` states keys.
 * `source.pipe(paid).pipe(revenue, regions=regions)` builds nodes left to
-  right, in the order the data flows (the call form `revenue(paid(source),
-  regions=regions)` is the same node). A step is a transform, SQL
-  (`sv.sql(query)`, which binds the chained node to the one table the
-  keywords leave over) or a plain function. A downstream precondition is
-  proved from the upstream contract (`CompositionError` names a broken
-  link).
-* Without `.write` in between, transforms fuse into one plan; `.write(sink)`
-  stores a node, exactly once per state, and nodes downstream read it as a
-  versioned source. `refresh(engine=...)` updates the whole lineage, and
-  `sv.group(a, b)` several outputs against the same source versions.
-* Filters, projections, inner, cross, semi and anti joins, `UNION ALL`,
-  `DISTINCT`, and `COUNT`, exact `SUM` and `AVG`, `MIN` and `MAX` per group
-  are maintained from the changes. Another aggregate recomputes only the
-  groups a batch touches, and a window only the partitions it touches;
-  anything else is recomputed and diffed
+  right, in the order the data flows. The call form `revenue(paid(source),
+  regions=regions)` is the same node. A step is a transform, SQL or a plain
+  function. For SQL, `sv.sql(query)` binds the chained node to the one table
+  the keywords leave over. A downstream precondition is proved from the
+  upstream contract, and `CompositionError` names a broken link.
+* Without `.write` in between, transforms fuse into one plan.
+  `.write(sink)` stores a node, exactly once per state, and nodes downstream
+  read the stored node as a versioned source. `refresh(engine=...)` updates
+  the whole lineage. `sv.group(a, b)` updates several outputs against the
+  same source versions.
+* Refresh maintains filters, projections, joins (inner, cross, semi and
+  anti), `UNION ALL` and `DISTINCT` from the changes. It also maintains
+  `COUNT`, exact `SUM` and `AVG`, `MIN` and `MAX` per group. Another
+  aggregate recomputes only the groups a batch touches, and a window only
+  the partitions it touches. Anything else is recomputed and diffed
   ([what refresh maintains](how-to-nodes.md#nodes-composing-storing-refreshing)).
 * `sverify.io` has Delta, Iceberg and in-memory sources and sinks, and
-  base classes for your own: a `Source` implements `read(since)`
-  (`from_query`, `from_frame` and `from_files` build one), a `Sink`
-  implements `write(change)` (`sink_from` wraps a function).
+  base classes for your own. A `Source` implements `read(since)`, and
+  `from_query`, `from_frame` and `from_files` build one. A `Sink` implements
+  `write(change)`, and `sink_from` wraps a function as one.
 * `sverify.testing` has `assert_contract`, `assert_engines_agree` and the
   Hypothesis strategy `cases` for pytest, with the plugin's `sv_engine` and
   `sv_source` fixtures.
 * `report.run(con, engine, route="auto")` runs a proved plan on an
-  engine by a route (`report.routes` records it, with its class), and
+  engine by a route, and `report.routes` records the route with its class.
   `refresh(engine=..., route="auto")` does the same for each node.
-  `sv.equivalent(...)` in `ensures` names the lenses, and
-  `reproducible=` on a sink what a rerun must reproduce.
-* `sverify.engines` has the engines, SQL dialects and plans
-  (`run_sharded` runs a plan per shard and combines the results, with a
-  proof that the result is the same); `sverify.errors` the exceptions.
+* `sv.equivalent(...)` in `ensures` names the lenses (what a comparison of
+  results observes). `reproducible=` on a sink says what a rerun must
+  reproduce.
+* `sverify.engines` has the engines, SQL dialects and plans.
+  `run_sharded` runs a plan per shard and combines the results, with a
+  proof that the result is the same. `sverify.errors` has the exceptions.
 
-Refused for now: correlated scalar subqueries in Ibis, unbound parameters
-(`sv.verify(expr, params={p: 10})` checks an `ibis.param` with its value),
-`sample` and `random()`, among the operations
-[the Ibis coverage table](coverage.md)
-marks ✗. [How it works](how-it-works.md) says what is proved and what is
-trusted.
+Sverify refuses some operations for now, among those
+[the Ibis coverage table](coverage.md) marks ✗. They include correlated
+scalar subqueries in Ibis, unbound parameters, `sample` and `random()`.
+`sv.verify(expr, params={p: 10})` checks an `ibis.param` with its value.
 
-## Pages
+[How it works](how-it-works.md) says what is proved and what is trusted.
 
-The how-to guides, one task each. [The map of the docs](README.md) lists
+## Finding a page
+
+Each how-to guide covers one task. [The map of the docs](README.md) lists
 every page by its kind.
 
 | Page | Task |

@@ -284,7 +284,7 @@ def test_the_doc_states_the_checkers_gate():
     ).stdout
     table = {r["name"]: r["on"] for r in json.loads(out)}
     doc = (ROOT / "docs" / "optimizations.md").read_text()
-    section = doc[doc.index("### The gate") :]
+    section = doc[doc.index("### When an engine runs a rewrite") :]
     rows = dict(
         (name, on == "on")
         for name, on in re.findall(r"^\| ([^|`]+?) \| (on|off) \|", section, re.M)

@@ -4,18 +4,22 @@ Sverify proves a data pipeline's contracts before it runs. This README is for
 people working on the project; users start at
 [python/README.md](python/README.md), which is also sverify's PyPI page.
 
-Sverify gets the same result on DuckDB, Polars and Spark up to the plan's
-stated tolerance, and keeps
-it up to date from Delta Lake and Iceberg change feeds. It proves that
-agreement against a model of each engine's scalar functions where the
-checker's report allows it (`check_proved_on`). The plan has no open measures
-(`closed`), and its inputs meet
-[the size hypothesis](docs/reference-semantics.md#overrides) (`Rel.Small`).
-On Polars and Spark the report is guard-free and the engine's lowering table
-exact for the plan; Spark's also asks for double constants. On DuckDB the
-report is guard-free with no issues under the reference. Three parts rest on
-tests: the models' match to the engines, the writers, and the tolerance the
-checker computes for doubles ([what is proved](docs/proved-theorems.md),
+Sverify gets the same result on DuckDB, Polars and Spark, up to the plan's
+stated tolerance. It keeps that result up to date from Delta Lake and Iceberg
+change feeds. It proves the agreement against a model of each engine's scalar
+functions, where the checker's report allows it (`check_proved_on`). The proof
+holds when:
+
+* the plan has no open measures (`closed`);
+* its inputs meet
+  [the size hypothesis](docs/reference-semantics.md#overrides) (`Rel.Small`);
+* on Polars and Spark, the report is guard-free and the engine's lowering
+  table is exact for the plan, and Spark's also asks for double constants;
+* on DuckDB, the report is guard-free with no issues under the reference.
+
+Three parts rest on tests: the models' match to the engines, the writers, and
+the tolerance the checker computes for doubles
+([what is proved](docs/proved-theorems.md),
 [what is trusted](docs/trusted-base.md)).
 [How this project is built](docs/how-this-is-built.md) says who writes it and
 what you can check yourself.
@@ -33,16 +37,17 @@ Sverify is a working prototype of a pipeline tool: it proves contracts and runs 
 ## Principles
 
 Sverify's Lean core leaves open every point where engines or Substrait
-differ, and profiles narrow it: the reference, Substrait's and one per engine
-([terminology](docs/core-semantics.md#terminology)).
+differ. Profiles narrow the core: the reference, Substrait's and one per
+engine ([terminology](docs/core-semantics.md#terminology)).
 Sverify checks a plan under the reference profile unless it is asked for
-another, and describes each engine by how it differs from that reference.
-Four principles
-decide what the reference does: it follows Substrait, takes the least
-surprising choice where Substrait is silent, can be followed by every engine
-with reasonable effort, and keeps optimizations provable. They are stated,
-with what each means in practice, in
-[reference-semantics.md](docs/reference-semantics.md#principles).
+another. It describes each engine by how the engine differs from that
+reference.
+
+Four principles decide what the reference does. It follows Substrait, takes
+the least surprising choice where Substrait is silent, can be followed by
+every engine with reasonable effort, and keeps optimizations provable.
+[reference-semantics.md](docs/reference-semantics.md#principles) states them,
+with what each means in practice.
 
 Engine quirks belong in the engine profiles ([engine-profiles.md](docs/engine-profiles.md)).
 Changing the reference is a breaking change.
@@ -71,14 +76,14 @@ SQL string ─► SQLGlot lift ────────────────�
   there too.
 * The two meet at one interface: Substrait JSON in, a report and rewritten
   plans out. Lean's parser and the writers that print each engine's SQL or
-  Polars calls are trusted code; golden and differential tests cover them.
+  Polars calls are trusted code. Golden and differential tests cover them.
   Each engine's generated lowering table computes the model's value wherever
   the lowered expression doesn't raise (`Lowering.duckdb_exact`, and
-  `Lowering.polars_exact` where Polars's table lowers it). The entries whose
-  guard can raise where the reference has a value are Polars's decimal product
-  (`Lowering.polars_exact_except`) and Spark's IEEE division
-  (`Lowering.spark_exact_except`). The model's match to the real engine rests
-  on tests ([trusted base](docs/trusted-base.md)).
+  `Lowering.polars_exact` where Polars's table lowers it). Only two kinds of
+  entry have a guard that can raise where the reference has a value:
+  Polars's decimal product (`Lowering.polars_exact_except`) and Spark's IEEE
+  division (`Lowering.spark_exact_except`). The model's match to the real
+  engine rests on tests ([trusted base](docs/trusted-base.md)).
 
 | Directory | Contents |
 |---|---|
@@ -101,29 +106,31 @@ SQL string ─► SQLGlot lift ────────────────�
 
 ## Documents
 
-[docs/README.md](docs/README.md) maps every page by its kind: the tutorial
-([docs/getting-started.md](docs/getting-started.md), ten steps from a first
-contract to Substrait's own semantics), the how-to pages
-([docs/tasks.md](docs/tasks.md), one page per task), the reference
-([docs/reference-semantics.md](docs/reference-semantics.md),
-[docs/stability.md](docs/stability.md), which says what stays stable in 1.x
-and [which engines](docs/stability.md#engines) sverify supports), the
-explanations ([docs/how-it-works.md](docs/how-it-works.md),
-[docs/what-sverify-proves.md](docs/what-sverify-proves.md),
-[docs/prior-work.md](docs/prior-work.md)) and the pages for contributors
-([docs/core-semantics.md](docs/core-semantics.md),
-[docs/proofs.md](docs/proofs.md),
-[docs/coverage-targets.md](docs/coverage-targets.md),
-[docs/layers.md](docs/layers.md)).
+[docs/README.md](docs/README.md) maps every page by its kind:
+
+* the tutorial, [docs/getting-started.md](docs/getting-started.md): ten steps
+  from a first contract to Substrait's own semantics;
+* the how-to pages, [docs/tasks.md](docs/tasks.md): one page per task;
+* the reference: [docs/reference-semantics.md](docs/reference-semantics.md)
+  and [docs/stability.md](docs/stability.md), which says what stays stable in
+  1.x and [which engines](docs/stability.md#engines) sverify supports;
+* the explanations: [docs/how-it-works.md](docs/how-it-works.md),
+  [docs/what-sverify-proves.md](docs/what-sverify-proves.md) and
+  [docs/prior-work.md](docs/prior-work.md);
+* the pages for contributors:
+  [docs/core-semantics.md](docs/core-semantics.md),
+  [docs/proofs.md](docs/proofs.md),
+  [docs/coverage-targets.md](docs/coverage-targets.md) and
+  [docs/layers.md](docs/layers.md).
 
 [docs/optimizations.md](docs/optimizations.md) covers the proved
 optimizations beyond incremental maintenance: what engines already do, what
 is proved and what is next. [docs/coverage.md](docs/coverage.md) has the
 table of the Ibis operations that reach the checker and the engines that run
-their plans; the `Generated files` workflow rewrites it on `main` after every
-merge. How engine facts
-are judged is in [engines/README.md](engines/README.md), and
-the refresh protocol, specified and proved in Lean, in [docs/refresh-findings.md](docs/refresh-findings.md).
+their plans. The `Generated files` workflow rewrites that table on `main`
+after every merge. [engines/README.md](engines/README.md) says how engine
+facts are judged. [docs/refresh-findings.md](docs/refresh-findings.md) has
+the refresh protocol, specified and proved in Lean.
 
 ## The Lean project
 
@@ -132,12 +139,18 @@ relational plans in [Lean 4](https://lean-lang.org).
 `lake build` checks the hand-written proofs and builds `substrait-check`.
 `lake -R -Kcheck_generated=true build` also checks the generated lowering and
 lift entries, as CI does
-([the `check_generated` option](engines/Sverify/Engines/Generated.lean)). The project has
-no dependencies beyond Lean itself, and is four Lake packages: the core
-(`core/`), the analysis (`analysis/`), what the engines share (`engines/`) and
-the root (`SubstraitLean/`), which holds the profiles, lowerings and the CLI. A
-cold build takes about four minutes on 12 threads, a no-op build a second
-([build-performance.md](docs/build-performance.md)). The plan model (`Rel`,
+([the `check_generated` option](engines/Sverify/Engines/Generated.lean)).
+
+The project has no dependencies beyond Lean itself. It is four Lake packages:
+
+* the core (`core/`);
+* the analysis (`analysis/`);
+* what the engines share (`engines/`);
+* the root (`SubstraitLean/`), which holds the profiles, lowerings and the
+  CLI.
+
+A cold build takes about four minutes on 12 threads, and a no-op build a
+second ([build-performance.md](docs/build-performance.md)). The plan model (`Rel`,
 `Expr`, `Value`) comes first, then the checkers built on it (contracts,
 runtime errors, delta plans, sharding), then the parser and writer, which are
 trusted code.
@@ -164,7 +177,7 @@ curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf 
 brew install openjdk@21  # or: sudo apt install openjdk-21-jre-headless
 ```
 
-Homebrew's JDK is not on the `PATH`; point `JAVA_HOME` at it (in `~/.zshrc`):
+Homebrew's JDK is not on the `PATH`. Point `JAVA_HOME` at it in `~/.zshrc`:
 
 ```bash
 # skip: sets the reader's JAVA_HOME
@@ -189,15 +202,16 @@ uv sync                          # every package of the workspace, with its extr
 .venv/bin/poe doctor             # checks the setup: elan and Lean, uv and the venv, Java, the checker
 ```
 
-The root is a uv workspace of `python/` (sverify), the engine packages in
-`engines/` and `dbt/`, with one `uv.lock` and one `.venv`. `uv sync` installs
-each of them in editable mode, `sverify` with every extra. sverify's build hook runs
-`lake build substrait-check` and links `sverify/_bin/substrait-check` to the
-result, so later `lake build`s take effect without reinstalling. To use a
-different binary, set `SVERIFY_CHECKER` to its path.
+The root is a uv workspace with one `uv.lock` and one `.venv`. Its members
+are `python/` (sverify), the engine packages in `engines/`, and `dbt/`.
+`uv sync` installs each of them in editable mode, `sverify` with every extra.
+sverify's build hook runs `lake build substrait-check` and links
+`sverify/_bin/substrait-check` to the result. Later `lake build`s therefore
+take effect without reinstalling. To use a different binary, set
+`SVERIFY_CHECKER` to its path.
 
 Every development task is a [poe](https://poethepoet.natn.io) task in the root
-`pyproject.toml`: `poe` lists them, and `poe qa` runs the proofs, the build,
+`pyproject.toml`. `poe` lists them, and `poe qa` runs the proofs, the build,
 lint, the type check and every test. [docs/development.md](docs/development.md)
 covers the tasks, where each one runs, how CI picks its jobs, the generated
 files, the Lean rules and the wheels.
@@ -218,7 +232,7 @@ uvx marimo run --sandbox --include-code docs/notebooks # read-only apps
 ```
 
 `--sandbox` runs each notebook in its own environment, with `sverify` installed
-from `python/` as declared in the notebook's header; the first start takes a
+from `python/` as declared in the notebook's header. The first start takes a
 minute. Build the checker first (`lake build`). The project's own
 environment works too: `uv run --project python marimo edit notebooks`.
 
@@ -244,8 +258,8 @@ marimo.
 ## Open work
 
 Open work is in the
-[issue tracker](https://github.com/AlexanderNenninger/sverify/issues);
-the [roadmap to 1.0](https://github.com/AlexanderNenninger/sverify/issues/757)
+[issue tracker](https://github.com/AlexanderNenninger/sverify/issues).
+The [roadmap to 1.0](https://github.com/AlexanderNenninger/sverify/issues/757)
 lists what 1.0 needs, and the
 [weekly report](https://claude.ai/artifact/YPQdL3Tmnj49YgoUNfihjd#page-dcb81aee8d83)
 says where the project stands each week.

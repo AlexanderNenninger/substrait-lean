@@ -3,9 +3,12 @@ opaque, from the table of `sverify.black_box` (`engines/duckdb/Sverify/DuckDB/Bo
 
 A call of a black box lifts to a call of the extension function of its name,
 under sverify's URN (`black_box.URN`), with its row's argument and result
-types. SQLGlot reads most of them as `Anonymous`; `_rewrite` gives each call
-a node of its own (`BlackBoxCall`, `BlackBoxAgg`) before the lift checks the
-query's functions, so that an aggregate is found as one (`AGG_RULES`).
+types. SQLGlot reads most of them as `Anonymous`; `_rewrite` gives each
+scalar's call an `Anonymous` node under its own name (`ANONYMOUS` lifts it by
+that name) and each aggregate's an `AnonymousAggFunc`, before the lift checks
+the query's functions, so that an aggregate is found as one (`AGG_RULES`).
+They are SQLGlot's nodes, not subclasses of them, which its compiled build
+cannot make (#3205).
 
 A row's arguments are its SQL's (`BlackBox.sql`): `base64(encode(s))`
 takes the string `s`, DuckDB's `base64` a BLOB.
@@ -24,25 +27,24 @@ from sverify.sql_lift._base import (
     _AGGREGATES,
     _KNOWN,
     AGG_RULES,
+    ANONYMOUS,
     PARSE_REWRITES,
     Column,
     E,
     Sub,
     _fn,
     _Lift,
-    register,
 )
 
 
-class BlackBoxCall(sge.Anonymous):
-    """A call of a scalar black box (`this` its name)."""
+def _scalar_call(name: str, args: list[sge.Expression]) -> sge.Anonymous:
+    """A call of the scalar black box `name`."""
+    return sge.Anonymous(this=name, expressions=args)
 
 
-class BlackBoxAgg(sge.Expression, sge.AggFunc):
-    """A call of an aggregate black box: `this` its argument, `fname` its name
-    (a string literal)."""
-
-    arg_types = {"this": True, "fname": True}
+def _aggregate_call(name: str, arg: sge.Expression) -> sge.AnonymousAggFunc:
+    """A call of the aggregate black box `name`."""
+    return sge.AnonymousAggFunc(this=name, expressions=[arg])
 
 
 #: The type of each `black_box.Ty`.
@@ -136,24 +138,24 @@ def _call(n: sge.Expr) -> sge.Expr:
     """`n` as a black box's call node, or `n`."""
     if isinstance(n, sge.ToBase64):
         # SQLGlot's `to_base64(x)`, DuckDB's other name for `base64`.
-        return BlackBoxCall(this="base64", expressions=[n.this])
+        return _scalar_call("base64", [n.this])
     if isinstance(n, (sge.CosineDistance, sge.EuclideanDistance)):
         # SQLGlot's `list_cosine_distance(a, b)` and `list_distance(a, b)`.
         name = "list_cosine_distance" if isinstance(n, sge.CosineDistance) else "list_distance"
-        return BlackBoxCall(this=name, expressions=[n.this, n.expression])
+        return _scalar_call(name, [n.this, n.expression])
     if isinstance(n, (sge.Kurtosis, sge.Skewness)):
         # SQLGlot's `kurtosis(x)` and `skewness(x)`.
         name = "kurtosis" if isinstance(n, sge.Kurtosis) else "skewness"
-        return BlackBoxAgg(this=n.this, fname=sge.Literal.string(name))
+        return _aggregate_call(name, n.this)
     if isinstance(n, sge.Split):
         # SQLGlot's `string_split(s, sep)` (also `str_split`, `string_to_array`).
-        return BlackBoxCall(this="string_split", expressions=[n.this, n.expression])
+        return _scalar_call("string_split", [n.this, n.expression])
     if isinstance(n, sge.Format):
         # SQLGlot's `format(fmt, …)`, and from 30.35 also `printf(fmt, …)`:
         # there `is_fmt` marks `format`'s `{}` style (`_PRINTF_IS_FORMAT`).
         printf = _PRINTF_IS_FORMAT and not n.args.get("is_fmt")
         name = "printf" if printf else "format"
-        return BlackBoxCall(this=name, expressions=[n.this, *n.expressions])
+        return _scalar_call(name, [n.this, *n.expressions])
     if type(n) is not sge.Anonymous:
         return n
     name = n.name.lower()
@@ -164,7 +166,8 @@ def _call(n: sge.Expr) -> sge.Expr:
         raise SqlUnsupported(REFUSED[name], construct=f"function {name}")
     name = ALIASES.get(name, name)
     if name in black_box.SCALARS:
-        return BlackBoxCall(this=name, expressions=list(n.expressions))
+        # Already the call of its own name: no change, so `_rewrite` stops.
+        return n if n.name == name else _scalar_call(name, list(n.expressions))
     if name in black_box.AGGREGATES:
         if len(n.expressions) != 1:
             raise SqlUnsupported(
@@ -172,11 +175,11 @@ def _call(n: sge.Expr) -> sge.Expr:
                 hint="call it with one argument",
                 construct=f"function {name}",
             )
-        return BlackBoxAgg(this=n.expressions[0], fname=sge.Literal.string(name))
+        return _aggregate_call(name, n.expressions[0])
     return n
 
 
-def _scalar(lf: _Lift, node: BlackBoxCall, sub: Sub, scope: list[Column]) -> E:
+def _scalar(lf: _Lift, node: sge.Anonymous, sub: Sub, scope: list[Column]) -> E:
     row = black_box.SCALARS[node.name]
     args = list(node.expressions)
     if len(args) != len(row.args):
@@ -204,7 +207,7 @@ def _scalar(lf: _Lift, node: BlackBoxCall, sub: Sub, scope: list[Column]) -> E:
 
 
 def _aggregate(lf: _Lift, node: sge.Expression, a: E) -> tuple[str, Any]:
-    name = node.args["fname"].this
+    name = node.name
     row = black_box.AGGREGATES[name]
     # An integer becomes a double (`Parse.lean`), as DuckDB converts it.
     if not (_accepts(row.args[0], a.type) or (row.args[0] == "double" and a.type.is_integer())):
@@ -214,7 +217,6 @@ def _aggregate(lf: _Lift, node: sge.Expression, a: E) -> tuple[str, Any]:
 
 _KNOWN.update(black_box.NAMES, ALIASES, REFUSED, {"arbitrary"})
 PARSE_REWRITES.append((_rewrite, None))
-_AGGREGATES[BlackBoxAgg] = "black_box"
-AGG_RULES[BlackBoxAgg] = _aggregate
-
-register({BlackBoxCall: _scalar})
+_AGGREGATES[sge.AnonymousAggFunc] = "black_box"
+AGG_RULES[sge.AnonymousAggFunc] = _aggregate
+ANONYMOUS.update(dict.fromkeys(black_box.SCALARS, _scalar))

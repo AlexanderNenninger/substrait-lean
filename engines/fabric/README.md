@@ -1,4 +1,4 @@
-# The Fabric Warehouse
+# Fabric Warehouse
 
 This folder holds work in development on reading T-SQL as Microsoft
 Fabric's Warehouse computes it
@@ -13,17 +13,16 @@ the T-SQL lift translates each construct into the core's operations at the
 reference's options, with a fact behind it, or refuses it. The Warehouse adds
 no core option and has no profile yet.
 
-- [`src/sverify_fabric/`](src/sverify_fabric/): the package, which adds the
-  `fabric` plugin and its `tsql` dialect to `sverify.sql` where it is
-  installed. The
-  first slice reads `SELECT`, `WHERE`, integer `+`, `-`, `*` and `%`, `AND`,
+- [`src/sverify_fabric/`](src/sverify_fabric/): the package. Where it is
+  installed, it adds the `fabric` plugin and its `tsql` dialect to
+  `sverify.sql`. The first slice reads `SELECT`, `WHERE`, integer `+`, `-`, `*` and `%`, `AND`,
   `OR`, `NOT`, `IS NULL`, integer comparisons, and string `=` and `<>` through
   `rtrim` (F370 K1). Slice 2a adds `[INNER] JOIN` and `LEFT [OUTER] JOIN`
   with an `ON`, `MIN` and `MAX` of integers, `COALESCE` of integers and
   scalar subqueries. Slice 2b reads an incremental item's preamble,
   `DECLARE @v`, then `IF object_id(N'S.T') IS NOT NULL BEGIN SET @v = (…)
-  END`, as its `SET` over `S.T` (ruling 396). It refuses every other construct, `/` among them while
-  `fabric-int-divide` is open, and names #3016. A plan read from
+  END`, as its `SET` over `S.T` (ruling 396). It refuses every other construct
+  and names #3016; `/` is refused while `fabric-int-divide` is open. A plan read from
   T-SQL is verified under the reference; `semantics="fabric"` is refused, since
   the Warehouse has no profile (F370 C4).
 - [`tests/`](tests/): one query per construct with the rows the reference's
@@ -34,8 +33,7 @@ no core option and has no profile yet.
   documentation. A fact a run on Fabric has confirmed adds a `probe` entry
   to its provenance, "probe on Fabric, recorded privately", with the date and
   nothing else. No lift rule reads a construct before its fact has that entry
-  (F370 C3). Gate #746 leaves the
-  Warehouse out (`UNGATED` in `sverify_dev.facts`) until it has a Lean profile.
+  (F370 C3). Gate #746 leaves the Warehouse out (`UNGATED` in `sverify_dev.facts`) until it has a Lean profile.
 - [`census.json`](census.json): the constructs T-SQL items use, counted
   with SQLGlot's `tsql` reader by `sverify_dev.tsql_census`. The sources are
   Weaverstack's example project, a generated Weaverstack stress estate, and

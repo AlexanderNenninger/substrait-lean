@@ -147,7 +147,8 @@ Before handing back, check each item:
 6. Every identifier is copied from the source; every factual claim links its support.
 7. The voice rules hold, and nothing from the word list remains.
 8. Headings and formatting follow [reference/voice.md](reference/voice.md).
-9. A notebook keeps its opening, its "we" and "you", and its closing link.
+9. A notebook keeps its opening, speaks to the reader as "you" throughout, and
+   keeps its closing link.
 10. The fresh reviewer's marks are resolved or answered.
 11. The docs tests pass.
 
