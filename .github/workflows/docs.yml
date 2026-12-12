@@ -34,6 +34,7 @@ on:
       - python/pyproject.toml
       - uv.lock
       - python/hatch_build.py
+      - .github/actions/setup-uv/**
       - docs/**
       # Areas under docs/ that the site doesn't read, as before they moved there.
       - '!docs/notebooks/**'
@@ -71,14 +72,7 @@ jobs:
           # Page timestamps come from the history, the versions from the tags,
           # and the built versions from the docs-versions branch.
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # Pruned: the cache keeps the wheels uv built and not the rest
-          # (455 MB against 2.1 GB, which crowded the Lean cache out).
-          prune-cache: true
-          cache-suffix: pruned
+      - uses: ./.github/actions/setup-uv
       # Quarto's package from the cache, downloaded only on a miss. GitHub's
       # release download URL times out (504) often enough to fail a run, while
       # the API's asset endpoint, which `gh release download` uses, still
