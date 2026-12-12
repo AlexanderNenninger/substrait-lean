@@ -1,0 +1,13 @@
+{
+  "id": "F394",
+  "date": "2026-12-11",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "DuckDB's `decimal_compare` rendering compares a decimal column with a literal as `x OP CAST(c AS DECIMAL(p, s))` where the literal is an integer or a decimal of scale at most the column's `s` and `|c·10^s| ≤ 10^p − 1`, a cast that is exact and cannot raise; every other case keeps the unscaled HUGEINT form.",
+  "issues": [
+    3292
+  ],
+  "source": "fable-ruling-394-3292-decimal-compare-literal.md",
+  "note": "No D-number: the reference and the Lean lowering do not change (`BinFn.eq` and `BinFn.lt` stay native; `decimal_compare` is a named rendering, ruling 314). DuckDB only, the one dialect that overrides it. The rendering test covers each case against the reference, and the fact `duckdb-decimal-compare-scale` updates its rendering text. The form relies on the column's DuckDB scale being its kind's scale, as the unscaled form already does."
+}

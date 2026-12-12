@@ -1,0 +1,13 @@
+{
+  "id": "F395",
+  "date": "2026-12-11",
+  "decided_by": "fable",
+  "scope": "engines",
+  "status": "in-force",
+  "summary": "`to_sql` of a plan that reads the context writes a `sverify_context` CTE, a one-row `SELECT` of the target engine's own functions at their native types with no cast, first in the outermost `WITH`. It does so only where the engine's one-value-per-statement fact, a never-NULL fact and a single statement hold and the context schema's types are the functions' native types; otherwise it refuses, naming the reason.",
+  "issues": [
+    3256
+  ],
+  "source": "fable-ruling-395-3256-to-sql-context-cte.md",
+  "note": "The CTE realizes the one-row, non-null input the proof is under (D80, ruling 391 M5). The never-NULL property is a new `ProfilePlugin` field beside `context_fact`, defaulting to refuse so out-of-tree plugins opt in with their own evidence, and a test reads each in-tree plugin's value against its fact. A cast such as `CAST(CURRENT_TIMESTAMP AS TIMESTAMP)` is dropped: on DuckDB it follows the session's `TimeZone`. No D-number."
+}
