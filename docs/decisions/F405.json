@@ -1,0 +1,16 @@
+{
+  "id": "F405",
+  "date": "2026-12-12",
+  "decided_by": "fable",
+  "scope": "api",
+  "status": "in-force",
+  "summary": "One convention for engine, dialect and semantics (#3390). `None` resolves through the installation only for the engine that runs a plan or the dialect that writes it; the dialect a SQL string is read in and the semantics are fixed or inferred from the input, never from what is installed (C1). The default engine is the plugin marked default, else the only local engine, else an error naming the candidates (D1). `transform` takes `verify`'s default semantics: inferred from its `sv.sql` steps (the one every step names, else `\"portable\"`), and an inferred semantics whose plugin is missing raises. `Route.profile` and `Meaning.profile` become `semantics`, as their JSON key already is.",
+  "issues": [
+    3390
+  ],
+  "amends": [
+    "F263"
+  ],
+  "source": "fable-ruling-405-3390-defaults-semantics.md",
+  "note": "Amends F263, which kept `Route.profile`: both attributes hold the profile a proof is under, the semantics role, and their docstrings keep the distinction from the engine profile the lowered plan runs under. Item 4's engine-name branches: a writer limit (DuckDB's `DECIMAL(38, 38)` text) goes in the engine's `Dialect`; an engine fact the Lean profile states is read from the checker before any new plugin field; the branches #3396 removes stay with its slices. No D-number: no reference value changes."
+}
