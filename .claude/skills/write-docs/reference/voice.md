@@ -5,7 +5,8 @@ docstrings share one voice: light, direct and concise. This file is the one
 copy of the rules; CLAUDE.md's Voice section summarizes them and points here.
 The rules agree with Google's developer documentation style (the
 `google-dev-docs` skill) and add the repository's own: no bold, no emojis, no
-opposing pairs, claims linked to their support, dashes only in code.
+opposing pairs, claims linked to their support, dashes only in code and
+ranges.
 
 ## Sentences
 
@@ -42,7 +43,8 @@ opposing pairs, claims linked to their support, dashes only in code.
 
 - Sentence case: "Running it in production".
 - A heading names what its section holds. No heading starts with "The".
-- A how-to section's heading names the task with a verb: "Running it in
+- A how-to section's heading names the task with a gerund, as the
+  `google-dev-docs` skill does ("Configuring authentication"): "Running it in
   production", "Stating a precondition".
 - One top-level heading per page, and the first sentence doesn't repeat it.
 - No horizontal rules between sections.
