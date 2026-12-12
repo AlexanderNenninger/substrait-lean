@@ -130,6 +130,18 @@ def test_batch_refresh_diffed_is_a_dict():
 # -- #2081's removals -----------------------------------------------------------
 
 
+def test_sink_keeps_retired_is_the_one_spelling():
+    """0.8's `_keeps_retired = True` is no longer read, so a sink that sets
+    it is refused where it is defined."""
+    with pytest.raises(TypeError, match="keeps_retired = True"):
+
+        class Old(sverify.io.Sink):  # pyright: ignore[reportUnusedClass]
+            _keeps_retired = True
+
+            def write(self, change):
+                pass
+
+
 def test_iceberg_sink_keeps_create_options_ignored_internal():
     pytest.importorskip("pyiceberg")
     from sverify.io import IcebergSink
