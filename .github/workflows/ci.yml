@@ -24,6 +24,7 @@ permissions:
 # apply to pull requests, and `changes` decides them with the tables of
 # python/scripts/ci/changes.py: `AREAS`, groups of paths, and `JOBS`, the
 # areas each job reads (python/tests/test_ci_changes.py tests them).
+# `poe ci-changes` prints the jobs a pull request from your branch runs.
 #
 # `checker` builds substrait-check once per run (cached by a hash of the Lean
 # inputs) and every job that runs sverify

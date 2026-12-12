@@ -48,10 +48,7 @@ pip install 'sverify[all]'             # every engine in the promise, Delta, Ice
   profile and writes Spark SQL without PySpark.
 - Sverify finds every installed engine through its plugin, registered in
   the entry-point group `sverify.profiles` (`sverify.profiles.ProfilePlugin`).
-- The other extras: `delta`, `iceberg`, `flight`, `testing`, `odcs`,
-  `openlineage` and the secret backends (`secrets-aws`, `secrets-gcp`,
-  `secrets-azure`, `secrets-keychain`), each glossed in
-  [Install](how-to-install.md#extras).
+- The other extras, by group, are in [Install](how-to-install.md#extras).
 
 ## What each engine does
 
