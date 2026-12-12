@@ -169,19 +169,27 @@ def test_the_verdict_imports_no_engine():
 
 
 @pytest.mark.parametrize("layer", ["engines/duckdb", "engines/spark"])
-def test_generated_lowerings_import_no_analysis(layer):
-    """DuckDB's and Spark's generated lowering entries (`LoweringOn/*`, the
-    slowest proofs to check) are about expressions and profiles, so they
+def test_generated_entries_import_no_analysis_and_no_parser(layer):
+    """DuckDB's and Spark's generated entries (`LoweringOn/*` and `Lift/*`,
+    the slowest proofs to check) are about expressions and profiles, so they
     import the core, the tables' own modules of engines-common and their
     engine's profile and lemmas: no analysis and no frontend module. An edit
-    to an analysis or to the parser then leaves them built (#3392)."""
+    to an analysis or to the parser then leaves them built (#3392). The lift's
+    `Guards` modules are the exception by design: they check that the parser
+    reads each entry's JSON as its template, so they import it."""
     root = LAYERS[layer][1]
-    generated = [m for m in _modules(layer) if m.startswith(f"{root}.LoweringOn.")]
-    assert generated
-    closure = set().union(*map(_closure, generated))
+    generated = [
+        m for m in _modules(layer) if m.startswith((f"{root}.LoweringOn.", f"{root}.Lift."))
+    ]
+    guards = [m for m in generated if ".Lift." in m and m.endswith(".Guards")]
+    entries = [m for m in generated if m not in guards]
+    assert guards and any(".Lift." in m for m in entries)
+    closure = set().union(*map(_closure, entries))
     assert "Sverify.Engines.Lowering" in closure  # the walk left the engine's package
     bad = sorted(m for m in closure if m.startswith(("Sverify.Analysis", "Sverify.Frontend")))
     assert not bad, bad
+    for g in guards:
+        assert "Sverify.Frontend.Parse" in _closure(g), g
 
 
 # The root package `SubstraitLean` (#1444, ruling 148): the checker and the

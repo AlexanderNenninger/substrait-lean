@@ -1,4 +1,3 @@
-import Sverify.Analysis.Safety
 import Sverify.Engines.Lowering
 import Sverify.Engines.LiftLemmas
 
