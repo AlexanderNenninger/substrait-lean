@@ -4054,8 +4054,11 @@ def _lift(query: str, schemas: Mapping[str, Any], profile: Profile) -> Lifted:
             construct="NULL ORDERING",
         )
     if s.context is not None:
-        # `verify` supplies the context and refuses an input of its name.
-        schemas = {CONTEXT: ibis.schema(dict(s.context)), **schemas}
+        # `verify` supplies the context and refuses an input of its name; its
+        # columns are non-null (ruling 391), in every plan of the request (#3604).
+        from sverify._context import schema as context_schema  # noqa: PLC0415 (cycle)
+
+        schemas = {CONTEXT: context_schema(s.context), **schemas}
     tree = parse(query, schemas)
     reads = any(t.name == CONTEXT for t in tree.find_all(sge.Table))
     with compiling() as compiler:
