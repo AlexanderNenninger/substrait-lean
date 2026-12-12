@@ -26,6 +26,8 @@ from collections import defaultdict
 from collections.abc import Iterable
 from pathlib import Path
 
+from sverify_dev.generated import write_or_check
+
 ROOT = Path(__file__).resolve().parents[3]
 TESTS = ROOT / "python" / "tests" / "shards.json"
 SPARK = ROOT / "python" / "tests" / "spark_shards.json"
@@ -58,7 +60,7 @@ def balance(durations: dict[str, float], n: int, fixed: dict[int, float] | None 
 
 
 def write(path: Path, table: dict) -> None:
-    path.write_text(json.dumps(table, indent=0, sort_keys=True) + "\n", encoding="utf-8")
+    write_or_check(path, table, indent=0, sort_keys=True, ensure_ascii=True)
     print(
         f"{path.relative_to(ROOT)}: {len(table['shard'])} items, estimated loads {table['loads']} s"
     )

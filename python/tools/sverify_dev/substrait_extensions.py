@@ -20,13 +20,13 @@ YAMLs (exit 1 when stale); `--write` rewrites it.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from sverify_dev.generated import write_or_check
 from sverify_dev.substrait_cases import TAG, fetch
 
 TABLE = Path(__file__).resolve().parents[2] / "src" / "sverify" / "_substrait_extensions.json"
@@ -69,24 +69,11 @@ def build(ext_dir: Path | None = None) -> dict[str, Any]:
     return {"substrait": TAG.removeprefix("v"), "functions": functions}
 
 
-def render(table: dict[str, Any]) -> str:
-    return json.dumps(table, indent=1, sort_keys=True) + "\n"
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--write", action="store_true", help="rewrite the table")
     args = parser.parse_args(argv)
-    text = render(build())
-    if args.write:
-        TABLE.write_text(text)
-        print(f"wrote {TABLE}")
-        return 0
-    if not TABLE.exists() or TABLE.read_text() != text:
-        print(f"{TABLE} is stale: python -m sverify_dev.substrait_extensions --write")
-        return 1
-    print("up to date")
-    return 0
+    return write_or_check(TABLE, build(), check=not args.write, indent=1, sort_keys=True)
 
 
 if __name__ == "__main__":

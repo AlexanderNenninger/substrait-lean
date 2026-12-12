@@ -332,12 +332,14 @@ def test_extension_table_is_fresh() -> None:
     """`_substrait_extensions.json` is what the YAMLs at the pinned tag give
     (`python -m sverify_dev.substrait_extensions --write`)."""
     from sverify_dev import substrait_cases, substrait_extensions
+    from sverify_dev.generated import write_or_check
 
     ext = substrait_cases.CACHE / "extensions"
     if not ext.is_dir():
         pytest.skip("the Substrait YAMLs are not fetched (python -m sverify_dev.substrait_cases)")
-    assert substrait_extensions.TABLE.read_text() == substrait_extensions.render(
-        substrait_extensions.build(ext)
+    table = substrait_extensions.build(ext)
+    assert (
+        write_or_check(substrait_extensions.TABLE, table, check=True, indent=1, sort_keys=True) == 0
     )
 
 
