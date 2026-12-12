@@ -5,25 +5,26 @@
 ## Extras
 
 The core verifies without an engine and writes DuckDB and Snowflake SQL.
-`sverify[spark]` adds Spark SQL: without it, `report.to_sql("spark")` raises
-an error that names the extra. The extras:
 
-- `duckdb`, `polars` and `spark` (needs Java 17 or 21), the engines;
-- `delta` and `iceberg`, the table formats;
-- `flight`, Arrow Flight for `sverify.io.flight`;
-- `testing`, Hypothesis and pytest for `sverify.testing`;
-- `odcs`, ODCS contracts as YAML (JSON needs no extra);
-- `openlineage`, the OpenLineage client for `sverify.openlineage`;
-- `secrets-aws`, `secrets-gcp`, `secrets-azure` and `secrets-keychain`, the
-  secret backends ([Credentials](how-to-credentials.md));
-- `all`, every extra above except the secret backends.
+| Group | Extra | Adds |
+|---|---|---|
+| Engines | `duckdb` | DuckDB, which runs plans and holds tables |
+| | `polars` | Polars |
+| | `spark` | Spark and its SQL; needs Java 17 or 21 |
+| Data input and output | `delta` | Delta Lake sources and sinks |
+| | `iceberg` | Iceberg sources and sinks |
+| | `flight` | Arrow Flight, for `sverify.io.flight` |
+| Integrations | `odcs` | ODCS contracts as YAML (JSON needs no extra) |
+| | `openlineage` | the OpenLineage client, for `sverify.openlineage` |
+| Development | `testing` | Hypothesis and pytest, for `sverify.testing` |
+| Secrets | `secrets-aws`, `secrets-gcp`, `secrets-azure`, `secrets-keychain` | one secret backend each ([Credentials](how-to-credentials.md)) |
 
-The `polars` and `spark` extras install the engine packages `sverify-polars`
-and `sverify-spark` with their runtimes; either package alone
-(`pip install sverify-spark`) verifies under its engine's semantics and
-writes its SQL without the runtime. Sverify finds every installed engine
-through its plugin (`sverify.profiles.ProfilePlugin`, the entry-point group
-`sverify.profiles`).
+`all` installs every extra except the secret backends.
+
+The engine extras install the engine packages with their runtimes. Without
+`spark`, `report.to_sql("spark")` raises an error that names the extra;
+[Engines and installs](engines.md#installing) says what each engine package
+does without its runtime.
 
 ## Platforms
 
