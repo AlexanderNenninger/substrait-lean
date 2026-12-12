@@ -82,15 +82,24 @@ directories. For development:
 ## How CI picks jobs
 
 On a pull request, the `changes` job of [ci.yml](../.github/workflows/ci.yml)
-reads the changed files and runs the jobs that can read one of them. One job
-builds `substrait-check` and the others download it. The generated proofs are
-checked only when a Lean input changes. A pull request that changes only
-docs runs `static`, unless it changes a page whose examples
-`tests/test_readme.py` runs; one that changes only the ledgers (facts, probes,
-`docs/upstream/`, plus docs) runs `static` and a `ledger` job. A merge
-batch (`batch/*`), main and the release branches run everything. A pull request
-into another branch (a stack) runs `static` only. The header of `ci.yml` has
-the paths of each job.
+runs the jobs the changed files can affect; a merge batch (`batch/*`), main
+and the release branches run everything. A pull request that changes only
+docs runs `static`, unless a page's examples run in `tests/test_readme.py`;
+one that changes only the ledgers (facts, probes,
+`docs/upstream/`) runs `static` and `ledger`, and one into a branch other
+than main or a release branch (a stack) runs `static` only. The header of
+`ci.yml` says which job reads what. The rules come from the tables of
+[changes.py](../python/scripts/ci/changes.py), and
+[test_ci_changes.py](../python/tests/test_ci_changes.py) tests them. To see
+the jobs a pull request from your branch runs:
+
+```bash
+poe ci-changes
+```
+
+It reads the branch's commits against `origin/main` and prints the `changes`
+job's outputs, one `name=value` a line: `proofs=true` when a Lean input
+changed, `code=false` when the commits change only docs.
 
 GitHub runs at most 40 jobs at once for the repository, and a full run is
 about 25, so a second run already waits for slots. Merge main into a
