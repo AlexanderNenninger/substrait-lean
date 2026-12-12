@@ -53,7 +53,7 @@ from importlib.metadata import PackageNotFoundError, entry_points, packages_dist
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
-from sverify._unsupported import SverifyWarning
+from sverify._unsupported import EngineMissingError, SverifyWarning
 
 if TYPE_CHECKING:
     import pyarrow as pa
@@ -486,7 +486,7 @@ class _Registry(dict[str, ProfilePlugin]):
             return
         # A record that did not load because its engine is missing names the extra.
         if engine in self.failed and (missing := not_installed(engine)) is not None:
-            raise ImportError(f"{missing} ({self.blocked[engine]})")
+            raise type(missing)(f"{missing} ({self.blocked[engine]})")
         raise ValueError(self.blocked[engine])
 
     def __getitem__(self, engine: str) -> ProfilePlugin:
@@ -565,7 +565,7 @@ def _engine_extras() -> dict[str, str]:
     return {m.group(2): f"sverify_{m.group(1)}" for m in found if m and m.group(1) == m.group(2)}
 
 
-def not_installed(name: object) -> ImportError | None:
+def not_installed(name: object) -> EngineMissingError | None:
     """The error for a name of an engine sverify installs as an extra, where
     the engine's package or a module it runs on is missing: it names the
     extra. None for any other name."""
@@ -580,7 +580,9 @@ def not_installed(name: object) -> ImportError | None:
     modules = (*(own or (name.lower(),)), module) if p is not None else (module,)
     if all(find_spec(m) is not None for m in modules):
         return None
-    return ImportError(f"engine {name!r} is not installed: pip install 'sverify[{name.lower()}]'")
+    return EngineMissingError(
+        f"engine {name!r} is not installed: pip install 'sverify[{name.lower()}]'"
+    )
 
 
 #: The dialect of a SQL string sverify reads: DuckDB's SQL (#3396 Q1, ruling 405).
