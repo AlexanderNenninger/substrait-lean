@@ -71,7 +71,7 @@ A `Profile` without a `checker` is checked by sverify's own checker, which has t
 
 ## Record facts and replays
 
-Sverify reads no facts when it runs. Facts are the evidence the profile is built from, one JSON document each in `<engine>/facts/`, in the format of [`fact.schema.json`](../engines/fact.schema.json) ([what a fact is](https://github.com/AlexanderNenninger/sverify/blob/main/engines/README.md#what-a-fact-is)). A plugin names a fact where a rule depends on one: `Profile.context_fact` for `CURRENT_TIMESTAMP` and `CURRENT_DATE`, `refuses` for a function the engine refuses. The in-tree engines keep their replays beside their facts (`engines/duckdb/replay/`), which the repository's maintainers' tooling reads.
+Sverify reads no facts when it runs. Facts are the evidence the profile is built from, one JSON document each in `<engine>/facts/`, in the format of [`fact.schema.json`](../engines/fact.schema.json) ([what a fact is](https://github.com/AlexanderNenninger/sverify/blob/main/engines/README.md#what-a-fact-is)). A plugin names a fact where a rule depends on one: the profile's `context_fact` for `CURRENT_TIMESTAMP` and `CURRENT_DATE`, `refuses` for a function the engine refuses. The in-tree engines keep their replays beside their facts (`engines/duckdb/replay/`), which the repository's maintainers' tooling reads.
 
 ## Test it
 
