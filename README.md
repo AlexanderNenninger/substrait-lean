@@ -89,7 +89,7 @@ SQL string ─► SQLGlot lift ────────────────�
 | `python/src/sverify/` | The package: `contracts`, `nodes`, `incremental`, `io/`, `sql/` (SQL per dialect), `sql_lift`, `ibis_substrait/` (vendored producer), `profiles` (the engine plugins), `duckdb_engine.py`, `testing`, `pytest_plugin`; Delta and Iceberg IO, sharding, the DuckDB runner and the Snowflake SQL ([the engines](docs/stability.md#engines)) |
 | `python/tools/sverify_dev/` | Development tools: the Ibis coverage harness, the catalogue runner, fuzzers, the sqllogictest replay |
 | `python/tests/` | The Python tests: differential tests against `Rel.eval`, golden SQL snapshots, README examples |
-| `tests/` | Golden tests of the CLI (`tests/run.sh`, plans in `tests/fixtures`) and lowering expectations |
+| `tests/` | Golden files of the CLI (plans in `tests/fixtures`, run by `python/tests/test_golden.py`) and lowering expectations |
 | `docs/notebooks/` | The tour, in [marimo](https://marimo.io) ([below](#the-tour)) |
 | `catalogue/` | 139 real analytical queries (TPC-H, TPC-DS, SSB, ClickBench, JOB, H2O, practitioner, IoT and finance idioms), probed against the checker and the engines; [findings](catalogue/FINDINGS.md) |
 | `dbt/` | `sverify-dbt`, which checks a dbt project's tests and contracts ([dbt/README.md](dbt/README.md)) |

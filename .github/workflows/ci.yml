@@ -33,8 +33,8 @@ permissions:
 # `lean` checks every proof, the generated entries' included
 # (`-Kcheck_generated=true`), when a Lean input changes: a `.lean` file,
 # lakefile, manifest or toolchain of the root package or a package it requires
-# (`LEAN`; float-bounds has a job of its own, `floats`). Otherwise no proof can
-# change, and `golden` runs the golden tests on the shared checker.
+# (`LEAN`; float-bounds has a job of its own, `floats`). The golden tests
+# (`python/tests/test_golden.py`) run in `test (core)` on the shared checker.
 #
 # A pull request that changes only docs (the area `docs`), other than a page
 # whose examples python/tests/test_readme.py runs (its `READMES`), skips
@@ -299,20 +299,8 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
       - run: uv run --locked --project python poe build-checker
-      - run: uv run --locked --project python poe test-golden
       # The kernel-checked theorems' axioms, as docs/trusted-base.md lists them (#1088).
       - run: uv run --locked --project python python -m sverify_dev.trusted_base --check
-
-  # The golden tests on the shared checker, when no Lean input changed.
-  golden:
-    needs: [changes, checker]
-    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.proofs != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - *checkout
-      - uses: ./.github/actions/checker
-      - run: tests/run.sh
 
   # Lint and typecheck need no Lean: they skip installing sverify itself (poe's
   # default executor would `uv run`, which installs it).
@@ -1106,7 +1094,7 @@ jobs:
   # follows a failed `changes` or `checker`, which this catches. A pull request
   # into another branch fails it (see the header).
   qa:
-    needs: [changes, checker, lean, golden, static, test, outside-repo, action, no-duckdb, notebooks, bench, dbt, template, float-bounds, duckdb-replay, polars-replay, ledger, evidence]
+    needs: [changes, checker, lean, static, test, outside-repo, action, no-duckdb, notebooks, bench, dbt, template, float-bounds, duckdb-replay, polars-replay, ledger, evidence]
     if: always()
     runs-on: ubuntu-latest
     steps:
