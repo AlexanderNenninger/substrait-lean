@@ -54,33 +54,12 @@ from sverify_duckdb.scan import duckdb_types
 if TYPE_CHECKING:
     import duckdb
 
-_R15 = tuple(
-    f"duckdb-R15-{n}"
-    for n in (
-        "atan2",
-        "digests",
-        "double-arith",
-        "double-modulus",
-        "elementary",
-        "int-arith",
-        "int-divide",
-        "int-modulus",
-        "math-domain",
-        "regexp",
-        "round-digits",
-        "round",
-        "shift-left",
-        "shift-right",
-    )
-)
-
 #: The settings DuckDB's profile assumes.
 SETTINGS: tuple[Setting, ...] = (
     Setting(
         "default_null_order",
         ("nulls_last",),
         "refuse",
-        ("duckdb-F2",),
         "where NULLs sort in a key without a placement (null_order), and in "
         "FIRST/LAST(... ORDER BY) and list_sort",
         ("null_order", "list_null_order"),
@@ -89,7 +68,6 @@ SETTINGS: tuple[Setting, ...] = (
         "default_order",
         ("ascending", "asc"),
         "refuse",
-        (),
         "the direction of a sort key without one",
         ("null_order", "list_null_order"),
     ),
@@ -97,7 +75,6 @@ SETTINGS: tuple[Setting, ...] = (
         "integer_division",
         (False,),
         "refuse",
-        ("duckdb-F1",),
         "whether `/` of integers divides as integers (division_type)",
         ("division_type",),
     ),
@@ -105,7 +82,6 @@ SETTINGS: tuple[Setting, ...] = (
         "error_on_division_by_zero",
         (True,),
         "refuse",
-        ("duckdb-R2", "duckdb-R3", "duckdb-R4", *_R15),
         "what a division by zero gives (on_division_by_zero): `//` and `%` give NULL "
         "instead of raising; deprecated in DuckDB 2.0.0, still read and still in "
         "effect there",
@@ -115,7 +91,6 @@ SETTINGS: tuple[Setting, ...] = (
         "ieee_floating_point_ops",
         (True,),
         "refuse",
-        ("duckdb-R4", "duckdb-R5", *_R15),
         "NaN and ±inf from double operations (nan_creation)",
         ("nan_creation", "float_overflow"),
     ),
@@ -123,7 +98,6 @@ SETTINGS: tuple[Setting, ...] = (
         "default_collation",
         ("",),
         "refuse",
-        ("engines/duckdb/replay/collate.json", "duckdb-default-collation-matching"),
         "how strings compare; NOCASE changes `=`, sorting and grouping, and from 2.0.1 `LIKE`, "
         "`contains`, `starts_with` and `strpos` too (`replace` is unchanged)",
     ),
@@ -131,28 +105,24 @@ SETTINGS: tuple[Setting, ...] = (
         "scalar_subquery_error_on_multiple_rows",
         (True,),
         "refuse",
-        ("engines/duckdb/replay/subquery.json",),
         "whether a scalar subquery with several rows raises or takes one",
     ),
     Setting(
         "enable_optimizer",
         (True,),
         "refuse",
-        ("engines/duckdb/replay/settings.json",),
         "which rows a raising expression sees",
     ),
     Setting(
         "disabled_optimizers",
         ("",),
         "refuse",
-        ("engines/duckdb/replay/settings.json",),
         "which rows a raising expression sees",
     ),
     Setting(
         "preserve_insertion_order",
         (True,),
         "warn",
-        ("engines/duckdb/replay/order.json",),
         "the order of rows without an ORDER BY, which no route relies on",
     ),
 )

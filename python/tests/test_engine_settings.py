@@ -5,6 +5,7 @@ where they differ from those the profile's facts were probed under."""
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Iterator
 from dataclasses import replace
 
@@ -13,6 +14,7 @@ import pytest
 from ibis import _
 
 import sverify as sv
+from _repo import ROOT, needs_repo
 from sverify import _duckdb, _engine_settings, profiles, routes
 from sverify.errors import EngineSettingsError, EngineSettingsWarning
 
@@ -183,7 +185,7 @@ def test_polars_streaming_variables_are_not_refused(con, monkeypatch) -> None:
 
 
 def test_a_setting_nothing_relies_on_warns(monkeypatch) -> None:
-    extra = _engine_settings.Setting("threads", (4,), "warn", (), "nothing sverify relies on")
+    extra = _engine_settings.Setting("threads", (4,), "warn", "nothing sverify relies on")
     ours = profiles.plugins()["duckdb"]
     assert ours.profile is not None
     duckdb = replace(ours, profile=replace(ours.profile, settings=(extra,)))
@@ -200,7 +202,8 @@ def test_polars_engine_affinity(con, affinity) -> None:
     report.run(con, "polars", route="auto")
     affinity("in-memory")
     with pytest.raises(
-        EngineSettingsError, match="engine_affinity is 'in-memory'.*polars-sum-float"
+        EngineSettingsError,
+        match="engine_affinity is .in-memory.*engines/polars/facts that name engine_affinity",
     ):
         report.run(con, "polars", route="auto")
     # DuckDB does not read Polars's settings.
@@ -249,3 +252,27 @@ def test_a_run_records_the_settings_it_read(con, duckdb_global) -> None:
     d = report_json.route_json(route)
     assert d["settings"]["default_order"] == "DESC"
     assert report_json.route(d) == route
+
+
+@needs_repo
+def test_every_setting_is_named_by_its_engines_evidence() -> None:
+    """A `Setting` does not list its facts (#3402): a fact names the settings
+    it was probed under, in its `settings` field or its text, and a replay
+    ledger the settings it replays. Each setting of an engine whose facts are
+    in the repository is named by one of them."""
+    checked = 0
+    for engine, plugin in profiles.plugins().items():
+        folder = ROOT / "engines" / engine
+        if plugin.profile is None or not (folder / "facts").is_dir():
+            continue
+        evidence = " ".join(
+            p.read_text(encoding="utf-8")
+            for d in ("facts", "replay")
+            for p in sorted(folder.glob(f"{d}/*.json"))
+        )
+        for s in plugin.profile.settings:
+            assert re.search(rf"(?<![\w.]){re.escape(s.name)}(?![\w.])", evidence), (
+                f"no fact or replay ledger of {engine} names {s.name}"
+            )
+            checked += 1
+    assert checked >= 19

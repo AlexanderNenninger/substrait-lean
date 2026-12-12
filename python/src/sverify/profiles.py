@@ -75,8 +75,6 @@ class Setting:
     action: Literal["refuse", "warn"]
     """`"refuse"` where a choice-table row depends on the setting, `"warn"`
     where only behaviour sverify does not rely on changes."""
-    facts: tuple[str, ...] = ()
-    """The facts probed under it."""
     affects: str = ""
     """What it changes, for the message."""
     options: tuple[str, ...] = ()

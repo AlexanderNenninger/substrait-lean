@@ -150,7 +150,7 @@ def twin(monkeypatch: pytest.MonkeyPatch) -> Iterator[ProfilePlugin]:
         runtime=TwinRuntime,
         profile=replace(
             duckdb.profile,
-            settings=(profiles.Setting("twin_mode", ("strict",), "refuse", (), "every value"),),
+            settings=(profiles.Setting("twin_mode", ("strict",), "refuse", "every value"),),
         ),
     )
     found = [*entry_points(group=profiles.GROUP), _EntryPoint("twin", plugin)]
