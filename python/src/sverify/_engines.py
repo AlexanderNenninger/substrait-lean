@@ -55,23 +55,34 @@ CONTEXT_REFUSED: Mapping[str, str] = {
 
 def default() -> str:
     """The engine that runs plans where none is named: the installed one that
-    says so (`ProfilePlugin.default`), or else the first local one. `verify`
+    says so (`ProfilePlugin.default`), or else the only local one. It never
+    depends on the order the engines were found in (ruling 405, D1). `verify`
     needs none; running a plan does.
 
     Raises:
-        ValueError: No engine that runs plans is installed.
+        ValueError: No engine that runs plans is installed, or several are
+            and not exactly one says it is the default.
     """
     from sverify import profiles
 
     found = profiles.plugins()
-    local = [e for e, p in found.items() if p.runtime and p.runtime.local]
+    local = sorted(e for e, p in found.items() if p.runtime and p.runtime.local)
     named = [e for e in local if found[e].default]
-    if not (named or local):
+    if len(named) == 1:
+        return named[0]
+    if not named and len(local) == 1:
+        return local[0]
+    if not local:
         raise ValueError(
             "no engine that runs plans is installed: install one, e.g. "
             "pip install 'sverify[duckdb]' or 'sverify[polars]'"
         )
-    return (named or local)[0]
+    which = ", ".join(named or local)
+    raise ValueError(
+        f"no default engine among {which}: "
+        + ("each says it is the default" if named else "none says it is the default")
+        + "; name one (engine=...)"
+    )
 
 
 def sql_dialect() -> Callable[[], Any]:

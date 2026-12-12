@@ -259,7 +259,8 @@ class SQLStep(ContractedTransform):
         semantics: str = "portable",
     ):
         self.query, self.as_ = query, as_
-        self.dialect, self.semantics = dialect, _semantics(dialect, semantics)
+        self.dialect = dialect
+        self.semantics: Semantics | None = _semantics(dialect, semantics)
         self.tables = query_tables(query, dialect)
         if not self.tables:
             raise NoInputTable("sverify.sql: the query reads no table, so a step has no input")
