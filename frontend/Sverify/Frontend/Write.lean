@@ -480,6 +480,14 @@ def caseChain (c t e : Json) : Json :=
     | _, _ => obj [("ifThen", obj [("ifs", Json.arr #[first]), ("else", e)])]
   | _ => obj [("ifThen", obj [("ifs", Json.arr #[first]), ("else", e)])]
 
+/-- The options of `v IN (o₁, …, oₙ)` as `Parse` reads a `singularOrList`,
+`((v = o₁ OR v = o₂) OR …) OR v = oₙ`, from the chain's left operand `e`
+down, with the options above it in `acc`; `none` for any other expression. -/
+def inOptions (v : Expr) (acc : List Value) : Expr → Option (List Value)
+  | .bin .or a (.bin .eq v' (.lit o)) => if v' == v then inOptions v (o :: acc) a else none
+  | .bin .eq v' (.lit o) => if v' == v then some (o :: acc) else none
+  | _ => none
+
 /-- Write `e` over input columns of kinds `cols`; `ctx` is the kind a literal
 at the top should be written as. -/
 def writeExpr (cols : List WKind) (ctx : WKind) : Expr → Json
@@ -769,6 +777,20 @@ def writeExpr (cols : List WKind) (ctx : WKind) : Expr → Json
       | _, _ =>
         let (ka, kb) := if isConst a && isConst b then (ctx, ctx) else (ka, kb)
         call (BinFn.anchor f) [writeExpr cols ka a, writeExpr cols kb b]
+    -- `v IN (o₁, …)` as the one `singularOrList` the parser read it from:
+    -- flat, where the chain of `OR`s nests a level per option, and written
+    -- once, where each level would ask the kind of the chain below it (#3370).
+    | .or =>
+      let dflt := fun (_ : Unit) => call (BinFn.anchor f) [writeExpr cols ka a, writeExpr cols kb b]
+      match b with
+      | .bin .eq v (.lit o) =>
+        let chain := if isConst v || v matches .un (.dkind _ _) _ then none else inOptions v [o] a
+        match chain with
+        | some os =>
+          obj [("singularOrList", obj [("value", writeExpr cols (wkind cols v) v),
+            ("options", Json.arr (os.map (writeLit (wkind cols v))).toArray)])]
+        | none => dflt ()
+      | _ => dflt ()
     | _ => call (BinFn.anchor f) [writeExpr cols ka a, writeExpr cols kb b]
   -- A double's negation and `ABS`, as the parser reads `negate` and `abs` of a
   -- double (`Parse.mkFloatCall`): written as those calls, so that they read

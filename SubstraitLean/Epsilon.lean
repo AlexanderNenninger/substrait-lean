@@ -767,6 +767,32 @@ def subExprs : Expr → List Expr
   | e@(.ifThen c t f) => e :: (subExprs c ++ subExprs t ++ subExprs f)
   | e@(.hof _ l _) => e :: subExprs l
 
+/-- `subExprs e ++ acc` (`subExprsAppend_eq`), which copies no list: `subExprs`
+appends each left operand's list, so on a chain of `OR`s nested on the left
+(`x IN (...)`) it copied the chain's again at every level (#1902). -/
+def subExprsAppend : Expr → List Expr → List Expr
+  | e@(.lit _), acc | e@(.field _), acc => e :: acc
+  | e@(.un _ a), acc => e :: subExprsAppend a acc
+  | e@(.bin _ a b), acc => e :: subExprsAppend a (subExprsAppend b acc)
+  | e@(.ifThen c t f), acc => e :: subExprsAppend c (subExprsAppend t (subExprsAppend f acc))
+  | e@(.hof _ l _), acc => e :: subExprsAppend l acc
+
+omit [Boxes.Ambient] in
+theorem subExprsAppend_eq : ∀ (e : Expr) (acc : List Expr), subExprsAppend e acc = subExprs e ++ acc
+  | .lit _, _ | .field _, _ => rfl
+  | .un _ a, acc => by simp [subExprsAppend, subExprs, subExprsAppend_eq a]
+  | .bin _ a b, acc => by simp [subExprsAppend, subExprs, subExprsAppend_eq a, subExprsAppend_eq b]
+  | .ifThen c t f, acc => by
+    simp [subExprsAppend, subExprs, subExprsAppend_eq c, subExprsAppend_eq t, subExprsAppend_eq f]
+  | .hof _ l _, acc => by simp [subExprsAppend, subExprs, subExprsAppend_eq l]
+
+/-- `subExprs`, as compiled code runs it (`subExprs_csimp`). -/
+def subExprsFast (e : Expr) : List Expr := subExprsAppend e []
+
+omit [Boxes.Ambient] in
+@[csimp] theorem subExprs_csimp : @subExprs = @subExprsFast := by
+  funext e; simp [subExprsFast, subExprsAppend_eq]
+
 /-! ### Functions that jump (ruling 275, #1849)
 
 A function that is discontinuous in a double maps a double within `ε > 0` of the
@@ -1540,7 +1566,8 @@ def dependsReads (P : Parsed) : Except String (Option (List Read)) := do
     plan.root
   -- Error-side options count wherever they are met (an engine may evaluate a
   -- column nothing reads, and raise); the others where they reach the output.
-  let live := liveReads cat A F T plan.root (List.range (plan.root.arity cat)) []
+  -- Without its repeats: a read per call, and every read is looked up in it (#1902).
+  let live := (liveReads cat A F T plan.root (List.range (plan.root.arity cat)) []).eraseDups
   let raises (o : String) : Bool :=
     (Profile.reference.tools.find? (·.option == o)).any (·.tool == .raise)
   let reads := (plan.root.reads.filter fun p => raises p.2.1 || live.contains p).filter

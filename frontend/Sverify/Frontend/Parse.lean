@@ -986,43 +986,58 @@ def negateExpr (a : Expr) : Expr :=
 `0.0` swap, and a NaN of either sign stays as it is (#2799). -/
 def fneg (c : Int) : Int := if FloatCode.canon c == FloatCode.nan then c else FloatCode.negI c
 
-/-- Fold a core function (casts and numbers) applied to constants. -/
-def foldCoreCall : String → List Const → Option Const
-  | "arrow_cast", [c, .str ty] => arrowCast c ty
+/-- Fold a core function (casts and numbers) applied to constants: the fold
+of the function of this name, if the parser folds it. -/
+def foldCoreFn? : String → Option (List Const → Option Const)
+  | "arrow_cast" => some (fun | [c, .str ty] => arrowCast c ty | _ => none)
   -- Negating a double is `negateExpr`'s value (`fneg`).
-  | "negate", [.int i] => some (.int (-i))
-  | "negate", [.dec m p s] => some (.dec (-m) p s)
-  | "negate", [.code c] => some (.code (fneg c))
-  | "negate", [c] => c.toFloat? >>= fun f => some (.code (fneg (FloatCode.ofFloat f)))
-  | "trunc", [c] => c.toFloat? >>= fun f => some (.flt (if f ≥ 0 then f.floor else f.ceil))
-  | _, _ => none
+  | "negate" => some (fun
+    | [.int i] => some (.int (-i))
+    | [.dec m p s] => some (.dec (-m) p s)
+    | [.code c] => some (.code (fneg c))
+    | [c] => c.toFloat? >>= fun f => some (.code (fneg (FloatCode.ofFloat f)))
+    | _ => none)
+  | "trunc" => some (fun
+    | [c] => c.toFloat? >>= fun f => some (.flt (if f ≥ 0 then f.floor else f.ceil))
+    | _ => none)
+  | _ => none
 
 -- The fold is the evaluation (#2799): `negate` of each zero, of NaN of either sign and of
 -- the infinities folds to `negateExpr`'s value, and a constant read as a `Float` too.
 #guard letI := Boxes.Ambient.none
   [0, FloatCode.negZero, FloatCode.nan, FloatCode.negNan, FloatCode.one, FloatCode.negOne,
     FloatCode.posInf, FloatCode.negInf].all fun c =>
-    match foldCoreCall "negate" [.code c], (negateExpr (.field 0)).eval [.float c] with
+    match (foldCoreFn? "negate").bind (· [.code c]), (negateExpr (.field 0)).eval [.float c] with
     | some (.code k), .float k' => k == k'
     | _, _ => false
-#guard (match foldCoreCall "negate" [.flt 0.0], foldCoreCall "negate" [.flt (-0.0)] with
+#guard (match (foldCoreFn? "negate").bind (· [.flt 0.0]),
+    (foldCoreFn? "negate").bind (· [.flt (-0.0)]) with
   | some (.code a), some (.code b) => a == FloatCode.negZero && b == 0
   | _, _ => false)
 
-/-- Fold a temporal function (intervals) applied to constants. -/
-def foldTemporalCall : String → List Const → Option Const
-  | "to_seconds", [c] => c.toFloat? >>= fun f => roundMicros? (f * 1000000.0) >>= (some ∘ .int)
-  | "to_minutes", [c] => c.toInt? >>= fun i => some (.int (i * 60_000_000))
-  | "to_hours", [c] => c.toInt? >>= fun i => some (.int (i * 3_600_000_000))
-  | "to_days", [c] => c.toInt? >>= fun i => some (.int (i * 86_400_000_000))
+/-- Fold a temporal function (intervals) applied to constants, as
+`foldCoreFn?`. -/
+def foldTemporalFn? : String → Option (List Const → Option Const)
+  | "to_seconds" => some (fun
+    | [c] => c.toFloat? >>= fun f => roundMicros? (f * 1000000.0) >>= (some ∘ .int)
+    | _ => none)
+  | "to_minutes" => some (fun
+    | [c] => c.toInt? >>= fun i => some (.int (i * 60_000_000))
+    | _ => none)
+  | "to_hours" => some (fun
+    | [c] => c.toInt? >>= fun i => some (.int (i * 3_600_000_000))
+    | _ => none)
+  | "to_days" => some (fun
+    | [c] => c.toInt? >>= fun i => some (.int (i * 86_400_000_000))
+    | _ => none)
   -- Intervals are plain microseconds here, so normalizing them changes nothing.
-  | "normalized_interval", [c] => some c
-  | _, _ => none
+  | "normalized_interval" => some (fun | [c] => some c | _ => none)
+  | _ => none
 
-/-- Fold a function applied to constants, if it is one the parser knows: the
-first area whose fold knows it. No two areas share a name. -/
-def foldCall (name : String) (cs : List Const) : Option Const :=
-  foldCoreCall name cs <|> foldTemporalCall name cs
+/-- The fold of a function applied to constants, if it is one the parser
+knows: the first area whose fold knows it. No two areas share a name. -/
+def foldFn? (name : String) : Option (List Const → Option Const) :=
+  foldCoreFn? name <|> foldTemporalFn? name
 
 partial def constOf? (fns : List (Nat × String)) (j : Json) : J (Option Const) := do
   if let some l := field? j "literal" then
@@ -1043,6 +1058,10 @@ partial def constOf? (fns : List (Nat × String)) (j : Json) : J (Option Const) 
   if let some f := field? j "scalarFunction" then
     let anchor ← natD f "functionReference"
     let some name := fns.lookup anchor | return none
+    -- Only a call the parser folds is read further. `parseExpr` asks every
+    -- node, and reading the arguments of others walked a chain of `OR`s
+    -- (`x IN (...)`) again at each of its levels (#1902).
+    let some fold := foldFn? (baseName name) | return none
     let args ← (← arrD f "arguments").mapM fun a => do constOf? fns (← field a "value")
     let some cs := args.mapM id | return none
     -- `negate` of the least integer of its width does not fit it: the call
@@ -1050,7 +1069,7 @@ partial def constOf? (fns : List (Nat × String)) (j : Json) : J (Option Const) 
     if let ("negate", [.int i], [aj]) := (baseName name, cs, ← (← arrD f "arguments").mapM (field · "value")) then
       if let some l := field? aj "literal" then
         if i == -(2 ^ (intBits l - 1) : Int) then return none
-    return foldCall (baseName name) cs
+    return fold cs
   return none
 
 def constExpr : Const → J Expr
@@ -1710,7 +1729,7 @@ def upscale (k : Nat) (x : Expr) : Expr :=
 own digits (D79: `DECIMAL(max 1 (digits |v|), 0)`, as the engines and both
 frontends type it), any other integer's `DECIMAL(19, 0)` (which holds every
 `BIGINT`), and the narrowest for `NULL`. A negated literal is a literal: the
-parser folds it (`foldCoreCall`). -/
+parser folds it (`foldCoreFn?`). -/
 def decType? (cols : List Kind) : Expr → Option (Nat × Nat)
   | .lit .null => some (1, 0)
   | .lit (.int v) => some ((Nat.toDigits 10 v.natAbs).length, 0)
