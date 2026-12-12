@@ -16,14 +16,14 @@
    "query": "5951982d2e819b50",
    "cls": "refused",
    "construct": "TUPLE",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 22,
    "query": "111add1688822bb7",
    "cls": "refused",
    "construct": "TUPLE",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 37,
@@ -93,21 +93,21 @@
    "query": "db3b75ea3458b568",
    "cls": "refused",
    "construct": "function approx_quantile",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 127,
    "query": "aff8e8da3dbdc21b",
    "cls": "refused",
    "construct": "function count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 143,
    "query": "aff8e8da3dbdc21b",
    "cls": "refused",
    "construct": "function count",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 171,

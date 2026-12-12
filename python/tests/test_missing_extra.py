@@ -84,6 +84,16 @@ def test_each_entry_point_names_its_missing_extra() -> None:
     assert not wrong, wrong
 
 
+def test_a_missing_engine_is_an_import_error() -> None:
+    """`EngineMissingError` keeps `ImportError` as its base, so a handler
+    of the error `verify` and `connect` raised before still catches it."""
+    from sverify.errors import EngineMissingError, SverifyError
+
+    assert issubclass(EngineMissingError, ImportError)
+    assert issubclass(EngineMissingError, SverifyError)
+    assert EngineMissingError.code == "engine_missing"
+
+
 def test_a_name_that_is_no_extra_keeps_its_error() -> None:
     with pytest.raises(ValueError, match="unknown engine 'oracle'"):
         sv.connect("oracle")
@@ -103,3 +113,23 @@ def test_an_installed_engine_is_not_missing() -> None:
         ):
             assert _engines.not_installed(engine) is None, engine
     assert "spark" in _engines._engine_extras() and "all" not in _engines._engine_extras()
+
+
+def test_a_sql_step_names_the_missing_extra_of_its_engine() -> None:
+    """A SQL step whose semantics or dialect is an engine that is not
+    installed names that engine's extra, with DuckDB's SQL front-end there
+    (ruling 405)."""
+    calls = {
+        "semantics": "sv.sql('select a from t', semantics='polars')",
+        "dialect": "sv.sql('select a from t', dialect='spark')",
+    }
+    missing = ["polars", "sverify_polars", "pyspark", "sverify_spark"]
+    code = textwrap.dedent(SCRIPT).format(missing=missing, calls=calls)
+    run = subprocess.run(
+        [sys.executable, "-W", "ignore", "-c", code], capture_output=True, text=True, check=True
+    )
+    got = json.loads(run.stdout.strip().splitlines()[-1])
+    assert got["semantics"].startswith("EngineMissingError: ")
+    assert "pip install 'sverify[polars]'" in got["semantics"]
+    assert got["dialect"].startswith("EngineMissingError: ")
+    assert "pip install 'sverify[spark]'" in got["dialect"]

@@ -154,35 +154,35 @@
    "query": "a0096bf576eecec2",
    "cls": "refused",
    "construct": "BITWISE LEFT SHIFT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 297,
    "query": "dcbc145bee3e3e00",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 305,
    "query": "221226cae28f2b1e",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 313,
    "query": "943dce3081267e13",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 334,
    "query": "5522c5d9a5940d69",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

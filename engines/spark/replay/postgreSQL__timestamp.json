@@ -82,7 +82,7 @@
    "query": "44fca0e85347accf",
    "cls": "refused",
    "construct": "function timestamp_trunc",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 234,
@@ -101,7 +101,7 @@
    "query": "7c9f57279ccc7312",
    "cls": "refused",
    "construct": "function timestamp_from_parts",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

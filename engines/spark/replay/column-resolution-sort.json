@@ -21,14 +21,14 @@
    "query": "66b58f16cd14b5e0",
    "cls": "refused",
    "construct": "VAR",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 36,
    "query": "9818175cde7d121d",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

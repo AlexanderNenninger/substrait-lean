@@ -506,7 +506,8 @@ def _(mo):
     `not_null(city)` after a left join, failed at definition time. The
     preconditions came from Delta metadata where possible. The checked plan
     gives the same rows on DuckDB and Polars, and it can be written as
-    Snowflake or Spark SQL, where the same SQL text would not. The model is
+    Snowflake or Spark SQL that keeps its meaning, where the same SQL text
+    would not. The model is
     outside the incremental fragment. So it runs as a node that is
     recomputed and diffed, with its sink merged exactly once per state.
 

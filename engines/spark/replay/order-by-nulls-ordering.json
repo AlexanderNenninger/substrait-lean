@@ -16,28 +16,28 @@
    "query": "5ae39985b5bb2ea1",
    "cls": "refused",
    "construct": "WINDOW",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 39,
    "query": "b260bfb3cef3dd7e",
    "cls": "refused",
    "construct": "WINDOW",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 59,
    "query": "70a485122b92ece3",
    "cls": "refused",
    "construct": "WINDOW",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 79,
    "query": "6787d3e0526505a8",
    "cls": "refused",
    "construct": "WINDOW",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 99,

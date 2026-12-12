@@ -69,7 +69,8 @@ from sverify.observation import Lenses, Within
 PARTIALS = "__partials"
 
 #: The engine `run_sharded` runs the shards on, through its plugin's
-#: `run_tables`.
+#: `run_tables`. A choice of this runner, read by no semantics: the shards'
+#: plans are verified as any plan is, and the runner names its engine once.
 SHARD_ENGINE = "polars"
 
 FloatOrder = Literal["exact", "any"]

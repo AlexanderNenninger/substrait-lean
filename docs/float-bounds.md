@@ -483,7 +483,7 @@ The checker evaluates the formulas exactly, in rationals
 
 The checker bounds a double `+`, `-`, `*` and `/` from its inputs' bounds
 (`faddBound`, `fmulBound`, `fdivBound` in
-`analysis/Sverify/Analysis/Contracts.lean`). So chains such as
+`analysis/Sverify/Analysis/Contracts/Transfer.lean`). So chains such as
 `(a + b) * c` have bounds. A result the bounds keep below the largest double
 needs no "stays finite" precondition on the data (`BinFn.mayInf`). The core
 states one fact per operation on scaled values, and proves all but

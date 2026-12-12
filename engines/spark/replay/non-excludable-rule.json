@@ -16,14 +16,14 @@
    "query": "3d70e68c1fce2a09",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 29,
    "query": "812007f3eaca0e24",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 50,
