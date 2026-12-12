@@ -3,12 +3,26 @@
 The READMEs, `docs/`, the tour's markdown cells (`docs/notebooks/`) and the
 docstrings share one voice: light, direct and concise. This file is the one
 copy of the rules; CLAUDE.md's Voice section summarizes them and points here.
+The rules agree with Google's developer documentation style (the
+`google-dev-docs` skill) and add the repository's own: no bold, no emojis, no
+opposing pairs, claims linked to their support, dashes only in code.
 
 ## Sentences
 
-- Sverify is the subject ("Sverify proves…"). Write "Sverify" at the start of
-  a sentence and `sverify` for the package elsewhere.
-- Present tense and active voice: "The checker refuses the plan".
+- The subject depends on the page's type
+  ([document types](document-types.md)). Explanation and reference pages keep
+  sverify as the subject ("Sverify proves…"). How-to pages, tutorials and the
+  READMEs' quick starts address the reader as "you", with imperative steps
+  ("State the precondition in `requires`"). A page never mixes "we" and
+  "you".
+- Write "Sverify" at the start of a sentence and `sverify` for the package
+  elsewhere.
+- Present tense and active voice for what software does: "The checker
+  refuses the plan", never "will refuse".
+- "This", "it" and "that" point at a noun named just before them.
+- One term per concept, the same in the guides, the API reference and the
+  messages ([Terminology](../../../../docs/core-semantics.md#terminology)).
+- An error message says what went wrong and how to fix it.
 - Plain verbs: "is", "are", "has". Drop "serves as", "stands as",
   "boasts", "features" and "offers".
 - No bold, emojis, exclamation marks, "simply" or "just".
@@ -28,6 +42,8 @@ copy of the rules; CLAUDE.md's Voice section summarizes them and points here.
 
 - Sentence case: "Running it in production".
 - A heading names what its section holds. No heading starts with "The".
+- A how-to section's heading names the task with a verb: "Running it in
+  production", "Stating a precondition".
 - One top-level heading per page, and the first sentence doesn't repeat it.
 - No horizontal rules between sections.
 
@@ -40,6 +56,8 @@ copy of the rules; CLAUDE.md's Voice section summarizes them and points here.
   "here" or "this page".
 - Code blocks carry their language (`bash`, `python`, `sql`, `text` for
   output). An example a reader copies is run by a test or comes from one.
+- An example includes its imports and setup, and shows its expected output
+  where it has one.
 - Images have alt text that says what the image shows.
 - Straight quotes (`"`, `'`).
 
@@ -64,9 +82,10 @@ outcome.
 - An opening of two or three sentences in the second person that sets the
   scene and the stakes (the customer charged twice, whoever gets paged at
   3 a.m.), then the rule or feature.
-- Walkthrough steps say "we": "We'll write the rule in Ibis, state what it
-  assumes and what it promises, and have the checker prove it before any data
-  runs." Openings and recaps speak to the reader as "you".
+- The whole notebook speaks to the reader as "you": the opening, the
+  walkthrough steps (or the imperative: "Write the rule in Ibis, state what
+  it assumes and what it promises, and have the checker prove it before any
+  data runs") and the recap.
 - A closing paragraph about what the reader can now do, leading into the
   next notebook with its link. No humour.
 - Prose cells point to the reference page for the details.

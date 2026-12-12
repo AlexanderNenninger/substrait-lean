@@ -347,8 +347,12 @@ lists both, with their commands and where the Lean regenerations run.
 ## Voice
 
 The READMEs, `docs/`, the tour's markdown cells and the docstrings share one
-voice: light, direct and concise. Sverify is the subject; no bold, emojis,
-exclamation marks or opposing pairs; claims link to their support. The
+voice: light, direct and concise, in line with Google's developer
+documentation style. Explanation and reference pages make sverify the
+subject; how-to pages, tutorials and quick starts address the reader as
+"you", in the present tense, with imperative steps and complete examples. No
+bold, emojis, exclamation marks or opposing pairs; claims link to their
+support. The
 `write-docs` skill (`.claude/skills/write-docs/reference/voice.md`) holds the
 full rules, the notebooks' opening and closing, and the workflow; load it for
 any docs change.
