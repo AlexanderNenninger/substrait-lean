@@ -92,10 +92,10 @@ def sql_dialect() -> Callable[[], Any]:
     from sverify import profiles
 
     found = profiles.plugins()
-    try:
-        dialect = found[default()].dialect
-    except ValueError:
-        dialect = None
+    # No local engine: DuckDB's writer. Several and no default: `default()`
+    # raises, as running the plan would.
+    local = any(p.runtime and p.runtime.local for p in found.values())
+    dialect = found[default()].dialect if local else None
     dialect = dialect or found["duckdb"].dialect
     assert dialect is not None
     return dialect

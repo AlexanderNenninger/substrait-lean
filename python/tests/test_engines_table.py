@@ -304,6 +304,21 @@ def test_the_default_engine_is_the_plugin_s(monkeypatch: pytest.MonkeyPatch) -> 
         _engines.default()
 
 
+def test_the_sql_dialect_agrees_with_the_default_engine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`to_sql()` with no dialect raises where running the plan would: two
+    local engines and no default. With none installed, it writes DuckDB's
+    SQL (ruling 405, D1 and D2)."""
+    found = profiles.plugins()
+    duckdb = replace(found["duckdb"], default=False)
+    two = {"duckdb": duckdb, "other": duckdb, "substrait": found["substrait"]}
+    monkeypatch.setattr(profiles, "plugins", lambda: two)
+    with pytest.raises(ValueError, match="no default engine among duckdb, other"):
+        _engines.sql_dialect()
+    none = {"duckdb": replace(duckdb, runtime=None), "substrait": found["substrait"]}
+    monkeypatch.setattr(profiles, "plugins", lambda: none)
+    assert _engines.sql_dialect() is found["duckdb"].dialect
+
+
 def test_an_unnamed_engine_or_dialect_is_the_default_engine_s() -> None:
     """Ruling 405 Q1: where a value picks who runs or writes a proved plan,
     None is the default engine's: `Report.to_sql`, `Node.to_sql` and
