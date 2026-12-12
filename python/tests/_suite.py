@@ -61,13 +61,7 @@ from typing import Any
 import pytest
 from hypothesis import settings
 
-#: CI's `test` jobs: the backends each runs, one after another (`poe
-#: test-<backend>`), and the shards it splits into (`SVERIFY_SHARD`). The one
-#: list of backends: CI's routing (`python/scripts/ci/changes.py`) reads it as
-#: a literal, and `test_ci_changes.py` checks each has its poe task.
-CI_TESTS = (("core", 3), ("duckdb", 1), ("polars snowflake", 1), ("spark", 2))
-
-BACKENDS = tuple(b for job, _ in CI_TESTS for b in job.split())
+from _backends import BACKENDS
 
 PROFILE = os.environ.get("SVERIFY_PROFILE") or ("ci" if os.environ.get("CI") else "dev")
 if PROFILE not in ("dev", "ci"):

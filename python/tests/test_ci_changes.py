@@ -211,20 +211,23 @@ def test_the_ledger_tests_exist():
 
 
 def test_every_backend_has_its_poe_task(changes):
-    """`CI_TESTS` is the one list of backends: `_suite.py`'s marks, the
+    """`_backends.py` is the one list of backends: `_suite.py`'s marks, the
     `test` matrix and the `test-<backend>` poe tasks it runs."""
     import tomllib
 
+    import _backends
     import _suite
 
     tasks = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["poe"]
     names = {t for group in tasks["groups"].values() for t in group["tasks"]}
-    assert changes.ci_tests() == _suite.CI_TESTS
-    for backend in _suite.BACKENDS:
+    # One table: the suite's marks and the routing read the same one.
+    assert _suite.BACKENDS is _backends.BACKENDS
+    assert changes.ci_tests() == _backends.CI_TESTS
+    for backend in _backends.BACKENDS:
         assert f"test-{backend}" in names, backend
     m = json.loads(changes.matrix())
     jobs = set(m["backends"]) | {i["backends"] for i in m["include"]}
-    assert jobs == {job for job, _ in _suite.CI_TESTS}
+    assert jobs == {job for job, _ in _backends.CI_TESTS}
 
 
 def test_the_lean_caches_key_on_the_lean_inputs(changes):

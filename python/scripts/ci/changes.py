@@ -23,9 +23,9 @@ the standard library, so CI runs it with the runner's own Python.
 from __future__ import annotations
 
 import argparse
-import ast
 import functools
 import hashlib
+import importlib.util
 import re
 import subprocess
 import sys
@@ -259,15 +259,12 @@ def tests_read(path: str, root: Path = ROOT) -> bool:
 
 
 def ci_tests(root: Path = ROOT) -> tuple[tuple[str, int], ...]:
-    """CI's `test` jobs and their shards: `CI_TESTS` of python/tests/_suite.py,
-    read as a literal (the module itself imports pytest)."""
-    tree = ast.parse((root / _TESTS / "_suite.py").read_text(encoding="utf-8"))
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and [getattr(t, "id", None) for t in node.targets] == [
-            "CI_TESTS"
-        ]:
-            return ast.literal_eval(node.value)
-    raise LookupError("python/tests/_suite.py has no CI_TESTS")
+    """CI's `test` jobs and their shards: `CI_TESTS` of python/tests/_backends.py."""
+    spec = importlib.util.spec_from_file_location("_backends", root / _TESTS / "_backends.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.CI_TESTS
 
 
 def matrix(skip: Iterable[str] = (), root: Path = ROOT) -> str:
