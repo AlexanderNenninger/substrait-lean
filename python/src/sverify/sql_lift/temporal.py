@@ -40,7 +40,7 @@ from sverify.sql_lift._base import (
 from sverify.sql_lift.strings import _ANONYMOUS_STRINGS
 
 
-def _temporal_literals(es: list[E], issue: int) -> list[E]:
+def _temporal_literals(es: list[E], issue: int | None) -> list[E]:
     """String constants next to a date, timestamp or time of day read as one,
     as DuckDB casts them. A string the lift cannot read waits on `issue`, the
     surface's."""
@@ -68,7 +68,7 @@ def _as_date(e: E) -> E:
 _TIME = re.compile(r"\s*(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,6}))?)?\s*")
 
 
-def _time(e: E, issue: int) -> E:
+def _time(e: E, issue: int | None) -> E:
     """A string constant as a TIME literal, in microseconds since midnight
     (#386). What DuckDB raises on, and what it reads that the model has no
     value for (`24:00:00`, an offset, digits past microseconds), is refused."""
@@ -90,7 +90,7 @@ def _time(e: E, issue: int) -> E:
     return E(literal(v, dt.time), dt.time, v)
 
 
-def _temporal(e: E, t: Any, issue: int) -> E:
+def _temporal(e: E, t: Any, issue: int | None) -> E:
     if t.is_time():
         return _time(e, issue)
     # DuckDB reads a date with spaces around it, and a timestamp with spaces

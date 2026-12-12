@@ -206,7 +206,9 @@ class Surface:
             A translation may call the shared rule (`RULES`) where it doesn't
             change the meaning.
         issue: The issue a refusal of a construct the dialect doesn't read yet
-            names (#866 for DuckDB's and Spark's lift, #3016 for T-SQL's).
+            names (#866 for Spark's lift, #3016 for T-SQL's). None for DuckDB's,
+            where such a refusal is DuckDB's own: it raises on a string it
+            cannot read.
     """
 
     read: str
@@ -233,7 +235,7 @@ class Surface:
     partial_sums: Callable[[str, Any], tuple[Any, str] | None] = lambda name, t: None
     context: Mapping[str, Any] | None = None
     translations: Mapping[type, Callable[..., Any]] = dataclasses.field(default_factory=dict)
-    issue: int = 866
+    issue: int | None = 866
 
     @property
     def profiles(self) -> dict[str, Profile]:
