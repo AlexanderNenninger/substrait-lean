@@ -3181,6 +3181,55 @@
    "construct": "power(DOUBLE, DOUBLE)",
    "args": ["fp64", "fp64"]},
   {"template":
+   {"ifThen":
+    {"ifs":
+     [{"then":
+       {"selection":
+        {"rootReference": {},
+         "directReference": {"structField": {"field": 0}}}},
+       "if":
+       {"scalarFunction":
+        {"outputType": {"boolean": {"nullability": "NULLABILITY_NULLABLE"}},
+         "options": [],
+         "functionReference": 33,
+         "arguments":
+         [{"value":
+           {"selection":
+            {"rootReference": {},
+             "directReference": {"structField": {"field": 0}}}}}]}}},
+      {"then": {"literal": {"fp64": -1}},
+       "if":
+       {"scalarFunction":
+        {"outputType": {"boolean": {"nullability": "NULLABILITY_NULLABLE"}},
+         "options": [],
+         "functionReference": 30,
+         "arguments":
+         [{"value":
+           {"selection":
+            {"rootReference": {},
+             "directReference": {"structField": {"field": 0}}}}},
+          {"value": {"literal": {"fp64": 0}}}]}}},
+      {"then": {"literal": {"fp64": 1}},
+       "if":
+       {"scalarFunction":
+        {"outputType": {"boolean": {"nullability": "NULLABILITY_NULLABLE"}},
+         "options": [],
+         "functionReference": 30,
+         "arguments":
+         [{"value": {"literal": {"fp64": 0}}},
+          {"value":
+           {"selection":
+            {"rootReference": {},
+             "directReference": {"structField": {"field": 0}}}}}]}}}],
+     "else":
+     {"selection":
+      {"rootReference": {},
+       "directReference": {"structField": {"field": 0}}}}}},
+   "semantics": "spark",
+   "result": "fp64",
+   "construct": "sign(DOUBLE)",
+   "args": ["fp64"]},
+  {"template":
    {"cast":
     {"type": {"fp64": {"nullability": "NULLABILITY_NULLABLE"}},
      "input":
@@ -3611,6 +3660,55 @@
    "result": "fp64",
    "construct": "power(DOUBLE, DOUBLE)",
    "args": ["fp64", "fp64"]},
+  {"template":
+   {"ifThen":
+    {"ifs":
+     [{"then":
+       {"selection":
+        {"rootReference": {},
+         "directReference": {"structField": {"field": 0}}}},
+       "if":
+       {"scalarFunction":
+        {"outputType": {"boolean": {"nullability": "NULLABILITY_NULLABLE"}},
+         "options": [],
+         "functionReference": 33,
+         "arguments":
+         [{"value":
+           {"selection":
+            {"rootReference": {},
+             "directReference": {"structField": {"field": 0}}}}}]}}},
+      {"then": {"literal": {"fp64": -1}},
+       "if":
+       {"scalarFunction":
+        {"outputType": {"boolean": {"nullability": "NULLABILITY_NULLABLE"}},
+         "options": [],
+         "functionReference": 30,
+         "arguments":
+         [{"value":
+           {"selection":
+            {"rootReference": {},
+             "directReference": {"structField": {"field": 0}}}}},
+          {"value": {"literal": {"fp64": 0}}}]}}},
+      {"then": {"literal": {"fp64": 1}},
+       "if":
+       {"scalarFunction":
+        {"outputType": {"boolean": {"nullability": "NULLABILITY_NULLABLE"}},
+         "options": [],
+         "functionReference": 30,
+         "arguments":
+         [{"value": {"literal": {"fp64": 0}}},
+          {"value":
+           {"selection":
+            {"rootReference": {},
+             "directReference": {"structField": {"field": 0}}}}}]}}}],
+     "else":
+     {"selection":
+      {"rootReference": {},
+       "directReference": {"structField": {"field": 0}}}}}},
+   "semantics": "spark-reference",
+   "result": "fp64",
+   "construct": "sign(DOUBLE)",
+   "args": ["fp64"]},
   {"template":
    {"cast":
     {"type": {"fp64": {"nullability": "NULLABILITY_NULLABLE"}},
