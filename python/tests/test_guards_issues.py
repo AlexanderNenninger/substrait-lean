@@ -25,8 +25,7 @@ import ibis
 import pyarrow as pa
 import pytest
 
-from _repo import ROOT, needs_repo
-from sverify import profiles
+from sverify import _lean_tables, profiles
 from sverify._checker import run_checker
 from sverify.engine import connect, put_table, substrait_json, written_plan
 from sverify.errors import UnsupportedError
@@ -36,31 +35,12 @@ from sverify.sql.core import UNISSUED, Dialect, GuardIssue
 from sverify_dev.coverage import CASES, Case, written
 from sverify_dev.coverage_cases._common import t
 
-#: `Issue.kind`'s text for each constructor (`core/Sverify/Core/Issue.lean`).
-KIND = {
-    "divByZero": "division by zero",
-    "overflow": "overflow",
-    "badCast": "cast out of range",
-    "negExponent": "negative exponent",
-    "badRegex": "invalid regular expression",
-    "wraps": "overflow",
-    "sumWraps": "SUM overflow",
-    "domain": "domain error",
-    "raised": "raised by a guard",
-    "infinite": "overflow to infinity",
-    "nonAscii": "non-ASCII text",
-    "caseDiffers": "text the engines' case mapping treats differently",
-}
+#: `Issue.name` for each constructor (`core/Sverify/Core/Issue.lean`), from `--issues`.
+KIND = {i["ctor"]: i["name"] for i in _lean_tables.export("issues")}
 
 
-@needs_repo
 def test_guard_issues_are_leans_constructors() -> None:
-    src = (ROOT / "core/Sverify/Core/Issue.lean").read_text()
-    body = src[src.index("inductive Issue where") :]
-    body = body[: body.index("\n\n", body.index("| infinite"))]
-    ctors = re.findall(r"^  \| (\w+)", body, re.M)
-    assert set(get_args(GuardIssue)) == set(ctors) | UNISSUED
-    assert set(KIND) == set(ctors)
+    assert set(get_args(GuardIssue)) == set(KIND) | UNISSUED
 
 
 Site = tuple[str, int, str, str]  # (file, line, issue, message)

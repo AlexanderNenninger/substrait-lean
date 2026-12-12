@@ -1,0 +1,62 @@
+[
+ {
+  "ctor": "divByZero",
+  "name": "division by zero",
+  "rule": "division_by_zero"
+ },
+ {
+  "ctor": "overflow",
+  "name": "overflow",
+  "rule": "overflow"
+ },
+ {
+  "ctor": "badCast",
+  "name": "cast out of range",
+  "rule": "cast_out_of_range"
+ },
+ {
+  "ctor": "negExponent",
+  "name": "negative exponent",
+  "rule": "negative_exponent"
+ },
+ {
+  "ctor": "badRegex",
+  "name": "invalid regular expression",
+  "rule": "invalid_regular_expression"
+ },
+ {
+  "ctor": "wraps",
+  "name": "overflow",
+  "rule": "overflow"
+ },
+ {
+  "ctor": "sumWraps",
+  "name": "SUM overflow",
+  "rule": "sum_overflow"
+ },
+ {
+  "ctor": "domain",
+  "name": "domain error",
+  "rule": "domain_error"
+ },
+ {
+  "ctor": "raised",
+  "name": "raised by a guard",
+  "rule": "raised_by_a_guard"
+ },
+ {
+  "ctor": "infinite",
+  "name": "overflow to infinity",
+  "rule": "overflow_to_infinity"
+ },
+ {
+  "ctor": "nonAscii",
+  "name": "non-ASCII text",
+  "rule": "non_ascii_text"
+ },
+ {
+  "ctor": "caseDiffers",
+  "name": "text the engines' case mapping treats differently",
+  "rule": "text_the_engines'_case_mapping_treats_differently"
+ }
+]

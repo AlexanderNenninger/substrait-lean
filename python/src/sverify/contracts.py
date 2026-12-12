@@ -145,6 +145,7 @@ from sverify.report import (
     INFINITE_HINT,
     SOURCE_THRESHOLD,
     SOURCE_THRESHOLD_HINT,
+    SUM_OVERFLOW,
     TRUNC_HINT,
     Condition,
     OnInferred,
@@ -2259,8 +2260,8 @@ def _issues(
             outer = re.compile(rf"DECIMAL_(\d+)_{m[1]}\({re.escape(expr)}\)")
             if found := next((x for i in raw if (x := outer.search(i["expr"]))), None):
                 named_as = found[0]
-        user = shown(named_as, kind in ("SUM overflow", INFINITE))
-        if kind == "SUM overflow" and (cause := _partial_sum(expr, partial or {}, shown)):
+        user = shown(named_as, kind in (SUM_OVERFLOW, INFINITE))
+        if kind == SUM_OVERFLOW and (cause := _partial_sum(expr, partial or {}, shown)):
             user = cause
         fallback = None
         # The inference does not reach the columns (a window's value, a cast):
@@ -2289,7 +2290,7 @@ def _issues(
                 expr,
                 error,
                 text,
-                column(expr) if kind == "SUM overflow" else None,
+                column(expr) if kind == SUM_OVERFLOW else None,
                 constant,
                 any(i.get("under_and_or", False) for i in members),
                 tuple(label(c) for cs in code.values() for c in cs) if not fallback else (),
