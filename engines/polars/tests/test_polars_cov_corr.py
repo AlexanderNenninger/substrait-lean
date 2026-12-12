@@ -11,6 +11,7 @@ import ibis
 import pyarrow as pa
 import pytest
 
+from _oracle import engine_rows
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
 from sverify.errors import UnsupportedError
 
@@ -26,16 +27,8 @@ ROWS = pa.table(
 )  # fmt: skip
 
 
-def both(table: pa.Table, expr) -> tuple[list[tuple], list[tuple]]:
-    con = connect()
-    put_table(con, "t", table)
-    plan = written_plan(plan_json(con, expr))
-
-    def rows(engine) -> list[tuple]:
-        out = run_plan(con, plan, engine, tie_free=False).to_pylist()
-        return sorted((tuple(r.values()) for r in out), key=lambda r: r[0])
-
-    return rows("duckdb"), rows("polars")
+def both(table: pa.Table, expr) -> list[list[tuple]]:
+    return engine_rows({"t": table}, expr, ("duckdb", "polars"), key=lambda r: r[0])
 
 
 def close(a, b) -> bool:

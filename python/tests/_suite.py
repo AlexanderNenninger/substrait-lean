@@ -172,12 +172,15 @@ def backend(item: pytest.Item) -> str:
             return callspec.params[param]
     if mark := item.get_closest_marker("backend"):
         return mark.args[0]
-    return _FOLDERS.get(Path(item.path).resolve().parents[1], "core")
+    folders = (_FOLDERS.get(p) for p in Path(item.path).resolve().parents)
+    return next((name for name in folders if name), "core")
 
 
 #: Each engine package's test folder, `engines/<engine>/tests/`, and the backend
-#: its tests run under unless they say otherwise.
-_FOLDERS = {_PYTHON.parent / "engines" / name: name for name in BACKENDS if name != "core"}
+#: its tests run under, in subfolders too, unless they say otherwise.
+_FOLDERS = {
+    _PYTHON.parent / "engines" / name / "tests": name for name in BACKENDS if name != "core"
+}
 
 
 #: The shard tables, one per split: `core` three ways, `spark` two.
@@ -311,6 +314,13 @@ def spark() -> Any:
     from spark_session import session
 
     return session()
+
+
+@pytest.fixture
+def target(request: pytest.FixtureRequest, engine: str) -> Any:
+    """What `run_plan` runs on for the test's `engine` parameter: the name, or
+    for Spark the session."""
+    return request.getfixturevalue("spark") if engine == "spark" else engine
 
 
 # A moto S3 server and a bucket on it, for the tests that read or write an object

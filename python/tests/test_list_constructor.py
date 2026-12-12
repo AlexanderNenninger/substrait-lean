@@ -1,4 +1,4 @@
-"""A list of computed values on Polars (#2540, ruling 372): the quantile of several
+"""A list of computed values on Polars and Spark (#2540, ruling 372): the quantile of several
 fractions, which the producer writes as `list_prepend(q1, list_prepend(q2, []))`,
 against DuckDB's."""
 
@@ -9,6 +9,7 @@ import ibis
 import pyarrow as pa
 import pytest
 
+from _oracle import engine_rows
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
 from sverify.errors import UnsupportedError as Unsupported
 
@@ -22,16 +23,10 @@ ROWS = pa.table(
 )
 
 
-def both(expr) -> tuple[list, list]:
-    con = connect()
-    put_table(con, "t", ROWS)
-    plan = written_plan(plan_json(con, expr))
-
-    def rows(engine) -> list:
-        out = run_plan(con, plan, engine, tie_free=False).to_pylist()
-        return sorted(map(repr, out))
-
-    return rows("duckdb"), rows("polars")
+def both(target, expr) -> list[list[str]]:
+    """DuckDB's rows and the engine's, each as its text, which tells `-0.0` from
+    `0.0` and has NaN equal to itself."""
+    return [sorted(map(repr, rows)) for rows in engine_rows({"t": ROWS}, expr, ("duckdb", target))]
 
 
 def not_a_constructor(con) -> str:
@@ -53,24 +48,27 @@ def not_a_constructor(con) -> str:
     return json.dumps(plan)
 
 
+@pytest.mark.parametrize("engine", ["polars", "spark"])
 @pytest.mark.parametrize("col", ["x", "i"])
-def test_the_quantiles_of_several_fractions_are_duckdbs(col):
+def test_the_quantiles_of_several_fractions_are_duckdbs(target, col):
     """A group with no value (`c`) is NULL, not a list of NULLs."""
-    duck, got = both(T.group_by("k").aggregate(q=T[col].quantile([0.25, 0.75])))
+    duck, got = both(target, T.group_by("k").aggregate(q=T[col].quantile([0.25, 0.75])))
     assert got == duck
 
 
-def test_ungrouped_and_with_an_empty_input():
-    duck, got = both(T.aggregate(q=T.i.quantile([0.5, 0.1, 0.9])))
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+def test_ungrouped_and_with_an_empty_input(target):
+    duck, got = both(target, T.aggregate(q=T.i.quantile([0.5, 0.1, 0.9])))
     assert got == duck
-    duck, got = both(T.filter(T.i > 100).aggregate(q=T.i.quantile([0.5, 0.9])))
+    duck, got = both(target, T.filter(T.i > 100).aggregate(q=T.i.quantile([0.5, 0.9])))
     assert got == duck
 
 
-def test_a_list_prepend_onto_anything_but_a_constructor_stays_refused():
+@pytest.mark.parametrize("engine", ["polars", "spark"])
+def test_a_list_prepend_onto_anything_but_a_constructor_stays_refused(target):
     """Only `list_prepend(a, list_prepend(b, … []))` is the constructor: a NULL list's
     prepend is not pinned by the fact, so the writer refuses any other tail."""
     con = connect()
     put_table(con, "t", ROWS)
     with pytest.raises(Unsupported, match="list_prepend"):
-        run_plan(con, not_a_constructor(con), "polars", tie_free=False)
+        run_plan(con, not_a_constructor(con), target, tie_free=False)
