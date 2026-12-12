@@ -440,6 +440,16 @@ def semantics() -> str:
     return _SEMANTICS.get()
 
 
+#: The semantics whose verdict a native run realizes: SQL lifted with the
+#: engine's own meaning (D54) and checked under its own profile (ruling 375
+#: S1). A frontend guard holds only where the run realizes it, and a native
+#: run realizes only what the engine does, so under these the plan keeps the
+#: core's eager AND and OR (D50): sound for any engine, as it allows more
+#: raises, and exact for DuckDB's projections
+#: (`engines/duckdb/facts/duckdb-exec-short-circuit.json`). Ruling 407.
+NATIVE_VERDICT: tuple[str, ...] = ("duckdb",)
+
+
 def floor_call(name: str, args: Iterable[Json]) -> Json:
     """Integer `divide` or `modulus` with `division_type` = `FLOOR`: Polars's
     `//` and `%` (`Profile.polars`, `engines/polars/Sverify/Polars/Profile.lean`)."""
@@ -715,12 +725,14 @@ def is_plain(e: Json) -> bool:
 
 def logical(name: str, operands: list[Json], eager: bool = False) -> Json:
     """`AND` or `OR` (`name`) of `operands`, in order (D50). Where every operand
-    is plain, or the plan is read as DuckDB reads it (`eager`), the eager connective
+    is plain, the plan is read under a semantics a native run realizes
+    (`NATIVE_VERDICT`), or the caller asks for it (`eager`), the eager connective
     (`chain`); otherwise `sverify_and` or `sverify_or`, which the checker reads as
     a guard: each operand runs only where the earlier ones do not decide the
     result (`Expr.andG`, `Guard.lean`). The checker's parser decides how deep a
     nest it lifts with the chain and binds the rest (D50-d, `Parse.liftLevels`)."""
-    if eager or len(operands) == 1 or semantics() == "duckdb" or all(is_plain(o) for o in operands):
+    native = semantics() in NATIVE_VERDICT
+    if eager or len(operands) == 1 or native or all(is_plain(o) for o in operands):
         return chain(name, operands)
     names = {a: n for n, a in _COMPILER.get().functions.items()}
     spliced: list[Json] = []
