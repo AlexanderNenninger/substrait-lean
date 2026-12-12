@@ -23,8 +23,8 @@ from __future__ import annotations
 
 import json
 import math
-import threading
 import uuid
+from contextlib import AbstractContextManager
 from datetime import UTC, date, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -40,24 +40,11 @@ if TYPE_CHECKING:
 else:
     from sverify._duckdb import lazy as duckdb
 
-_DB: duckdb.DuckDBPyConnection | None = None
-_LOCK = threading.Lock()
 
-
-def _forget_cursor() -> None:
-    global _DB
-    _DB = None
-
-
-_duckdb.on_reset(_forget_cursor)
-
-
-def _db() -> duckdb.DuckDBPyConnection:
-    global _DB
-    if _DB is None:
-        _DB = _duckdb.cursor()
-    _duckdb.collect(_DB)
-    return _DB
+def _cursor() -> AbstractContextManager[duckdb.DuckDBPyConnection]:
+    """The IO's cursor of the process's database, the unreferenced residents
+    dropped first (`sverify._duckdb.shared_cursor`)."""
+    return _duckdb.shared_cursor("sverify.io", sweep=True)
 
 
 def _columns(schema: pa.Schema, prefix: str = "") -> str:
@@ -79,22 +66,18 @@ def rows_sql(rows: Resident, schema: pa.Schema) -> str:
 def counts(change: Resident) -> tuple[int, int]:
     """How many rows a weighted change inserts, and how many it deletes."""
     w = _q(WEIGHT)
-    with _LOCK:
-        row = (
-            _db()
-            .execute(
-                f"SELECT coalesce(sum({w}) FILTER ({w} > 0), 0), "
-                f"coalesce(-sum({w}) FILTER ({w} < 0), 0) FROM {change.ref}"
-            )
-            .fetchall()[0]
-        )
+    with _cursor() as db:
+        row = db.execute(
+            f"SELECT coalesce(sum({w}) FILTER ({w} > 0), 0), "
+            f"coalesce(-sum({w}) FILTER ({w} < 0), 0) FROM {change.ref}"
+        ).fetchall()[0]
     assert row is not None
     return int(row[0]), int(row[1])
 
 
 def rows_count(rows: Resident) -> int:
-    with _LOCK:
-        return int(_db().execute(f"SELECT count(*) FROM {rows.ref}").fetchall()[0][0])
+    with _cursor() as db:
+        return int(db.execute(f"SELECT count(*) FROM {rows.ref}").fetchall()[0][0])
 
 
 def breaking(sql: str, conditions: dict[str, str]) -> dict[str, int] | None:
@@ -106,9 +89,9 @@ def breaking(sql: str, conditions: dict[str, str]) -> dict[str, int] | None:
         return {}
     names = list(conditions)
     counts = ", ".join(f"count(*) FILTER (WHERE ({conditions[n]}) IS NOT TRUE)" for n in names)
-    with _LOCK:
+    with _cursor() as db:
         try:
-            row = _db().execute(f"SELECT {counts} FROM ({sql})").fetchall()[0]
+            row = db.execute(f"SELECT {counts} FROM ({sql})").fetchall()[0]
         except duckdb.Error:  # a condition DuckDB cannot read
             return None
     return {n: int(c) for n, c in zip(names, row, strict=True) if c}
@@ -119,20 +102,19 @@ def breaking_rows(rows: pa.Table, conditions: dict[str, str]) -> dict[str, int] 
     if not conditions:
         return {}
     name = f"sverify_rows_{uuid.uuid4().hex}"
-    with _LOCK:
-        _db().register(name, rows)
+    with _cursor() as db:
+        db.register(name, rows)
     try:
         return breaking(f"SELECT * FROM {_q(name)}", conditions)
     finally:
-        with _LOCK:
-            _db().unregister(name)
+        with _cursor() as db:
+            db.unregister(name)
 
 
 def copy(sql: str, path: str, schema: pa.Schema, field_ids: dict[str, int] | None = None) -> int:
     """Write the rows of `sql` (with the columns of `schema`) to the Parquet
     file `path`, in `schema`'s types. Returns the number of rows."""
-    with _LOCK:
-        db = _db()
+    with _cursor() as db:
         types = duckdb_types(db, schema)
         cast = ", ".join(
             f"CAST({_q(c)} AS {t}) AS {_q(c)}" for c, t in zip(schema.names, types, strict=True)
@@ -151,8 +133,7 @@ def rewrite(path: str, gone: pa.Table, new: str, field_ids: dict[str, int] | Non
     """Copy the Parquet file `path` to `new` without the rows at the
     positions `gone` (a table of `pos`), keeping its columns as they are.
     Returns the number of rows left."""
-    with _LOCK:
-        db = _db()
+    with _cursor() as db:
         name = f"__sverify_gone_{uuid.uuid4().hex}"
         db.register(name, gone)
         try:
@@ -181,8 +162,7 @@ def positions(scan: Scan, change: Resident) -> pa.Table | None:
     w = _q(WEIGHT)
     same = " AND ".join(f"s.{_q(c)} IS NOT DISTINCT FROM d.{_q(c)}" for c in names)
     view = f"__sverify_scan_{uuid.uuid4().hex}"
-    with _LOCK:
-        db = _db()
+    with _cursor() as db:
         drop = scan.attach(db, view, positions=True)
         try:
             deletes = (
@@ -273,10 +253,8 @@ def float_bounds(path: str, schema: pa.Schema) -> dict[str, tuple[float, float]]
         f"max({_q(c)}) FILTER (WHERE NOT isnan({_q(c)}))"
         for c in cols
     ]
-    with _LOCK:
-        row = (
-            _db().execute(f"SELECT {', '.join(parts)} FROM read_parquet({lit(path)})").fetchall()[0]
-        )
+    with _cursor() as db:
+        row = db.execute(f"SELECT {', '.join(parts)} FROM read_parquet({lit(path)})").fetchall()[0]
     out = {}
     for i, c in enumerate(cols):
         lo, hi = row[2 * i], row[2 * i + 1]
@@ -303,10 +281,8 @@ def delta_stats(path: str, schema: pa.Schema) -> str:
                 parts += [f"epoch_us(min({c})){keep}", f"epoch_us(max({c})){keep}"]
             else:
                 parts += [f"min({c}){keep}", f"max({c}){keep}"]
-    with _LOCK:
-        row = (
-            _db().execute(f"SELECT {', '.join(parts)} FROM read_parquet({lit(path)})").fetchall()[0]
-        )
+    with _cursor() as db:
+        row = db.execute(f"SELECT {', '.join(parts)} FROM read_parquet({lit(path)})").fetchall()[0]
     assert row is not None
     values = iter(row)
     stats: dict[str, Any] = {"numRecords": next(values), "minValues": {}, "maxValues": {}}

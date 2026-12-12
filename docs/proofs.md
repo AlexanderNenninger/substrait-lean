@@ -70,6 +70,7 @@ contract's preconditions.
 | A double divided by an integer cast to a double (`x / DOUBLE(n)`) does not overflow to `±∞`: a zero `n` raises first, and `\|n\| ≥ 1` keeps the quotient at most `x` (#1787) | `eval` | `fdiv_ofInt_fin`, `Expr.mayInfBin_sound` | `FloatArith.lean`, `Safety.lean` |
 | A raise of the reference is an issue, so a plan with no reported issue meets DuckDB's side condition (`Engine.NoRaiseSide`), for a plan whose loose rows include its rows (`Rel.looseSub`). Where `Rel.looseSub` fails (an `UNNEST`, or a left join whose right side has a filter, an inner join or a `DISTINCT`), the step from a report without issues to "the reference does not raise" is not proved yet | `eval` | `Rel.hasIssue_of_raises`, `Rel.not_raises_of_assumed`, `Engine.duckdb_noRaise_of_mayIssues` | `ProfileImpl.lean`, `Engine.lean` |
 | Row caps rule out `SUM` overflow | `eval` | `Rel.issuesCapped_sound`, `Rel.capJoins_eval` | `Rows.lean` |
+| A relation's data size, the bytes of its values with each cell rounded up to its kind's slot, is at most its row bound times its row width: `rows × row_bytes` in the report (#219, ruling 399). The step from data size to memory is trusted | `Allowed`, `OrderAllowed` | `Rel.bytes_le_allowed`, `Rel.bytes_le_capped_all` | `Bytes.lean`, `IssuesAll.lean` |
 | A well-formed plan on a well-formed catalog gives rows of its declared arity | `eval` | `Rel.eval_arity` | `Rel.lean` |
 | On a catalog of doubles, every double a plan computes is a double's code, a stronger fact than an integer magnitude below the largest (ruling 248) | `eval` | `Rel.eval_dbl`, `Expr.eval_dbl`, `AggFn.apply_dbl` | `EvalDbl.lean`, `FloatDbl.lean` |
 | The checker decides well-formedness | the plan | `Rel.checkWF_iff` | `Check.lean` |
@@ -82,8 +83,8 @@ contract's preconditions.
 | DuckDB, under its default settings, computes the reference | `eval` | [`Rel.duckdb_sound`](theorems/duckdb_sound.md) | `DuckDB/Profile.lean` |
 | The generated DuckDB lowering computes the reference | `eval`, `AllowedP` | `Lowering.lowerRel_sound`, `Rel.duckdb_refines` | `Lowering.lean`, `Obligations.lean` |
 | A lowered plan raises only where the reference may, for a total or a partial table, and for entries exact only on the rows an expression is evaluated on | `eval` | `Lowering.lowerRel_raises`, `Lowering.lowerRel?_raises`, `Lowering.lowerRel?_raises_at`, `Lowering.lowerRel?_raises_bounds`, `Rel.raises_mapExprs_at`, `Rel.raises_mapExprs_on` | `LoweringRaises.lean`, `LoweringBounds.lean` |
-| A DuckDB SQL function the lift reads means what DuckDB computes: the template it lifts to agrees with `DuckDB/SQL.lean`'s meaning under each semantics, the proof in each generated `LiftEntry`'s `agree` field (checked when `check_generated` is on) | `eval` | `LiftEntry.of₁`, `LiftEntry.of₂` | `DuckDB/LiftSearch.lean`, `DuckDB/Lift/Duckdb/*.lean`, `DuckDB/Lift/Reference/*.lean` |
-| A Spark SQL function the lift reads means what Spark computes (D54, D73): the template it lifts to agrees with `SparkFn.meaning` under each semantics' profile (`Profile.spark`, or the reference's for `semantics="portable"`), the proof in each generated `SparkLiftEntry`'s `agree` field (checked when `check_generated` is on) | `eval` | `SparkLiftEntry.of₁`, `SparkLiftEntry.of₂` | `Spark/SQL.lean`, `Spark/LiftSearch.lean`, `Spark/Lift/*.lean`, `Spark/Lift/Reference/*.lean` |
+| A DuckDB SQL function the lift reads means what DuckDB computes: the template it lifts to agrees with `DuckDB/SQL.lean`'s meaning under each semantics, the proof in each generated `LiftEntry`'s `agree` field (checked when `check_generated` is on) | `eval` | `LiftEntry.of₁`, `LiftEntry.of₂` | `DuckDB/LiftProof.lean`, `DuckDB/Lift/Duckdb/*.lean`, `DuckDB/Lift/Reference/*.lean` |
+| A Spark SQL function the lift reads means what Spark computes (D54, D73): the template it lifts to agrees with `SparkFn.meaning` under each semantics' profile (`Profile.spark`, or the reference's for `semantics="portable"`), the proof in each generated `SparkLiftEntry`'s `agree` field (checked when `check_generated` is on) | `eval` | `SparkLiftEntry.of₁`, `SparkLiftEntry.of₂` | `Spark/SQL.lean`, `Spark/LiftProof.lean`, `Spark/Lift/*.lean`, `Spark/Lift/Reference/*.lean` |
 | Spark SQL lifted under the reference means Spark's value wherever it gives one (D54, #3120): every function the reference does not refuse gives Spark's value where the reference's meaning gives one, so every entry of `liftSparkReference` does | `eval` | `SparkFn.reference_refines_spark`, `SparkLiftEntry.refines_spark`, `liftSparkReference_refines_spark` | `Spark/LiftRefines.lean` |
 | The lifted Spark `CAST(DOUBLE AS BIGINT)` gives a value only where Spark's is the reference's: not at the double `2⁶³`, where Spark saturates and the reference raises (ruling 304, `Spark.ftoiExcepted`) | `eval` | `SparkFn.castDoubleBigint_not_excepted` | `Spark/SQL.lean` |
 | SQL lifted under the reference means DuckDB's value wherever it gives one (D54): every function the reference does not refuse gives DuckDB's value where the reference's meaning gives one, so every entry of `liftReference` does | `eval` | `DuckFn.reference_refines_duckdb`, `LiftEntry.refines_duckdb`, `liftReference_refines_duckdb` | `DuckDB/LiftRefines.lean` |
@@ -270,6 +271,7 @@ as the guard. Engines-common and the modules below import it as
 | `AssumedCheck.lean` | The check of the assumed issues as a plan whose one row is the verdict (`assumedCheck`, #2018): `Expr.assumedFlag` mirrors `Expr.issues`, `Rel.assumedSites` mirrors `Rel.HasIssue`; no theorem yet |
 | `FiniteSum.lean` | A finite double sum has finite addends, for the summation orders with a shape (`SumOrder.isFinCode`: `ANY`, `PAIRWISE`, `SEQUENTIAL`, `EXACT`); the writer's two-stage `SUM` and `AVG` reads it (ruling 212) |
 | `Rows.lean` | Row caps that rule out `SUM` overflow |
+| `Bytes.lean` | The data size of a relation, each cell rounded up to its column kind's slot (`Value.cellSize`, `Kind.slot`), and its bound from the abstract values (`AVal.cellMax_sound`, `Rel.bytes_le_allowed`; #219, ruling 399) |
 | `Keys.lean` | Derived keys and functional dependencies, in one walk, and window tie-breaking |
 | `KeysAllowed.lean` | Derived keys and functional dependencies on every result the reference allows (`Rel.keysFds_sound_allowed`), and the window keys sound there (`Rel.keyedWindows_soundAllI`) |
 | `LeftFkAllowed.lean` | The foreign-key rewrite on every result the reference allows: `Rel.fkLeft_allowed`, `contract_sound_allowed_fk` |
@@ -334,7 +336,8 @@ the guard. The modules below it import it as
 | `LoweringSearch.lean` | `generate_lowering`, the lowering search |
 | `LiftHint.lean` | `LiftHint`: a hint that tells a surface's lift search which template to try first |
 | `LiftLemmas.lean` | What the reference gives for the functions a SQL lift reads, and the double codes' cases: the lemmas every surface's lift proofs rewrite with (#866) |
-| `LiftSearch.lean` | The lift search for any SQL surface (#866): `LiftSurface`, its entries and table, their `--lift-table` rows (`Table.rows`, `liftTableJson`), the proof tactic, and the generated modules' writer (`LiftGen`) |
+| `LiftProof.lean` | A lift entry and its proof, for any SQL surface (#866): `LiftSurface`, its entries and table, and the proof tactic (`LiftGen.liftTac`). It imports no parser, and the generated entries import it (#3392) |
+| `LiftSearch.lean` | The lift search for any SQL surface (#866): the candidates, the parser's reading of them, the `--lift-table` rows (`Table.rows`, `liftTableJson`), and the generated modules' writer (`LiftGen`) |
 | `SumGuard.lean` | A lifted `SUM` and `AVG` of doubles (DuckDB's and Spark's) as a guarded sum and the extremes: `SumGuard.agree` (it is the aggregate's value, for every group of doubles, `SumGuard.Has`) and `SumGuard.noNan` (no measure has a domain error, #341) |
 | `LoweringExport.lean` | A generated lowering's table as JSON (`substrait-check --lowering-table`), for every engine's table interpreter |
 | `LoweringRaises.lean` | A lowered plan raises only where the reference may (`Lowering.lowerRel_raises`, and `Lowering.lowerRel?_raises` for a partial table); dropping the guards of issues a plan never meets (`Lowering.lowerRelWith_sound`, `Lowering.lowerRelWith_mayIssues_sound`) |
@@ -389,10 +392,11 @@ build as the guard. The modules below import it as `Sverify.DuckDB.*`.
 | `DuckDB/Runs.lean` | D77's branch (i) for DuckDB (`Engine.duckdb_soundRuns`), joined with `Engine.duckdb_sound` (`Engine.duckdb_sound_join`); its native entries flagged Lean-exact, its value-blind entries native |
 | `DuckDB/LiftCache.lean` | The lift hints (generated) |
 | `DuckDB/AvgSet.lean` | DuckDB's `avg` of integers as the set of doubles `duckdb-avg-int` states (`DuckAgg.Allowed`): the model's value is in it (`DuckAgg.eval_allowed`), an integer mean is its one member (`DuckAgg.avgBigint_exact`), every member is near the model's value (`DuckAgg.avgBigint_near`), and so near every lifted aggregate's (`AggEntry.allowed_near`); every member within `DuckAgg.nearRel · 2⁻⁵³` of the plan's value, the band of D52's mark (`DuckAgg.avgBigint_nearRel`) |
-| `DuckDB/LiftSearch.lean` | `generate_lift`: DuckDB's surface for the lift search (`duckSurface`), its proofs' simp sets and tactics |
+| `DuckDB/LiftProof.lean` | DuckDB's surface for the lift (`duckSurface`), its entries' types (`LiftEntry`, `LiftEntry.of₁`, `LiftEntry.of₂`), and its proofs' simp sets and tactics |
+| `DuckDB/LiftSearch.lean` | `generate_lift`: the lift search over DuckDB's surface |
 | `DuckDB/LiftRefines.lean` | The reference's lift refines DuckDB (#2008, D54): `DuckFn.reference_refines_duckdb`, `liftReference_refines_duckdb` |
 | `DuckDB/Lift.lean` | The lift's tables and their exports |
-| `DuckDB/Lift/Duckdb/*.lean`, `DuckDB/Lift/Reference/*.lean` | The lift's entries per semantics, one module per area (generated) |
+| `DuckDB/Lift/Duckdb/*.lean`, `DuckDB/Lift/Reference/*.lean` | The lift's entries per semantics, one module per area, and `Guards.lean`, the checks that the parser reads each entry's JSON as its template (generated) |
 
 ### Polars: `engines/polars/Sverify/Polars/`
 
@@ -435,10 +439,11 @@ and CI runs that build as the guard. The modules below import it as
 | `Spark/LoweringOn/*.lean` | The Spark lowering's entries, one module per area (generated) |
 | `Spark/SQL.lean` | What Spark's SQL functions mean (`SparkFn.meaning` under `Profile.spark`), each citing its fact, for the lift (#866) |
 | `Spark/LiftCache.lean` | Spark's lift hints, seeded where the search does not reach |
-| `Spark/LiftSearch.lean` | `generate_spark_lift`: Spark's surface for the lift search (`sparkSurface`), its proofs' simp sets and tactics |
+| `Spark/LiftProof.lean` | Spark's surface for the lift (`sparkSurface`), its entries' types (`SparkLiftEntry`), and its proofs' simp sets and tactics |
+| `Spark/LiftSearch.lean` | `generate_spark_lift`: the lift search over Spark's surface |
 | `Spark/Lift.lean` | The Spark lift's table export |
 | `Spark/LiftRefines.lean` | The reference's Spark lift refines Spark (#3120, D54): `SparkFn.reference_refines_spark`, `liftSparkReference_refines_spark` |
-| `Spark/Lift/*.lean`, `Spark/Lift/Reference/*.lean` | The Spark lift's entries per semantics, one module per area, and its tables (generated) |
+| `Spark/Lift/*.lean`, `Spark/Lift/Reference/*.lean` | The Spark lift's entries per semantics, one module per area, its tables, and `Guards.lean`, the checks that the parser reads each entry's JSON as its template (generated) |
 | `Spark/Engine.lean` | `Engine.spark`, which lowers through Spark's table, its functions within Spark's table, `Rel.spark_sound`, `Rel.spark_sound_or_raises` and `Engine.spark_sound` under `Engine.SparkSide` |
 | `Spark/Runs.lean` | D77's branch (i) for Spark (`Engine.spark_soundRuns`), joined with `Engine.spark_sound` (`Engine.spark_sound_join`); its native entries flagged Lean-exact, its value-blind entries native |
 

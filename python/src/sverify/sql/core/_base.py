@@ -9,7 +9,7 @@ import math
 import re
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager
-from dataclasses import dataclass, field, fields, is_dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from fractions import Fraction
 from typing import TYPE_CHECKING, Any, ClassVar, Literal
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 from sverify import _case_tables, _decimals, _functions, _plan_read, _support, black_box
 from sverify._functions import FixedKind
 from sverify._support import OPEN_COVERAGE
-from sverify._unsupported import DECIMAL_38_38, DECIMAL_MOD_38, ISSUE_1725, unstated_sort
+from sverify._unsupported import DECIMAL_MOD_38, ISSUE_1725, unstated_sort
 from sverify._unsupported import Unsupported as _Unsupported
 from sverify.black_box import BlackBox
 
@@ -209,6 +209,24 @@ class Dialect:
     the model's exact one does not (ruling 200 A4(2)), so only the aggregates
     keep the check. `False` writes none."""
 
+    rows: ClassVar[Literal["sequence", "multiset"]] = "sequence"
+    """What it writes for the rows (`to_sql`'s `rows`), and what a runner
+    that runs its SQL keeps: `"sequence"` carries Lean's row order in an
+    ordinal column, so two statements over one input pick the same tied
+    rows; `"multiset"` leaves ties and the rows of a `LIMIT` open, and each
+    statement picks its own."""
+
+    context_native: ClassVar[Mapping[str, tuple[str, str]]] = {}
+    """The engine's own function for each context column, at its native type,
+    as `{column: (SQL, Arrow type)}` (`{"now": ("CURRENT_TIMESTAMP",
+    "timestamp[us, tz=UTC]"), ...}`): `Report.to_sql` binds the context to
+    them (ruling 395). Set only where the engine fact `Profile.context_fact`
+    names says the value is never NULL as well, as the context's knowledge
+    does (ruling 391, M5). Empty: `to_sql` refuses a plan that reads the
+    context for this dialect, as an out-of-tree dialect does until it brings
+    its own evidence. `Profile.context_fact` alone gates the run, which binds
+    a literal."""
+
     not_yet: ClassVar[str] = OPEN_COVERAGE
     """What this dialect's refusals of what its writer does not write yet
     name: the open coverage issues, or the dialect's own."""
@@ -258,6 +276,13 @@ class Dialect:
         argument's value where it is a literal, so the guards that cannot fire
         for it are left out."""
         return None
+
+    def refuse_plan(self, plan: dict) -> None:
+        """Raise `ValueError` for a plan (Substrait JSON) this writer cannot write
+        for its engine, which the route check reports before anything runs
+        (`sverify.routes`). A plan the writer cannot read is not refused here.
+        None by default; DuckDB's refuses a `DECIMAL(38, 38)` cast to a string
+        (ruling 405)."""
 
     # Identifiers and types
 
@@ -1614,41 +1639,45 @@ class Distinct:
     input: Rel
 
 
+#: A measure's function, Lean's `AggFn` by the writer's names: `dsum` and `davg`
+#: are `SUM` and `AVG` of decimals (#27); `black_box` is the aggregate black box
+#: `bbox` (#325).
+MeasureFn = Literal[
+    "count",
+    "sum",
+    "fsum",
+    "avg",
+    "iavg",
+    "min",
+    "max",
+    "dsum",
+    "davg",
+    "bit_and",
+    "bit_or",
+    "bit_xor",
+    "var_samp",
+    "var_pop",
+    "std_samp",
+    "std_pop",
+    "first",
+    "last",
+    "covar_samp",
+    "covar_pop",
+    "corr",
+    "string_agg",
+    "collect",
+    "black_box",
+    "quantile_cont",
+    "quantile_disc",
+    "mode",
+]
+
+
 @dataclass(frozen=True)
 class Measure:
     """`fn` of `arg` over the rows `filter` keeps (`core/Sverify/Core/Aggregate.lean`)."""
 
-    fn: Literal[
-        "count",
-        "sum",
-        "fsum",
-        "avg",
-        "iavg",
-        "min",
-        "max",
-        "dsum",
-        "davg",
-        "bit_and",
-        "bit_or",
-        "bit_xor",
-        "var_samp",
-        "var_pop",
-        "std_samp",
-        "std_pop",
-        "first",
-        "last",
-        "covar_samp",
-        "covar_pop",
-        "corr",
-        "string_agg",
-        "collect",
-        "black_box",
-        "quantile_cont",
-        "quantile_disc",
-        "mode",
-    ]
-    """`dsum` and `davg` are `SUM` and `AVG` of decimals (#27); `black_box`
-    is the aggregate black box `bbox` (#325)."""
+    fn: MeasureFn
     arg: Expr
     distinct: bool = False
     filter: Expr | None = None
@@ -1758,9 +1787,9 @@ def _win_kind[K](f: WinFn, cols: list[K], unknown: K) -> Any:
             # A decimal column's sum is a decimal (#27).
             a = cols[m.arg.index] if isinstance(m.arg, Field) and m.arg.index < len(cols) else None
             return dsum_kind(a) if isinstance(a, Dec) else "int"
-        if m.fn in ("count", "iavg", *BIT_AGGS):
+        if m.fn in _INT_MEASURES:
             return "int"
-        if m.fn in ("fsum", "avg", "quantile_cont", *VAR_AGGS):
+        if m.fn in _FLOAT_MEASURES:
             return "float"
         return (
             cols[m.arg.index] if isinstance(m.arg, Field) and m.arg.index < len(cols) else unknown
@@ -1774,19 +1803,18 @@ BIT_AGGS = ("bit_and", "bit_or", "bit_xor")
 #: population (#54).
 VAR_FNS = ("var_samp", "var_pop", "std_samp", "std_pop")
 VAR_AGGS = (*VAR_FNS, "covar_samp", "covar_pop", "corr")
+#: The measures that give an integer, and those that give a double, whatever
+#: their argument (`Measure.kind`); `sum` is an integer but for a decimal's.
+_INT_MEASURES = ("count", "iavg", *BIT_AGGS)
+_FLOAT_MEASURES = ("fsum", "avg", "quantile_cont", *VAR_AGGS)
 
 
-#: The exact quantiles, the mode and `arg_min`/`arg_max` by their plan names
-#: (#53): DuckDB runs them, other engines refuse them for now (#271).
 def _by_value(m: Measure) -> bool:
     """A `MODE` sorted by its own value ascending first: of the tied values the
     smallest wins, and later keys only order equal values."""
     first = m.sort[0] if m.sort else None
     return (m.fn == "mode" and first is not None and not first.desc
             and isinstance(m.arg, Field) and first.col == m.arg.index)  # fmt: skip
-
-
-EXACT_HOLISTIC = ("median", "quantile_cont", "quantile_disc", "mode", "arg_min", "arg_max")
 
 
 def _measure_kind[K](m: Measure, cols: list[K], kind: Callable[[Expr, list[K]], Any]) -> Any:
@@ -1796,13 +1824,13 @@ def _measure_kind[K](m: Measure, cols: list[K], kind: Callable[[Expr, list[K]], 
         if not isinstance(a, Dec):
             raise WriterUnsupported(f"{m.fn} of a non-decimal")
         return dsum_kind(a) if m.fn == "dsum" else davg_kind(a)
-    if m.fn in ("count", "sum", "iavg", *BIT_AGGS):
+    if m.fn == "sum" or m.fn in _INT_MEASURES:
         return "int"
     if m.fn == "collect":
         return Lst(kind(m.arg, cols))
     if m.fn == "black_box":
         return _BB_KINDS[black_box.AGGREGATES[m.bbox].result]
-    return "float" if m.fn in ("fsum", "avg", "quantile_cont", *VAR_AGGS) else kind(m.arg, cols)
+    return "float" if m.fn in _FLOAT_MEASURES else kind(m.arg, cols)
 
 
 #: The kind of each `black_box.Ty` (#325; `Parse.bbKind`).
@@ -3881,35 +3909,7 @@ class _Parser:
             and _lean_type_kind(m["outputType"]) != "float"
         ):
             raise WriterUnsupported("avg with a non-double result is not supported")
-        fn: Literal[
-            "count",
-            "sum",
-            "fsum",
-            "avg",
-            "iavg",
-            "min",
-            "max",
-            "dsum",
-            "davg",
-            "bit_and",
-            "bit_or",
-            "bit_xor",
-            "var_samp",
-            "var_pop",
-            "std_samp",
-            "std_pop",
-            "first",
-            "last",
-            "covar_samp",
-            "covar_pop",
-            "corr",
-            "string_agg",
-            "collect",
-            "black_box",
-            "quantile_cont",
-            "quantile_disc",
-            "mode",
-        ]
+        fn: MeasureFn
         match name, k:
             case "count", _:
                 fn = "count"
@@ -5288,9 +5288,7 @@ class _Writer:
                     keys_k.append((c, key, kind))
             orders.append(keys_k)
         # Without sort keys too: the ordinal is Lean's list order.
-        picks = any(orders) or any(
-            ms.fn in ("first", "last", "string_agg", "collect", "mode") for ms in measures
-        )
+        picks = any(orders) or any(ms.fn in _PICKS for ms in measures)
 
         def native(ms: Measure) -> bool:
             """A `COUNT(DISTINCT x)` the engine counts itself: `x`'s values are
@@ -5351,7 +5349,7 @@ class _Writer:
                 sql = f"COUNT(DISTINCT {v})"
             elif smallest[k]:
                 sql = d.smallest_mode(v)
-            elif ms.fn in ("first", "last", "string_agg", "collect", "mode"):
+            elif ms.fn in _PICKS:
                 # Ties go in Lean's list order, the ordinal's, where it is asked for.
                 order = [d.sort_key(col(c), key.desc, key.nulls_first, kind)
                          for c, key, kind in orders[k]]  # fmt: skip
@@ -6788,9 +6786,8 @@ def to_sql(
     them are the engine's choice, and the result is ordered only where the
     plan's last sort orders it. `"sequence"` writes Lean's order, ties by the
     input's row order, which needs a scan order the engine may not have. The
-    default is what the engine's runner writes (`ProfilePlugin.rows`):
-    `"multiset"` for Spark and Snowflake, `"sequence"` for DuckDB and for a
-    dialect no engine provides.
+    default is the dialect's (`Dialect.rows`): `"multiset"` for Spark and
+    Snowflake, `"sequence"` for DuckDB and any other.
 
     `guards=False` leaves out the run-time checks (`Dialect.guards`). Only
     pass it for a plan whose contract report is `guard_free`, and run the
@@ -6863,12 +6860,7 @@ def to_sql(
     if isinstance(plan, str):
         plan = json.loads(plan)
     if rows is None:
-        # What the engine's runner writes (`ProfilePlugin.rows`); a dialect no
-        # plugin provides keeps Lean's row order.
-        from sverify import profiles
-
-        found = profiles.find(dialect.name)
-        rows = found.rows if found is not None else "sequence"
+        rows = dialect.rows
     if not guards:
         dialect = replace(dialect, guards=False)
     if finite is not True:
@@ -6897,28 +6889,3 @@ def to_sql(
     items = [f"{w.ref(a, w.c(i))} AS {dialect.quote(name)}" for i, name in enumerate(names)]
     rest = f"ORDER BY {w.asc(w.ordinal(a))}" if ordered else ""
     return w.select(items, dialect.subquery(w.rel(p.root, ordered), a), rest)
-
-
-def _decimal_text_38(node: Any) -> bool:
-    """Does the core term `node` cast a `DECIMAL(38, 38)` to a string?"""
-    if isinstance(node, Un) and node.op == "dtext" and node.digits == 38 and node.param == "38":
-        return True
-    if is_dataclass(node) and not isinstance(node, type):
-        return any(_decimal_text_38(getattr(node, f.name)) for f in fields(node))
-    if isinstance(node, (list, tuple)):
-        return any(_decimal_text_38(x) for x in node)
-    return False
-
-
-def check_decimal_text(plan: Any, engine: str, err: type[Exception] = ValueError) -> None:
-    """Raise `err` for a plan that casts a `DECIMAL(38, 38)` to a string on DuckDB: its writer
-    has no wider decimal to print it from (D72, ruling 245, E6). The route check calls this, so
-    `verify` reports it before anything runs. A plan the writer cannot read is not refused here."""
-    if engine.lower() != "duckdb" or not isinstance(plan, dict):
-        return
-    try:
-        root = parse_plan(plan).root
-    except Unsupported:
-        return
-    if _decimal_text_38(root):
-        raise err(DECIMAL_38_38)

@@ -410,7 +410,7 @@ def export(
     doc["customProperties"] = _sverify(
         {
             "node": node.name,
-            "plan": plan_digest(node.internal_plan, profile=report.semantics),
+            "plan": plan_digest(node.internal_plan, semantics=report.semantics),
             "proved": report._proved,
             "semantics": report.semantics,
             "sverify": _sverify_version(),
@@ -1160,11 +1160,3 @@ def _dedupe(conds: Sequence[Any]) -> list[Any]:
             seen.add(lab)
             out.append(c)
     return out
-
-
-if not TYPE_CHECKING:  # a type checker keeps flagging names the module lacks
-
-    def __getattr__(name: str) -> object:
-        from sverify._renamed import missing
-
-        raise missing(__name__, name)

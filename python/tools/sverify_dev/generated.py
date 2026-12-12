@@ -14,16 +14,21 @@ written by hand when `Profile.substrait` or the reference changes.
     python -m sverify_dev.generated --list
 
 The tools that own a table keep their own command lines, which write through
-here.
+here. The tools that record one JSON ledger write or check it with
+`write_or_check`.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
+
+from sverify import _engines
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -59,6 +64,22 @@ def write_block(path: Path, marker: str, lines: Sequence[str], *, create: bool =
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     path.write_text(splice(text, marker, "\n".join(lines), create=create), encoding="utf-8")
     return path
+
+
+def write_or_check(path: Path, data: Any, *, check: bool = False, **dumps: Any) -> int:
+    """Write `data` to `path` as JSON (indented by 2, non-ASCII kept, a final
+    newline; `dumps` overrides `json.dumps`'s arguments), or with `check` only
+    compare: 1, and a line saying so, if `path` holds something else."""
+    options: dict[str, Any] = {"indent": 2, "ensure_ascii": False, **dumps}
+    text = json.dumps(data, **options) + "\n"
+    if not check:
+        path.write_text(text, encoding="utf-8")
+        return 0
+    if path.exists() and path.read_text(encoding="utf-8") == text:
+        return 0
+    where = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+    print(f"{where} is stale: rewrite it with --write", file=sys.stderr)
+    return 1
 
 
 @dataclass(frozen=True)
@@ -144,6 +165,21 @@ def _spark_replay() -> str:
     return "\n".join(spark_replay.summary_lines(spark_replay.stored_ledgers()))
 
 
+def _spark_evidence() -> str:
+    from sverify_dev import spark_evidence
+
+    return spark_evidence.table()
+
+
+def _shims(engine: str) -> Callable[[], str]:
+    def render() -> str:
+        from sverify_dev import realizability
+
+        return realizability.shims_block(engine, realizability.table()[engine])
+
+    return render
+
+
 def _profile_diff() -> str:
     from sverify_dev import profile_diff
 
@@ -160,11 +196,17 @@ TABLES = (
     Generated("catalogue-stats", ROOT / "catalogue" / "FINDINGS.md", _catalogue_stats, "stats"),
     Generated("coverage", ROOT / "docs" / "coverage.md", _coverage, "coverage"),
     Generated("realizability", ROOT / "docs" / "realizability.md", _realizability),
+    *(
+        Generated(f"{e}-shims", ROOT / "docs" / f"engine-{e}.md", _shims(e), "shims")
+        for e in _engines.translations()
+        if (ROOT / "docs" / f"engine-{e}.md").exists()
+    ),
     Generated("upstream-report", ROOT / "docs" / "upstream" / "REPORT.md", _upstream_report),
     Generated("ledger", ROOT / "docs" / "ledger.md", _ledger),
     Generated("duckdb-replay", _facts("duckdb"), _duckdb_replay, "slt"),
     Generated("polars-replay", _facts("polars"), _polars_replay, "replay"),
     Generated("spark-replay", _facts("spark"), _spark_replay, "replay"),
+    Generated("spark-evidence", _facts("spark"), _spark_evidence, "evidence"),
 )
 _PROFILE_DIFF = ROOT / "docs" / "core-semantics.md"
 ENTRIES = {

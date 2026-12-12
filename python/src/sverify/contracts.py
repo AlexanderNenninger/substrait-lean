@@ -145,6 +145,7 @@ from sverify.report import (
     INFINITE_HINT,
     SOURCE_THRESHOLD,
     SOURCE_THRESHOLD_HINT,
+    SUM_OVERFLOW,
     TRUNC_HINT,
     Condition,
     OnInferred,
@@ -349,60 +350,30 @@ _RULES: list[str] | None = None
 
 
 def _expr_semantics(transform: Transform) -> Semantics:
-    """The semantics an unstated `verify(semantics=...)` takes: an expression
-    whose SQL (`sverify.sql`) is all lifted with DuckDB's semantics has
-    them (#575: so its report assumes no ±∞ precondition and `Report.run`
-    writes no check of one); anything else, `"portable"`."""
+    """The semantics an unstated `verify(semantics=...)` or
+    `transform(semantics=...)` takes, from the input alone (ruling 405): the
+    one every `sv.sql` step of the expression names, a step on the default
+    counting as `"portable"` (#575: an expression whose SQL is all lifted with
+    DuckDB's semantics has them, so its report assumes no ±∞ precondition and
+    `Report.run` writes no check of one); anything else, `"portable"`. Never
+    what happens to be installed: `sv.sql` checked each step's semantics."""
     if isinstance(transform, str):
         return "portable"
     from sverify.ibis_substrait.relations import SQLModel
 
-    found = transform.op().find(SQLModel)
-    sems = {op.semantics or "portable" for op in found}
-    return "duckdb" if sems == {"duckdb"} else "portable"
-
-
-def _refuse_round_digits(plan: Any) -> None:
-    """Refuse `round(x, d)` of a double at `1 ≤ d ≤ 22` under DuckDB's semantics:
-    DuckDB 2.0.1 lets the exact product decide a midpoint there, and the profile
-    states 2.0.0's formula (duckdb-round-digits-3, #2825). Any frontend's plan."""
-    from sverify import _plan_read
-    from sverify.sql.lowering import rendered
-
-    fns = _plan_read.function_names(plan, _Unsupported)
-    # The first `round` in plan order names the refusal.
-    for node in _plan_read.objects(plan.get("relations", []), ordered=True):
-        call = node.get("scalarFunction")
-        if not isinstance(call, dict):
-            continue
-        name = fns.get(call.get("functionReference", 0), "")
-        args = call.get("arguments", [])
-        if _plan_read.base_name(name) != "round" or len(args) != 2:
-            continue
-        # A double unless the signature or the output type says otherwise (an Ibis
-        # plan names `round` without a signature).
-        out = call.get("outputType") or {}
-        sig = name.partition(":")[2]
-        if (sig and not sig.startswith("fp64")) or (out and "fp64" not in out):
-            continue
-        lit = (args[1].get("value") or {}).get("literal") or {}
-        d = next((lit[k] for k in ("i8", "i16", "i32", "i64") if k in lit), None)
-        if d is not None and int(d) in (rendered("duckdb", "UnFn.froundTo") or ()):
-            raise _Unsupported(
-                f"round(x, {d}) of a double under semantics='duckdb': DuckDB 2.0.1 rounds "
-                "a midpoint by the exact product at 1 to 22 digits, where the profile states "
-                "2.0.0's round(x * 10^d) / 10^d (duckdb-round-digits-3); verify under "
-                "'portable', or round to 0 or more than 22 digits (#2825)"
-            )
+    sems = {op.semantics or "portable" for op in transform.op().find(SQLModel)}
+    return sems.pop() if len(sems) == 1 else "portable"
 
 
 def _profile_requests() -> frozenset[str]:
     """The profiles the checker is asked for by name (`"profile"` in a
     `--contract` request): every installed engine's that has one
-    (`ProfilePlugin.profile`)."""
+    (`ProfilePlugin.profile`) but the ones read through a lift (`_LIFTED`)."""
     from sverify import profiles
 
-    return frozenset(e for e, p in profiles.plugins().items() if p.verifiable)
+    return frozenset(
+        e for e, p in profiles.plugins().items() if p.profile is not None and e not in _LIFTED
+    )
 
 
 def semantics_names() -> tuple[str, ...]:
@@ -413,6 +384,9 @@ def semantics_names() -> tuple[str, ...]:
 
 def _checked_semantics(semantics: str) -> Semantics:
     if semantics not in semantics_names():
+        from sverify import profiles
+
+        profiles.plugins().get(semantics)  # an engine two records claim raises here
         from sverify.report_json import RENAMED
 
         named = ", ".join(map(repr, semantics_names()))
@@ -554,8 +528,10 @@ def _suggested(
     bound: dict | None, schemas: Mapping[str, ibis.Schema], assumable: Container[str]
 ) -> dict[str, list[Condition]]:
     """The preconditions Lean suggests for an unproved postcondition, on the
-    tables whose `requires` the caller states; none for a split or a why."""
-    if bound is None or bound["why"] is not None or bound["split"]:
+    tables whose `requires` the caller states; none for a why. A split (one
+    choice among several, `x * y >= 0` with both factors `>= 0`) is
+    suggested too: `_confirm_suggestions` keeps only what a proof confirms."""
+    if bound is None or bound["why"] is not None:
         return {}
     proposal = INFER.propose(Obligation("precondition", schemas, {"needs": bound["needs"]}))
     conds = {} if proposal is None else proposal.value
@@ -803,8 +779,9 @@ def verify(
             operation that would create a NaN raises; or `"duckdb"`, what
             DuckDB computes, NaN and ±inf included. An `sv.sql` expression
             inside an Ibis transformation keeps its own `semantics`. Unstated
-            (None), it is `"duckdb"` for a transformation whose SQL is all
-            `sv.sql(..., semantics="duckdb")`, else `"portable"`.
+            (None), it is the one semantics every `sv.sql` step of the
+            transformation names (`sv.sql(..., semantics="duckdb")`), else
+            `"portable"`.
             `"polars"` and `"spark"` name the engine's own profile: the
             report's `meaning` is the verdict under it, and the rest of the
             report is the portable route's, which runs rest on
@@ -1221,7 +1198,13 @@ def _infer_bounds(
             again = _verify_once(transform, widened, [cond], tables, 0, params, inputs, semantics)
             return all(e.proved for e in again[0].ensures)
 
-        report = _confirm_suggestions(report, requires, once)
+        def proved(reqs, conds: Sequence[Condition]) -> list[bool]:
+            again = _verify_once(
+                transform, reqs, conds, tables, 0, params, inputs, semantics, observed
+            )
+            return [e.proved for e in again[0].ensures]
+
+        report = _confirm_suggestions(report, requires, ensures, proved)
         report = _key_reasons(transform, report, requires, ensures, schemas, inputs, once)
         report = _null_reasons(transform, report, ensures, proves)
         return _confirm_hints(report, requires, once)
@@ -1504,28 +1487,38 @@ def _null_reasons(
     return replace(report, ensures=ensured)
 
 
-def _confirm_suggestions(report: Report, requires, once) -> Report:
+def _confirm_suggestions(
+    report: Report,
+    requires,
+    ensures: Sequence[Condition],
+    proved: Callable[[Mapping[str, list[Condition]], Sequence[Condition]], list[bool]],
+) -> Report:
     """`report` with only the suggestions a proof confirms: each unproved
     postcondition's suggested preconditions are added to `requires` (and to
-    what was inferred), and kept if the postcondition is then proved."""
-    # The postconditions each suggestion set proves: postconditions that
-    # share a suggestion share its proof.
-    # Each by position: two postconditions may share a label (#3087).
-    proved_with: dict[tuple[str, ...], list[bool]] = {}
-    ensures = []
-    for k, c in enumerate(report.ensures):
+    what was inferred), and kept if the postcondition is then proved.
+    `proved(requires, conditions)` proves only the postconditions given, so
+    each suggestion's proof is of the postconditions that share it."""
+    pairs = _paired(ensures, report)
+    # Postconditions that share a suggestion share its proof, which proves
+    # only them. Each by position: two postconditions may share a label (#3087).
+    sharing: dict[tuple[str, ...], list[int]] = {}
+    for k, (_, c) in enumerate(pairs):
         if c.needs:
-            key = tuple(sorted(f"{n.table}.{n.label}" for n in c.needs))
-            if key not in proved_with:
-                widened = {t: list(cs) for t, cs in requires.items()}
-                _merge(widened, report._inferred)
-                _merge(widened, _by_table(c.needs))
-                again = once(widened, 0)[0]
-                proved_with[key] = [e.proved for e in again.ensures]
-            if not proved_with[key][k]:
-                c = replace(c, needs=())
-        ensures.append(c)
-    return replace(report, ensures=ensures)
+            sharing.setdefault(tuple(sorted(f"{n.table}.{n.label}" for n in c.needs)), []).append(k)
+    confirmed: set[int] = set()
+    for ks in sharing.values():
+        widened = {t: list(cs) for t, cs in requires.items()}
+        _merge(widened, report._inferred)
+        _merge(widened, _by_table(report.ensures[ks[0]].needs))
+        conds = [pairs[k][0] for k in ks]
+        confirmed |= {k for k, ok in zip(ks, proved(widened, conds), strict=True) if ok}
+    return replace(
+        report,
+        ensures=[
+            c if not c.needs or k in confirmed else replace(c, needs=())
+            for k, c in enumerate(report.ensures)
+        ],
+    )
 
 
 def _output_types(transform: Transform, schemas: Mapping[str, ibis.Schema]) -> list[Any] | None:
@@ -1635,8 +1628,11 @@ def _prove_once(
         text, found = plan_and_differences(sql_schemas, query, lift(query))
         differences.update(dict.fromkeys(replace(d, where=where) for d in found))
         out = json.loads(text)
-        if lift(query) == "duckdb":
-            _refuse_round_digits(out)
+        # A plan the profile it is verified under refuses (`Profile.refuse`).
+        from sverify import profiles
+
+        if (p := profiles.find(lift(query))) is not None and p.profile and p.profile.refuse:
+            p.profile.refuse(out)
         return out
 
     def table_ref(name: str, cond: Condition) -> Transform:
@@ -1978,6 +1974,7 @@ def _prove_once(
             guess=lambda e: _guess_bounds(e, schemas, assumable, dialect),
             dialect=dialect,
             finite=lambda e: _finite_bounds(e, schemas, assumable, dialect),
+            partial=_partial_sums_of(transform),
         )
         + (
             _own_raises(out, semantics, dialect == "sql", transform_plan)
@@ -2003,7 +2000,7 @@ def _prove_once(
         from sverify import profiles
 
         plugin = profiles.plugins().get(semantics)
-        if plugin is None or not plugin.floor_division:
+        if plugin is None or plugin.profile is None or not plugin.profile.floor_division:
             # An engine whose `//` and `%` floor computes them as the plan states.
             report._hints += division_hints(transform)
     report._hints += contradictions(requires, schemas)
@@ -2011,6 +2008,63 @@ def _prove_once(
     if not isinstance(transform, str):
         report._sql_front_ends = _sql_front_ends(transform)
     return report, out["inferred"], schemas
+
+
+#: The partial sums of a plan's SQL steps, by the width they raise past:
+#: (aggregate, engine, fact) for each (`sql_lift.Lifted.partial_sums`).
+PartialSums = Mapping[str, tuple[tuple[str, str, str], ...]]
+
+
+def _partial_sums_of(transform: Any) -> PartialSums:
+    """The partial sums the lifts of `transform`'s `sv.sql` steps state, read
+    from each step's lift (cached, the plan's own), so that a `sum` the user
+    wrote of positive values alone is not named as one (ruling 400)."""
+    if isinstance(transform, str):
+        return {}
+    from sverify.ibis_substrait.relations import SQLModel, lifted
+
+    out: dict[str, dict[tuple[str, str, str], None]] = {}
+    for op in transform.op().find(SQLModel):
+        for width, found in getattr(lifted(op), "partial_sums", {}).items():
+            out.setdefault(width, {}).update(dict.fromkeys(found))
+    return {w: tuple(found) for w, found in out.items()}
+
+
+#: A partial sum the lift adds (`sql_lift._partial_sums`), in Lean's notation:
+#: the positive or the negative values of `x`, cast to the accumulator, which
+#: a decimal one names (`DECIMAL_p_s`).
+_ZERO = r"(?:0|DECIMAL_\d+_\d+\(0\))"
+_PARTIAL = re.compile(
+    rf"(?:DECIMAL_(?P<p>\d+)_\d+\()?IF \((?:{_ZERO} < (?P<x>.+)|(?P<y>.+) < {_ZERO})\) "
+    r"THEN (?:DECIMAL_\d+_\d+\()?(?P<v>.+?)\)? ELSE NULL\)?"
+)
+
+
+def _partial_sum(expr: str, partial: PartialSums, shown: Any) -> str | None:
+    """How a report names the issue of a partial sum a lift added
+    (`partial`): the positive (or negative) values of `x`, a partial sum of
+    `sum(x)` that Spark raises at past 64 bits (or `p` digits) in some order of
+    the rows, with its fact. None for any other expression."""
+    if not partial or (m := _PARTIAL.fullmatch(expr)) is None:
+        return None
+    x = m["x"] or m["y"]
+    if m["v"] != x:
+        return None
+    width = "64 bits" if m["p"] is None else f"{m['p']} digits"
+    if not (found := partial.get(width)):
+        return None
+    sign = "positive" if m["x"] else "negative"
+    # A bare column the aggregate sums is named by its measure, `sum(x)`.
+    name = shown(x) or x
+    if inner := re.fullmatch(r"(?:sum|avg|mean)\((.+)\)", name):
+        name = inner[1]
+    fns = " or ".join(dict.fromkeys(f"{fn}({name})" for fn, _, _ in found))
+    engines = " and ".join(dict.fromkeys(engine for _, engine, _ in found))
+    facts = ", ".join(dict.fromkeys(fact for _, _, fact in found))
+    return (
+        f"the {sign} values of {name} (a partial sum of {fns}, which {engines} "
+        f"raises at past {width} in some order of the rows, {facts})"
+    )
 
 
 def _sql_front_ends(transform: Any) -> tuple[str, ...]:
@@ -2136,12 +2190,14 @@ def _issues(
     guess: Callable[[str], dict[str, list[Condition]]] = lambda e: {},
     dialect: str = "ibis",
     finite: Callable[[str], dict[str, list[Condition]]] = lambda e: {},
+    partial: PartialSums | None = None,
 ) -> list[Issue]:
     """The checker's issues, one per expression the user wrote and kind
     (#687): the sub-expressions of an expression that may overflow, and the
     branches of the reference's form of a floor division (`_user_text.fold`),
     are reported as the expression, with the bounds that rule out all of
-    them."""
+    them. A partial sum the lift added for `partial`'s engine is named by
+    its cause (`_partial_sum`)."""
     from sverify._user_text import fold
 
     groups: dict[tuple[str, str], list[dict]] = {}
@@ -2176,7 +2232,9 @@ def _issues(
             outer = re.compile(rf"DECIMAL_(\d+)_{m[1]}\({re.escape(expr)}\)")
             if found := next((x for i in raw if (x := outer.search(i["expr"]))), None):
                 named_as = found[0]
-        user = shown(named_as, kind in ("SUM overflow", INFINITE))
+        user = shown(named_as, kind in (SUM_OVERFLOW, INFINITE))
+        if kind == SUM_OVERFLOW and (cause := _partial_sum(expr, partial or {}, shown)):
+            user = cause
         fallback = None
         # The inference does not reach the columns (a window's value, a cast):
         # bounds on the columns the expression names, if a proof confirms
@@ -2204,7 +2262,7 @@ def _issues(
                 expr,
                 error,
                 text,
-                column(expr) if kind == "SUM overflow" else None,
+                column(expr) if kind == SUM_OVERFLOW else None,
                 constant,
                 any(i.get("under_and_or", False) for i in members),
                 tuple(label(c) for cs in code.values() for c in cs) if not fallback else (),
@@ -3077,7 +3135,7 @@ class ViewContract:
     policies: Policies = field(default_factory=dict)
     """The `on_violation` the transforms set on each precondition in
     `requires` (`Provenance.policies`)."""
-    profile: str = "portable"
+    semantics: str = "portable"
     """The profile the transformation was verified under (`Report.semantics`)."""
     deterministic: bool = False
     """The report proves the result determined up to row order and the members of
@@ -3125,7 +3183,7 @@ def view_contract(expr: ir.Table) -> ViewContract:
         list(prov.checked) if prov else [],
         proved_not_null(prov.report) if prov and prov.report._proved else [],
         {t: {lab: set(ps) for lab, ps in by.items()} for t, by in policies.items()},
-        profile=prov.report.semantics if prov else "portable",
+        semantics=prov.report.semantics if prov else "portable",
         deterministic=bool(prov and prov.report.deterministic and not prov.report._reference_only),
         rows=prov.report._rows if prov else "multiset",
     )
@@ -3180,7 +3238,7 @@ class ContractedTransform:
         on_unproved: OnUnproved = "error",
         check_requires: bool = True,
         check_engine: Engine | None = None,
-        semantics: Semantics = "portable",
+        semantics: Semantics | None = None,
         on_inferred: OnInferred = "error",
         on_violation: Policy | None = None,
         schemas: Mapping[str, Any] | None = None,
@@ -3201,8 +3259,9 @@ class ContractedTransform:
         self.on_inferred = _checked_on_inferred(on_inferred)
         """What an inferred precondition does (`transform(on_inferred=)`)."""
         self.on_unproved, self.check_requires = on_unproved, check_requires
-        self.semantics = _checked_semantics(semantics)
-        """The profile the contract is proved under (`transform(semantics=)`)."""
+        self.semantics = None if semantics is None else _checked_semantics(semantics)
+        """The profile the contract is proved under (`transform(semantics=)`);
+        None: inferred from each body's `sv.sql` steps, as `verify` infers it."""
         self.check_engine = check_engine
         """The engine the preconditions are checked on, or None for the
         run's (`transform(check_engine=)`)."""
@@ -3315,7 +3374,7 @@ class ContractedTransform:
                 params=[],
                 infer=infer,
                 inputs=inputs,
-                semantics=self.semantics,
+                semantics=_expr_semantics(body) if self.semantics is None else self.semantics,
                 # Only the postconditions' proof needs the user's bounds; the
                 # links' and conditions' proofs infer as before.
                 on_inferred=self.on_inferred if tag == "ensures" else "ignore",
@@ -3641,7 +3700,7 @@ def transform(
     on_unproved: OnUnproved = "error",
     check_requires: bool = True,
     check_engine: Engine | None = None,
-    semantics: Semantics = "portable",
+    semantics: Semantics | None = None,
     on_inferred: OnInferred = "error",
     on_violation: Policy | None = None,
     schemas: Mapping[str, Any] | None = None,
@@ -3691,7 +3750,9 @@ def transform(
             connection. A table of another Ibis backend is checked by Ibis
             there. `refresh(engine=)` says where a node's plan runs.
         semantics: What the contract's SQL conditions mean in its proofs,
-            as `verify`'s: `"portable"` (the default) or `"duckdb"`.
+            as `verify`'s: `"portable"` or `"duckdb"`. Unstated (None), as
+            `verify` infers it: the one semantics every `sv.sql` step of the
+            body names, else `"portable"`.
         on_inferred: What a precondition sverify infers does, as
             `verify`'s. sverify infers the bounds it needs (`amount * 2` on
             BIGINT needs `_.amount < 2**62`). `"error"` (the default): the

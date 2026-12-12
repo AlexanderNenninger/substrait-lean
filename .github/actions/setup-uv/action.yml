@@ -1,7 +1,7 @@
 name: Set up uv
 description: >-
   astral-sh/setup-uv with the cache every CI job shares: keyed by
-  `cache-dependency-glob`, pruned, and saved only on an x86 runner.
+  `cache-dependency-glob` and pruned.
 inputs:
   python-version:
     description: The Python uv installs (empty for the project's own)
@@ -18,8 +18,6 @@ runs:
       with:
         python-version: ${{ inputs.python-version }}
         enable-cache: true
-        # ARM (Hetzner) runs restore only (setup-lean says why).
-        save-cache: ${{ runner.arch == 'X64' && 'auto' || 'false' }}
         cache-dependency-glob: ${{ inputs.cache-dependency-glob }}
         # The cache keeps the wheels uv built, and the rest come from PyPI:
         # 9-12 s for setup and sync against 19-26 s with every wheel cached.

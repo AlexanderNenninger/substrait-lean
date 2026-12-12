@@ -1,0 +1,51 @@
+name: Lean cache
+
+# Main's Lean cache, built as CI's `lean` job builds: each package, then the
+# root, with the generated proofs checked (`-Kcheck_generated=true`). A pull
+# request's first run sees only main's caches, so a cache with the generated
+# modules unchecked made every Lean pull request check all of them again.
+# CI's own run on main is often cancelled by the next push before `lean`
+# saves, and the other workflows that restore this cache on main save
+# nothing (`generated.yml`, `outside-engine.yml`), since their builds take
+# the generated proofs as given.
+#
+# It runs on pushes to main that change a Lean input or the cache's
+# definition. A run in progress finishes and saves; a newer push waits for
+# it and builds on what it saved.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/*.lean"
+      - "**/lakefile.toml"
+      - "**/lake-manifest.json"
+      - lean-toolchain
+      - python/scripts/lean/packages.py
+      - .github/actions/setup-lean/**
+      - .github/workflows/lean-cache.yml
+  workflow_dispatch:
+
+concurrency:
+  group: lean-cache
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-lean
+      - run: |
+          for d in $(python3 python/scripts/lean/packages.py); do
+            echo "::group::$d"
+            (cd "$d" && lake -R -Kcheck_generated=true build)
+            echo "::endgroup::"
+          done
+          lake -R -Kcheck_generated=true build

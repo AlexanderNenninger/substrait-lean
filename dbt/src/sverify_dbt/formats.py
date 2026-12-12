@@ -1,20 +1,17 @@
 """`sverify-dbt check` for CI systems (#891): GitHub's workflow commands,
-SARIF 2.1.0 and JUnit XML. Each is a view of the same findings: one per
-unproved test or constraint, per refused model and per contract mismatch."""
+SARIF 2.1.0 and JUnit XML, written by `sverify.cli`'s `github`, `sarif` and
+`junit`. Each is a view of the same findings: one per unproved test or
+constraint, per refused model and per contract mismatch."""
 
 from __future__ import annotations
 
-import json
 from typing import Any
-from xml.sax.saxutils import escape, quoteattr
 
-from sverify.cli import _explain
+from sverify.cli import github as _github
+from sverify.cli import junit as _junit
+from sverify.cli import sarif as _sarif
 
 from sverify_dbt.result import CheckResult, ModelResult
-
-SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
-INFO_URI = "https://github.com/AlexanderNenninger/sverify"
-_GITHUB_LEVEL = {"error": "error", "warning": "warning", "note": "notice"}
 
 
 def findings(result: CheckResult) -> list[dict[str, Any]]:
@@ -58,106 +55,37 @@ def _text(t: Any) -> str:
     return f"{t.status}: {t.label}" + (f": {t.why}" if t.why else "")
 
 
-def _escape_data(s: str) -> str:
-    return s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-
-
-def _escape_property(s: str) -> str:
-    return _escape_data(s).replace(":", "%3A").replace(",", "%2C")
-
-
 def github(result: CheckResult) -> str:
     """One workflow command per finding: `::error file=models/x.sql,title=…::…`."""
-    lines = []
-    for f in findings(result):
-        title = _escape_property(f"sverify {f['code']}: {f['item']}")
-        text = f["message"] + (
-            f"\ncounterexample: {f['counterexample']}" if "counterexample" in f else ""
-        )
-        props = f"file={_escape_property(f['file'])},title={title}"
-        lines.append(f"::{_GITHUB_LEVEL[f['level']]} {props}::{_escape_data(text)}")
-    return "\n".join(lines)
+    return _github(findings(result))
 
 
 def sarif(result: CheckResult, version: str) -> str:
     """A SARIF 2.1.0 log with one run: sverify's rules and one result per finding."""
-    found = findings(result)
-    codes = sorted({f["code"] for f in found})
-    rules = [
-        {
-            "id": code,
-            "name": code,
-            "shortDescription": {"text": code.replace("_", " ")},
-            "fullDescription": {"text": _explain.explain(code) or code},
-            "helpUri": f"{INFO_URI}/blob/main/docs/how-to-command-line.md#the-command-line",
-            "defaultConfiguration": {"level": _explain.level_of(code)},
-        }
-        for code in codes
-    ]
-    results = []
-    for f in found:
-        r: dict[str, Any] = {
-            "ruleId": f["code"],
-            "ruleIndex": codes.index(f["code"]),
-            "level": f["level"],
-            "message": {"text": f["message"]},
-            "locations": [{"physicalLocation": {"artifactLocation": {"uri": f["file"]}}}],
-            "properties": {"item": f["item"]},
-        }
-        if "counterexample" in f:
-            r["properties"]["counterexample"] = f["counterexample"]
-        results.append(r)
-    driver = {"name": "sverify-dbt", "version": version, "informationUri": INFO_URI, "rules": rules}
-    log = {
-        "$schema": SARIF_SCHEMA,
-        "version": "2.1.0",
-        "runs": [{"tool": {"driver": driver}, "results": results}],
-    }
-    return json.dumps(log, indent=2)
+    return _sarif(findings(result), version=version, tool="sverify-dbt")
 
 
 def junit(result: CheckResult) -> str:
     """JUnit XML: a suite per model, a case per test or constraint; a test
     that is not proved fails, one not checked is skipped."""
-    suites = []
+    suites: dict[str, list[dict[str, Any]]] = {}
     for m in result.models:
-        cases = []
+        cases: list[dict[str, Any]] = []
         for t in m.tests + m.constraints:
-            name = quoteattr(t.label)
-            cls = quoteattr(m.name)
-            if t.status == "proved":
-                cases.append(f"<testcase classname={cls} name={name}/>")
-            elif t.status == "not_proved":
-                body = escape(
-                    _text(t) + (f"\ncounterexample: {t.counterexample}" if t.counterexample else "")
+            case: dict[str, Any] = {"name": t.label, "status": "passed"}
+            if t.status == "not_proved":
+                text = _text(t) + (
+                    f"\ncounterexample: {t.counterexample}" if t.counterexample else ""
                 )
-                msg = quoteattr(t.why or t.status)
-                cases.append(
-                    f"<testcase classname={cls} name={name}>"
-                    f"<failure message={msg}>{body}</failure></testcase>"
-                )
-            else:
-                msg = quoteattr(t.why or t.status)
-                cases.append(
-                    f"<testcase classname={cls} name={name}><skipped message={msg}/></testcase>"
-                )
-        for issue in m.contract or []:
-            name = quoteattr(f"contract {issue.column}")
-            cases.append(
-                f"<testcase classname={quoteattr(m.name)} name={name}>"
-                f"<failure message={quoteattr(issue.problem)}/></testcase>"
-            )
+                case |= {"status": "failed", "message": t.why or t.status, "text": text}
+            elif t.status != "proved":
+                case |= {"status": "skipped", "message": t.why or t.status}
+            cases.append(case)
+        cases += [
+            {"name": f"contract {i.column}", "status": "failed", "message": i.problem}
+            for i in m.contract or []
+        ]
         if m.refused:
-            cases.append(
-                f'<testcase classname={quoteattr(m.name)} name="read">'
-                f"<skipped message={quoteattr(m.refused)}/></testcase>"
-            )
-        failures = sum(c.count("<failure") for c in cases)
-        skipped = sum(c.count("<skipped") for c in cases)
-        suites.append(
-            f'<testsuite name={quoteattr(m.name)} tests="{len(cases)}" '
-            f'failures="{failures}" skipped="{skipped}">' + "".join(cases) + "</testsuite>"
-        )
-    return (
-        '<?xml version="1.0" encoding="UTF-8"?>\n<testsuites>' + "".join(suites) + "</testsuites>"
-    )
+            cases.append({"name": "read", "status": "skipped", "message": m.refused})
+        suites[m.name] = cases
+    return _junit(suites)

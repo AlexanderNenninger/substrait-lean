@@ -4,10 +4,10 @@
  "license": "Apache-2.0",
  "file": "results/postgreSQL/int4.sql.out",
  "summary": {
-  "agree": 5,
+  "agree": 9,
   "disagree": 0,
-  "refused": 10,
-  "skipped": 31
+  "refused": 8,
+  "skipped": 29
  },
  "agree_ambiguous": 0,
  "results": [
@@ -229,9 +229,7 @@
   {
    "line": 488,
    "query": "62e239b16aa54c0a",
-   "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 496,
@@ -241,14 +239,12 @@
   {
    "line": 504,
    "query": "b8fd3a8ec7cc4e99",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 512,
    "query": "78fd84442fee02db",
-   "cls": "skipped",
-   "reason": "unparsed"
+   "cls": "agree"
   },
   {
    "line": 520,
@@ -267,9 +263,7 @@
   {
    "line": 536,
    "query": "8645884994799fe8",
-   "cls": "refused",
-   "construct": "function cast",
-   "issue": 866
+   "cls": "agree"
   },
   {
    "line": 544,

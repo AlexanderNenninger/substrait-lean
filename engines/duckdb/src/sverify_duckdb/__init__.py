@@ -21,21 +21,20 @@ check of DuckDB's source.
 from __future__ import annotations
 
 import json
-import threading
 from collections.abc import Sequence
 
 # An engine built from main beside PyPI's sverify of the same version number
 # fails deep inside sverify with a TypeError (#1585): check the interface first.
 from importlib.metadata import version as _version
 from importlib.util import find_spec
-from typing import TYPE_CHECKING, Any, Literal
+from typing import Any, Literal
 
 import pyarrow as pa
 from ibis.backends.sql.datatypes import DuckDBType
 
 from sverify import _meta
 
-if getattr(_meta, "PLUGIN_API", None) != 7:
+if getattr(_meta, "PLUGIN_API", None) != 8:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
         f"needs a sverify of its own build, found sverify {_meta.VERSION}: "
@@ -44,35 +43,48 @@ if getattr(_meta, "PLUGIN_API", None) != 7:
 
 from sverify import _duckdb, black_box
 from sverify._scan import Resident, Scan, _q
-from sverify._store import State, Store
-from sverify._unsupported import MIN_MOD_GUARD, RANGE_GUARD
+from sverify._store import State
+from sverify._unsupported import MIN_MOD_GUARD, RANGE_GUARD, Unsupported
 from sverify._weighted import WEIGHT, _same_rows
-from sverify.profiles import Finite, ProfilePlugin, Setting, SQLFrontEnd
+from sverify.profiles import Finite, Profile, ProfilePlugin, Runtime, Setting, SQLFrontEnd
 from sverify_duckdb.declared import refuse_base_table
 from sverify_duckdb.scan import duckdb_types
 
-if TYPE_CHECKING:
-    import duckdb
 
-_R15 = tuple(
-    f"duckdb-R15-{n}"
-    for n in (
-        "atan2",
-        "digests",
-        "double-arith",
-        "double-modulus",
-        "elementary",
-        "int-arith",
-        "int-divide",
-        "int-modulus",
-        "math-domain",
-        "regexp",
-        "round-digits",
-        "round",
-        "shift-left",
-        "shift-right",
-    )
-)
+def _refuse_round_digits(plan: Any) -> None:
+    """Refuse `round(x, d)` of a double at `1 ≤ d ≤ 22` under DuckDB's semantics:
+    DuckDB 2.0.1 lets the exact product decide a midpoint there, and the profile
+    states 2.0.0's formula (duckdb-round-digits-3, #2825). Any frontend's plan:
+    DuckDB's `Profile.refuse`."""
+    from sverify import _plan_read
+    from sverify.sql.lowering import rendered
+
+    fns = _plan_read.function_names(plan, Unsupported)
+    # The first `round` in plan order names the refusal.
+    for node in _plan_read.objects(plan.get("relations", []), ordered=True):
+        call = node.get("scalarFunction")
+        if not isinstance(call, dict):
+            continue
+        name = fns.get(call.get("functionReference", 0), "")
+        args = call.get("arguments", [])
+        if _plan_read.base_name(name) != "round" or len(args) != 2:
+            continue
+        # A double unless the signature or the output type says otherwise (an Ibis
+        # plan names `round` without a signature).
+        out = call.get("outputType") or {}
+        sig = name.partition(":")[2]
+        if (sig and not sig.startswith("fp64")) or (out and "fp64" not in out):
+            continue
+        lit = (args[1].get("value") or {}).get("literal") or {}
+        d = next((lit[k] for k in ("i8", "i16", "i32", "i64") if k in lit), None)
+        if d is not None and int(d) in (rendered("duckdb", "UnFn.froundTo") or ()):
+            raise Unsupported(
+                f"round(x, {d}) of a double under semantics='duckdb': DuckDB 2.0.1 rounds "
+                "a midpoint by the exact product at 1 to 22 digits, where the profile states "
+                "2.0.0's round(x * 10^d) / 10^d (duckdb-round-digits-3); verify under "
+                "'portable', or round to 0 or more than 22 digits (#2825)"
+            )
+
 
 #: The settings DuckDB's profile assumes.
 SETTINGS: tuple[Setting, ...] = (
@@ -80,80 +92,70 @@ SETTINGS: tuple[Setting, ...] = (
         "default_null_order",
         ("nulls_last",),
         "refuse",
-        ("duckdb-F2",),
-        "where NULLs sort in a key without a placement (null_order), and in "
+        affects="where NULLs sort in a key without a placement (null_order), and in "
         "FIRST/LAST(... ORDER BY) and list_sort",
-        ("null_order", "list_null_order"),
+        options=("null_order", "list_null_order"),
     ),
     Setting(
         "default_order",
         ("ascending", "asc"),
         "refuse",
-        (),
-        "the direction of a sort key without one",
-        ("null_order", "list_null_order"),
+        affects="the direction of a sort key without one",
+        options=("null_order", "list_null_order"),
     ),
     Setting(
         "integer_division",
         (False,),
         "refuse",
-        ("duckdb-F1",),
-        "whether `/` of integers divides as integers (division_type)",
-        ("division_type",),
+        affects="whether `/` of integers divides as integers (division_type)",
+        options=("division_type",),
     ),
     Setting(
         "error_on_division_by_zero",
         (True,),
         "refuse",
-        ("duckdb-R2", "duckdb-R3", "duckdb-R4", *_R15),
-        "what a division by zero gives (on_division_by_zero): `//` and `%` give NULL "
+        affects="what a division by zero gives (on_division_by_zero): `//` and `%` give NULL "
         "instead of raising; deprecated in DuckDB 2.0.0, still read and still in "
         "effect there",
-        ("on_division_by_zero",),
+        options=("on_division_by_zero",),
     ),
     Setting(
         "ieee_floating_point_ops",
         (True,),
         "refuse",
-        ("duckdb-R4", "duckdb-R5", *_R15),
-        "NaN and ±inf from double operations (nan_creation)",
-        ("nan_creation", "float_overflow"),
+        affects="NaN and ±inf from double operations (nan_creation)",
+        options=("nan_creation", "float_overflow"),
     ),
     Setting(
         "default_collation",
         ("",),
         "refuse",
-        ("engines/duckdb/replay/collate.json", "duckdb-default-collation-matching"),
-        "how strings compare; NOCASE changes `=`, sorting and grouping, and from 2.0.1 `LIKE`, "
-        "`contains`, `starts_with` and `strpos` too (`replace` is unchanged)",
+        affects="how strings compare; NOCASE changes `=`, sorting and grouping, and from "
+        "2.0.1 `LIKE`, `contains`, `starts_with` and `strpos` too (`replace` is unchanged)",
     ),
     Setting(
         "scalar_subquery_error_on_multiple_rows",
         (True,),
         "refuse",
-        ("engines/duckdb/replay/subquery.json",),
-        "whether a scalar subquery with several rows raises or takes one",
+        affects="whether a scalar subquery with several rows raises or takes one",
     ),
     Setting(
         "enable_optimizer",
         (True,),
         "refuse",
-        ("engines/duckdb/replay/settings.json",),
-        "which rows a raising expression sees",
+        affects="which rows a raising expression sees",
     ),
     Setting(
         "disabled_optimizers",
         ("",),
         "refuse",
-        ("engines/duckdb/replay/settings.json",),
-        "which rows a raising expression sees",
+        affects="which rows a raising expression sees",
     ),
     Setting(
         "preserve_insertion_order",
         (True,),
         "warn",
-        ("engines/duckdb/replay/order.json",),
-        "the order of rows without an ORDER BY, which no route relies on",
+        affects="the order of rows without an ORDER BY, which no route relies on",
     ),
 )
 
@@ -226,7 +228,7 @@ def _dialect() -> Any:
     return DUCKDB
 
 
-class DuckDBStore(Store[Any]):
+class DuckDBStore(Runtime[Any]):
     # Its handle: a table DuckDB holds (`Resident`), or an Arrow batch read in.
     """The state as a table DuckDB holds (`Resident`): merges leave their
     result in DuckDB, and the view's rows are a DuckDB view of it.
@@ -238,21 +240,14 @@ class DuckDBStore(Store[Any]):
     weight, as a full merge leaves it."""
 
     keep = True
-    _db: duckdb.DuckDBPyConnection | None = None
 
     def reads(self, scan: Scan, engine: object) -> bool:
         return True
 
-    _lock = threading.Lock()
-
     def _sql(self, sql: str, *, kind: str = "TABLE", reads: tuple[Resident, ...] = ()) -> Resident:
         """A new resident holding the result of `sql` (or with `kind`
         "VIEW", a view of it)."""
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
-            _duckdb.collect(db)
+        with _duckdb.shared_cursor("sverify_duckdb.store", sweep=True) as db:
             name = Resident.new_name()
             db.execute(f"CREATE {kind} main.{_q(name)} AS {sql}")
             schema = db.sql(f"SELECT * FROM main.{_q(name)} LIMIT 0").to_arrow_table().schema
@@ -279,11 +274,7 @@ class DuckDBStore(Store[Any]):
 
     def keep_table(self, table: pa.Table) -> Resident:
         """An Arrow table, held by DuckDB."""
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
-            _duckdb.collect(db)
+        with _duckdb.shared_cursor("sverify_duckdb.store", sweep=True) as db:
             name = Resident.new_name()
             db.register("__sverify_keep", table)
             try:
@@ -321,10 +312,8 @@ class DuckDBStore(Store[Any]):
         typed NULLs, so plans read the table's own columns (`Rel.pruneRead`)."""
         if not isinstance(rows, Resident):
             return super().widen(rows, schema)
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            types = duckdb_types(DuckDBStore._db, schema)
+        with _duckdb.shared_cursor("sverify_duckdb.store") as db:
+            types = duckdb_types(db, schema)
         have = set(rows.schema.names)
         cols = ", ".join(
             f"s.{_q(f.name)}" if f.name in have else f"CAST(NULL AS {t}) AS {_q(f.name)}"
@@ -340,11 +329,7 @@ class DuckDBStore(Store[Any]):
         """For each `(state, change, merged)`, in one transaction: delete
         the rows of `state` equal to a row of `change`, and insert `merged`
         (those rows plus the change, by the merge plan)."""
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
-            _duckdb.collect(db)
+        with _duckdb.shared_cursor("sverify_duckdb.store", sweep=True) as db:
             db.execute("BEGIN TRANSACTION")
             try:
                 for state, change, merged in updates:
@@ -370,14 +355,11 @@ class DuckDBStore(Store[Any]):
                 raise
 
     def retire(self, view, column: str, cutoff: object) -> int:
-        """`Store.retire` in place: one DELETE in DuckDB."""
+        """`Runtime.retire` in place: one DELETE in DuckDB."""
         z = view.state
         if not isinstance(z, Resident):
             return super().retire(view, column, cutoff)
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
+        with _duckdb.shared_cursor("sverify_duckdb.store") as db:
             where = f"{_q(column)} <= ?"
             row = db.execute(
                 f"SELECT count(DISTINCT {_q(column)}) FROM {z.ref} WHERE {where}", [cutoff]
@@ -387,13 +369,10 @@ class DuckDBStore(Store[Any]):
         return int(gone)
 
     def with_keys(self, z: State, columns: Sequence[str], keys: pa.Table) -> State:
-        """`Store.with_keys` in DuckDB: a semi-join with NULLs equal."""
+        """`Runtime.with_keys` in DuckDB: a semi-join with NULLs equal."""
         if not isinstance(z, Resident):
             return super().with_keys(z, columns, keys)
-        with DuckDBStore._lock:
-            if DuckDBStore._db is None:
-                DuckDBStore._db = _duckdb.cursor()
-            db = DuckDBStore._db
+        with _duckdb.shared_cursor("sverify_duckdb.store") as db:
             on = " AND ".join(
                 f"s.{_q(c)} IS NOT DISTINCT FROM k.{_q(k)}"
                 for c, k in zip(columns, keys.column_names, strict=True)
@@ -418,10 +397,6 @@ class DuckDBStore(Store[Any]):
         return bool(row and row[0])
 
 
-# A new process database (`_duckdb.reset`) needs a new cursor.
-_duckdb.on_reset(lambda: setattr(DuckDBStore, "_db", None))
-
-
 def _lift(query: str, schemas: Any, semantics: str) -> Any:
     """DuckDB's SQL lifted to a plan (`sverify.sql_lift`), under the profile
     `semantics` names (`"duckdb"` or `"portable"`)."""
@@ -430,30 +405,34 @@ def _lift(query: str, schemas: Any, semantics: str) -> Any:
     return lift_duckdb(query, schemas, semantics)
 
 
-PLUGIN = ProfilePlugin(
-    "duckdb",
-    context_fact="duckdb-current-timestamp-per-statement",
-    # Never NULL too, by the same fact's probe (ruling 395, W5).
-    context_native={
-        "now": ("CURRENT_TIMESTAMP", "timestamp[us, tz=UTC]"),
-        "today": ("CURRENT_DATE", "date32[day]"),
-    },
-    sql=SQLFrontEnd("duckdb", _lift, types=DuckDBType),
-    title="DuckDB",
-    store=DuckDBStore,
-    refuse_declared_types=refuse_base_table,
-    default=True,
-    translation="sverify's DuckDB lowering, proved for every plan, and its SQL writer",
-    settings=SETTINGS,
-    installed_version=_version,
-    restore=_restore,
-    runner=_run,
+class DuckDBRuntime(DuckDBStore):
+    """DuckDB's runtime: its store and its runs (`sverify.profiles.Runtime`)."""
+
+    refuse_declared_types = staticmethod(refuse_base_table)
+    version = staticmethod(_version)
+    restore = staticmethod(_restore)
+    run = staticmethod(_run)
     # The package writes DuckDB SQL without DuckDB; running plans needs it
     # (`pip install sverify[duckdb]`).
-    local=find_spec("duckdb") is not None,
-    read_settings=_read_settings,
+    local = find_spec("duckdb") is not None
+    read_settings = staticmethod(_read_settings)
+    run_tables = staticmethod(_run_tables)
+
+
+#: DuckDB's plugin, registered under the entry-point group `sverify.profiles`.
+PLUGIN = ProfilePlugin(
+    "duckdb",
+    title="DuckDB",
+    default=True,
+    profile=Profile(
+        context_fact="duckdb-current-timestamp-per-statement",
+        translation="sverify's DuckDB lowering, proved for every plan, and its SQL writer",
+        settings=SETTINGS,
+        refuse=_refuse_round_digits,
+    ),
     dialect=_dialect,
-    run_tables=_run_tables,
+    sql=SQLFrontEnd("duckdb", _lift, types=DuckDBType),
+    runtime=DuckDBRuntime,
     # The functions only some engines run (#50, #53-#55, #94, #810, #812,
     # #325's black boxes), and the lift's guards (`sverify_raise`: a date of
     # columns outside the calendar, #809).
@@ -490,3 +469,5 @@ PLUGIN = ProfilePlugin(
     window_functions=frozenset({"variance", "std_dev", "first", "last", "string_agg"}),
     guards=(RANGE_GUARD, MIN_MOD_GUARD),
 )
+
+__all__ = ["PLUGIN", "SETTINGS"]

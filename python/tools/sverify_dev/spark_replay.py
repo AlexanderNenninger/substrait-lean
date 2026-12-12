@@ -48,6 +48,7 @@ import collections
 import contextlib
 import hashlib
 import json
+import math
 import os
 import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -85,12 +86,11 @@ SKIP_DIRS = {
     "variant": "the VARIANT type",
 }
 
-#: What a refusal waits on where its message names no issue (#N) and no
-#: upstream bug (SG-12): a design reason, by a phrase of the message. A
-#: refusal that matches none fails `test_every_refusal_waits_on_something`.
+#: What a refusal waits on where it has no issue (its `issue` field) and its
+#: message names no upstream bug (SG-12): a design reason, by a phrase of the
+#: message. A refusal that matches none fails `test_every_refusal_waits_on_something`.
 DESIGNS: tuple[tuple[str, str], ...] = (
     ("write this step in Ibis", "outside the SQL lift's subset on every dialect; Ibis states it"),
-    ("is not read in Spark SQL yet", "#866"),
     ("cannot resolve the SQL's names", "a name the declared schemas lack"),
     ("which is not an input", "a name the declared schemas lack"),
     ("only the inputs' tables can be read", "a name the declared schemas lack"),
@@ -100,7 +100,6 @@ DESIGNS: tuple[tuple[str, str], ...] = (
     ("is a HUGEINT", "a literal past the model's integers; the message says how to write it"),
     ("is not supported; cast the column", "a type the model lacks"),
     ("SQLGlot cannot parse", "SQL that SQLGlot's Spark dialect does not parse"),
-    ("cannot read '", "#866"),
     ("is not allowed here", "an aggregate where SQL allows none"),
     ("Spark resolves names by their case", "a name the user writes in its declared case"),
     ("does not fit; write a value", "a constant its type does not hold"),
@@ -108,17 +107,14 @@ DESIGNS: tuple[tuple[str, str], ...] = (
 _UPSTREAM = re.compile(r"\b(?:SG|DD|PL|SP|IB)-\d+\b")
 
 
-def waits_on(message: str) -> dict[str, Any]:
-    """What a refusal with `message` waits on: the issue it names, the
-    upstream bug it names, or its design reason (`DESIGNS`); empty if none."""
-    if m := re.search(r"tracked in #(\d+)|\(#(\d+)\)", message):
-        return {"issue": int(m[1] or m[2])}
+def waits_on(message: str, issue: int | None = None) -> dict[str, Any]:
+    """What a refusal waits on: its `issue`, the upstream bug its `message`
+    names, or its design reason (`DESIGNS`); empty if none."""
+    if issue is not None:
+        return {"issue": issue}
     if m := _UPSTREAM.search(message):
         return {"upstream": m[0]}
-    for phrase, why in DESIGNS:
-        if phrase in message:
-            return {"issue": int(why[1:])} if why.startswith("#") else {"design": why}
-    return {}
+    return next(({"design": why} for phrase, why in DESIGNS if phrase in message), {})
 
 
 #: Spark's error classes the model's raises stand for (G4): each with the
@@ -553,16 +549,34 @@ def cells(text: str, types: Sequence[Any]) -> list[set[Any]] | None:
                 out.append({Decimal(p)})
             except InvalidOperation:
                 return None
+        elif t.is_float64():
+            # Java's `Double.toString` (spark-cast-string): `1.0`, `1.0E20`, `-0.0`,
+            # `NaN`, `Infinity`.
+            if not re.fullmatch(r"-?(\d+\.\d+(E-?\d+)?|Infinity)|NaN", p):
+                return None
+            out.append({float(p)})
         else:
             return None
     return out
 
 
+def _same(v: Any, c: Any) -> bool:
+    """A model value is a golden cell's: equal, a boolean only to a boolean, and a
+    double as `lean_values` prints it, to six decimals, with NaN, the infinities
+    and the sign of a zero exact."""
+    if isinstance(c, float):
+        if not isinstance(v, float):
+            return False
+        if not (math.isfinite(v) and math.isfinite(c)):
+            return repr(v) == repr(c)
+        if v == 0 or c == 0:
+            return v == c and math.copysign(1, v) == math.copysign(1, c)
+        return math.isclose(v, c, rel_tol=1e-6, abs_tol=1e-6)
+    return v == c and isinstance(v, bool) == isinstance(c, bool)
+
+
 def _matches(row: tuple, cand: list[set[Any]]) -> bool:
-    return all(
-        any(v == c and isinstance(v, bool) == isinstance(c, bool) for c in cs)
-        for v, cs in zip(row, cand, strict=True)
-    )
+    return all(any(_same(v, c) for c in cs) for v, cs in zip(row, cand, strict=True))
 
 
 def _bag(model: Sequence[tuple], golden: Sequence[list[set[Any]]]) -> bool:
@@ -700,8 +714,9 @@ def replay_file(
             out.append({**rec, "cls": "skipped", "reason": str(e)})
             continue
         except Unsupported as e:
-            construct = getattr(e, "construct", None) or type(e).__name__
-            out.append({**rec, "cls": "refused", "construct": str(construct), **waits_on(str(e))})
+            construct = e.construct or type(e).__name__
+            refused = {"cls": "refused", "construct": construct, **waits_on(str(e), e.issue)}
+            out.append({**rec, **refused})
             continue
         except Exception as e:  # noqa: BLE001 - the lift failing is a finding
             out.append({**rec, "cls": "disagree", "reason": f"lift: {type(e).__name__}: {e}"[:200]})

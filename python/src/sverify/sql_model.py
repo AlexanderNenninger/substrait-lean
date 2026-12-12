@@ -165,7 +165,7 @@ def sql(
     try:
         schema = sql_model_schema(query, schemas, semantics, dialect)
     except ProducerRefused as e:
-        raise Unsupported(str(e)) from e
+        raise Unsupported(str(e), issue=e.issue) from e
     inputs: Any = tuple(t.op() for t in tables.values())
     expr = SQLModel(query, inputs, names, schema, dialect, semantics).to_expr()
     _check(expr, semantics)
@@ -183,7 +183,7 @@ def _semantics(dialect: str, semantics: str) -> Semantics:
     from sverify.contracts import semantics_names
 
     # Portable semantics, and the profile of each engine that reads SQL that `verify`
-    # takes: the checker has it (`ProfilePlugin.verifiable`, DuckDB's own).
+    # takes: the checker has it (`ProfilePlugin.profile`; DuckDB's through its lift).
     engines = {p.engine for p, _ in profiles.sql_front_ends().values()}
     known = [s for s in semantics_names() if s == "portable" or s in engines]
     known.sort()
@@ -259,7 +259,8 @@ class SQLStep(ContractedTransform):
         semantics: str = "portable",
     ):
         self.query, self.as_ = query, as_
-        self.dialect, self.semantics = dialect, _semantics(dialect, semantics)
+        self.dialect = dialect
+        checked = _semantics(dialect, semantics)
         self.tables = query_tables(query, dialect)
         if not self.tables:
             raise NoInputTable("sverify.sql: the query reads no table, so a step has no input")
@@ -270,7 +271,7 @@ class SQLStep(ContractedTransform):
             )
 
         def body(**inputs: ir.Table) -> ir.Table:
-            return sql(query, dialect=dialect, semantics=self.semantics, tables=inputs)
+            return sql(query, dialect=dialect, semantics=checked, tables=inputs)
 
         body.__name__ = body.__qualname__ = "sql"
         try:
@@ -278,7 +279,7 @@ class SQLStep(ContractedTransform):
         except ValueError:  # a name that can't be a parameter, such as "from"
             params = [inspect.Parameter("tables", inspect.Parameter.VAR_KEYWORD)]
         body.__signature__ = inspect.Signature(params)  # type: ignore[attr-defined]
-        super().__init__(body)
+        super().__init__(body, semantics=checked)
 
     def __repr__(self) -> str:
         return f"<sverify.sql step reading {', '.join(self.tables)}>"

@@ -41,8 +41,9 @@ whoever does it.
   old one `superseded_by`.
 
 `python -m sverify_dev.facts` checks the documents (`tests/test_facts.py`
-does too). The JSON documents are the record: there is no generated overview. The judging principles and the
-DuckDB diff table are in `engines/duckdb/facts/README.md`.
+does too). The JSON documents are the record: there is no generated overview. The judging principles are in
+[engines/README.md](../../../engines/README.md#how-the-facts-are-judged), and each engine's option-by-option table is
+generated in `docs/realizability.md`.
 
 Snowflake's facts are private: they live in `AlexanderNenninger/sverify-snowflake-evidence`, never in this repository. This repository gets only sverify's own Snowflake SQL fixes, citing "Snowflake behaviour recorded privately".
 

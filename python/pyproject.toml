@@ -169,6 +169,9 @@ dev = [
     # an extra of sverify's.
     "sverify-fabric",
     "fakesnow>=0.13.0",
+    # Reads the packages' docstrings for their reference pages
+    # (`scripts/ci/docs_pages.py`); the docs group brings it through great-docs.
+    "griffe>=1.0",
     "hypothesis>=6.170.14",
     # Checks the engine facts against engines/fact.schema.json,
     # and the upstream bugs against docs/upstream/bug.schema.json.

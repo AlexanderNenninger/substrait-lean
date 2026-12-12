@@ -9,7 +9,7 @@ import ibis
 import pyarrow as pa
 import pytest
 
-from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
+from _oracle import engine_rows
 
 T = ibis.table({"x": "float64", "n": "int64", "ts": "timestamp"}, name="t")
 ROWS = pa.table(
@@ -36,11 +36,8 @@ ROWS = pa.table(
 INSIDE = T.filter(T.ts.year().between(2, 9998))
 
 
-def both(expr) -> tuple[list[dict], list[dict]]:
-    con = connect()
-    put_table(con, "t", ROWS)
-    plan = written_plan(plan_json(con, expr))
-    return run_plan(con, plan, "duckdb").to_pylist(), run_plan(con, plan, "polars").to_pylist()
+def both(expr) -> list[list[tuple]]:
+    return engine_rows({"t": ROWS}, expr, ("duckdb", "polars"))
 
 
 @pytest.mark.parametrize(
@@ -68,10 +65,10 @@ def test_polars_is_duckdbs(build):
 
 def test_try_cast_is_null_where_cast_fails():
     _, polars = both(T.select(i=T.x.try_cast("int64"), b=T.n.try_cast("int8")))
-    assert [r["i"] for r in polars] == [1, -1, None, None, None, None, None, None]
-    assert [r["b"] for r in polars] == [127, -128, None, None, None, 0, -5, None]
+    assert [i for i, _ in polars] == [1, -1, None, None, None, None, None, None]
+    assert [b for _, b in polars] == [127, -128, None, None, None, 0, -5, None]
 
 
 def test_a_time_wraps_past_midnight():
     _, polars = both(T.select(a=T.ts.time() + ibis.interval(hours=1)))
-    assert polars[0]["a"] == dt.time(0, 30)
+    assert polars[0] == (dt.time(0, 30),)

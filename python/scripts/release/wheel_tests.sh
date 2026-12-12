@@ -53,7 +53,7 @@ work=$(cd "$(mktemp -d)" && pwd -P)
 trap 'rm -rf "$work"' EXIT
 # The repository's layout, without the repository: `python/tests`,
 # `python/tools` and each engine package's `tests`. The node ids are relative
-# to `python/`, as in the repository (`tests/lift_backlog.json` lists them).
+# to `python/`, as in the repository.
 mkdir -p "$work/python"
 cp -r "$here/tests" "$work/python/tests"
 cp -r "$here/tools" "$work/python/tools"

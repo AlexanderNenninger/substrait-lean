@@ -602,39 +602,53 @@ gone sverify names no engine.
 
 ```toml
 [project.entry-points."sverify.profiles"]
-myengine = "my_package:PROFILE"
+myengine = "my_package:PLUGIN"
 ```
 
-Every field but `engine` is optional:
+An engine has one record, made of the parts it brings. Every field but
+`engine` is optional:
 
 | field | what it gives |
 |---|---|
 | `engine` | the engine's name, its profile's in the checker's tables |
-| `versions` | the versions its facts were probed at; empty for a profile whose versions the checker carries, as sverify's own |
-| `translation` | the translation from the reference, as a route line names it; empty for none, so a route takes the reference's |
-| `checker` | a `substrait-check` built over `builtinEntries` and this profile |
-| `settings` | the engine settings the profile assumes (`Setting`), checked before a routed run |
-| `shim_text` | what each of its shims does, as a route line says it |
-| `installed_version` | the engine version this process runs |
-| `restore` | how the user puts a setting back |
-| `runner` | runs a written plan over a `Connection`'s tables: `runner(con, plan_json, session, *, keep, finite, tie_free)` |
-| `local` | a `Connection` takes the engine as the one it runs plans on |
-| `optional` | outside the 1.x promise: `sverify.engines.ENGINES` leaves it out |
-| `session` | recognises a session of the engine passed as `engine=` (a Spark session) |
-| `modules` | the modules a run on it needs |
-| `read_settings` | reads the named settings in a session, or in the one the next run uses |
-| `dialect` | the `sverify.sql.Dialect` that `to_sql` writes |
 | `title` | the engine's name as prose and generated tables write it (`DuckDB`) |
-| `run_tables` | runs a written plan over Arrow tables by name: `run_tables(plan_json, tables, *, guard_free=False, finite=True)`; `sverify.engines.run_sharded` runs its shards with it |
-| `guard_free_theorem` | the theorem that covers `run_tables(..., guard_free=True)`, the run without the checks a `guard_free` contract report discharged |
-| `sql` | `SQLFrontEnd(read, lift)`: the dialect's SQLGlot name and `lift(query, schemas, semantics)`, the plan of its SQL; `sverify.sql(dialect=read)` and `sverify check --dialect` read it. The dialect's own semantics is the engine's name, accepted where the plugin brings the checker's profile; the lift offers or refuses any other by name, and never reads a query as another dialect. `types`, Ibis's type mapper of the dialect (`DuckDBType`), reads a `--schema` file's type names as the dialect names them |
-| `fallbacks` | the nodes of a written plan the engine runs outside its chosen executor (Polars's in-memory nodes of a streaming plan), which a route records and `streaming="require"` refuses |
+| `default` | the engine that runs plans where none is named |
+| `profile` | a `Profile`: how the checker's profile of the engine is reached (below) |
+| `dialect` | makes the `sverify.sql.Dialect` that `to_sql` writes |
+| `sql` | `SQLFrontEnd(read, lift)`: the dialect's SQLGlot name and `lift(query, schemas, semantics)`, the plan of its SQL; `sverify.sql(dialect=read)` and `sverify check --dialect` read it. The dialect's own semantics is the engine's name, accepted where the plugin brings a profile; the lift offers or refuses any other by name, and never reads a query as another dialect. `types`, Ibis's type mapper of the dialect (`DuckDBType`), reads a `--schema` file's type names as the dialect names them |
+| `runtime` | a `Runtime` subclass: runs plans on the engine and keeps a pipeline's state there (below) |
+| `functions`, `window_functions`, `refuses`, `guards` | which functions it runs, whichever part runs or writes them |
 
-Entries for one engine are merged field by field, so one package can add a
-profile to an engine whose dialect another ships: Snowflake's dialect is
-sverify's, and its profile, translation and checker come from the private
-evidence repository. Two entries that set a field differently warn, and the
-first one's value is kept.
+A `Profile` has a `checker` (a `substrait-check` built over `builtinEntries`
+and this profile), the `versions` its facts were probed at (empty where the
+checker carries them, as for sverify's own), the `settings` it assumes
+(`Setting`, checked before a routed run), its `translation` from the
+reference, as a route line names it, the `guard_free_theorem` that covers a run without the checks a
+`guard_free` contract report discharged, whether the engine's integer `//`
+and `%` floor (`floor_division`), and the facts on `CURRENT_TIMESTAMP`
+(`context_fact`, `context_refused`).
+
+A `Runtime` subclass is the engine's state store: its instances hold an
+incremental view's state as the engine's own handles (`merge`, `weighted`,
+`with_keys` and the rest). Its class attributes say what the engine runs, each
+None where it runs nothing of the kind: `run(con, plan_json, session, *,
+keep, finite, tie_free)` over a `Connection`'s tables, `run_tables(plan_json,
+tables, *, guard_free=False, finite=True)` over Arrow tables by name,
+`fallbacks` (the nodes it runs outside its chosen executor, which
+`streaming="require"` refuses), `session`, `version`, `read_settings`,
+`restore` and `refuse_declared_types`; `local` (a `Connection` takes the
+engine), `modules` (what a run needs) and `credentials` (the secrets `run`
+takes) are values. The dialect says what its SQL writes for the rows
+(`Dialect.rows`) and the engine's own context functions
+(`Dialect.context_native`).
+
+An installed package's record replaces a built-in one of the same engine
+whole: Snowflake's dialect is sverify's (`sverify._builtin.snowflake`), and
+the private package that brings its profile registers the whole engine. An
+engine two installed records claim warns when sverify reads its plugins, and
+any use of its name (`semantics=`, `dialect=`, a run, a lookup) raises a
+`ValueError` that names both packages; the same goes for an engine whose
+record does not load. The reference and the other engines work as before.
 
 Installed, a plugin's checker is the one sverify runs (`$SVERIFY_CHECKER`
 still comes first), `verify(semantics=<engine>)` checks under its profile,

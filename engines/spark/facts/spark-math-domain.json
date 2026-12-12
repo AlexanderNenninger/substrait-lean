@@ -132,7 +132,8 @@
   },
   "description": [
     "`sqrt(-1)`, `asin(2.5)`, `acos(2.5)`, `power(-8, 1/3)`, `power(±1, ±inf)`, `power(1, NaN)` and `sin(±inf)` are NaN, in both modes: `power` is `StrictMath.pow`, whose rules give NaN where C's `pow` gives 1. `atan2(0, 0)` is 0, and Spark adds 0.0 to both arguments, so `atan2(-0.0, -0.0)` is 0.0 where C's `atan2` gives -π.",
-    "The logarithms `ln`, `log10`, `log2` and `log(b, x)` return NULL for any `x ≤ 0` (and `b ≤ 0`), a rule Spark keeps from Hive: `ln(0)`, `ln(-0.0)` and `ln(-1)` are NULL, never -inf, NaN or a raise, ANSI or not. `log(1, 8)` is +inf. Substrait's `on_log_zero` has no `NULL` value (spec gap ST-16)."
+    "The logarithms `ln`, `log10`, `log2` and `log(b, x)` return NULL for any `x ≤ 0` (and `b ≤ 0`), a rule Spark keeps from Hive: `ln(0)`, `ln(-0.0)` and `ln(-1)` are NULL, never -inf, NaN or a raise, ANSI or not. `log(1, 8)` is +inf. Substrait's `on_log_zero` has no `NULL` value (spec gap ST-16).",
+    "Spark's SQL query tests at tag v4.3.0 hold no case that settles this: no case is `ln(0)`, `sqrt(-1)`, `asin(2)` or `atan2(0, 0)`."
   ],
   "reference": "`on_domain_error: ERROR` and `on_log_zero: ERROR` (#215); `sin(±inf)` is a domain issue; `atan2(0, 0)` is open (ST-2). Spark needs guards for every domain error; a NULL from a log has to be told apart from a NULL input.",
   "status": "open",

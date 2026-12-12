@@ -570,6 +570,24 @@
    }
   },
   {
+   "construct": "double-sign",
+   "sql": "SELECT x, sign(x), signum(x), typeof(sign(x)) FROM VALUES (CAST('0' AS DOUBLE)), (CAST('-0' AS DOUBLE)), (CAST('1' AS DOUBLE)), (CAST('-1' AS DOUBLE)), (CAST('2.5' AS DOUBLE)), (CAST('1e308' AS DOUBLE)), (CAST('Infinity' AS DOUBLE)), (CAST('-Infinity' AS DOUBLE)), (CAST('NaN' AS DOUBLE)), (4.9E-324D), (-4.9E-324D), (CAST(NULL AS DOUBLE)) AS s(x)",
+   "note": "sign and signum of a double: Math.signum, the argument itself at NaN and either zero",
+   "observed": {
+    "ansi=true": "(0.0, 0.0, 0.0, double); (-0.0, -0.0, -0.0, double); (1.0, 1.0, 1.0, double); (-1.0, -1.0, -1.0, double); (2.5, 1.0, 1.0, double); (1e+308, 1.0, 1.0, double); (inf, 1.0, 1.0, double); (-inf, -1.0, -1.0, double); (NaN, NaN, NaN, double); (5e-324, 1.0, 1.0, double); (-5e-324, -1.0, -1.0, double); (NULL, NULL, NULL, double)",
+    "ansi=false": "(0.0, 0.0, 0.0, double); (-0.0, -0.0, -0.0, double); (1.0, 1.0, 1.0, double); (-1.0, -1.0, -1.0, double); (2.5, 1.0, 1.0, double); (1e+308, 1.0, 1.0, double); (inf, 1.0, 1.0, double); (-inf, -1.0, -1.0, double); (NaN, NaN, NaN, double); (5e-324, 1.0, 1.0, double); (-5e-324, -1.0, -1.0, double); (NULL, NULL, NULL, double)"
+   }
+  },
+  {
+   "construct": "bigint-sign",
+   "sql": "SELECT x, sign(x), typeof(sign(x)) FROM VALUES (5L), (0L), (-9223372036854775808L), (CAST(NULL AS BIGINT)) AS s(x)",
+   "note": "sign of a BIGINT is a DOUBLE",
+   "observed": {
+    "ansi=true": "(5, 1.0, double); (0, 0.0, double); (-9223372036854775808, -1.0, double); (NULL, NULL, double)",
+    "ansi=false": "(5, 1.0, double); (0, 0.0, double); (-9223372036854775808, -1.0, double); (NULL, NULL, double)"
+   }
+  },
+  {
    "construct": "double-zero-sign",
    "sql": "SELECT a + b, a - b, a * b, -a, a * -1.0D, b / -1.0D, abs(a) FROM VALUES (-0.0D, 0.0D), (-0.0D, -0.0D), (0.0D, 0.0D) AS s(a, b)",
    "observed": {
@@ -2133,6 +2151,38 @@
    "observed": {
     "ansi=true": "(10); (10)",
     "ansi=false": "(10); (10)"
+   }
+  },
+  {
+   "construct": "coalesce-guard-double",
+   "sql": "SELECT coalesce(a / 1D, a / (b * 0D)) FROM VALUES (10, 2, '5'), (10, 0, 'x') AS s(a, b, c)",
+   "observed": {
+    "ansi=true": "(10.0); (10.0)",
+    "ansi=false": "(10.0); (10.0)"
+   }
+  },
+  {
+   "construct": "coalesce-guard-string",
+   "sql": "SELECT coalesce(c, CAST(CAST(c AS INT) AS STRING)) FROM VALUES (10, 2, '5'), (10, 0, 'x') AS s(a, b, c)",
+   "observed": {
+    "ansi=true": "(5); (x)",
+    "ansi=false": "(5); (x)"
+   }
+  },
+  {
+   "construct": "coalesce-guard-chain",
+   "sql": "SELECT coalesce(CAST(NULL AS INT), if(b = 0, a, NULL), a div b) FROM VALUES (10, 2, '5'), (10, 0, 'x') AS s(a, b, c)",
+   "observed": {
+    "ansi=true": "(5); (10)",
+    "ansi=false": "(5); (10)"
+   }
+  },
+  {
+   "construct": "coalesce-reaches",
+   "sql": "SELECT coalesce(if(b = 0, NULL, a), a div b) FROM VALUES (10, 2, '5'), (10, 0, 'x') AS s(a, b, c)",
+   "observed": {
+    "ansi=true": "error DIVIDE_BY_ZERO: [DIVIDE_BY_ZERO] Division by zero. Use `try_divide` to tolerate divisor being 0 and return NULL instead. If necessary set \"spark.sql.ansi.enabled\" to \"false\" to bypass this error. SQLSTATE: 22012",
+    "ansi=false": "(10); (NULL)"
    }
   },
   {

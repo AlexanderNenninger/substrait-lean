@@ -12,9 +12,9 @@ Spark 4.3.0 computes for them under `SPARK_CONF` (ANSI on): the expression
 by Spark's profile and its facts (ruling 288 F1). Lifted Spark SQL means
 Spark's value (D54, D73).
 
-The double arithmetic, `/` of `BIGINT`s, the elementary functions, `power`, the
-casts between `BIGINT` and `DOUBLE`, and `sum` and `avg` of doubles and `avg` of
-`BIGINT`s (ruling 304). `sign`, `greatest` and `least` wait for their facts.
+The double arithmetic, `/` of `BIGINT`s, the elementary functions, `power`, `sign`,
+the casts between `BIGINT` and `DOUBLE`, and `sum` and `avg` of doubles and `avg` of
+`BIGINT`s (ruling 304). `greatest` and `least` wait for their facts.
 -/
 
 namespace Substrait
@@ -80,6 +80,9 @@ inductive SparkFn where
   | elementary (f : FMath)
   /-- `power(x, y)` of `DOUBLE`s: `StrictMath.pow` (spark-float-power-atan2). -/
   | power
+  /-- `sign(x)` (and `signum(x)`) of a `DOUBLE`: `Math.signum`, a `DOUBLE` that is `-1.0`
+  or `1.0`, or the argument itself at NaN and either zero (spark-sign). -/
+  | sign
   /-- `CAST(x AS DOUBLE)` of a `BIGINT`: the nearest double (spark-bigint-to-double). -/
   | castBigintDouble
   /-- `CAST(x AS BIGINT)` of a `DOUBLE`: truncated, and raising outside `BIGINT`, NaN and
@@ -91,7 +94,7 @@ inductive SparkFn where
 
 def SparkFn.all : List SparkFn :=
   [.divInt, .divDouble, .modDouble, .addDouble, .subDouble, .mulDouble] ++
-    FMath.all.map .elementary ++ [.power, .castBigintDouble, .castDoubleBigint]
+    FMath.all.map .elementary ++ [.power, .sign, .castBigintDouble, .castDoubleBigint]
 
 theorem SparkFn.mem_all (f : SparkFn) : f ∈ SparkFn.all := by
   cases f
@@ -107,13 +110,14 @@ def SparkFn.sql : SparkFn → String
   | .mulDouble => "DOUBLE * DOUBLE"
   | .elementary f => s!"{f.name}(DOUBLE)"
   | .power => "power(DOUBLE, DOUBLE)"
+  | .sign => "sign(DOUBLE)"
   | .castBigintDouble => "CAST(BIGINT AS DOUBLE)"
   | .castDoubleBigint => "CAST(DOUBLE AS BIGINT)"
 
 def SparkFn.args : SparkFn → List SparkType
   | .divInt => [.bigint, .bigint]
   | .divDouble | .modDouble | .addDouble | .subDouble | .mulDouble | .power => [.double, .double]
-  | .elementary _ | .castDoubleBigint => [.double]
+  | .elementary _ | .sign | .castDoubleBigint => [.double]
   | .castBigintDouble => [.bigint]
 
 def SparkFn.result : SparkFn → SparkType
@@ -139,6 +143,10 @@ def SparkFn.meaning : SparkFn → Expr
   | .mulDouble => .bin .fmul (.field 0) (.field 1)
   | .elementary f => .un (.fmath f) (.field 0)
   | .power => .bin .fpow (.field 0) (.field 1)
+  | .sign =>
+    .ifThen (.bin .eq (.field 0) (.lit (.float FloatCode.nan))) (.field 0)
+      (.ifThen (.bin .lt (.field 0) (.lit (.float 0))) (.lit (.float FloatCode.negOne))
+        (.ifThen (.bin .lt (.lit (.float 0)) (.field 0)) (.lit (.float FloatCode.one)) (.field 0)))
   | .castBigintDouble => .un .itof (.field 0)
   | .castDoubleBigint => .un .ftoi (.field 0)
 

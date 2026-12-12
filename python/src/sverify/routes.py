@@ -124,16 +124,6 @@ class EngineProfile:
     (`engines/<engine>/facts/`)."""
 
 
-def shim_text(name: str) -> str:
-    """What the shim `name` does, as a route line says it."""
-    from sverify import profiles as plugged
-
-    for p in plugged.plugins().values():
-        if name in p.shim_text:
-            return p.shim_text[name]
-    return name.replace("_", " ")
-
-
 #: How a route line names a route without a class (#687).
 _KIND_TEXT: Mapping[str, str] = {
     "translated": "verified under portable semantics",
@@ -236,7 +226,7 @@ class Route:
     taken: Taken | None
     """The route taken; `"unverified"` for a plan that is not proved, run
     with `unverified=True`; None when the plan is refused."""
-    profile: str
+    semantics: str
     """The profile the proof the run relies on is under: the engine's own
     for `"native"`, `"transfer"` and `"recheck"`, `"portable"` for
     `"translated"`; for a refusal, the profile the plan was verified under."""
@@ -269,6 +259,9 @@ class Route:
     route (`docs/trusted-base.md`, "What a proved engine run covers")."""
     shims: tuple[str, ...] = ()
     """The shims the translation writes for this plan, by option."""
+    shim_texts: tuple[str, ...] = ()
+    """What each of `shims` does, as the checker's verdict says it (the
+    `ObsRow` of its option in Lean's engine tables)."""
     reproducible: Lenses | None = None
     """What a rerun had to reproduce, where the caller
     required one; the route was refused unless the engine's run-to-run
@@ -332,9 +325,8 @@ class Route:
         if self.taken == "unverified":
             return f"unverified: {self.why}"
         out = self.cls or _KIND_TEXT.get(self.taken, self.taken)
-        if self.cls == "shim" and self.shims:
-            what = dict.fromkeys(shim_text(n) for n in (x.split(": ", 1)[-1] for x in self.shims))
-            out += f" ({'; '.join(what)})"
+        if self.cls == "shim" and self.shim_texts:
+            out += f" ({'; '.join(dict.fromkeys(self.shim_texts))})"
         if self.cls == "observed" and self.lenses is not None:
             out += f": {observed_text(self.lenses)}"
         if self.evidence:
@@ -357,10 +349,10 @@ def installed_version(engine: str) -> str | None:
     from sverify import profiles as plugged
 
     p = plugged.find(engine)
-    if p is None or p.installed_version is None:
+    if p is None or p.runtime is None or p.runtime.version is None:
         return None
     try:
-        return p.installed_version()
+        return p.runtime.version()
     except ImportError:
         return None
 
@@ -552,8 +544,9 @@ def profiles() -> dict[str, EngineProfile]:
 
     out: dict[str, EngineProfile] = {}
     for e, p in plugged.plugins().items():
-        if p.versions:  # a profile from outside; sverify's own are the checker's
-            out[e] = EngineProfile(e, p.versions)
+        if p.profile is not None and p.profile.versions:
+            # A profile from outside; sverify's own are the checker's.
+            out[e] = EngineProfile(e, p.profile.versions)
     for name, p in (_options_json().get("profiles") or {}).items():
         if isinstance(p, dict) and p.get("engine"):
             out[name] = EngineProfile(p["engine"], tuple(p.get("versions") or ()))
@@ -731,12 +724,13 @@ def realization(engine: str, verdict: Mapping[str, Any] | None, report: Report) 
     if worst not in CLASSES:
         raise ValueError(f"the checker gave an unknown class {worst!r} on {engine}")
     shims = [f"{_where(x['group'], x['option'])}: {x['shim']}" for x in got.get("shims", ())]
+    texts = [x["text"] for x in got.get("shims", ())]
     # A function the writer translates outside every proof, named by the checker (#2824). The
     # verdict carries them beside `realized`, not inside it.
-    shims += [
-        f"{x['function']}: the writer's translation, outside every proof ({', '.join(x['facts'])})"
-        for x in verdict.get("exceptions", ())
-    ]
+    for x in verdict.get("exceptions", ()):
+        text = f"the writer's translation, outside every proof ({', '.join(x['facts'])})"
+        shims.append(f"{x['function']}: {text}")
+        texts.append(text)
     problems = [_problem(engine, p, report) for p in got.get("problems", ())]
     seen = got.get("observation")
     return Realized(
@@ -751,6 +745,7 @@ def realization(engine: str, verdict: Mapping[str, Any] | None, report: Report) 
         verdict.get("version") or probed_version(engine),
         tuple(verdict.get("issues", ())),
         tuple(verdict.get("proved_facts", ())),
+        tuple(texts),
     )
 
 
@@ -833,6 +828,8 @@ class Realized(NamedTuple):
     """The issues that track the tested rows (`"issue"`)."""
     theorem_facts: tuple[str, ...] = ()
     """The facts the proved rows' theorems rest on (`"proved_facts"`)."""
+    shim_texts: tuple[str, ...] = ()
+    """What each of `shims` does (`"text"`)."""
 
 
 def plan_bound(epsilon: Mapping[str, Mapping[str, Any]] | None) -> Within | None:
@@ -1057,7 +1054,7 @@ TIES = (
 
 def engine_name(engine: Any) -> str:
     """An engine's name: a string as given, lower case; a session, the
-    engine's that recognises it (`ProfilePlugin.session`: a Spark session).
+    engine's that recognises it (`Runtime.session`: a Spark session).
 
     Raises:
         ValueError: No installed engine recognises the session.
@@ -1376,11 +1373,12 @@ def choose(
             "order: its result is not sorted on a key of its input; sort the result with "
             'order_by on a key, or state sv.equivalent(rows="multiset")'
         )
-    from sverify.sql.core import _base
+    from sverify import profiles
 
     try:
         _support.check(plan, e)
-        _base.check_decimal_text(plan, e)
+        if isinstance(plan, dict) and (p := profiles.find(e)) is not None and p.dialect:
+            p.dialect().refuse_plan(plan)
     except ValueError as err:
         return refuse(str(err))
 
@@ -1431,6 +1429,7 @@ def choose(
             got.cls,
             translated_evidence(v or {}, got),
             got.shims,
+            got.shim_texts,
             reproducible,
             rerun_evidence,
             lenses=gives,

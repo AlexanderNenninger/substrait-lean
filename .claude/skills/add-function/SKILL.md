@@ -17,7 +17,9 @@ file; touch the shared `_base.py` only for what the area files say lives there.
   `aggregates`, `windows`), one per constructor it is modelled by, with the
   next free anchor in that area's range (100s core, 200s strings, 300s
   temporal, 400s nested, 500s aggregates, 600s windows), its group from
-  `docs/core-semantics.md`, its constructor and how the parser reads it.
+  `docs/core-semantics.md`, its constructor and how the parser reads it. A
+  string function's other names go in its `aliases`, and the positions of its
+  integer arguments in its `ints` (the parser's `stringFns` reads both).
   `Write.lean`'s anchors (`UnFn`/`BinFn`/`AggFn.anchor`, `fn "name"`) and
   `Pretty.lean` read the row. `lake build` rejects duplicate anchors or
   names, out-of-range anchors, a constructor with two rows and a group the
@@ -33,26 +35,37 @@ file; touch the shared `_base.py` only for what the area files say lives there.
   `mkTemporalCall?` or `mkNestedCall?`, before its last arm, which reads the
   table. Doubles go in `mkFloatCall`, decimals in `decimalCall`, constant folding in
   `foldCoreCall`/`foldTemporalCall`, aggregates in `parseMeasure`'s
-  `match name, k`, windows in `parseWindow`'s `match baseName name, args`. A
-  string function's integer arguments go in `stringFns`; an option's functions
-  in that option's arm of `optionAccepts`.
+  `match name, k`, windows in `parseWindow`'s `match baseName name, args`. An
+  option's functions go in that option's arm of `optionAccepts`.
 - **Function table** (`python/src/sverify/_functions.py`, #544): a scalar
-  function of strings, math or bitwise operations is a row: its anchor, area
-  and group (`docs/core-semantics.md`), its kinds, the writer's operation, the
-  SQL of each dialect, and the SQLGlot nodes and Ibis operations that read as
-  it. A row whose `call`, `expr`, `lift` or `ibis` covers the function needs
-  no case in the places below; `tests/test_functions.py` checks the rows
-  against `Functions.lean` (`substrait-check --functions`).
+  function of strings, math or bitwise operations is a row: its kinds, the
+  writer's operation, the SQL of each dialect, and the SQLGlot nodes and Ibis
+  operations that read as it. Its area and group are its `Functions.lean`
+  row's, read from the snapshot (`python -m sverify_dev.lean_tables --write`
+  after the Lean change). A row whose `call`, `expr`, `lift` or `ibis` covers
+  the function needs no case in the places below;
+  `tests/test_functions.py::test_rows_complete` fails while a string function,
+  or one in the table's groups, has no row.
+  An aggregate is a row of `AGGREGATES` in the same module: its name in a
+  plan, the SQLGlot nodes the lift reads as it, and whether it takes its rows
+  in order (`ordered`), needs every value of a group (`holistic`) or
+  aggregates a pair (`paired`).
 - **SQL writer** (`python/src/sverify/sql/core/<area>.py`, `strings`,
   `temporal`, `nested`): the function's case in the area's `call` (`mkCall`),
   its SQL in the area's `expr`, and its result kind in the area's `UN_KINDS` or
   `BIN_KINDS`. In `_base.py`, add the op to the area's `<Area>UnOp`/`<Area>BinOp`
   Literal and the `Dialect` hook under the area's comment. Core functions,
   aggregates, windows, casts and relations are still in `_base.py`.
+  An aggregate's function there is a name of `MeasureFn` (Lean's `AggFn`,
+  as `parseMeasure` reads it), and joins `_INT_MEASURES` or `_FLOAT_MEASURES`
+  if its result is an integer or a double whatever its argument.
 - **SQL lift** (`python/src/sverify/sql_lift/<area>.py`): the rule function and
   its entry in the area's `register({...})`, keyed by SQLGlot node type.
-  Aggregates (`_AGGREGATES`), windows (`_RANKING`), joins, set operations and
-  UNNEST are still in `_base.py`'s `_Lift`.
+  Aggregates, windows (`_RANKING`), joins, set operations and UNNEST are
+  still in `_base.py`'s `_Lift`. An aggregate's node and its ordered,
+  holistic or paired rule come from its `AGGREGATES` row (`_AGGREGATES`,
+  `_ORDERED`, `_HOLISTIC` and `_PAIRED` are built from the rows); only a new
+  rule needs code there.
 - **Ibis producer** (`python/src/sverify/ibis_substrait/<area>.py`): the rule
   and its entry in the area's `register({...})` (expressions),
   `register_rels({...})` (relations) or `register_refusals({...})`. Aggregates
@@ -63,12 +76,13 @@ file; touch the shared `_base.py` only for what the area files say lives there.
 - **Black box** (#325), a DuckDB function the checker treats as opaque: add a
   row to `scalarRows` or `aggregateRows` of DuckDB's black-box catalogue
   (`engines/duckdb/Sverify/DuckDB/Boxes.lean`) with its types, NULL handling, whether it
-  raises, its laws and a `sample` the laws allow (`Boxes.duckdb_wf` checks it by
-  `decide`); a row Lean evaluates also gets samples in `evaluated`, and the same row, at the same index, to `TABLE` in
-  `python/src/sverify/black_box.py` with DuckDB's SQL. Its anchor is 700 plus
-  its index, under the black boxes' URN; the parser, the lift
-  (`sql_lift/blackbox.py`), the writers and the refusals of other engines
-  read the table, and `tests/test_black_box.py` checks the two tables agree.
+  raises, its laws, DuckDB's SQL for it (`sql`, with `{0}`, `{1}`, … for the
+  arguments) and a `sample` the laws allow (`Boxes.duckdb_wf` checks it by
+  `decide`); a row Lean evaluates also gets samples in `evaluated`. Then run
+  `python -m sverify_dev.lean_tables --write`: Python reads the table from that
+  snapshot (`sverify.black_box.TABLE`). Its anchor is 700 plus its index, under
+  the black boxes' URN; the parser, the lift (`sql_lift/blackbox.py`), the
+  writers and the refusals of other engines read the table.
   Add a lift rule only where SQLGlot reads the call as a node of its own
   (`to_base64`), and a Lean evaluator in `BlackBox.evalScalar` where Lean can
   compute it exactly. Test it in `tests/test_black_box.py`: the round-trip check, the

@@ -34,8 +34,8 @@ permissions:
 # `lean` checks every proof, the generated entries' included
 # (`-Kcheck_generated=true`), when a Lean input changes: a `.lean` file,
 # lakefile, manifest or toolchain of the root package or a package it requires
-# (`LEAN`; float-bounds has a job of its own, `floats`). Otherwise no proof can
-# change, and `golden` runs the golden tests on the shared checker.
+# (`LEAN`; float-bounds has a job of its own, `floats`). The golden tests
+# (`python/tests/test_golden.py`) run in `test (core)` on the shared checker.
 #
 # A pull request that changes only docs (the area `docs`), other than a page
 # whose examples python/tests/test_readme.py runs (its `READMES`), skips
@@ -43,7 +43,7 @@ permissions:
 # changes.
 #
 # A pull request that changes only the ledgers (the area `ledger`: facts,
-# probes, replay ledgers, upstream records, the lift's backlog), plus docs,
+# probes, replay ledgers, upstream records), plus docs,
 # runs `static` and `ledger`: the checkers of those records and the tests
 # that read them. `duckdb-replay`'s baseline (`replay-inputs`) is code, so it
 # runs everything.
@@ -92,9 +92,7 @@ permissions:
 # workflow on it (`workflow_dispatch`), which runs everything on its merge
 # with main.
 #
-# Jobs run on GitHub's runners (`ubuntu-latest`). The checker and cache
-# steps still handle an ARM runner, from the first self-hosted plan; on x86
-# those branches never run.
+# Jobs run on GitHub's runners (`ubuntu-latest`).
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -105,7 +103,6 @@ jobs:
       code: ${{ steps.diff.outputs.code }}
       floats: ${{ steps.diff.outputs.floats }}
       ledger: ${{ steps.diff.outputs.ledger }}
-      backlog: ${{ steps.diff.outputs.backlog }}
       upstack: ${{ steps.diff.outputs.upstack }}
       proofs: ${{ steps.diff.outputs.proofs }}
       replay: ${{ steps.diff.outputs.replay }}
@@ -189,7 +186,9 @@ jobs:
       actions: read
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Later jobs repeat this step as `*checkout`.
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
@@ -245,10 +244,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/setup-lean
       # The build budget (docs/build-performance.md): the builds below run
       # `lean` through a sysroot that records each module's CPU time and peak
@@ -260,8 +256,9 @@ jobs:
       # analysis no engine, the frontend neither engines-common nor an engine,
       # engines-common no single engine, an engine's package (DuckDB,
       # Polars, Spark) no other engine. In the root
-      # workspace such an import would resolve. The root build below reuses
-      # each package's .lake.
+      # workspace such an import would resolve. Each builds with
+      # `check_generated` on, as the root build below does, so the root build
+      # reuses every package's .lake and builds no generated module twice.
       - name: Each package alone
         env: &lean-timings
           LAKE_OVERRIDE_LEAN: "true"
@@ -270,7 +267,7 @@ jobs:
         run: |
           for d in $(python3 python/scripts/lean/packages.py); do
             echo "::group::$d"
-            (cd "$d" && lake build --wfail)
+            (cd "$d" && lake -R -Kcheck_generated=true build --wfail)
             echo "::endgroup::"
           done
       # The core, the analysis and engines-common are parametric in the
@@ -303,23 +300,8 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
       - run: uv run --locked --project python poe build-checker
-      - run: uv run --locked --project python poe test-golden
       # The kernel-checked theorems' axioms, as docs/trusted-base.md lists them (#1088).
       - run: uv run --locked --project python python -m sverify_dev.trusted_base --check
-
-  # The golden tests on the shared checker, when no Lean input changed.
-  golden:
-    needs: [changes, checker]
-    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.proofs != 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
-      - uses: ./.github/actions/checker
-      - run: tests/run.sh
 
   # Lint and typecheck need no Lean: they skip installing sverify itself (poe's
   # default executor would `uv run`, which installs it).
@@ -328,10 +310,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/setup-uv
       - run: uv sync --locked --project python --no-install-project
       - run: uv run --no-sync --project python poe -e simple lint
@@ -352,10 +331,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       - env:
@@ -433,10 +409,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: coverage-*
@@ -464,10 +437,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       - run: bash python/scripts/ci/marquez.sh start | tee -a "$GITHUB_ENV"
@@ -490,10 +460,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
         with:
@@ -518,29 +485,11 @@ jobs:
             source: -e ./engines/duckdb -e ./python
             dbt-source: -e ./engines/duckdb -e ./python -e ./dbt
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - if: matrix.leg == 'branch'
         uses: ./.github/actions/checker
-      # The release leg installs sverify from PyPI, and the action and the hook need
-      # 0.10.0 (several targets in one `sverify check`): it is skipped until PyPI has it.
-      - name: The release leg waits for sverify 0.10.0 on PyPI
-        id: leg
-        env:
-          LEG: ${{ matrix.leg }}
-        run: |
-          latest=$(curl -fsSL https://pypi.org/pypi/sverify/json | python -c 'import json, sys; print(json.load(sys.stdin)["info"]["version"])')
-          if [ "$LEG" = branch ] || [ "$(printf '%s\n' 0.10.0 "$latest" | sort -V | head -1)" = 0.10.0 ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::the release leg is skipped until PyPI has sverify 0.10.0 (it has $latest)"
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          fi
       - name: A proved pipeline exits 0
         id: proved
-        if: steps.leg.outputs.run == 'true'
         uses: ./distribution/github-action
         with:
           targets: distribution/github-action/example/orders.py
@@ -549,7 +498,6 @@ jobs:
           sarif-file: proved.sarif
       - name: An unproved one exits 1, beside the proved one, in one SARIF
         id: unproved
-        if: steps.leg.outputs.run == 'true'
         continue-on-error: true
         uses: ./distribution/github-action
         with:
@@ -561,7 +509,6 @@ jobs:
           sarif-file: both.sarif
       - name: require-proved passes a proved pipeline
         id: required
-        if: steps.leg.outputs.run == 'true'
         uses: ./distribution/github-action
         with:
           targets: distribution/github-action/example/orders.py
@@ -571,7 +518,6 @@ jobs:
           sarif-file: required.sarif
       - name: A dbt project, compiled and checked by sverify-dbt, beside a pipeline
         id: dbt
-        if: steps.leg.outputs.run == 'true'
         # The sample's primary_key on customer_revenue_by_category is a reads gap
         # under DuckDB's own profile (#3086, ruling 376), so its contract gate fails.
         continue-on-error: true
@@ -589,7 +535,6 @@ jobs:
       # the template, with the sverify the steps above installed: it passes on the
       # template's pipelines, skips their `_` helpers, and fails beside an unproved one.
       - name: The pre-commit hook on the template
-        if: steps.leg.outputs.run == 'true'
         run: |
           # pre-commit as tested locally; the template's other dependencies at uv.lock's
           # versions (its requirements.txt would replace the sverify installed above).
@@ -617,7 +562,6 @@ jobs:
           upload: "false"
           sarif-file: older.sarif
       - name: Read the results
-        if: steps.leg.outputs.run == 'true'
         env:
           OLDER: ${{ steps.older.outputs.exit-code }}
           OLDER_OUTCOME: ${{ steps.older.outcome }}
@@ -668,10 +612,7 @@ jobs:
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.python == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
         with:
@@ -703,10 +644,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       # DuckDB's test/sql at the version uv.lock pins (`slt.fetch`).
@@ -734,10 +672,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       # The suite at the Polars release uv.lock pins (8 MB of sources), cached by its tag.
@@ -772,10 +707,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       - run: uv run --locked --project python poe test-notebooks
@@ -788,10 +720,7 @@ jobs:
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       - working-directory: python
@@ -836,24 +765,6 @@ jobs:
           ../engines/polars/tests/test_polars_shims.py
           tests/test_substrait_cases.py ../engines/duckdb/tests/test_unexplained.py
           tests/test_polars_tests.py
-      # A change to the lift's backlog changes how its tests report
-      # (tests/conftest.py): run every test it lists before or after.
-      - if: needs.changes.outputs.backlog == 'true'
-        working-directory: python
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: |
-          uv run --locked python - <<'EOF'
-          import json, os, subprocess, sys
-          def ids(text):
-              return {e["test"] for e in json.loads(text)["tests"]}
-          path = "tests/lift_backlog.json"
-          base = subprocess.run(["git", "show", f"{os.environ['BASE']}:python/{path}"],
-                                capture_output=True, text=True, check=True).stdout
-          tests = sorted(ids(base) | ids(open(path).read()))
-          print("\n".join(tests), flush=True)
-          sys.exit(subprocess.run([sys.executable, "-m", "pytest", "-n", "auto", *tests]).returncode)
-          EOF
 
   # The outside-evidence gates (#867): sverify's outputs checked by tools
   # others wrote, each with a ledger of agree, refused and disagree. A gate
@@ -886,10 +797,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       # The validator's build, pinned: its commit, the Rust toolchain, maturin
@@ -972,14 +880,7 @@ jobs:
         run: |
           f=python/tools/sverify_dev/ibis_replay.py
           echo "key=$(sed -n 's/^IBIS_TAG = "\(.*\)"$/\1/p' $f)-$(sed -n 's/^DATA_COMMIT = "\(.*\)"$/\1/p' $f)" >> "$GITHUB_OUTPUT"
-      # 233 MB: an ARM (Hetzner) run restores it only (setup-lean says why).
-      - if: runner.arch == 'X64'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/sverify/ibis-replay
-          key: ibis-replay-${{ steps.ibis.outputs.key }}-${{ runner.environment }}
-      - if: runner.arch != 'X64'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/sverify/ibis-replay
           key: ibis-replay-${{ steps.ibis.outputs.key }}-${{ runner.environment }}
@@ -1040,10 +941,7 @@ jobs:
       run:
         working-directory: dbt
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       # sverify-dbt and its dev group from the workspace's one lock, which
@@ -1122,10 +1020,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/checker
       - uses: ./.github/actions/setup-uv
       # actionlint is the release's binary, checked against the release's
@@ -1179,10 +1074,7 @@ jobs:
     if: needs.changes.outputs.floats == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ inputs.pr && format('refs/pull/{0}/merge', inputs.pr) || '' }}
+      - *checkout
       - uses: ./.github/actions/setup-lean
         with:
           cache: "false"
@@ -1203,7 +1095,7 @@ jobs:
   # follows a failed `changes` or `checker`, which this catches. A pull request
   # into another branch fails it (see the header).
   qa:
-    needs: [changes, checker, lean, golden, static, test, outside-repo, action, no-duckdb, notebooks, bench, dbt, template, float-bounds, duckdb-replay, polars-replay, ledger, evidence]
+    needs: [changes, checker, lean, static, test, outside-repo, action, no-duckdb, notebooks, bench, dbt, template, float-bounds, duckdb-replay, polars-replay, ledger, evidence]
     if: always()
     runs-on: ubuntu-latest
     steps:

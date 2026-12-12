@@ -50,10 +50,6 @@ have been decided since: the rounding of casts to integers truncates
 (duckdb-R13, #209), the reference has one zero (duckdb-R14, #209), and lists
 order lexicographically (duckdb-R11, #207).
 
-For each finding, the DuckDB diff says whether DuckDB, under its default
-settings, gives the reference result natively, needs a shim, or must be
-refused.
-
 In the earliest draft these were M1–M7: M1 is R1 and R6, M2 is R2, R3 and
 R5, M3 is R8, M4 is R4, M5 is R7, M6 is R10 and M7 is R11.
 
@@ -62,79 +58,16 @@ a fact or an upstream bug, matched by its test file and SQL in
 `sverify_dev.slt.KNOWN`. `engines/duckdb/tests/test_unexplained.py` fails on an entry that
 names none, and on a `KNOWN` row no entry needs (#747): none is unexplained.
 
-## The DuckDB diff, as a table
+## The DuckDB diff
 
-How a Substrait call is emitted for DuckDB 2.0.0 so that it gives the
-reference result. The first row of each function is the reference default
-(an omitted option); the others apply when a plan sets the option. "Native"
-means DuckDB's own operator, under its default settings.
-
-| Function (types) | Option | Value | DuckDB |
-|---|---|---|---|
-| `add` `subtract` `multiply` `negate` `abs` (`i8`…`i64`) | `overflow` | `ERROR` (default) | native, at the declared width |
-| | | `SILENT` | shim: `HUGEINT`, wrap to width |
-| | | `SATURATE` | shim: `HUGEINT`, clamp |
-| `divide` (`i8`…`i64`) | `on_division_by_zero` | `ERROR` (default) | native; guard if `error_on_division_by_zero` is off |
-| | | `NULL` | shim: `CASE WHEN y = 0 THEN NULL` |
-| | `overflow` (`MIN / -1`) | `ERROR` (default) | native |
-| `modulus` (`i8`…`i64`) | zero divisor | `ERROR` (default) | native, but `MIN % -1` raises (duckdb-R15); guard if the setting is off |
-| | `division_type` | open | `TRUNCATE` native; `FLOOR` shim |
-| `modulus` (`fp64`) | zero divisor (none in Substrait) | `ERROR`, as on integers | guard; native on finite operands, NaN and ±inf written out |
-| `divide` (`fp64`) | `on_division_by_zero` | `ERROR` (default) | guard (native with `ieee_floating_point_ops` off) |
-| | | `IEEE` | native, but `±inf / ±inf` is NaN (duckdb-R15) |
-| | | `NULL`, `LIMIT` | shim |
-| `sum` (`i64`) | `overflow` | `ERROR` (default) | shim: `CAST(SUM(x) AS BIGINT)` |
-| | | `SILENT`, `SATURATE` | shim on the `HUGEINT` sum |
-| `cast` to `i8`…`i32` | `failureBehavior` | `THROW_EXCEPTION` | native |
-| | | `RETURN_NULL` | native (`TRY_CAST`) |
-| `cast` `fp64` → integer | rounding | truncate | shim (`trunc` first) |
-| `substring` | `negative_start` | `WRAP_FROM_END` (default) | native; the SQL normalizes the start |
-| | | `LEFT_OF_BEGINNING` | shim |
-| `lt` … on lists | | lexicographic | shim (`list_lt`: NULL where a NULL element decides) |
-
-The guard for `error_on_division_by_zero = false` is
-`CASE WHEN y = 0 THEN error('division by zero') ELSE … END`. With the
-default setting, every default row is native, except integer `sum`, whose
-accumulator is wider than the reference's.
-
-DuckDB settings the diff depends on: `error_on_division_by_zero` (default
-true, integers only), `ieee_floating_point_ops` (default true: doubles),
-`integer_division` (frontend only), `default_null_order` (frontend only).
-
-### NULLs, nested values, windows and relations
-
-The checklist items (`engines/areas.json`) the rows above leave out,
-each with its fact. The probes' observations (`sql` and `observed` in
-[probes.json](../replay/probes.json)) are DuckDB queries recorded as they run, under
-`TimeZone = 'UTC'` unless their setup sets it; `--observations` reruns them
-without Lean.
-
-| Function (types) | Option | Reference | DuckDB | Fact |
-|---|---|---|---|---|
-| `+`, `-`, `*`, `sum`, `avg` (decimals) | result type | the YAML's; `SUM` `p + 10` digits, `AVG` a decimal | `*` capped at 18 digits while the operands fit 64 bits; `/` and `avg` a `DOUBLE`; `sum` `DECIMAL(38, s)`; compensated | [decimal-arith](duckdb-decimal-arith.json) |
-| casts, `round` (decimals) | `decimal_rescale` | `TIE_AWAY_FROM_ZERO` | native ([ST-8](../../../docs/upstream/bugs/ST-8.json)) | decimal-arith |
-| `equal`, grouping, `DISTINCT`, joins, set operations (`fp64`) | `nan_equality` | `NAN_IS_NAN` | native, NaN of either sign | [nan-equality](duckdb-nan-equality.json) |
-| `upper`, `lower` | `char_set` | `UTF8`, Rust's full mappings | simple mappings (`ß` → `ẞ`, no final sigma); guarded to ASCII ([ST-10](../../../docs/upstream/bugs/ST-10.json)) | [case-mapping](duckdb-case-mapping.json) |
-| date and timestamp `±` | `date_range` | raise outside 0001 … 9999 | computes to DuckDB's own limits; guarded | [date-range](duckdb-date-range.json) |
-| `TIMESTAMPTZ` | time zones | outside the model | ICU in the session's `TimeZone` (the host's by default); a DST gap moves forward, an overlap takes standard time | [time-zones](duckdb-time-zones.json) |
-| `str_concat` | `null_handling` | `ACCEPT_NULLS` | `\|\|` native; `concat`, `concat_ws`, `greatest`, `least` skip NULLs, and the lift reads them so | [null-concat](duckdb-null-concat.json) |
-| `and`, `or`, `not`, `bool_and`, `bool_or` | three-valued logic | Kleene; aggregates skip NULLs | native | [kleene](duckdb-kleene.json) |
-| joins, grouping | NULL keys | `=` does not match NULL, grouping does | native; `IS NOT DISTINCT FROM`, no `<=>` | [null-keys](duckdb-null-keys.json) |
-| list element | indexing | 0-based offset, negative from the end, NULL out of range | 1-based, NULL at 0; the SQL adds 1 | [list-index](duckdb-list-index.json) |
-| `=`, `<` on structs | struct equality | structural, NULL equals NULL inside | the same in `=`; `<` two-valued, a NULL field greatest; struct columns refused | [struct-equality](duckdb-struct-equality.json) |
-| `UNNEST` | NULL and `[]` | no row | native | [unnest](duckdb-unnest.json) |
-| `ntile` | `ntile_spread` | the SQL standard's | native; `ntile(0)` raises | [ntile](duckdb-ntile.json) |
-| windows | default frame, ranks | SQL's; NULLs by the key's direction | native, NULLs last both ways | [window-frame](duckdb-window-frame.json) |
-| sort | `clustered` | equal keys adjacent | no such SQL; `ORDER BY` | [clustered](duckdb-clustered.json) |
-| `UNION`, `INTERSECT`, `EXCEPT` (`ALL`) | set operations | bags; NULLs equal; `min(m, n)`, `max(m − n, 0)` | native | [set-operations](duckdb-set-operations.json) |
-| `ORDER BY`, grouping, `least`, `greatest` (`fp32`, `fp64`) | `zero_sign` | one zero | keeps `-0.0` and sorts the zeros as peers; `FLOAT` `least` and `greatest` return `+0.0` and the positive NaN ([DD-6](../../../docs/upstream/bugs/DD-6.json)); the SQL normalizes `-0.0` to `0.0` | [R14](duckdb-R14.json) |
-| `CASE`, `COALESCE`, `AND`, `OR` | `evaluation_order` | `CASE` lazy, `AND` and `OR` on both operands | `CASE` and `COALESCE` lazy at run time, but a raising constant `WHEN` raises while planning ([DD-7](../../../docs/upstream/bugs/DD-7.json), fixed in the nightly builds); `AND` and `OR` eager as a value, in order in a filter | [exec-short-circuit](duckdb-exec-short-circuit.json) |
-| filters over joins | `evaluation_order` | conditions on the loose input | pushed into a join's input, where they raise even when the other input is empty | [exec-filter-pushdown](duckdb-exec-filter-pushdown.json) |
-| `TRY_CAST`, `TRY` | `try_variants` | `RETURN_NULL` for a double or an integer to an integer, other try-casts refused (#58); no `TRY` | `TRY_CAST` nulls conversion failures, except casts of extension types; `TRY` nulls invalid-input, out-of-range and conversion errors | [exec-try](duckdb-exec-try.json) |
-| decimals, strings, lists | `size_limits` | decimals to 38 digits; no length limit | decimals to 38 digits; a string over 2^32 − 1 bytes or a vector over 128 GB raises | [exec-size-limits](duckdb-exec-size-limits.json) |
-| row order, double `sum` | `parallel_nondeterminism` | bags; `sum_order` open | insertion order kept for scans, `WHERE`, `LIMIT` and `UNION ALL`, not for joins and `GROUP BY`; a double `sum` depends on the threads | [exec-row-order](duckdb-exec-row-order.json) |
-| settings | `settings` | none: options of the plan | eleven documented settings change values or order; five are checked | [exec-settings](duckdb-exec-settings.json) |
-| `sin`, `exp`, `pow`, … (`fp64`) | `platform` | black boxes with laws; a NaN's sign not observable | the platform's libm; a NaN an operation creates is negative on Linux x86_64, positive on macOS arm64 | [exec-platform](duckdb-exec-platform.json) |
+How each Substrait option is answered on DuckDB 2.0.0, native or by a shim,
+is the DuckDB section of the generated
+[realizability table](../../../docs/realizability.md#duckdb-200), with the
+facts each row rests on. A fact's `description` holds what DuckDB does and
+how sverify writes around it; the probes' observations (`sql` and `observed`
+in [probes.json](../replay/probes.json)) are DuckDB queries recorded as they
+run, under `TimeZone = 'UTC'` unless their setup sets it, and
+`--observations` reruns them without Lean.
 
 ## sverify: written plans and the harness
 

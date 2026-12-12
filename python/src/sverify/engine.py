@@ -44,8 +44,8 @@ from sverify._checker import (  # noqa: F401  (re-exported: `sverify.engine.chec
 from sverify._dialect import DialectDifference
 from sverify._plan_read import objects
 from sverify._scan import Native, Resident, Scan
-from sverify._store import instants_in_utc
 from sverify._unsupported import SverifyError
+from sverify._weighted import instants_in_utc
 from sverify.ibis_substrait import to_substrait_json
 from sverify.profiles import Finite
 from sverify.sql_lift._base import CONTEXT
@@ -179,7 +179,7 @@ class Connection:
         from sverify import profiles
 
         plugin = profiles.find(engine if engine is not None else _engines.default())
-        if plugin is None or not plugin.local:
+        if plugin is None or plugin.runtime is None or not plugin.runtime.local:
             raise _engines.not_installed(plugin.engine if plugin else engine) or ValueError(
                 f"unknown engine {engine!r}; expected one of {ENGINES}"
             )
@@ -771,7 +771,7 @@ def run_plan(
     connection's), over the tables of `con`. `"spark"` runs it
     on the local Spark session (`sverify_spark.engine.session`), and a Spark
     session as `engine` runs it there. Any other engine an installed package
-    registers (`sverify.profiles`, `ProfilePlugin.runner`) runs by its name,
+    registers (`sverify.profiles`, `Runtime.run`) runs by its name,
     or on a session of it, through that package's runner.
 
     DuckDB runs the SQL `sverify.engines.plan.to_sql` writes for the plan, Polars
@@ -809,7 +809,7 @@ def run_plan(
             ASOF JOIN where the writer can (`to_sql`'s `asof`). Other
             engines are not given any. Default: none.
         credentials: For an engine whose runner takes secrets
-            (`ProfilePlugin.credentials`): a secret's name or reference
+            (`Runtime.credentials`): a secret's name or reference
             (`sverify.io.Secret`) by keyword, in place of the plugin's
             default name. The runner gets each as a `Secret`, never a
             value. Default: the plugin's names, which `Report.run` and a
@@ -927,8 +927,8 @@ def _run_plan(
     """`run_plan`, and with `unchecked` the plan's marks (`Rel.marks`):
     `Report.run` passes them on a checked run, to an engine the checker names
     a `"marks_theorem"` for (ruling 223), whose runner takes the keyword.
-    `rows` is `to_sql`'s, given only to a runner whose `ProfilePlugin.rows`
-    is `"sequence"` (the others number no rows): `Report.run` passes
+    `rows` is `to_sql`'s, given only to a runner whose rows are
+    `"sequence"` (`Dialect.rows`; the others number no rows): `Report.run` passes
     `"multiset"` where the result needs no ordinal (`Report._run_rows`), and
     an incremental view where its lens doesn't read the order
     (`IncrementalView.lens_rows`)."""
@@ -936,7 +936,8 @@ def _run_plan(
 
     engine = engine or con.engine
     plugin = profiles.find(engine)
-    if plugin is None or plugin.runner is None:
+    runtime = plugin.runtime if plugin is not None else None
+    if plugin is None or runtime is None or runtime.run is None:
         raise _engines.not_installed(engine) or ValueError(
             f"unknown engine {engine!r}; expected one of {ENGINES}"
         )
@@ -952,33 +953,29 @@ def _run_plan(
         # has other nodes, so it runs with every check written instead.
         extra["unchecked"] = unchecked
     plan_json = written
-    if rows is not None and plugin.rows == "sequence":
+    if rows is not None and _engines.rows(plugin) == "sequence":
         extra["rows"] = rows
-    if plugin.credentials or credentials:
-        extra["credentials"] = _credentials(plugin, credentials or {})
-    out = plugin.runner(
-        con, plan_json, session, keep=keep, finite=finite, tie_free=tie_free, **extra
-    )
+    if runtime.credentials or credentials:
+        extra["credentials"] = _credentials(plugin.engine, runtime.credentials, credentials or {})
+    out = runtime.run(con, plan_json, session, keep=keep, finite=finite, tie_free=tie_free, **extra)
     return instants_in_utc(out) if isinstance(out, pa.Table) else out
 
 
-def _credentials(plugin: Any, given: Mapping[str, Any]) -> dict[str, Any]:
-    """The secrets `plugin`'s runner takes, as `Secret` references: the
-    caller's where given, else the plugin's default names."""
+def _credentials(engine: str, takes: Mapping[str, str], given: Mapping[str, Any]) -> dict[str, Any]:
+    """The secrets `engine`'s runner takes (`takes`, `Runtime.credentials`),
+    as `Secret` references: the caller's where given, else the default
+    names."""
     from sverify import _hooks
 
     as_secret = _hooks.secrets().as_secret
-    unknown = sorted(set(given) - set(plugin.credentials))
+    unknown = sorted(set(given) - set(takes))
     if unknown:
-        takes = ", ".join(repr(k) for k in sorted(plugin.credentials)) or "none"
+        names = ", ".join(repr(k) for k in sorted(takes)) or "none"
         raise ValueError(
-            f"engine {plugin.engine!r} takes no secret {', '.join(map(repr, unknown))}; "
-            f"its runner takes {takes} (ProfilePlugin.credentials)"
+            f"engine {engine!r} takes no secret {', '.join(map(repr, unknown))}; "
+            f"its runner takes {names} (Runtime.credentials)"
         )
-    return {
-        k: as_secret(given.get(k, name), f"{plugin.engine}'s {k}")
-        for k, name in plugin.credentials.items()
-    }
+    return {k: as_secret(given.get(k, name), f"{engine}'s {k}") for k, name in takes.items()}
 
 
 def run_guard_free(
@@ -994,7 +991,7 @@ def run_guard_free(
     its other per-row checks, on data that meets its preconditions. The
     assumed issues keep their checks. The engine's plugin names the theorem
     that covers the lowering without them
-    (`ProfilePlugin.guard_free_theorem`), and the checker names it per engine
+    (`Profile.guard_free_theorem`), and the checker names it per engine
     (`"guard_free_theorem"`, `SubstraitLean/Realize.lean`). That the writer
     computes the lowered plan is tested (`docs/trusted-base.md`, "What a
     proved engine run covers"). `rows`: as `_run_plan`'s.
@@ -1006,8 +1003,12 @@ def run_guard_free(
     from sverify import profiles
 
     plugin = profiles.find(engine)
-    run = plugin.run_tables if plugin is not None else None
-    covers = plugin.guard_free_theorem if plugin is not None and run is not None else ""
+    run = plugin.runtime.run_tables if plugin is not None and plugin.runtime else None
+    covers = (
+        plugin.profile.guard_free_theorem
+        if plugin is not None and plugin.profile and run is not None
+        else ""
+    )
     if run is None or not covers or theorem != covers:
         raise ValueError(
             f"no theorem covers {engine}'s writer without its guards"

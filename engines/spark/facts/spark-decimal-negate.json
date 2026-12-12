@@ -32,7 +32,8 @@
   "description": [
     "`-x` of a decimal with more than 34 significant digits rounds it to 34 digits, half to even, in both modes and on both paths: `-12345678901234567890123456789012345678` (a `DECIMAL(38,0)`) gives -12345678901234567890123456789012350000, and `-88926501604876820962013312199159205000` gives 88926501604876820962013312199159200000 (a tie, to the even digit). `abs(x)` returns a positive `x` unchanged and negates a negative one, so it rounds only those. At 10³⁸ - 1 the rounding reaches 10³⁸, which does not fit, so `-x` raises `NUMERIC_VALUE_OUT_OF_RANGE` even with ANSI off.",
     "`0 - x` is exact where its type keeps the scale: an `INT` 0 is `DECIMAL(10,0)`, so `0 - x` of a `DECIMAL(38,s)` needs 39 digits and, with `spark.sql.decimalOperations.allowPrecisionLoss` on (the default), keeps the scale up to `s = 6` and drops one digit past it, rounding half up: `0 - x` of a `DECIMAL(38,10)` is a `DECIMAL(38,9)` (spark-decimal-arith).",
-    "`Decimal.unary_-` negates the Scala `BigDecimal`, whose default `MathContext` is `DECIMAL128` (34 digits, `HALF_EVEN`); `Decimal.abs` calls it for a negative value only. Upstream bug SP-1."
+    "`Decimal.unary_-` negates the Scala `BigDecimal`, whose default `MathContext` is `DECIMAL128` (34 digits, `HALF_EVEN`); `Decimal.abs` calls it for a negative value only. Upstream bug SP-1.",
+    "Spark's SQL query tests at tag v4.3.0 hold no case that settles this: no case negates a decimal of more than 34 digits."
   ],
   "reference": "`negate` and `abs` of decimals are exact, and never overflow (the negation of a `DECIMAL(p,s)` fits it). Spark is wrong past 34 digits; a writer spells `-x` as `0 - x` and `abs(x)` as `CASE WHEN x < 0 THEN 0 - x ELSE x END`, exact for a scale up to 6; past it `0 - x` loses the last digit unless precision loss is off.",
   "status": "shimmed",

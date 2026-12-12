@@ -52,7 +52,7 @@ Never use a plain `uv run`: after a `pyproject.toml` or `uv.lock` change it rebu
 
 ## 4. Push and open
 
-- **Push once:** push finished work in one push. Every push queues a CI run, and GitHub runs at most 40 jobs at once for the repository, about a run and a half ([development.md, How CI picks jobs](../../../docs/development.md#how-ci-picks-jobs)).
+- **Push once:** push finished work in one push. Every push queues a CI run, and runs wait on each other for runner slots ([development.md, How CI picks jobs](../../../docs/development.md#how-ci-picks-jobs)).
 - **Open as ready:** open the PR ready for review, not as a draft (`gh pr create --base main`).
 - **Watch for the first failure:** follow the run with `gh pr checks <N> --watch --fail-fast` in the background. It returns when the first job fails, a median 9 min before `qa` turns red (`docs/build-performance.md`, "CI's wall time"), so the fix starts while the rest of the run finishes. Read that job's log, fix every failure the run shows by its end, and push once.
 - **Main merges:** merge `main` into the branch only when it conflicts, when mergeq refuses it as stale (base older than 6 h), or when the coordinator asks.

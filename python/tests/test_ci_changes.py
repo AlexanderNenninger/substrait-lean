@@ -119,7 +119,6 @@ SINGLE = [
     ("python/src/sverify/sql/snowflake.py", "code dbt dbtreplay evidence notebooks polars"),
     ("python/tests/_arrow_store.py", "code dbt polars python spark"),
     ("python/tests/ibis_replay/LICENSE-ibis", "code dbt evidence polars python spark"),
-    ("python/tests/lift_backlog.json", "backlog dbt ledger python"),
     ("python/tests/spark_session.py", "code dbt python spark"),
     ("python/tests/test_sql_snowflake.py", "code dbt polars python"),
     ("python/tools/sverify_dev/__init__.py", "code dbt polars python replay spark"),
@@ -136,10 +135,10 @@ def test_one_file(changes, path, expected):
 
 
 def test_docs_and_ledgers_run_no_code(changes):
-    files = ["docs/upstream/README.md", "engines/README.md", "python/tests/lift_backlog.json"]
+    files = ["docs/upstream/README.md", "engines/README.md"]
     out = changes.outputs("pull_request", "main", "feature", files)
     assert out["code"] == "false"
-    assert out["ledger"] == out["backlog"] == "true"
+    assert out["ledger"] == "true"
 
 
 def test_a_page_the_readme_test_runs_is_code(changes):
@@ -157,7 +156,6 @@ def test_a_stacked_pull_request_runs_static_only(changes):
     out = changes.outputs("pull_request", "claude/base", "feature", ["python/src/sverify/api.py"])
     assert out == {
         "ledger": "false",
-        "backlog": "false",
         "upstack": "true",
         "code": "false",
         "floats": "false",
@@ -224,6 +222,19 @@ def test_the_root_libraries_src_dirs_are_lean_inputs(changes):
 )
 def test_every_package_configuration_is_a_lean_input(changes, path):
     assert changes.outputs("pull_request", "main", "feature", [path])["proofs"] == "true"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        ".github/actions/setup-lean/action.yml",
+        ".github/actions/build-checker/action.yml",
+        "python/scripts/lean/packages.py",
+    ],
+)
+def test_a_new_cache_definition_warms_main_caches(changes, path):
+    """A changed cache path or key starts the cache afresh, so main's push must build it."""
+    assert changes.cache_inputs([path]) == [path]
 
 
 def test_float_bounds_still_warms_main_caches(changes):

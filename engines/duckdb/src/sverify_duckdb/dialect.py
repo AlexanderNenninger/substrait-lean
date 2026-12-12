@@ -33,10 +33,11 @@ timestamp 2⁶³ - 1 µs is DuckDB's `infinity` (and its range starts in 290309
 BC), which `date_trunc` leaves as it is.
 """
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+import functools
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, fields, is_dataclass
 from fractions import Fraction
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from sverify._unsupported import DECIMAL_38_38
 from sverify.black_box import BlackBox
@@ -48,7 +49,9 @@ from sverify.sql.core import (
     GuardIssue,
     Kind,
     Lst,
+    Un,
     Unsupported,
+    parse_plan,
     raised_issue,
 )
 
@@ -56,6 +59,62 @@ from sverify.sql.core import (
 def _order_by(order: Sequence[str]) -> str:
     """` ORDER BY …` of an ordered aggregate, nothing when it has no keys."""
     return f" ORDER BY {', '.join(order)}" if order else ""
+
+
+#: DuckDB's table in the checker's `--lowering-table`, by its
+#: `error_on_division_by_zero` setting: `on`, DuckDB's default and the one
+#: sverify runs DuckDB with. Under other settings DuckDB computes other
+#: values, and there is no proved table for them (#241).
+TABLE = "on"
+
+
+def _no_raise(message: str, dep: str) -> str:
+    raise ValueError(f"lowering table: an entry raises where none should ({message})")
+
+
+def _no_float(v: float) -> str:
+    raise ValueError(f"lowering table: a double literal where none should be ({v})")
+
+
+@functools.cache
+def _dtrunc_entry() -> Any:
+    from sverify.sql import lowering
+
+    tmpl = lowering.entry("duckdb", "Substrait.UnFn.dtrunc", k=0)
+    assert tmpl is not None, "DuckDB's table has a dtrunc entry at every scale"
+    return tmpl
+
+
+def _dtrunc(x: str, width: str = "HUGEINT") -> str:
+    """DuckDB's decimal cast to an integer as its entry writes it at every scale
+    (`Lowering.dtruncEntry`, through `--entry`): `dtrunc k (x − x % 10ᵏ)`, the cast as a
+    HUGEINT, which never raises on 38 digits, or as a BIGINT where the caller has the bound
+    that it cannot fail (`width`). The template has one shape at every scale, so it is read
+    at 0, once a process."""
+    from sverify.sql import lowering
+
+    assert width in ("HUGEINT", "BIGINT"), width
+    return lowering.render_template(
+        _dtrunc_entry(),
+        [x],
+        _no_raise,
+        _no_float,
+        str,
+        call=lambda name, xs: (
+            f"CAST({xs[0]} AS {width})" if name == "Substrait.UnFn.dtrunc" else None
+        ),
+    )
+
+
+def _decimal_text_38(node: Any) -> bool:
+    """Does the core term `node` cast a `DECIMAL(38, 38)` to a string?"""
+    if isinstance(node, Un) and node.op == "dtext" and node.digits == 38 and node.param == "38":
+        return True
+    if is_dataclass(node) and not isinstance(node, type):
+        return any(_decimal_text_38(getattr(node, f.name)) for f in fields(node))
+    if isinstance(node, (list, tuple)):
+        return any(_decimal_text_38(x) for x in node)
+    return False
 
 
 @dataclass(frozen=True)
@@ -68,6 +127,12 @@ class DuckDBDialect(Dialect):
     quantile_zero_rep: ClassVar[bool] = True
     # NaN equals NaN and sorts above `+inf` (duckdb-nan-order).
     nan_orders: ClassVar[bool] = True
+    # Never NULL too, by duckdb-current-timestamp-per-statement's probe (ruling
+    # 395, W5).
+    context_native: ClassVar[Mapping[str, tuple[str, str]]] = {
+        "now": ("CURRENT_TIMESTAMP", "timestamp[us, tz=UTC]"),
+        "today": ("CURRENT_DATE", "date32[day]"),
+    }
     orders_text: bool = True
     # Measured on homelab (ruling 212 C6, #1608 item 7): 10M rows, 4 threads,
     # 3.5× on a table, 2.0× behind a join, 1.9× with many groups, and 0.98× where
@@ -136,18 +201,14 @@ class DuckDBDialect(Dialect):
         # The generated, proved template of a decimal cast to an integer at every scale
         # (`Lowering.dtruncEntry`, ruling 284 as amended): `x − x % 10ᵏ` rendered
         # `trunc(x)` (duckdb-decimal-trunc), cast to HUGEINT, which never raises on 38 digits.
-        from sverify.sql import lowering
-
-        return lowering.render_dtrunc(a)
+        return _dtrunc(a)
 
     def decimal_to_int(self, a: str) -> str:
         # A bare `dtrunc` is the parser's only where its decimal has at most 18 integer
         # digits (`Parse.lean`, `Lowering.dtrunc_bare_fits`), so the entry's cast of
         # `trunc(x)` can be the BIGINT itself: it cannot fail, and it skips the HUGEINT
         # (ruling 284's X3, a third of the time, X5).
-        from sverify.sql import lowering
-
-        return lowering.render_dtrunc(a, "BIGINT")
+        return _dtrunc(a, "BIGINT")
 
     def float_to_int_or_null(self, x: str) -> str:
         # NULL where `float_to_int` raises: the template's `TRY_CAST` of the
@@ -171,6 +232,7 @@ class DuckDBDialect(Dialect):
             self.int_lit,
             self.guards,
             consts,
+            engine=TABLE,
         )
         # Wrap-arounds compute in HUGEINT: the result is a BIGINT again.
         return self.cast(sql, "int") if sql is not None and kind == "int" else sql
@@ -214,6 +276,17 @@ class DuckDBDialect(Dialect):
         top = f"CAST(CAST({hi} AS DECIMAL(38, 19)) * {10**19} AS HUGEINT) * {10 ** (s - 19)}"
         rest = f"CAST(({f} - {hi}) * {10**19} AS DECIMAL(38, {s - 19}))"
         return f"({whole} + {top} + CAST({rest} * {10 ** (s - 19)} AS HUGEINT))"
+
+    def refuse_plan(self, plan: dict) -> None:
+        """A plan that casts a `DECIMAL(38, 38)` to a string: the writer has no
+        wider decimal to print it from (`decimal_to_str`; D72, ruling 245, E6).
+        A plan the writer cannot read is not refused here."""
+        try:
+            root = parse_plan(plan).root
+        except Unsupported:
+            return
+        if _decimal_text_38(root):
+            raise ValueError(DECIMAL_38_38)
 
     def decimal_to_str(self, a: str, p: int, s: int) -> str:
         """DuckDB prints a `DECIMAL(p, p)` without its integer part (`.500`): the text of the
@@ -511,10 +584,10 @@ class DuckDBDialect(Dialect):
 
     def black_box(self, row: BlackBox, args: list[str]) -> str:
         # DuckDB's own function: the black box is pinned to it (#325).
-        return row.duckdb.format(*args)
+        return row.sql.format(*args)
 
     def black_box_agg(self, row: BlackBox, v: str) -> str:
-        return row.duckdb.format(v)
+        return row.sql.format(v)
 
     def date_part(self, part: str, ts: str) -> str:
         return self.cast(f"date_part({self.str_lit(part)}, {ts})", "int")
@@ -565,4 +638,7 @@ class DuckDBDialect(Dialect):
         return self.cast(f"({x} + to_months({self.int_lit(months)}))", kind)
 
 
+#: The DuckDB dialect `Node.to_sql` and `Report.to_sql` write.
 DUCKDB: Dialect = DuckDBDialect("duckdb")
+
+__all__ = ["DUCKDB"]

@@ -92,13 +92,13 @@
    "line": 277,
    "query": "c84618d718d7fbef",
    "cls": "skipped",
-   "reason": "unparsed"
+   "reason": "ties: ORDER BY a key not in the output"
   },
   {
    "line": 295,
    "query": "00bb9bf05fbe06f2",
    "cls": "skipped",
-   "reason": "unparsed"
+   "reason": "ties: ORDER BY a key not in the output"
   },
   {
    "line": 313,
@@ -169,7 +169,7 @@
    "line": 463,
    "query": "de51fe5a1e3a6e4d",
    "cls": "skipped",
-   "reason": "unparsed"
+   "reason": "ties: ORDER BY a key not in the output"
   },
   {
    "line": 476,

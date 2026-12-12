@@ -1,4 +1,4 @@
-import Sverify.DuckDB.LiftSearch
+import Sverify.DuckDB.LiftProof
 import Sverify.Core.Numeric
 import Init.Data.Option.Basic
 import Sverify.Core.Expr
@@ -82,20 +82,4 @@ theorem Substrait.liftReference.power_agree : ∀ (x y : Substrait.Value),
 abbrev Substrait.liftReference.power : Substrait.LiftEntry Substrait.Semantics.reference Substrait.DuckFn.power :=
   ⟨"{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}},{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":1}},\"rootReference\":{}}}}],\"functionReference\":8,\"options\":[],\"outputType\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}", Substrait.Expr.bin Substrait.BinFn.fpow (Substrait.Expr.field 0) (Substrait.Expr.field 1),
     Substrait.LiftEntry.of₂ rfl Substrait.liftReference.power_agree⟩
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.divInt)
-  ((Lean.Json.parse (Substrait.liftReference.divInt).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftReference.divInt).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.divDouble)
-  ((Lean.Json.parse (Substrait.liftReference.divDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftReference.divDouble).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.modDouble)
-  ((Lean.Json.parse (Substrait.liftReference.modDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftReference.modDouble).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.power)
-  ((Lean.Json.parse (Substrait.liftReference.power).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftReference.power).tmpl
 

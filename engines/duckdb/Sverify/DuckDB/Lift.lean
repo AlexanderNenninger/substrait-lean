@@ -1,6 +1,8 @@
 import Sverify.DuckDB.LiftCache
 import Sverify.DuckDB.Lift.Duckdb.Table
 import Sverify.DuckDB.Lift.Reference.Table
+import Sverify.DuckDB.Lift.Duckdb.Guards
+import Sverify.DuckDB.Lift.Reference.Guards
 
 /-!
 # The generated lift from DuckDB SQL (#268)

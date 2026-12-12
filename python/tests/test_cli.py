@@ -519,6 +519,11 @@ def test_several_targets_print_json_lines_and_one_sarif_run(tmp_path, capsys):
     rules = [r["id"] for r in sarif_run["tool"]["driver"]["rules"]]
     assert code == 1 and sarif_run["results"]
     assert all(rules[r["ruleIndex"]] == r["ruleId"] for r in sarif_run["results"])
+    code, out = run(capsys, "check", proved, unproved, "--format", "junit")
+    from xml.etree import ElementTree
+
+    root = ElementTree.fromstring(out)
+    assert code == 1 and [s.get("name") for s in root] == [proved, unproved]
 
 
 def test_fix_takes_one_target(tmp_path, capsys):
@@ -632,6 +637,20 @@ def test_github_annotations(tmp_path, capsys):
         "title=sverify may_be_false%3A paid::"
     )
     assert "::amount > 20: it may be FALSE" in line and "%0Acounterexample: " in line
+
+
+def test_junit(tmp_path, capsys):
+    from xml.etree import ElementTree
+
+    path = write(tmp_path, NOT_PROVED)
+    code, out = run(capsys, "check", str(path), "--format", "junit")
+    assert code == 1
+    suites = ElementTree.fromstring(out)
+    assert suites.tag == "testsuites"
+    [suite] = suites
+    assert suite.get("name") == str(path)
+    cases = list(suite)
+    assert cases and any(c.find("failure") is not None for c in cases)
 
 
 def test_sarif(tmp_path, capsys):

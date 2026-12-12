@@ -23,13 +23,13 @@ from collections.abc import Mapping, Sequence
 # An engine built from main beside PyPI's sverify of the same version number
 # fails deep inside sverify with a TypeError (#1585): check the interface first.
 from importlib.metadata import version as _version
-from typing import Any, Literal
+from typing import Any
 
 from ibis.backends.sql.datatypes import PySparkType
 
 from sverify import _meta
 
-if getattr(_meta, "PLUGIN_API", None) != 7:
+if getattr(_meta, "PLUGIN_API", None) != 8:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
         f"needs a sverify of its own build, found sverify {_meta.VERSION}: "
@@ -37,7 +37,7 @@ if getattr(_meta, "PLUGIN_API", None) != 7:
     )
 
 from sverify._unsupported import ISSUE_2849, MIN_MOD_GUARD, RANGE_GUARD
-from sverify.profiles import Finite, ProfilePlugin, Setting, SQLFrontEnd
+from sverify.profiles import Finite, Profile, ProfilePlugin, Setting, SQLFrontEnd
 from sverify_spark.store import SparkStore
 
 #: The settings Spark's profile assumes.
@@ -46,62 +46,55 @@ SETTINGS: tuple[Setting, ...] = (
         "spark.sql.ansi.enabled",
         (True,),
         "refuse",
-        ("spark-exec-settings", "spark-int-arith", "spark-int-divide", "spark-double-divide"),
-        "whether integer overflow, a zero divisor and a bad cast raise or give NULL or a "
+        affects="whether integer overflow, a zero divisor and a bad cast raise or give NULL or a "
         "wrapped value (overflow, on_division_by_zero, cast_failure)",
     ),
     Setting(
         "spark.sql.timestampType",
         ("timestamp_ntz",),
         "refuse",
-        ("spark-time-zones", "spark-type-names"),
-        "what TIMESTAMP means: an instant in the session time zone or a wall-clock time",
+        affects="what TIMESTAMP means: an instant in the session time zone or a wall-clock time",
     ),
     Setting(
         "spark.sql.session.timeZone",
         ("utc", "etc/utc"),
         "refuse",
-        ("spark-time-zones",),
-        "the wall clock the written SQL reads microseconds as (`unix_micros`, `timestamp_micros`)",
+        affects="the wall clock the written SQL reads microseconds as "
+        "(`unix_micros`, `timestamp_micros`)",
     ),
     Setting(
         "spark.sql.caseSensitive",
         (True,),
         "refuse",
-        ("spark-exec-settings",),
-        "whether columns `a` and `A` are one column",
+        affects="whether columns `a` and `A` are one column",
     ),
     Setting(
         "spark.sql.parser.escapedStringLiterals",
         (False,),
         "refuse",
-        ("spark-exec-settings",),
-        "how a backslash in a string literal reads",
+        affects="how a backslash in a string literal reads",
     ),
     Setting(
         "spark.sql.legacy.statisticalAggregate",
         (False,),
         "refuse",
-        ("spark-var-stddev", "spark-covar", "spark-corr"),
-        "whether a sample variance, covariance or correlation of one value is NULL or NaN "
+        affects="whether a sample variance, covariance or correlation of one value is NULL or NaN "
         "(stat_degenerate)",
-        ("stat_degenerate", "stat_algo"),
+        options=("stat_degenerate", "stat_algo"),
     ),
     Setting(
         "spark.sql.decimalOperations.allowPrecisionLoss",
         (True,),
         "refuse",
-        ("spark-decimal-arith",),
-        "the scale of a decimal result past 38 digits (decimal_rescale)",
-        ("decimal_rescale",),
+        affects="the scale of a decimal result past 38 digits (decimal_rescale)",
+        options=("decimal_rescale",),
     ),
     Setting(
         "spark.sql.legacy.percentileDiscCalculation",
         (False,),
         "refuse",
-        ("spark-quantile",),
-        "which value percentile_disc takes (quantile_interp)",
-        ("quantile_interp",),
+        affects="which value percentile_disc takes (quantile_interp)",
+        options=("quantile_interp",),
     ),
 )
 
@@ -211,11 +204,6 @@ def _dialect() -> Any:
     return SPARK
 
 
-#: What the runner writes for the rows (`ProfilePlugin.rows`): Spark tables have
-#: no row order, so ties and the rows of a `LIMIT` are open.
-ROWS: Literal["sequence", "multiset"] = "multiset"
-
-
 def _lift(query: str, schemas: Any, semantics: str) -> Any:
     """Spark's SQL lifted to a plan (`sverify_spark.sql`, no JVM), under the
     profile `semantics` names (`"spark"` or `"portable"`)."""
@@ -232,30 +220,32 @@ def _assumed(s: Setting) -> str:
 #: What Spark's SQL is read as (C1): the version and every setting the profile assumes.
 ASSUMES = "Spark 4.3.0 SQL under " + ", ".join(_assumed(s) for s in SETTINGS)
 
+
+class SparkRuntime(SparkStore):
+    """Spark's runtime: its store and its runs (`sverify.profiles.Runtime`)."""
+
+    version = staticmethod(_version)
+    restore = staticmethod(_restore)
+    run = staticmethod(_run)
+    session = staticmethod(_is_session)
+    modules = ("pyspark",)
+    read_settings = staticmethod(_read_settings)
+
+
+#: Spark's plugin, registered under the entry-point group `sverify.profiles`.
 PLUGIN = ProfilePlugin(
     "spark",
-    context_fact="spark-current-timestamp-per-query",
-    # Never NULL too, by the same fact's probe (ruling 395, W5).
-    context_native={
-        "now": ("current_timestamp()", "timestamp[us, tz=UTC]"),
-        "today": ("current_date()", "date32[day]"),
-    },
-    sql=SQLFrontEnd("spark", _lift, assumes=ASSUMES, types=PySparkType),
-    store=SparkStore,
     title="Spark",
-    profile=True,
-    translation="sverify's Spark SQL writer, with shims where Spark differs from the "
-    "reference, proved against Spark's facts (Rel.spark_sound) and tested against "
-    "the reference",
-    settings=SETTINGS,
-    installed_version=_version,
-    restore=_restore,
-    runner=_run,
-    rows=ROWS,
-    session=_is_session,
-    modules=("pyspark",),
-    read_settings=_read_settings,
+    profile=Profile(
+        context_fact="spark-current-timestamp-per-query",
+        translation="sverify's Spark SQL writer, with shims where Spark differs from the "
+        "reference, proved against Spark's facts (Rel.spark_sound) and tested against "
+        "the reference",
+        settings=SETTINGS,
+    ),
     dialect=_dialect,
+    sql=SQLFrontEnd("spark", _lift, assumes=ASSUMES, types=PySparkType),
+    runtime=SparkRuntime,
     refuses={
         "sverify_raise": (
             "Spark's SQL of the date guards exhausts its JVM's heap (a date from columns "
@@ -295,8 +285,6 @@ PLUGIN = ProfilePlugin(
     # The variance over a frame: Spark's own `VAR_*` and `STDDEV_*` (spark-var-stddev),
     # and `string_agg` in the window's order (spark-string-agg).
     window_functions=frozenset({"variance", "std_dev", "string_agg"}),
-    shim_text={
-        "null_order": "NULLs sorted as the reference sorts them",
-        "agg_nulls": "FIRST and LAST written to skip NULLs",
-    },
 )
+
+__all__ = ["PLUGIN", "SETTINGS"]

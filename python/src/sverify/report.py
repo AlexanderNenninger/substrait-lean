@@ -34,6 +34,7 @@ from sverify import _context, _decimals, _duckdb, _engines, _hooks
 from sverify import observation as _observation
 from sverify._checker import decode_double, run_checker
 from sverify._dialect import DialectDifference
+from sverify._lean_tables import issue_name
 from sverify._run_schema import declared_columns, int_range, null_message, range_message
 from sverify._run_schema import problems as schema_problems
 from sverify._unsupported import SverifyError, SverifyWarning, UnsupportedError
@@ -94,6 +95,17 @@ def _finite(strict: bool) -> Finite:
     return True if strict else "aggregates"
 
 
+def _data_size(n: int) -> str:
+    """`n` bytes in decimal units, up to TB: "24 B", "48.0 MB"."""
+    if n < 1000:
+        return f"{n} B"
+    units = ("kB", "MB", "GB", "TB")
+    size, i = n / 1000, 0
+    while size >= 1000 and i < len(units) - 1:
+        size, i = size / 1000, i + 1
+    return f"{size:,.1f} {units[i]}"
+
+
 def _transfer_failure(f: Mapping[str, Any]) -> str:
     """Why the reference's proof does not carry over to Substrait at one option."""
     where = f"{f['group']}'s {f['option']}" if f.get("group") else f["option"]
@@ -152,7 +164,7 @@ class Meaning:
     on DuckDB cites, and the portable route's is shown beside it
     ([engine profiles](https://github.com/AlexanderNenninger/sverify/blob/main/docs/engine-profiles.md))."""
 
-    profile: str
+    semantics: str
     """The engine whose profile the plan's meaning is under."""
     proved: bool
     """Every postcondition holds on every result that profile allows."""
@@ -185,7 +197,7 @@ class Meaning:
             return None
         opts = j.get("options") or []
         return cls(
-            profile=j["profile"],
+            semantics=j["profile"],
             proved=bool(j.get("ok"))
             and all(e.get("proved", False) for e in j.get("ensures") or []),
             with_checks=bool(j.get("with_checks")),
@@ -204,12 +216,12 @@ class Meaning:
             why = f": {', '.join(self.open)} allow more" if self.open else ""
             if self._any_value:
                 why += f"; at {', '.join(self._any_value)}, {self._any_value_label}"
-            return f"under {self.profile}'s own profile: not proved{why}"
+            return f"under {self.semantics}'s own profile: not proved{why}"
         checks = " with checks (the assumed issues, on the data)" if self.with_checks else ""
         if portable:
-            return f"under {self.profile}'s own profile: proved{checks}"
+            return f"under {self.semantics}'s own profile: proved{checks}"
         return (
-            f"under {self.profile}'s own profile: proved{checks}, though not on the portable "
+            f"under {self.semantics}'s own profile: proved{checks}, though not on the portable "
             "route, which runs rest on"
         )
 
@@ -218,12 +230,12 @@ class Meaning:
         reference's beside it."""
         if self.proved:
             checks = " with checks (the assumed issues, on the data)" if self.with_checks else ""
-            head = f"verdict under {self.profile}'s own profile: proved{checks}"
+            head = f"verdict under {self.semantics}'s own profile: proved{checks}"
         else:
             why = f": {', '.join(self.open)} allow more" if self.open else ""
             if self._any_value:
                 why += f"; at {', '.join(self._any_value)}, {self._any_value_label}"
-            head = f"verdict under {self.profile}'s own profile: not proved{why}"
+            head = f"verdict under {self.semantics}'s own profile: not proved{why}"
         tail = "proved" if self._portable else "not proved"
         return f"{head}; under the portable semantics: {tail}"
 
@@ -357,7 +369,10 @@ FINITE_ASSUMED = (
 
 
 #: The kind of an operation on finite doubles that may give `±∞` (#575).
-INFINITE = "overflow to infinity"
+INFINITE = issue_name("infinite")
+
+#: The kind of a `SUM` that may leave its type.
+SUM_OVERFLOW = issue_name("sumWraps")
 
 
 #: What a report suggests for an operation that may overflow to `±∞` (#575).
@@ -391,7 +406,7 @@ CONSTANT_HINT = (
 
 def _sum(issue: Issue) -> bool:
     """Whether `issue` is a `SUM` that may leave its type."""
-    return issue.kind == "SUM overflow"
+    return issue.kind == SUM_OVERFLOW
 
 
 def _assumption(issue: Issue) -> str:
@@ -1062,7 +1077,7 @@ class Report:
         """The contract `to_substrait` embeds, as JSON, for a sidecar file."""
         return _hooks.export().contract_json(self, shims=shims)
 
-    def to_sql(self, dialect: Any = "duckdb", *, optimize: bool = False) -> str:
+    def to_sql(self, dialect: Any = None, *, optimize: bool = False) -> str:
         """The verified plan as SQL whose meaning is the proof's, in
         `dialect`.
 
@@ -1083,8 +1098,9 @@ class Report:
         (`check_inputs`).
 
         Args:
-            dialect: `"duckdb"` (the default), `"snowflake"` or `"spark"`,
-                or a `Dialect` (`sverify.sql.dialect_of`).
+            dialect: `"duckdb"`, `"snowflake"` or `"spark"`, or a `Dialect`
+                (`sverify.sql.dialect_of`). Default: the default engine's
+                (DuckDB's where it is installed).
             optimize: Write the plan the checker rewrote with the facts of
                 the preconditions (`docs/optimizations.md`, "The gate"), where
                 it gave one. It gives the plan's rows only on data that meets
@@ -1149,7 +1165,7 @@ class Report:
         type, so the SQL gives what the user's own did. The plan was proved
         for a one-row input with non-null columns (ruling 391, M5): the
         engine's fact gives one value per statement, and says it is never
-        NULL (`ProfilePlugin.context_native`), and the SQL is one statement.
+        NULL (`Dialect.context_native`), and the SQL is one statement.
 
         Raises:
             ValueError: The dialect has no such fact, the SQL is more than one
@@ -1161,20 +1177,20 @@ class Report:
 
         reads = "the plan reads CURRENT_TIMESTAMP or CURRENT_DATE"
         plugin = plugins().get(d.name)
-        if plugin is None or not plugin.context_fact:
+        if plugin is None or plugin.profile is None or not plugin.profile.context_fact:
             raise ValueError(
                 f"{reads}, and {d.name} has no engine fact that gives them one value per "
                 "statement, so its own functions would not be the one-row input the plan was "
                 "proved for; run the plan with report.run, which binds the context"
             )
-        if not plugin.context_native:
+        if not d.context_native:
             raise ValueError(
                 f"{reads}, and the {d.name} fact does not say that they are never NULL, which "
                 "the plan was proved for; run the plan with report.run, which binds the context"
             )
         assert self._context is not None
         for col in self._context:
-            want = plugin.context_native.get(col.name)
+            want = d.context_native.get(col.name)
             if want is None or str(col.type) != want[1]:
                 raise ValueError(
                     f"{reads}: the context's column {col.name!r} has type {col.type}, "
@@ -1187,7 +1203,7 @@ class Report:
                 "own functions could give each its own value; run the plan with report.run"
             )
         columns = ", ".join(
-            f"{plugin.context_native[c.name][0]} AS {d.quote(c.name)}" for c in self._context
+            f"{d.context_native[c.name][0]} AS {d.quote(c.name)}" for c in self._context
         )
         cte = f"{d.quote(_context.CONTEXT)} AS (SELECT {columns})"
         note = (
@@ -1279,7 +1295,7 @@ class Report:
         shared: Shared | None = None,
     ) -> tuple[Literal["multiset"] | None, str | None]:
         """What a run on `target` hands a runner that numbers the rows to keep
-        Lean's order (`ProfilePlugin.rows`), and why it keeps the numbering
+        Lean's order (`Dialect.rows`), and why it keeps the numbering
         where it does (ruling 223 O2, ruling 300 Q4).
 
         - Under a lens whose `rows` is not `"sequence"`, and without a
@@ -1371,7 +1387,7 @@ class Report:
             or streaming == "require"
             or self._asof_checks
             or plugin is None
-            or plugin.rows != "sequence"
+            or _engines.rows(plugin) != "sequence"
             or self.internal_plan is None
             or plan != written_plan(self.internal_plan)
         ):
@@ -1866,7 +1882,7 @@ class Report:
             self._check_schema(con, target)
         self._check_asof_pairs(con, engine, skip=self._native_asof(plan, run_engine))
         plugin = profiles.find(target)
-        fallbacks = plugin.fallbacks if plugin is not None else None
+        fallbacks = plugin.runtime.fallbacks if plugin is not None and plugin.runtime else None
         if (
             plugin is not None
             and fallbacks is not None
@@ -1945,10 +1961,10 @@ class Report:
                     con, engine, str(target), plan, reproducible, streaming, finite
                 )
                 self._check_margins(con, engine, target, reproducible is not None, shared)
-            # A runner that numbers the rows to keep Lean's order (`ProfilePlugin.rows`)
+            # A runner that numbers the rows to keep Lean's order (`Dialect.rows`)
             # leaves the numbering out where the observation doesn't read the order
             # (`_run_rows`, ruling 300 Q4).
-            if plugin is not None and plugin.rows == "sequence":
+            if plugin is not None and _engines.rows(plugin) == "sequence":
                 rows, kept = self._run_rows(
                     str(target), checked=checked, reproducible=reproducible, shared=shared
                 )
@@ -2084,14 +2100,14 @@ class Report:
                 if deterministic:
                     raise PreconditionError(msg)
                 warnings.warn(InferredWarning(msg, self), stacklevel=3)
-            # Where the runner leaves ties and a LIMIT's rows open (`ProfilePlugin.rows`),
+            # Where the runner leaves ties and a LIMIT's rows open (`Dialect.rows`),
             # the check and the run each pick their own: its count says nothing
             # about the run's sums. The ordinal of `rows="sequence"` makes them one,
             # and `Report.run` keeps it for such a check (`_run_rows`).
             runner = profiles.find(target)
             if (
                 runner is not None
-                and runner.rows == "multiset"
+                and _engines.rows(runner) == "multiset"
                 and (what := self._margin_choices(target, shared))
             ):
                 if self._on_inferred != "warn":
@@ -2150,7 +2166,7 @@ class Report:
         plan_text: str,
     ) -> None:
         """Record the nodes of the plan the engine runs outside its chosen
-        executor (`ProfilePlugin.fallbacks`: Polars's in-memory nodes of its
+        executor (`Runtime.fallbacks`: Polars's in-memory nodes of its
         streaming plan) in its route, and refuse it with
         `streaming="require"` if it has any."""
         from sverify import routes
@@ -2167,7 +2183,7 @@ class Report:
             refused = routes.Route(
                 engine=engine,
                 taken=None,
-                profile=chosen.profile if chosen is not None else self.semantics,
+                semantics=chosen.semantics if chosen is not None else self.semantics,
                 why=(
                     f"{len(nodes)} node(s) of the streaming plan run on the in-memory engine "
                     f"(streaming='require'): "
@@ -2442,7 +2458,7 @@ class Report:
 
     def route(
         self,
-        engine: Any,
+        engine: Any = None,
         route: RouteKind | Literal["auto"] = "auto",
         *,
         reproducible: Lenses | None = None,
@@ -2453,7 +2469,7 @@ class Report:
 
         Args:
             engine: The engine's name (`"duckdb"`, `"polars"`, …) or a Spark
-                session.
+                session. Default: the default engine (`sv.connect()`'s).
             route: `"auto"` (the default) tries the routes in turn; a route
                 by name (`"native"`, `"translated"`, `"transfer"`,
                 `"recheck"`) is taken or refused.
@@ -2470,8 +2486,10 @@ class Report:
             EngineSettingsError: A setting the engine's profile depends on
                 differs from its facts'.
         """
+        from sverify import _engines
         from sverify import routes as _routes
 
+        engine = _engines.default() if engine is None else engine
         return _routes.choose(self, engine, route, reproducible=reproducible)
 
     def _all_hints(self) -> list[str]:
@@ -2570,11 +2588,20 @@ class Report:
             under = " under the portable semantics" if self._reference_only else ""
             lines.append(f"Known about the output{under}:")
             if self.rows is not None:
-                lines.append(f"  rows: at most {self.rows:,}")
+                lines.append(f"  {self._rows_line()}")
             lines += [f"  {name}: {value}" for name, value in self.facts.items()]
         if self._no_facts:
             lines.append(self._no_facts[0].upper() + self._no_facts[1:])
         return "\n".join(lines)
+
+    def _rows_line(self) -> str:
+        """The output's row bound, with its data size where Lean bounds a
+        row's bytes too (`Rel.bytes_le_capped_all`, #219)."""
+        line = f"rows: at most {self.rows:,}"
+        width = self._relations[0].row_bytes if self._relations else None
+        if self.rows is None or width is None:
+            return line
+        return f"{line} × {width:,} B = {_data_size(self.rows * width)} of data"
 
     def _fk_notes(self) -> list[str]:
         """The left joins the proofs read through a declared foreign key."""
@@ -2710,7 +2737,7 @@ class Report:
             under = " under the portable semantics" if self._reference_only else ""
             lines.append(f"known about the output{under}:")
             if self.rows is not None:
-                lines.append(f"  rows: at most {self.rows:,}")
+                lines.append(f"  {self._rows_line()}")
             lines += [f"  {name}: {value}" for name, value in self.facts.items()]
         if self._no_facts:
             lines.append(self._no_facts[0].upper() + self._no_facts[1:])

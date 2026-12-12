@@ -205,68 +205,94 @@ def codeOne : Int := 2 * 2 ^ 1074 + 1
 def scalarRows : List Scalar := [
   -- `base64(encode(s))`: the UTF-8 bytes of `s` in base64 (DuckDB's `base64`
   -- takes a BLOB). Not NULL for a string.
-  { name := "base64", args := [.str], result := .str, laws := [.nonNull], sample := .str "" },
+  { name := "base64", sql := "base64(encode({0}))",
+    args := [.str], result := .str, laws := [.nonNull], sample := .str "" },
   -- `printf(fmt, x)` and `format(fmt, x)` of one value (#328): C's and
   -- Python's format strings. Strict, and raise on a format that does not fit
   -- the value (`printf('%d', 'x')`, `format('{} {}', 1)`). DuckDB formats a
   -- signed integer as a BIGINT whatever its width, so `x` is an `atom`.
-  { name := "printf", args := [.str, .atom], result := .str, raises := .sometimes,
+  { name := "printf", sql := "printf({0}, {1})",
+    args := [.str, .atom], result := .str, raises := .sometimes,
     laws := [.nonNull], sample := .str "" },
-  { name := "format", args := [.str, .atom], result := .str, raises := .sometimes,
+  { name := "format", sql := "format({0}, {1})",
+    args := [.str, .atom], result := .str, raises := .sometimes,
     laws := [.nonNull], sample := .str "" },
   -- `octet_length(encode(s))` and `strlen(s)`: the number of UTF-8 bytes of
   -- `s` (#328). Lean evaluates them.
-  { name := "octet_length", args := [.str], result := .int, laws := [.nonNull, .atLeast 0],
+  { name := "octet_length", sql := "octet_length(encode({0}))",
+    args := [.str], result := .int, laws := [.nonNull, .atLeast 0],
     sample := .int 0 },
-  { name := "strlen", args := [.str], result := .int, laws := [.nonNull, .atLeast 0],
+  { name := "strlen", sql := "strlen({0})",
+    args := [.str], result := .int, laws := [.nonNull, .atLeast 0],
     sample := .int 0 },
   -- `signbit(x)`: the sign bit of a double (#328), TRUE for `-0.0` and a
   -- negative NaN. The model's codes keep a zero's sign and have one NaN
   -- (`core/Sverify/Core/Float.lean`), so Lean evaluates it away from NaN.
-  { name := "signbit", args := [.double], result := .bool, laws := [.nonNull],
+  { name := "signbit", sql := "signbit({0})",
+    args := [.double], result := .bool, laws := [.nonNull],
     sample := .bool false },
   -- `yearweek(d)`: the ISO year times 100 plus the ISO week, the week
   -- subtracted in the years up to 0 (`duckdb-yearweek`). NULL for an
   -- infinite date, and before 5877641-01-04 BC (`yearweekMin`), where DuckDB
   -- raises, as `date_part` is NULL outside chrono's dates. The bounds are
-  -- those of DuckDB's dates, to 5881580 AD. Lean evaluates it.
-  { name := "yearweek", args := [.date], result := .int,
+  -- those of DuckDB's dates, to 5881580 AD. Lean evaluates it. The SQL is
+  -- NULL where DuckDB 2.0.0 raises (DD-20, fixed in 2.0.1): the guard goes
+  -- when the DuckDB floor becomes 2.0.1 (D70).
+  { name := "yearweek",
+    sql := "(CASE WHEN {0} >= DATE '5877641-01-04 (BC)' THEN yearweek({0}) END)",
+    args := [.date], result := .int,
     laws := [.atLeast (-587764053), .atMost 588158053], sample := .int 0 },
   -- The vector functions of lists of doubles (#327). Each raises where a
   -- list holds a NULL or the two differ in length. `list_cosine_similarity`
   -- is NULL for empty lists, NaN where a list is zero or holds NaN or an
   -- infinity, and else in [-1, 1] (`duckdb-list-vectors`): at least `-1.0`,
   -- as NaN is above every number. `array_*` are the same functions.
-  { name := "list_cosine_similarity", args := [.doubles, .doubles], result := .double,
+  { name := "list_cosine_similarity", sql := "list_cosine_similarity({0}, {1})",
+    args := [.doubles, .doubles], result := .double,
     raises := .sometimes, laws := [.atLeast (-codeOne)], sample := .float 0 },
   -- `1 - list_cosine_similarity`: in [0, 2], NaN or NULL likewise.
-  { name := "list_cosine_distance", args := [.doubles, .doubles], result := .double,
+  { name := "list_cosine_distance", sql := "list_cosine_distance({0}, {1})",
+    args := [.doubles, .doubles], result := .double,
     raises := .sometimes, laws := [.atLeast 0], sample := .float 0 },
   -- The Euclidean distance: `0.0` for empty lists, so not NULL.
-  { name := "list_distance", args := [.doubles, .doubles], result := .double,
+  { name := "list_distance", sql := "list_distance({0}, {1})",
+    args := [.doubles, .doubles], result := .double,
     raises := .sometimes, laws := [.nonNull, .atLeast 0], sample := .float 0 },
-  { name := "list_inner_product", args := [.doubles, .doubles], result := .double,
+  { name := "list_inner_product", sql := "list_inner_product({0}, {1})",
+    args := [.doubles, .doubles], result := .double,
     raises := .sometimes, laws := [.nonNull], sample := .float 0 },
-  { name := "list_negative_inner_product", args := [.doubles, .doubles], result := .double,
+  { name := "list_negative_inner_product", sql := "list_negative_inner_product({0}, {1})",
+    args := [.doubles, .doubles], result := .double,
     raises := .sometimes, laws := [.nonNull], sample := .float 0 },
-  -- Of lists of length 3; it raises on others.
-  { name := "array_cross_product", args := [.doubles, .doubles], result := .doubles,
+  -- Of lists of length 3; it raises on others. DuckDB's is a DOUBLE[3], the
+  -- model's a list.
+  { name := "array_cross_product", sql := "CAST(array_cross_product({0}, {1}) AS DOUBLE[])",
+    args := [.doubles, .doubles], result := .doubles,
     raises := .sometimes, laws := [.nonNull], sample := .list [] },
   -- `bit_count(x)` of a BIGINT: the number of its 64 bits that are 1, in
   -- two's complement (#326). DuckDB counts the bits of the argument's own
   -- width, so the lift takes BIGINTs only. Lean evaluates it.
-  { name := "bit_count", args := [.int], result := .int,
+  { name := "bit_count", sql := "bit_count({0})", args := [.int], result := .int,
     laws := [.nonNull, .atLeast 0, .atMost 64], sample := .int 0 },
   -- `list_sum(l)` of integers: the sum of the values, NULLs skipped, NULL
   -- without any (#327). DuckDB's is a HUGEINT; the model's a BIGINT, which
-  -- raises past its range, as `SUM`. Lean evaluates it.
-  { name := "list_sum", args := [.ints], result := .int, raises := .sometimes,
+  -- raises past its range, as `SUM`: the SQL's raise is sverify's tagged
+  -- check, as a written cast's (`narrow`), on the sum bound once per row.
+  -- Lean evaluates it.
+  { name := "list_sum",
+    sql := "list_transform([list_sum({0})], lambda s: CASE"
+      ++ " WHEN s NOT BETWEEN -9223372036854775808 AND 9223372036854775807"
+      ++ " THEN CAST(error(concat('sverify: list_sum out of range: ',"
+      ++ " CAST(s AS VARCHAR))) AS BIGINT)"
+      ++ " ELSE CAST(s AS BIGINT) END)[1]",
+    args := [.ints], result := .int, raises := .sometimes,
     sample := .int 0 },
   -- `string_split(s, sep)`: the pieces of `s` between the occurrences of
   -- `sep`, found left to right without overlapping; its characters (code
   -- points) for `sep = ''`, and `['']` for `s = ''` (#808). NULL for a NULL
   -- `s`, and `[s]` for a NULL `sep`, so not strict. Lean evaluates it.
-  { name := "string_split", args := [.str, .str], result := .strs, strict := false,
+  { name := "string_split", sql := "string_split({0}, {1})",
+    args := [.str, .str], result := .strs, strict := false,
     laws := [.nonNull], sample := .list [.str ""] },
   -- `CAST(s AS t)` and `TRY_CAST(s AS t)` of a string (#806), DuckDB's rules
   -- (`duckdb-cast-varchar`): spaces around, signs, fractions and exponents
@@ -274,53 +300,71 @@ def scalarRows : List Scalar := [
   -- `y`/`1`, ISO dates and times. `CAST` raises on a string DuckDB rejects,
   -- so it is not NULL for a string; `TRY_CAST` is NULL there. Lean evaluates
   -- a subset (`engines/duckdb/Sverify/DuckDB/VarcharCasts.lean`).
-  { name := "varchar_bigint", args := [.str], result := .int, raises := .sometimes,
+  { name := "varchar_bigint", sql := "CAST({0} AS BIGINT)",
+    args := [.str], result := .int, raises := .sometimes,
     laws := [.nonNull], sample := .int 0 },
-  { name := "try_varchar_bigint", args := [.str], result := .int, sample := .int 0 },
-  { name := "varchar_double", args := [.str], result := .double, raises := .sometimes,
+  { name := "try_varchar_bigint", sql := "TRY_CAST({0} AS BIGINT)",
+    args := [.str], result := .int, sample := .int 0 },
+  { name := "varchar_double", sql := "CAST({0} AS DOUBLE)",
+    args := [.str], result := .double, raises := .sometimes,
     laws := [.nonNull], sample := .float 0 },
-  { name := "try_varchar_double", args := [.str], result := .double, sample := .float 0 },
-  { name := "varchar_boolean", args := [.str], result := .bool, raises := .sometimes,
+  { name := "try_varchar_double", sql := "TRY_CAST({0} AS DOUBLE)",
+    args := [.str], result := .double, sample := .float 0 },
+  { name := "varchar_boolean", sql := "CAST({0} AS BOOLEAN)",
+    args := [.str], result := .bool, raises := .sometimes,
     laws := [.nonNull], sample := .bool false },
-  { name := "try_varchar_boolean", args := [.str], result := .bool, sample := .bool false },
-  { name := "varchar_date", args := [.str], result := .date, raises := .sometimes,
+  { name := "try_varchar_boolean", sql := "TRY_CAST({0} AS BOOLEAN)",
+    args := [.str], result := .bool, sample := .bool false },
+  { name := "varchar_date", sql := "CAST({0} AS DATE)",
+    args := [.str], result := .date, raises := .sometimes,
     laws := [.nonNull], sample := .date 0 },
-  { name := "try_varchar_date", args := [.str], result := .date, sample := .date 0 },
-  { name := "varchar_timestamp", args := [.str], result := .timestamp, raises := .sometimes,
+  { name := "try_varchar_date", sql := "TRY_CAST({0} AS DATE)",
+    args := [.str], result := .date, sample := .date 0 },
+  { name := "varchar_timestamp", sql := "CAST({0} AS TIMESTAMP)",
+    args := [.str], result := .timestamp, raises := .sometimes,
     laws := [.nonNull], sample := .ts 0 },
-  { name := "try_varchar_timestamp", args := [.str], result := .timestamp, sample := .ts 0 }]
+  { name := "try_varchar_timestamp", sql := "TRY_CAST({0} AS TIMESTAMP)",
+    args := [.str], result := .timestamp, sample := .ts 0 }]
 
 /-- The aggregate black boxes. -/
 def aggregateRows : List Aggregate := [
   -- `entropy(x)`: the Shannon entropy, in bits, of the counts of the
   -- distinct values; `0.0` without values. A double at least `+0.0`.
-  { name := "entropy", arg := .any, result := .double, empty := .float 0,
+  { name := "entropy", sql := "entropy({0})", arg := .any, result := .double, empty := .float 0,
     laws := [.nonNull, .atLeast 0], sample := .float 0 },
   -- The statistical aggregates of doubles (#326); the parser converts
   -- integers to doubles, as DuckDB does. NULL without values.
   -- `product(x)`: the product, in DuckDB's order.
-  { name := "product", arg := .double, result := .double, laws := [.nonNull], sample := .float 0 },
+  { name := "product", sql := "product({0})",
+    arg := .double, result := .double, laws := [.nonNull], sample := .float 0 },
   -- `kahan_sum(x)` (also `fsum`, `sumkahan`) and `favg(x)`: a compensated sum and its
   -- mean (classic Kahan at 2.0.0, `duckdb-kahan-sum`; Neumaier at 2.0.1,
   -- `duckdb-fsum-infinity`).
-  { name := "kahan_sum", arg := .double, result := .double, laws := [.nonNull], sample := .float 0 },
-  { name := "favg", arg := .double, result := .double, laws := [.nonNull], sample := .float 0 },
+  { name := "kahan_sum", sql := "kahan_sum({0})",
+    arg := .double, result := .double, laws := [.nonNull], sample := .float 0 },
+  { name := "favg", sql := "favg({0})",
+    arg := .double, result := .double, laws := [.nonNull], sample := .float 0 },
   -- `sem(x)`: the standard error of the mean, `0.0` for one value.
-  { name := "sem", arg := .double, result := .double, laws := [.nonNull, .atLeast 0],
+  { name := "sem", sql := "sem({0})",
+    arg := .double, result := .double, laws := [.nonNull, .atLeast 0],
     sample := .float 0 },
   -- `mad(x)`: the median of the absolute deviations from the median.
-  { name := "mad", arg := .double, result := .double, laws := [.nonNull, .atLeast 0],
+  { name := "mad", sql := "mad({0})",
+    arg := .double, result := .double, laws := [.nonNull, .atLeast 0],
     sample := .float 0 },
   -- `kurtosis(x)` (of a sample, NULL for fewer than 4 values),
   -- `kurtosis_pop(x)` (NULL for fewer than 2 values) and `skewness(x)` (for
   -- fewer than 3), both NULL also for equal ones. They raise where a moment is out of range: on an infinity
   -- or NaN, or a value whose fourth (third, for `skewness`) power
   -- overflows, from about `1e77` (`duckdb-moments`).
-  { name := "kurtosis", arg := .double, result := .double, raises := .sometimes,
+  { name := "kurtosis", sql := "kurtosis({0})",
+    arg := .double, result := .double, raises := .sometimes,
     sample := .float 0 },
-  { name := "kurtosis_pop", arg := .double, result := .double, raises := .sometimes,
+  { name := "kurtosis_pop", sql := "kurtosis_pop({0})",
+    arg := .double, result := .double, raises := .sometimes,
     sample := .float 0 },
-  { name := "skewness", arg := .double, result := .double, raises := .sometimes,
+  { name := "skewness", sql := "skewness({0})",
+    arg := .double, result := .double, raises := .sometimes,
     sample := .float 0 }]
 
 end DuckDB

@@ -57,6 +57,28 @@ def test_refused_models_say_why(result: sverify_dbt.CheckResult) -> None:
     assert all(t.status == "not_checked" for t in result["org_depth"].tests)
 
 
+def test_a_model_refused_before_it_is_read_keeps_its_tests(make_project) -> None:
+    """A model DuckDB cannot plan is refused before its tests are read: they
+    are listed as not checked, so the result's counts include them (#1487)."""
+    root = make_project(
+        {
+            "models/bad.sql": "select no_such_function(1) as x",
+            "models/schema.yml": """\
+            version: 2
+            models:
+              - name: bad
+                columns:
+                  - name: x
+                    data_tests: [unique, not_null]
+            """,
+        }
+    )
+    res = sverify_dbt.check(root, counterexamples=0)
+    assert "DuckDB cannot plan the compiled SQL" in (res["bad"].refused or "")
+    assert statuses(res["bad"]) == {"unique(x)": "not_checked", "not_null(x)": "not_checked"}
+    assert "2 test(s)" in res.summary()
+
+
 def test_a_surrogate_key_is_never_null(result: sverify_dbt.CheckResult) -> None:
     """md5 is lifted (#725): the key is never NULL, and not shown unique,
     since md5 is not injective."""
@@ -182,7 +204,19 @@ def test_cli(shop: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert out.startswith("stg_orders (models/staging/stg_orders.sql)")
     assert "customer_history" not in out
     assert (
-        main(["check", str(shop), "--fail-on", "unproved", "--json", "--counterexamples", "0"]) == 1
+        main(
+            [
+                "check",
+                str(shop),
+                "--fail-on",
+                "unproved",
+                "--format",
+                "json",
+                "--counterexamples",
+                "0",
+            ]
+        )
+        == 1
     )
     data = json.loads(capsys.readouterr().out)
     assert {m["name"] for m in data["items"]} >= {"stg_orders", "org_depth"}

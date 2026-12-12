@@ -86,7 +86,8 @@
   },
   "description": [
     "`a % b` on doubles is Java's `%`, C's `fmod`: the dividend's sign (`-7.5 % 2` is -1.5, `7.5 % -2` 1.5), `-6.0 % 2` is -0.0, `5 % inf` 5, `inf % 2` NaN. A zero divisor raises `REMAINDER_BY_ZERO` under ANSI and is NULL without it.",
-    "`pmod(a, b)` is `r = a % b`, then `(r + b) % b` when `r < 0` and `r` otherwise (`MathUtils.pmod`): `pmod(-7.5, 2)` is 0.5 and `pmod(-5, inf)` NaN, but a nonnegative remainder comes back as it is, also for a negative `b` (`pmod(4.76, -3.625)` is 1.135) and for -0.0 (`pmod(-0.0, 5)` is -0.0)."
+    "`pmod(a, b)` is `r = a % b`, then `(r + b) % b` when `r < 0` and `r` otherwise (`MathUtils.pmod`): `pmod(-7.5, 2)` is 0.5 and `pmod(-5, inf)` NaN, but a nonnegative remainder comes back as it is, also for a negative `b` (`pmod(4.76, -3.625)` is 1.135) and for -0.0 (`pmod(-0.0, 5)` is -0.0).",
+    "Spark's SQL query tests at tag v4.3.0 hold no case that settles this: its `%`, `mod` and `pmod` cases are on integers and decimals only."
   ],
   "reference": "`modulus` on doubles (sverify's `sverify_fmod`): the truncated remainder (`fmod`), with a zero divisor an error as on integers, and `fmod(x, ±inf) = x`; `inf % y` is a domain issue (`nan_creation`), and the zero is `ONE_ZERO`. Spark's `%` under ANSI is native but for the sign of a zero remainder.",
   "status": "open",

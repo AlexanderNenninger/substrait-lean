@@ -26,6 +26,7 @@ from hypothesis import strategies as st
 from _repo import needs_repo
 from sverify._fired import fired_check
 from sverify.engine import connect, put_table, run_plan, substrait_json, written_plan
+from sverify.plan_json import Unsupported as LiftRefused
 from sverify.sql import Unsupported, to_sql
 from sverify.testing import canonical
 from sverify_duckdb.dialect import DUCKDB
@@ -43,8 +44,6 @@ from test_sql_snowflake import (
 )
 from test_time import D32_POINTS, DAY, MAX, MIN, PARTS, TS_MAX, TS_MIN, UNITS, anywhere
 
-pytestmark = pytest.mark.backend("spark")
-
 
 def spark_sql(plan: dict, tie_free: bool = False) -> str:
     """The query, or the reason it is refused, for snapshots."""
@@ -55,15 +54,15 @@ def spark_sql(plan: dict, tie_free: bool = False) -> str:
 
 
 @pytest.mark.parametrize("path", accepted_fixtures(), ids=lambda p: p.stem)
-def test_fixture_snapshot(path: Path):
-    check_snapshot(path.stem, spark_sql(fixture_plan(path)), "spark")
+def test_fixture_snapshot(path: Path, snapshot):
+    check_snapshot(snapshot, path.stem, spark_sql(fixture_plan(path)), "spark")
 
 
 @pytest.mark.parametrize("name", sorted(ALL_PLANS))
-def test_pipeline_snapshot(name: str):
+def test_pipeline_snapshot(name: str, snapshot):
     sql = spark_sql(ALL_PLANS[name], tie_free=name in TIE_FREE)
     assert not sql.startswith("-- Unsupported"), sql
-    check_snapshot(f"pipeline_{name}", sql, "spark")
+    check_snapshot(snapshot, f"pipeline_{name}", sql, "spark")
 
 
 # ------------------------------------------------------------ hooks on their own
@@ -98,19 +97,12 @@ def test_refusals():
         with pytest.raises(Unsupported, match=r'no row order.*rows="multiset"'):
             to_sql(NAMED_ORDERED[name], SPARK, rows="sequence")
         # Ties and a LIMIT's rows are open under the default observation (#1608), which
-        # is what `to_sql` writes for Spark when it is not told (`ProfilePlugin.rows`).
+        # is what `to_sql` writes for Spark when it is not told (`Dialect.rows`).
         multiset = to_sql(NAMED_ORDERED[name], SPARK, rows="multiset")
         assert multiset and to_sql(NAMED_ORDERED[name], SPARK) == multiset
 
 
 # ------------------------------------------------------------ on Spark
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def query(sql: str) -> list[tuple]:
@@ -465,6 +457,9 @@ def test_d32_probe_points(spark):
     assert canonical(got) == canonical(polars_rows(sql, values))
 
 
+@pytest.mark.xfail(
+    raises=LiftRefused, strict=True, reason="#240: the lift refuses date_trunc below a second"
+)
 @settings(max_examples=15, deadline=None, suppress_health_check=list(HealthCheck))
 @given(values=st.lists(st.one_of(st.none(), anywhere), min_size=1, max_size=8))
 def test_date_trunc_matches_lean(spark, values):

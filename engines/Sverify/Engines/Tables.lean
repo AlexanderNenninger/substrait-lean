@@ -58,9 +58,10 @@ def Evidence.ofIds (ids : List String) : Evidence := if ids.isEmpty then .none e
 option, on the reference's non-raising domain. -/
 def ObsRow.native (ids : List String) : ObsRow := { cls := .refines, evidence := .ofIds ids }
 
-/-- The engine refines the reference after the shim. -/
-def ObsRow.shimmed (shim : String) (ids : List String) : ObsRow :=
-  { cls := .refines, shim := some shim, evidence := .ofIds ids }
+/-- The engine refines the reference after the shim `shim`, which does what
+`text` says (a route line prints it). -/
+def ObsRow.shimmed (shim text : String) (ids : List String) : ObsRow :=
+  { cls := .refines, shim := some shim, shimText := text, evidence := .ofIds ids }
 
 /-- The engine refines the reference up to `q`. -/
 def ObsRow.upTo (q : Obs) (ids : List String) : ObsRow :=
@@ -88,7 +89,7 @@ def ObsRow.tracking (r : ObsRow) (n : Nat) : ObsRow :=
 writer's neighbours are trusted, so the row is tested and not proved. `engine` is the
 possessive name and `fact` its quantile fact. -/
 def ObsRow.quantGuard (engine fact : String) : ObsRow :=
-  { (ObsRow.shimmed "quantile_guard" [fact,
+  { (ObsRow.shimmed "quantile_guard" "quantile guard" [fact,
       "tests/test_aggregate.py::test_a_continuous_quantiles_neighbours_are_the_references"]).tracking
       2824 with
     note := s!"The writer takes the exact neighbours of `(n − 1)·q` from the sorted values (the decimal `q` read exactly, `contNeighbours`) and writes `lo + (hi − lo) · w` as {engine} own `LINEAR_DIFF` ({fact}), kept between the neighbours, which its rounding may leave by an ulp; a `-∞` lower neighbour below an upper one that is not NaN is written as `-∞` (the engine's value is NaN there) and a `+∞` below a finite upper neighbour (the difference overflowed) as the lower neighbour, all between the neighbours whatever the engine computes (`Shim.quant_diff_guard`; `quant_diff_nan_of` and `quant_diff_posInf_of` show these are the only sources of the two values); `-∞` beside `+∞` raises, as the reference does (#561). That the neighbours are the group's non-NULL values at the 0-based ranks `⌊(n−1)q⌋` and `⌈(n−1)q⌉` in the reference's order is trusted, as is the code that forms the value: the verdict rests on the writer's quantile translation, which no proof covers (#2824, `Shim.quant_diff_guard` covers the correction alone)." }

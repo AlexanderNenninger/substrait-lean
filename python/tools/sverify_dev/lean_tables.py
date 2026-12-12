@@ -1,14 +1,15 @@
-"""Write `sverify/_lean_tables.json`, the snapshot of Lean's tables that Python and
+"""Write `sverify/_lean_tables/`, the snapshot of Lean's tables that Python and
 the docs read (#3381).
 
 Maintainer tooling (`sverify_dev`): not in the wheel, and not part of sverify's
 API.
 
 Lean's tables are written once, in Lean: the options and the profiles' choices
-(`substrait-check --options`), the function rows (`--functions`) and the black
-boxes (`--black-boxes`). The snapshot holds each export as the checker prints it,
-under the export's flag, so a module of the wheel reads them without a checker
-call.
+(`substrait-check --options`), the function rows (`--functions`), the black
+boxes (`--black-boxes`) and the issue kinds (`--issues`). The snapshot holds
+each export as the checker prints it, in a file named after the export's flag
+(`options.json`, …), so a module of the wheel reads the export it needs without
+a checker call (`sverify._lean_tables`).
 
 `python -m sverify_dev.lean_tables` (or `--check`) compares the snapshot with the
 checker's exports and exits 1 when it is stale; `--write` rewrites it. Rewrite it
@@ -26,9 +27,9 @@ from pathlib import Path
 from typing import Any
 
 from sverify._checker import checker_path
+from sverify._lean_tables import EXPORTS
 
-SNAPSHOT = Path(__file__).resolve().parents[2] / "src" / "sverify" / "_lean_tables.json"
-EXPORTS = ("options", "functions", "black-boxes")
+SNAPSHOT = Path(__file__).resolve().parents[2] / "src" / "sverify" / "_lean_tables"
 
 
 def export(flag: str, checker: Path | None = None) -> Any:
@@ -43,12 +44,13 @@ def export(flag: str, checker: Path | None = None) -> Any:
     return json.loads(out.stdout)
 
 
-def generate(checker: Path | None = None) -> dict[str, Any]:
-    return {flag: export(flag, checker) for flag in EXPORTS}
+def render(table: Any) -> str:
+    return json.dumps(table, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 
-def render(tables: dict[str, Any]) -> str:
-    return json.dumps(tables, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+def files(checker: Path | None = None) -> dict[Path, str]:
+    """The snapshot's files and their text, from the checker's exports."""
+    return {SNAPSHOT / f"{flag}.json": render(export(flag, checker)) for flag in EXPORTS}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -57,13 +59,15 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--write", action="store_true", help="rewrite the snapshot")
     mode.add_argument("--check", action="store_true", help="exit 1 when it is stale (the default)")
     args = parser.parse_args(argv)
-    text = render(generate())
+    want = files()
     if args.write:
-        SNAPSHOT.write_text(text, encoding="utf-8")
+        for path, text in want.items():
+            path.write_text(text, encoding="utf-8")
         print(f"wrote {SNAPSHOT}")
         return 0
-    if not SNAPSHOT.exists() or SNAPSHOT.read_text(encoding="utf-8") != text:
-        print(f"{SNAPSHOT} is stale: python -m sverify_dev.lean_tables --write")
+    stale = [p.name for p, t in want.items() if not p.exists() or p.read_text("utf-8") != t]
+    if stale:
+        print(f"{', '.join(stale)} in {SNAPSHOT} stale: python -m sverify_dev.lean_tables --write")
         return 1
     print("up to date")
     return 0

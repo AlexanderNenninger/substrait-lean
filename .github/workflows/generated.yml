@@ -2,8 +2,8 @@ name: Generated files
 
 # The tables generated from the sources: docs/coverage.md's coverage table,
 # catalogue/INDEX.md and catalogue/FINDINGS.md's stats tables,
-# docs/realizability.md, docs/upstream/REPORT.md, docs/ledger.md, and the DuckDB
-# and Polars replays' summaries in engines/duckdb/facts/README.md and
+# docs/realizability.md, the shim tables of docs/engine-*.md, docs/upstream/REPORT.md,
+# docs/ledger.md, and the DuckDB and Polars replays' summaries in engines/duckdb/facts/README.md and
 # engines/polars/facts/README.md. Feature branches leave
 # them alone, so two PRs never conflict over them; after every push to main
 # this job regenerates them and pushes the result straight to main.
@@ -32,15 +32,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ssh-key: ${{ secrets.GENERATED_DEPLOY_KEY }}
+      # Restore only: the editable install's build takes the generated proofs
+      # as given, and main's cache holds them checked (lean-cache.yml).
       - uses: ./.github/actions/setup-lean
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          enable-cache: true
-          cache-dependency-glob: uv.lock
-          # Pruned: the cache keeps the wheels uv built and not the rest
-          # (455 MB against 2.1 GB, which crowded the Lean cache out).
-          prune-cache: true
-          cache-suffix: pruned
+          save: "false"
+      - uses: ./.github/actions/setup-uv
       # The tables `poe regen-tables` writes (the root pyproject.toml).
       - run: uv run --locked --project python poe regen-tables
       - name: Push to main if anything changed

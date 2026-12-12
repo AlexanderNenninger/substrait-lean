@@ -29,8 +29,8 @@ lambdas, several closures of one factory, a false one among true ones, on a
 discharge the true ones. The false one must still be checked on the data.
 
 `python -m sverify_dev.user_contracts` prints the totals; `--write` rewrites
-the ledger `python/tests/user_contracts.json`; `tests/test_user_contracts.py`
-compares a fresh run with it.
+the ledger `python/tests/user_contracts.json` and `--check` exits 1 if it is
+stale; `tests/test_user_contracts.py` compares a fresh run with it.
 """
 
 from __future__ import annotations
@@ -48,6 +48,7 @@ from typing import Any
 import ibis
 
 from sverify.conditions import DATASET_KINDS
+from sverify_dev.generated import write_or_check
 from sverify_dev.odcs_examples import _first_line
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -1564,12 +1565,14 @@ def ledger() -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--write", action="store_true", help="rewrite the ledger")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true", help="rewrite the ledger")
+    mode.add_argument("--check", action="store_true", help="exit 1 if the ledger is stale")
     args = ap.parse_args(argv)
     fresh = ledger()
     print(json.dumps(fresh["summary"], indent=1))
-    if args.write:
-        LEDGER.write_text(json.dumps(fresh, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    if args.write or args.check:
+        return write_or_check(LEDGER, fresh, check=args.check)
     return 0
 
 

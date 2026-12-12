@@ -12,6 +12,18 @@ Pass input tables to `sv.sql` in a mapping: `sv.sql(query, orders=orders)` becom
 `sv.sql(query, tables={"orders": orders})`. Keys such as `name` and `dialect` are then
 ordinary table names. A step inside `pipe` still takes its inputs from the pipeline.
 
+A route and a report's meaning name the profile their proof is under `semantics`, as
+`Report.semantics` and the report's JSON already do: `route.profile` becomes
+`route.semantics`, and `report.meaning.profile` becomes `report.meaning.semantics`.
+
+`sv.transform` infers its semantics as `sv.verify` does: a body whose SQL is all
+`sv.sql(..., semantics="duckdb")` is verified under DuckDB's semantics. To keep the
+portable semantics there, say so: `@sv.transform(..., semantics="portable")`.
+
+With several engines installed and none marked the default, name the engine a plan
+runs on: `node.refresh(engine="polars")`, `report.run(con, "polars")`. Before, sverify
+took whichever it found first.
+
 ## From 0.9 to 0.10
 
 0.10.0 keeps no deprecated alias: an old spelling raises, and
@@ -144,11 +156,14 @@ lists the changes, and [Stability in 1.x](stability.md#the-python-api) states
 the rule each break follows. The last section names the engine fact or
 upstream record behind each soundness fix of 0.9.0.
 
-0.9.0 keeps no deprecated alias. An old spelling raises. A renamed name of
-a public module read as an attribute (`sverify.types.Observation`), a removed
-flag, `sv.sql(as_=)`, `SVERIFY_PREBUILT_CHECK` and a sink's `_keeps_retired`
-say what replaced them. `from sverify.types import Observation` fails with
-Python's own `ImportError`, which names the old name alone, and
+0.9.0 keeps no deprecated alias. An old spelling raises. Through 0.10, a
+renamed name of a public module read as an attribute
+(`sverify.types.Observation`) and a removed flag also said what replaced
+them. After 0.10 they raise Python's own `AttributeError`, `ImportError` or
+argument error, and the notes below name the replacement
+([#3390](https://github.com/AlexanderNenninger/sverify/issues/3390)). A sink
+that sets `_keeps_retired` still raises a `TypeError` naming
+`keeps_retired`.
 [`tests/test_breaking_0_9.py`](../python/tests/test_breaking_0_9.py) runs
 each old spelling.
 

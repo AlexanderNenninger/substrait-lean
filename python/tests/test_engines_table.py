@@ -43,8 +43,8 @@ def test_semantics_are_the_checker_s_profiles() -> None:
     plugin's that has one (`ProfilePlugin.profile`, #1189)."""
     named = {"portable" if p == "reference" else p for p in _checker_profiles()}
     assert set(semantics_names()) == named - {"core"}
-    with_profile = {e for e, p in profiles.plugins().items() if p.verifiable}
-    assert with_profile == set(_checker_profiles()) - {"core", "reference", "duckdb"}
+    with_profile = {e for e, p in profiles.plugins().items() if p.profile is not None}
+    assert with_profile == set(_checker_profiles()) - {"core", "reference"}
 
 
 def test_every_engine_has_a_plugin() -> None:
@@ -137,13 +137,21 @@ def twin(monkeypatch: pytest.MonkeyPatch) -> Iterator[ProfilePlugin]:
     """An engine from outside, `twin`, beside sverify's own: DuckDB's runner
     and dialect under another name, with a setting of its own."""
     duckdb = profiles.plugins()["duckdb"]
+    assert duckdb.profile is not None and duckdb.runtime is not None
+
+    class TwinRuntime(duckdb.runtime):  # type: ignore[name-defined, misc]
+        version = staticmethod(lambda: "0.1.0")
+        read_settings = staticmethod(lambda names, session: {"twin_mode": "loose"})
+        restore = staticmethod(lambda s: f"twin.set({s.name!r})")
+
     plugin = replace(
         duckdb,
         engine="twin",
-        installed_version=lambda: "0.1.0",
-        read_settings=lambda names, session: {"twin_mode": "loose"},
-        settings=(profiles.Setting("twin_mode", ("strict",), "refuse", (), "every value"),),
-        restore=lambda s: f"twin.set({s.name!r})",
+        runtime=TwinRuntime,
+        profile=replace(
+            duckdb.profile,
+            settings=(profiles.Setting("twin_mode", ("strict",), "refuse", affects="every value"),),
+        ),
     )
     found = [*entry_points(group=profiles.GROUP), _EntryPoint("twin", plugin)]
     monkeypatch.setattr(profiles, "entry_points", lambda group: found)
@@ -174,22 +182,6 @@ def test_an_engine_from_outside_runs_as_the_built_ins_do(twin: ProfilePlugin) ->
     assert routes.installed_version("twin") == "0.1.0"
     with pytest.raises(routes.EngineSettingsError, match=r"twin_mode.*twin\.set\('twin_mode'\)"):
         routes.check_settings("twin")
-
-
-def test_entries_of_one_engine_merge() -> None:
-    """A dialect from one package and a profile from another make one engine
-    (Snowflake's: its dialect is sverify's, its profile private)."""
-    ours = profiles.plugins()["snowflake"]
-    private = ProfilePlugin("snowflake", ("9.1.0",), "the private writer", checker="/x/check")
-    merged = profiles._merged([ours, private])
-    assert merged.dialect is ours.dialect
-    assert (merged.versions, merged.translation, merged.checker) == (
-        ("9.1.0",),
-        "the private writer",
-        "/x/check",
-    )
-    with pytest.warns(profiles.ProfilePluginWarning, match="snowflake's translation"):
-        assert profiles._merged([merged, replace(private, translation="another")]) == merged
 
 
 #: Shared modules, with the comparisons of a value with an engine's name
@@ -287,15 +279,64 @@ def test_engine_lists_come_from_the_plugins() -> None:
 
 def test_the_default_engine_is_the_plugin_s(monkeypatch: pytest.MonkeyPatch) -> None:
     """Where no engine is named, plans run on the one whose plugin says it is
-    the default (DuckDB), or else the first local one; with none installed,
-    running a plan is an error that names what to install (#1189, #1288).
-    `verify` needs none."""
+    the default (DuckDB), or else the only local one; never on whichever was
+    found first (ruling 405, D1). Several local engines and no one default,
+    or two defaults, is an error naming them. With none installed, running a
+    plan is an error that names what to install (#1189, #1288). `verify`
+    needs none."""
     assert _engines.default() == "duckdb"
     found = profiles.plugins()
+    local = sorted(e for e, p in found.items() if p.runtime and p.runtime.local)
     no_default = {e: replace(p, default=False) for e, p in found.items()}
-    monkeypatch.setattr(profiles, "plugins", lambda: no_default)
-    assert _engines.default() in engines.ENGINES
+    monkeypatch.setattr(profiles, "plugins", lambda: {"duckdb": no_default["duckdb"]})
+    assert _engines.default() == "duckdb"
+    if len(local) > 1:
+        monkeypatch.setattr(profiles, "plugins", lambda: no_default)
+        with pytest.raises(ValueError, match=f"no default engine among {', '.join(local)}"):
+            _engines.default()
+        two = {e: replace(p, default=e in local[:2]) for e, p in found.items()}
+        monkeypatch.setattr(profiles, "plugins", lambda: two)
+        with pytest.raises(ValueError, match="each says it is the default"):
+            _engines.default()
     monkeypatch.setattr(profiles, "plugins", lambda: {"substrait": found["substrait"]})
     no_engine = r"no engine that runs plans is installed.*sverify\[duckdb\]"
     with pytest.raises(ValueError, match=no_engine):
         _engines.default()
+
+
+def test_the_sql_dialect_agrees_with_the_default_engine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`to_sql()` with no dialect raises where running the plan would: two
+    local engines and no default. With none installed, it writes DuckDB's
+    SQL (ruling 405, D1 and D2)."""
+    found = profiles.plugins()
+    duckdb = replace(found["duckdb"], default=False)
+    two = {"duckdb": duckdb, "other": duckdb, "substrait": found["substrait"]}
+    monkeypatch.setattr(profiles, "plugins", lambda: two)
+    with pytest.raises(ValueError, match="no default engine among duckdb, other"):
+        _engines.sql_dialect()
+    none = {"duckdb": replace(duckdb, runtime=None), "substrait": found["substrait"]}
+    monkeypatch.setattr(profiles, "plugins", lambda: none)
+    assert _engines.sql_dialect() is found["duckdb"].dialect
+
+
+def test_an_unnamed_engine_or_dialect_is_the_default_engine_s() -> None:
+    """Ruling 405 Q1: where a value picks who runs or writes a proved plan,
+    None is the default engine's: `Report.to_sql`, `Node.to_sql` and
+    `Report.route`."""
+    import ibis
+
+    import sverify as sv
+    from sverify.testing import source
+
+    t = ibis.table({"id": "!int64", "x": "!int64"}, name="t")
+    report = sv.verify(t.select(t.id, y=t.x))
+    default = _engines.default()
+    assert report.to_sql() == report.to_sql(default)
+    assert report.route() == report.route(default)
+
+    @sv.transform()
+    def same(t):
+        return t.select(t.id, y=t.x)
+
+    node = source([], {"id": "!int64", "x": "!int64"}, name="t").pipe(same)
+    assert node.to_sql() == node.to_sql(default)

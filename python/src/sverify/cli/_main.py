@@ -39,7 +39,7 @@ EXIT_CODES = "exit codes, from the best to the worst:\n" + "\n".join(
 #: Format 1, before 1.0, named a write's `inserts` and `deletes` `inserted` and
 #: `deleted` (#2345).
 FORMAT = 2
-FORMATS = ("text", "json", "github", "sarif")
+FORMATS = ("text", "json", "github", "sarif", "junit")
 
 
 #: With several targets in JSON or SARIF, each target's output until all are
@@ -74,11 +74,14 @@ def _item(c: Checked) -> dict[str, Any]:
 
 def _error(code: str, e: BaseException | str, kind: str | None = None) -> dict[str, Any]:
     message = e if isinstance(e, str) else str(e)
-    return {
+    error = {
         "code": code,
         "type": kind or (type(e).__name__ if not isinstance(e, str) else "Error"),
         "message": message,
     }
+    if (issue := getattr(e, "issue", None)) is not None:
+        error["issue"] = issue
+    return error
 
 
 def _classify(e: BaseException) -> tuple[int, str]:
@@ -293,14 +296,65 @@ class Check:
             lines.append(ExitCode(self.code).status.replace("_", " "))
         return "\n".join(lines)
 
+    def located(self) -> list[dict[str, Any]]:
+        """The findings with their file, and the error as one more: what the
+        CI formats print."""
+        out = [{**f, "file": self.file} for f in self.findings()]
+        return out + ([_error_finding(self.file, self.error)] if self.error else [])
+
+    def suites(self) -> dict[str, list[dict[str, Any]]]:
+        """JUnit's view: the file is a suite, each node or transform a case that
+        fails on an error finding, and each transform the file never applies a
+        skipped one."""
+        found = self.findings()
+        cases = []
+        for c in self.checked:
+            bad = [f for f in found if f["item"] == c.name and f["level"] == "error"]
+            case: dict[str, Any] = {"name": _label(c.name, c.nodes), "status": "passed"}
+            if bad:
+                text = "\n".join(
+                    f["message"]
+                    + (f"\ncounterexample: {f['counterexample']}" if "counterexample" in f else "")
+                    for f in bad
+                )
+                case |= {"status": "failed", "message": bad[0]["message"], "text": text}
+            cases.append(case)
+        cases += [
+            {"name": t, "status": "skipped", "message": "not checked: the file never applies it"}
+            for t in self.unchecked
+        ]
+        if self.error is not None:
+            cases.append(_error_case(self.error))
+        return {self.file: cases}
+
     def render(self, fmt: str, full: bool) -> str:
-        error = self.error
         if fmt == "github":
-            return _formats.github(self.file, self.findings(), error)
+            return _formats.github(self.located())
         if fmt == "sarif":
             fixes = {f.transform: f.edits for f in place(Path(self.file), self.checked).fixes}
-            return _formats.sarif(self.file, _version(), self.findings(), error, fixes)
+            return _formats.sarif(self.located(), version=_version(), fixes=fixes)
+        if fmt == "junit":
+            return _formats.junit(self.suites())
         return self.text(full)
+
+
+def _error_finding(file: str, error: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "code": error["code"],
+        "level": "error",
+        "message": error["message"],
+        "item": None,
+        "file": file,
+    }
+
+
+def _error_case(error: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "name": "check",
+        "status": "failed",
+        "message": error["message"],
+        "text": f"{error['code']}: {error['message']}",
+    }
 
 
 def _label(name: str, nodes: list[str]) -> str:
@@ -396,7 +450,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         if getattr(args, flag):
             raise UsageError(f"--{flag.replace('_', '-')} checks one target, not {len(targets)}")
     global _collected
-    combine = args.format in ("json", "sarif")
+    combine = args.format in ("json", "sarif", "junit")
     parts: list[str] = []
     worst = 0
     try:
@@ -425,25 +479,42 @@ def _check_each(args: argparse.Namespace) -> int:
         code, kind = _classify(e)
         error = _error(kind, e)
         message = f"{args.target}: {kind}: {e}"
-        if args.format in ("github", "sarif"):
-            write = _formats.github if args.format == "github" else _sarif_of_error
-            print(write(args.target, [], error))
+        if args.format in ("github", "sarif", "junit"):
+            print(_error_output(args.format, args.target, error))
             return code
         return _emit(args, code, {"file": args.target, "error": error}, lambda: message)
 
 
-def _sarif_of_error(file: str, findings: list, error: dict) -> str:
-    return _formats.sarif(file, _version(), findings, error)
+def _error_output(fmt: str, file: str, error: dict[str, Any]) -> str:
+    """A target that failed outright, in a CI format."""
+    if fmt == "junit":
+        return _formats.junit({file: [_error_case(error)]})
+    findings = [_error_finding(file, error)]
+    return (
+        _formats.github(findings)
+        if fmt == "github"
+        else _formats.sarif(findings, version=_version())
+    )
 
 
 def _combine(fmt: str, parts: list[str]) -> str:
     """Several targets' outputs as one: their JSON documents one per line (each
-    as `cli.schema.json` has it), or one SARIF log with one run."""
+    as `cli.schema.json` has it), one SARIF log with one run, or one JUnit
+    document with every suite."""
+    if fmt == "junit":
+        suites = [
+            p.split("<testsuites>", 1)[1].rsplit("</testsuites>", 1)[0] for p in parts if p.strip()
+        ]
+        return (
+            '<?xml version="1.0" encoding="UTF-8"?>\n<testsuites>'
+            + "".join(suites)
+            + "</testsuites>"
+        )
     docs = [json.loads(p) for p in parts if p.strip()]
     if fmt == "json":
         return "\n".join(json.dumps(doc, default=str) for doc in docs)
     if not docs:  # every target skipped
-        return _formats.sarif("", _version(), [], None)
+        return _formats.sarif([], version=_version())
     return json.dumps(_formats.merge_sarif(docs), indent=2)
 
 
@@ -664,19 +735,8 @@ def cmd_explain(args: argparse.Namespace) -> int:
     return _emit(args, ExitCode.PROVED, result, lambda: f"[{code}] {text}")
 
 
-#: The flags 0.9.0 removed, each with what to write instead (#881 S5, #2345).
-_REMOVED_FLAGS = {"--output-format": "--format X", "--json": "--format json"}
-
-
 class _Parser(argparse.ArgumentParser):
     def error(self, message: str) -> NoReturn:
-        if message.startswith("unrecognized arguments:"):
-            words = message.split(":", 1)[1].split()
-            message += "".join(
-                f"; sverify 0.9.0 removed {old}: write {new}"
-                for old, new in _REMOVED_FLAGS.items()
-                if any(w.split("=")[0] == old for w in words)
-            )
         self.print_usage(sys.stderr)
         self.exit(ExitCode.USAGE, f"{self.prog}: error: {message}\n")
 
@@ -688,7 +748,7 @@ def parser() -> argparse.ArgumentParser:
         dest="format",
         choices=FORMATS,
         default="text",
-        help="text (the default), json, or for check: github (annotations), sarif",
+        help="text (the default), json, or for check: github (annotations), sarif, junit",
     )
     common.add_argument(
         "--timeout",

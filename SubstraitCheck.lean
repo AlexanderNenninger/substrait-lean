@@ -534,6 +534,7 @@ gives NULL. The model keeps the sample there and the compiled checker panics
 `--law-break-selftest`. -/
 def lawBreakRow : BlackBox.Scalar where
   name := "law_break_selftest"
+  sql := "law_break_selftest({0})"
   args := [.str]
   result := .int
   laws := [.nonNull]
@@ -836,11 +837,12 @@ def blackBoxJson : Lean.Json :=
   let laws := lawsJson
   Lean.Json.arr ((Boxes.Ambient.boxes.scalars.map fun f => obj [
       ("name", f.name), ("kind", "scalar"), ("anchor", Lean.toJson (Write.bbAnchor f.name)),
-      ("args", Lean.Json.arr (f.args.map ty).toArray), ("result", ty f.result),
+      ("sql", f.sql), ("args", Lean.Json.arr (f.args.map ty).toArray), ("result", ty f.result),
       ("strict", Lean.toJson f.strict), ("raises", Lean.toJson (f.raises == .sometimes)),
       ("laws", laws f.laws)]) ++
     (Boxes.Ambient.boxes.aggregates.map fun f => obj [
       ("name", f.name), ("kind", "aggregate"), ("anchor", Lean.toJson (Write.bbAnchor f.name)),
+      ("sql", f.sql),
       ("raises", Lean.toJson (f.raises == .sometimes)),
       ("args", Lean.Json.arr #[ty f.arg]), ("result", ty f.result),
       ("empty", Write.writeValue f.empty), ("laws", laws f.laws)])).toArray
@@ -909,6 +911,9 @@ def commands (entries : List EngineEntry) : List (Flag (Unit → IO UInt32)) :=
      ContractCheck.rulesJson.compress ++ "\n",
    prints "--functions" .tables "the function tables, as JSON (#544)" fun _ =>
      Functions.tableJson.compress ++ "\n",
+   prints "--issues" .tables "the issue kinds: constructor, text and rule id, as JSON (#3381)"
+     fun _ => (Lean.Json.arr (Issue.all.map fun i => Lean.Json.mkObj [("ctor", Lean.toJson i.ctor),
+       ("name", Lean.toJson i.name), ("rule", Lean.toJson i.rule)]).toArray).compress ++ "\n",
    prints "--options" .tables "the options, profiles' choices and observations, as JSON (#444)"
      fun _ => (tablesJson es).compress ++ "\n",
    prints "--realizability" .tables "per engine, the reference's obligations, as JSON (#444)"

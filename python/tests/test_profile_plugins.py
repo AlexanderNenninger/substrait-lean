@@ -21,27 +21,30 @@ from ibis import _
 import sverify as sv
 from _arrow_store import ArrowStore
 from sverify import _checker, _engine_settings, profiles, routes
+from sverify.cli import _sql
+from sverify.cli._common import UsageError
 from sverify.engines.plan import to_sql, written_plan
-from sverify.profiles import ProfilePlugin, Setting, SQLFrontEnd
+from sverify.profiles import Profile, ProfilePlugin, Setting, SQLFrontEnd
 from sverify.routes import EngineSettingsError, EngineVersionError
 
 
-class DummyStore(ArrowStore):
-    """The dummy engine's store (`ProfilePlugin.store`): where an engine
-    keeps its incremental views' state, as its own handles. An engine that
-    runs only one-shot plans has none."""
+class DummyRuntime(ArrowStore):
+    """The dummy engine's runtime (`ProfilePlugin.runtime`): its instances keep
+    its incremental views' state, as its own handles."""
+
+    version = staticmethod(lambda: "1.2.3")
+    restore = staticmethod(lambda s: f"dummy.set({s.name!r}, {s.expected[0]!r})")
 
 
 DUMMY = ProfilePlugin(
     engine="dummy",
-    store=DummyStore,
-    profile=True,  # It has no checker of its own here: the tests use sverify's.
-    versions=("1.2.0",),
-    translation="the dummy writer, proved (DummyEngine.dummy_sound)",
-    settings=(Setting("dummy_mode", ("strict",), "refuse", ("dummy-mode",), "every value"),),
-    shim_text={"dummy_shim": "a dummy rewrite"},
-    installed_version=lambda: "1.2.3",
-    restore=lambda s: f"dummy.set({s.name!r}, {s.expected[0]!r})",
+    runtime=DummyRuntime,
+    # It has no checker of its own here: the tests use sverify's.
+    profile=Profile(
+        versions=("1.2.0",),
+        translation="the dummy writer, proved (DummyEngine.dummy_sound)",
+        settings=(Setting("dummy_mode", ("strict",), "refuse", affects="every value"),),
+    ),
 )
 
 
@@ -89,8 +92,8 @@ def test_a_profile_from_outside_is_loaded(installed: None) -> None:
 @pytest.mark.filterwarnings("ignore::sverify.profiles.ProfilePluginWarning")
 def test_the_routes_take_it_in(installed: None) -> None:
     assert routes.profiles()["dummy"].versions == ("1.2.0",)
-    assert routes.translations()["dummy"] == DUMMY.translation
-    assert routes.shim_text("dummy_shim") == "a dummy rewrite"
+    assert DUMMY.profile is not None
+    assert routes.translations()["dummy"] == DUMMY.profile.translation
     assert routes.installed_version("dummy") == "1.2.3"
     assert routes.check_version("dummy", "1.2.0") is None
     with pytest.raises(EngineVersionError, match="probed at 1.2.0"):
@@ -121,8 +124,8 @@ def _toy_lift(query, schemas, semantics):
     return lift(query, schemas, "portable" if semantics == "toy" else semantics)
 
 
-TOY = ProfilePlugin(engine="toy", profile=True, sql=SQLFrontEnd("toy", _toy_lift))
-NO_PROFILE = ProfilePlugin(engine="bare", profile=False, sql=SQLFrontEnd("bare", _toy_lift))
+TOY = ProfilePlugin(engine="toy", profile=Profile(), sql=SQLFrontEnd("toy", _toy_lift))
+NO_PROFILE = ProfilePlugin(engine="bare", sql=SQLFrontEnd("bare", _toy_lift))
 
 
 @pytest.fixture
@@ -148,8 +151,10 @@ def test_a_dialect_from_outside_is_lifted_through_the_seam(sql_dialects: None) -
     t = ibis.table({"a": "int64"}, name="t")
     via_toy = sv.sql("SELECT a + 1 AS b FROM t", dialect="toy", semantics="toy", tables={"t": t})  # type: ignore[call-overload]
     via_duckdb = sv.sql("SELECT a + 1 AS b FROM t", tables={"t": t})
+    # An expression whose every step names "toy" is verified under it by
+    # default (ruling 405), and the checker has no toy profile: name one.
     assert (
-        sv.verify(via_toy, on_inferred="off").verdict
+        sv.verify(via_toy, on_inferred="off", semantics="portable").verdict
         == sv.verify(via_duckdb, on_inferred="off").verdict
     )
     op: Any = via_toy.op()
@@ -184,7 +189,9 @@ def test_the_checker_precedence(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
     monkeypatch.delenv("SVERIFY_CHECKER", raising=False)
     monkeypatch.delenv("SVERIFY_CHECK", raising=False)
     monkeypatch.setattr(
-        profiles, "plugins", lambda: {"dummy": ProfilePlugin("dummy", ("1.2.0",), "", checker=mine)}
+        profiles,
+        "plugins",
+        lambda: {"dummy": ProfilePlugin("dummy", profile=Profile(checker=mine))},
     )
     assert _checker._checker_file() == mine
     monkeypatch.setenv("SVERIFY_CHECKER", str(tmp_path / "env-checker"))
@@ -194,8 +201,8 @@ def test_the_checker_precedence(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
         profiles,
         "plugins",
         lambda: {
-            "a": ProfilePlugin("a", (), "", checker=mine),
-            "b": ProfilePlugin("b", (), "", checker=tmp_path / "other"),
+            "a": ProfilePlugin("a", profile=Profile(checker=mine)),
+            "b": ProfilePlugin("b", profile=Profile(checker=tmp_path / "other")),
         },
     )
     with pytest.raises(ValueError, match="a, b each name a checker"):
@@ -221,33 +228,70 @@ def test_snowflake_sql_without_a_profile_is_the_reference_translation() -> None:
     )
 
 
-def test_a_plugin_with_a_checker_has_a_profile(tmp_path: Path) -> None:
-    """`profile` unset is whether the plugin brings a checker (#1189): a
-    profile from outside sverify ships one and needs no flag. Merged with
-    the same engine's dialect-only entry (Snowflake's public one), the
-    checker's entry still makes it verifiable."""
-    mine = tmp_path / "substrait-check-dummy"
-    assert ProfilePlugin("dummy", checker=mine).verifiable
-    assert not ProfilePlugin("dummy").verifiable
-    assert not ProfilePlugin("dummy", checker=mine, profile=False).verifiable
-    public = ProfilePlugin("dummy", title="Dummy")
-    private = ProfilePlugin("dummy", ("1.2.0",), checker=mine)
-    assert profiles._merged([public, private]).verifiable
-    assert profiles._merged([private, public]).verifiable
+def test_an_installed_record_replaces_the_built_in_one_whole(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """One engine has one record (#3396): a package's record for an engine
+    sverify writes the SQL of (Snowflake) replaces the built-in one whole."""
+    private = ProfilePlugin("snowflake", profile=Profile(checker=tmp_path / "substrait-check-sf"))
+    builtins = list(entry_points(group=profiles.GROUP))
+    found = [_EntryPoint("snowflake", private), *builtins]
+    monkeypatch.setattr(profiles, "entry_points", lambda group: found)
+    profiles.plugins.cache_clear()
+    try:
+        assert profiles.plugins()["snowflake"] is private
+    finally:
+        profiles.plugins.cache_clear()
+
+
+@pytest.mark.filterwarnings("ignore::sverify.profiles.ProfilePluginWarning")
+def test_an_engine_two_records_claim_is_refused_by_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two installed records of one engine register neither (ruling 403,
+    amendment B): any use of the name raises, naming both, and the reference
+    and the other engines work as before. So does an engine whose record did
+    not load."""
+    found = [
+        *entry_points(group=profiles.GROUP),
+        _EntryPoint("twin", ProfilePlugin("twin", title="One")),
+        _EntryPoint("twin2", ProfilePlugin("twin", title="Two")),
+        _EntryPoint("gone", ImportError("no module named gone_engine")),
+    ]
+    monkeypatch.setattr(profiles, "entry_points", lambda group: found)
+    profiles.plugins.cache_clear()
+    try:
+        with pytest.warns(profiles.ProfilePluginWarning, match="both register the engine 'twin'"):
+            profiles.plugins()
+        assert "twin" not in profiles.plugins()
+        for use in (
+            lambda: profiles.find("twin"),
+            lambda: profiles.sql_front_end("twin"),
+            lambda: sv.verify(ibis.table({"a": "int64"}, name="t"), semantics="twin"),  # type: ignore[arg-type]
+        ):
+            with pytest.raises(ValueError, match="both register the engine 'twin'.*uninstall one"):
+                use()
+        with pytest.raises(UsageError, match="both register the engine 'twin'"):
+            _sql.read_query(Path("q.sql"), "twin")  # sverify check --dialect twin
+        with pytest.raises(ValueError, match="'gone'.*did not load: no module named gone_engine"):
+            profiles.find("gone")
+        assert profiles.find("duckdb") is not None
+        sv.verify(ibis.table({"a": "int64"}, name="t"))
+    finally:
+        profiles.plugins.cache_clear()
 
 
 def test_the_state_store_is_the_engine_s(installed: None) -> None:
-    """The engine a view runs on keeps its state: its plugin's store
-    (`ProfilePlugin.store`, #1189). sverify has none of its own, and an
-    engine without one runs no incremental view."""
-    from sverify._state import Store, store_for
+    """The engine a view runs on keeps its state: an instance of its plugin's
+    runtime (`ProfilePlugin.runtime`, #1189). sverify has none of its own,
+    and an engine without one runs no incremental view."""
+    from sverify._state import store_for
+    from sverify.profiles import Runtime
     from sverify_duckdb import DuckDBStore
 
-    assert isinstance(store_for("dummy"), DummyStore)
+    assert isinstance(store_for("dummy"), DummyRuntime)
     assert isinstance(store_for("duckdb"), DuckDBStore)
     with pytest.raises(TypeError):
-        Store()  # type: ignore[abstract]
-    with pytest.raises(ValueError, match=r"'snowflake' keeps no pipeline state"):
+        Runtime()  # type: ignore[abstract]
+    with pytest.raises(ValueError, match=r"'snowflake' has no runtime .*'duckdb'"):
         store_for("snowflake")
 
 
@@ -270,41 +314,19 @@ def test_an_engine_beside_a_sverify_of_another_build_says_which_to_align(engine)
 
 #: PLUGIN_API and ProfilePlugin's fields; change both together.
 PINNED = (
-    7,
+    8,
     (
         "engine",
-        "versions",
-        "translation",
-        "checker",
-        "settings",
-        "shim_text",
-        "installed_version",
-        "restore",
-        "runner",
-        "credentials",
-        "rows",
-        "local",
-        "session",
-        "modules",
-        "read_settings",
-        "dialect",
         "title",
+        "default",
+        "profile",
+        "dialect",
+        "sql",
+        "runtime",
         "functions",
         "window_functions",
         "refuses",
         "guards",
-        "run_tables",
-        "guard_free_theorem",
-        "profile",
-        "fallbacks",
-        "floor_division",
-        "store",
-        "refuse_declared_types",
-        "context_fact",
-        "context_refused",
-        "context_native",
-        "default",
-        "sql",
     ),
 )
 
@@ -333,9 +355,9 @@ def test_the_report_names_the_front_end_that_read_the_sql(sql_dialects: None) ->
     assert duck._sql_front_ends == ()
 
 
-# An engine from outside that runs plans (#852): a runner and the secrets it
-# takes, but no store. The toy runner hands the plan to DuckDB and keeps what
-# it was given.
+# An engine from outside that runs plans (#852): a runtime and the secrets
+# its runs take. The toy runtime hands the plan to DuckDB and keeps what it
+# was given.
 
 _GIVEN: dict[str, Any] = {}
 
@@ -347,13 +369,12 @@ def _toy_runner(con, plan_json, session, *, keep, finite, tie_free, credentials=
     return run(con, plan_json, "duckdb", finite=finite, tie_free=tie_free)
 
 
-TOY_RUNNER = ProfilePlugin(
-    engine="toyrun",
-    runner=_toy_runner,
-    rows="multiset",
-    translation="the toy runner's writer",
-    credentials={"token": "toyrun-token"},
-)
+class ToyRuntime(ArrowStore):
+    run = staticmethod(_toy_runner)
+    credentials = {"token": "toyrun-token"}
+
+
+TOY_RUNNER = ProfilePlugin(engine="toyrun", runtime=ToyRuntime)
 
 
 @pytest.fixture
@@ -405,15 +426,3 @@ def test_a_plugin_engine_runs_by_name_and_gets_its_secrets_by_reference(
         run(con, plan, "toyrun", credentials={"password": "env:OTHER_TOKEN"})
     with pytest.raises(ValueError, match="'duckdb' takes no secret 'token'"):
         run(con, plan, "duckdb", credentials={"token": "env:OTHER_TOKEN"})
-
-
-def test_a_plugin_engine_without_a_store_refuses_a_refresh_by_name(toy_runner: None) -> None:
-    """A refresh keeps state on its engine (`ProfilePlugin.store`): on a
-    plugin engine that has none, it is refused by the engine's name, with
-    the engines that have one and the one-shot run in the message."""
-    with pytest.raises(
-        ValueError,
-        match=r"'toyrun' keeps no pipeline state .*'duckdb'"
-        r".*sverify\.engines\.run\(con, plan, 'toyrun'\)",
-    ):
-        _toy_node().refresh(engine="toyrun")

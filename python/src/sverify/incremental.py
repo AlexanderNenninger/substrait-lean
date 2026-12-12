@@ -80,8 +80,7 @@ from sverify._quarantine import Held, Policy, Quarantined, QuarantineReport
 from sverify._retention import RetentionReport
 from sverify._run_schema import table_problems
 from sverify._scan import Native, Resident, Scan, ScanSnapshot
-from sverify._state import Merger, State, Store, arrow_of, by_keys, store_for
-from sverify._store import instants_schema
+from sverify._state import Merger, State, arrow_of, by_keys, store_for
 from sverify._unsupported import ROWS_ASIDE, SverifyError
 from sverify._weighted import (
     WEIGHT,
@@ -94,6 +93,7 @@ from sverify._weighted import (
     duplicate_keys,
     expanded,
     inserted_count,
+    instants_schema,
     matching,
     missing,
     negated,
@@ -589,7 +589,7 @@ an entry; two changes in different releases give different digests."""
 
 
 def plan_digest(
-    plan: str, changes: tuple[str, ...] | None = None, profile: str = "portable"
+    plan: str, changes: tuple[str, ...] | None = None, semantics: str = "portable"
 ) -> str:
     """The sha256 of a plan's canonical form and of the changes of meaning
     (`MEANING_CHANGES`, or `changes`): its JSON with sorted keys, no
@@ -621,8 +621,9 @@ def plan_digest(
     text = json.dumps(canon(p), sort_keys=True, separators=(",", ":"))
     if changes:
         text += "\n" + json.dumps(list(changes))
-    if profile != "portable":
-        text += "\nprofile:" + profile
+    if semantics != "portable":
+        # The digest's text keeps its word: stored digests are compared with it.
+        text += "\nprofile:" + semantics
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -1028,7 +1029,7 @@ class IncrementalView:
         windows without a row-order tiebreak; set by a stored node."""
         self.query = query
         contract = None if isinstance(query, str) else view_contract(query)
-        self.profile: str = contract.profile if contract else "portable"
+        self.semantics: str = contract.semantics if contract else "portable"
         """The profile the view's plan was verified under; the plan's digest
         includes it unless it is `"portable"`."""
         self.deterministic: bool = contract.deterministic if contract else False
@@ -1084,7 +1085,7 @@ class IncrementalView:
         not and was computed instead."""
         self.stored: tuple[str, State] | None = None
         """Where the view's state was restored from, and that state."""
-        self.store: Store = store_for(self.engine)
+        self.store: profiles.Runtime = store_for(self.engine)
         self.serial = 0
         """How many times the view's state has changed: the sinks writing it
         record the serial they wrote."""
@@ -1248,14 +1249,14 @@ class IncrementalView:
     def _mismatch(self, stored: Stored) -> str | None:
         """Why `stored` is not this view's state at the versions the pipeline
         holds its inputs at, or None if it is."""
-        if stored.plan != plan_digest(self.plan, profile=self.profile):
-            if stored.semantics is not None and stored.semantics != self.profile:
+        if stored.plan != plan_digest(self.plan, semantics=self.semantics):
+            if stored.semantics is not None and stored.semantics != self.semantics:
                 return (
                     f"the plan was verified under semantics={stored.semantics!r}, "
-                    f"and is now under semantics={self.profile!r}"
+                    f"and is now under semantics={self.semantics!r}"
                 )
             for k in range(len(MEANING_CHANGES) - 1, -1, -1):
-                if stored.plan == plan_digest(self.plan, MEANING_CHANGES[:k], self.profile):
+                if stored.plan == plan_digest(self.plan, MEANING_CHANGES[:k], self.semantics):
                     changed = ", ".join(MEANING_CHANGES[k:])
                     return f"sverify changed what this plan computes ({changed})"
             return "the plan changed"
@@ -1994,13 +1995,13 @@ class Pipeline:
 
     def _pruned(self, t: str, rows: pa.Table) -> pa.Table:
         """`rows` of source `t` as its store holds them, the columns it does
-        not keep left out (`Store.prune`)."""
+        not keep left out (`Runtime.prune`)."""
         keep = self.kept.get(t)
         return rows if keep is None else self._views[0].store.prune(rows, keep)
 
     def _expanded(self, t: str, state: State) -> pa.Table | Native:
         """Source `t`'s rows from its store, with every column of the table
-        (`Store.widen`: a column it does not keep is NULL, `Rel.pruneRead`)."""
+        (`Runtime.widen`: a column it does not keep is NULL, `Rel.pruneRead`)."""
         store = self._views[0].store
         rows = store.expanded(state)
         return rows if t not in self.kept else store.widen(rows, self.con.schema(t))
@@ -2031,7 +2032,7 @@ class Pipeline:
 
     def _engines_read(self, scan: Scan) -> bool:
         """Whether each engine the views run on (the pipeline's, before there
-        are views) reads `scan` itself (`Store.reads`): a Spark session that
+        are views) reads `scan` itself (`Runtime.reads`): a Spark session that
         does not share the driver's filesystem does not (#2907)."""
         engines = {v.engine for v in self._views} or {self.engine or self.con.engine}
         return all(store_for(e).reads(scan, e) for e in engines)
@@ -2796,7 +2797,7 @@ class Pipeline:
         caller checked that the change's deletes exist.
 
         A view whose state DuckDB holds is updated in place at the commit,
-        at the cost of its change (`Store.apply`), unless its new
+        at the cost of its change (`Runtime.apply`), unless its new
         contents are read before then: by a view recomputed on the new
         tables, or by the `audit`. Then its new state is a full merge."""
         fresh = True
@@ -3064,7 +3065,7 @@ def _in_place(src: object) -> str | None:
     return getattr(src, "_vouches", None)
 
 
-def _refuse_missing(store: Store, merged: State, what: str) -> None:
+def _refuse_missing(store: profiles.Runtime, merged: State, what: str) -> None:
     """Raise `ValueError` if a delete found no row: `merged` has a negative
     weight, and the message names the first such row."""
     if not store.has_negative(merged):

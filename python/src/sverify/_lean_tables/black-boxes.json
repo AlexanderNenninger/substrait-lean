@@ -1,0 +1,643 @@
+[
+ {
+  "anchor": 700,
+  "args": [
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "base64",
+  "raises": false,
+  "result": "str",
+  "sql": "base64(encode({0}))",
+  "strict": true
+ },
+ {
+  "anchor": 701,
+  "args": [
+   "str",
+   "atom"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "printf",
+  "raises": true,
+  "result": "str",
+  "sql": "printf({0}, {1})",
+  "strict": true
+ },
+ {
+  "anchor": 702,
+  "args": [
+   "str",
+   "atom"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "format",
+  "raises": true,
+  "result": "str",
+  "sql": "format({0}, {1})",
+  "strict": true
+ },
+ {
+  "anchor": 703,
+  "args": [
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ],
+   [
+    "at_least",
+    0
+   ]
+  ],
+  "name": "octet_length",
+  "raises": false,
+  "result": "int",
+  "sql": "octet_length(encode({0}))",
+  "strict": true
+ },
+ {
+  "anchor": 704,
+  "args": [
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ],
+   [
+    "at_least",
+    0
+   ]
+  ],
+  "name": "strlen",
+  "raises": false,
+  "result": "int",
+  "sql": "strlen({0})",
+  "strict": true
+ },
+ {
+  "anchor": 705,
+  "args": [
+   "double"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "signbit",
+  "raises": false,
+  "result": "bool",
+  "sql": "signbit({0})",
+  "strict": true
+ },
+ {
+  "anchor": 706,
+  "args": [
+   "date"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "at_least",
+    -587764053
+   ],
+   [
+    "at_most",
+    588158053
+   ]
+  ],
+  "name": "yearweek",
+  "raises": false,
+  "result": "int",
+  "sql": "(CASE WHEN {0} >= DATE '5877641-01-04 (BC)' THEN yearweek({0}) END)",
+  "strict": true
+ },
+ {
+  "anchor": 707,
+  "args": [
+   "doubles",
+   "doubles"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "at_least",
+    -404804506614621236704990693437834614099113299528284236713802716054860679135990693783920767402874248990374155728633623822779617474771586953734026799881477019843034848553132722728933815484186432682479535356945490137124014966849385397236206711298319112681620113024717539104666829230461005064372655017292012526615415482186989569
+   ]
+  ],
+  "name": "list_cosine_similarity",
+  "raises": true,
+  "result": "double",
+  "sql": "list_cosine_similarity({0}, {1})",
+  "strict": true
+ },
+ {
+  "anchor": 708,
+  "args": [
+   "doubles",
+   "doubles"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "at_least",
+    0
+   ]
+  ],
+  "name": "list_cosine_distance",
+  "raises": true,
+  "result": "double",
+  "sql": "list_cosine_distance({0}, {1})",
+  "strict": true
+ },
+ {
+  "anchor": 709,
+  "args": [
+   "doubles",
+   "doubles"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ],
+   [
+    "at_least",
+    0
+   ]
+  ],
+  "name": "list_distance",
+  "raises": true,
+  "result": "double",
+  "sql": "list_distance({0}, {1})",
+  "strict": true
+ },
+ {
+  "anchor": 710,
+  "args": [
+   "doubles",
+   "doubles"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "list_inner_product",
+  "raises": true,
+  "result": "double",
+  "sql": "list_inner_product({0}, {1})",
+  "strict": true
+ },
+ {
+  "anchor": 711,
+  "args": [
+   "doubles",
+   "doubles"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "list_negative_inner_product",
+  "raises": true,
+  "result": "double",
+  "sql": "list_negative_inner_product({0}, {1})",
+  "strict": true
+ },
+ {
+  "anchor": 712,
+  "args": [
+   "doubles",
+   "doubles"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "array_cross_product",
+  "raises": true,
+  "result": "doubles",
+  "sql": "CAST(array_cross_product({0}, {1}) AS DOUBLE[])",
+  "strict": true
+ },
+ {
+  "anchor": 713,
+  "args": [
+   "int"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ],
+   [
+    "at_least",
+    0
+   ],
+   [
+    "at_most",
+    64
+   ]
+  ],
+  "name": "bit_count",
+  "raises": false,
+  "result": "int",
+  "sql": "bit_count({0})",
+  "strict": true
+ },
+ {
+  "anchor": 714,
+  "args": [
+   "ints"
+  ],
+  "kind": "scalar",
+  "laws": [],
+  "name": "list_sum",
+  "raises": true,
+  "result": "int",
+  "sql": "list_transform([list_sum({0})], lambda s: CASE WHEN s NOT BETWEEN -9223372036854775808 AND 9223372036854775807 THEN CAST(error(concat('sverify: list_sum out of range: ', CAST(s AS VARCHAR))) AS BIGINT) ELSE CAST(s AS BIGINT) END)[1]",
+  "strict": true
+ },
+ {
+  "anchor": 715,
+  "args": [
+   "str",
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "string_split",
+  "raises": false,
+  "result": "strs",
+  "sql": "string_split({0}, {1})",
+  "strict": false
+ },
+ {
+  "anchor": 716,
+  "args": [
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "varchar_bigint",
+  "raises": true,
+  "result": "int",
+  "sql": "CAST({0} AS BIGINT)",
+  "strict": true
+ },
+ {
+  "anchor": 717,
+  "args": [
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [],
+  "name": "try_varchar_bigint",
+  "raises": false,
+  "result": "int",
+  "sql": "TRY_CAST({0} AS BIGINT)",
+  "strict": true
+ },
+ {
+  "anchor": 718,
+  "args": [
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "varchar_double",
+  "raises": true,
+  "result": "double",
+  "sql": "CAST({0} AS DOUBLE)",
+  "strict": true
+ },
+ {
+  "anchor": 719,
+  "args": [
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [],
+  "name": "try_varchar_double",
+  "raises": false,
+  "result": "double",
+  "sql": "TRY_CAST({0} AS DOUBLE)",
+  "strict": true
+ },
+ {
+  "anchor": 720,
+  "args": [
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "varchar_boolean",
+  "raises": true,
+  "result": "bool",
+  "sql": "CAST({0} AS BOOLEAN)",
+  "strict": true
+ },
+ {
+  "anchor": 721,
+  "args": [
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [],
+  "name": "try_varchar_boolean",
+  "raises": false,
+  "result": "bool",
+  "sql": "TRY_CAST({0} AS BOOLEAN)",
+  "strict": true
+ },
+ {
+  "anchor": 722,
+  "args": [
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "varchar_date",
+  "raises": true,
+  "result": "date",
+  "sql": "CAST({0} AS DATE)",
+  "strict": true
+ },
+ {
+  "anchor": 723,
+  "args": [
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [],
+  "name": "try_varchar_date",
+  "raises": false,
+  "result": "date",
+  "sql": "TRY_CAST({0} AS DATE)",
+  "strict": true
+ },
+ {
+  "anchor": 724,
+  "args": [
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "varchar_timestamp",
+  "raises": true,
+  "result": "timestamp",
+  "sql": "CAST({0} AS TIMESTAMP)",
+  "strict": true
+ },
+ {
+  "anchor": 725,
+  "args": [
+   "str"
+  ],
+  "kind": "scalar",
+  "laws": [],
+  "name": "try_varchar_timestamp",
+  "raises": false,
+  "result": "timestamp",
+  "sql": "TRY_CAST({0} AS TIMESTAMP)",
+  "strict": true
+ },
+ {
+  "anchor": 726,
+  "args": [
+   "any"
+  ],
+  "empty": {
+   "fp64": 0
+  },
+  "kind": "aggregate",
+  "laws": [
+   [
+    "non_null"
+   ],
+   [
+    "at_least",
+    0
+   ]
+  ],
+  "name": "entropy",
+  "raises": false,
+  "result": "double",
+  "sql": "entropy({0})"
+ },
+ {
+  "anchor": 727,
+  "args": [
+   "double"
+  ],
+  "empty": {
+   "null": {
+    "i64": {}
+   }
+  },
+  "kind": "aggregate",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "product",
+  "raises": false,
+  "result": "double",
+  "sql": "product({0})"
+ },
+ {
+  "anchor": 728,
+  "args": [
+   "double"
+  ],
+  "empty": {
+   "null": {
+    "i64": {}
+   }
+  },
+  "kind": "aggregate",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "kahan_sum",
+  "raises": false,
+  "result": "double",
+  "sql": "kahan_sum({0})"
+ },
+ {
+  "anchor": 729,
+  "args": [
+   "double"
+  ],
+  "empty": {
+   "null": {
+    "i64": {}
+   }
+  },
+  "kind": "aggregate",
+  "laws": [
+   [
+    "non_null"
+   ]
+  ],
+  "name": "favg",
+  "raises": false,
+  "result": "double",
+  "sql": "favg({0})"
+ },
+ {
+  "anchor": 730,
+  "args": [
+   "double"
+  ],
+  "empty": {
+   "null": {
+    "i64": {}
+   }
+  },
+  "kind": "aggregate",
+  "laws": [
+   [
+    "non_null"
+   ],
+   [
+    "at_least",
+    0
+   ]
+  ],
+  "name": "sem",
+  "raises": false,
+  "result": "double",
+  "sql": "sem({0})"
+ },
+ {
+  "anchor": 731,
+  "args": [
+   "double"
+  ],
+  "empty": {
+   "null": {
+    "i64": {}
+   }
+  },
+  "kind": "aggregate",
+  "laws": [
+   [
+    "non_null"
+   ],
+   [
+    "at_least",
+    0
+   ]
+  ],
+  "name": "mad",
+  "raises": false,
+  "result": "double",
+  "sql": "mad({0})"
+ },
+ {
+  "anchor": 732,
+  "args": [
+   "double"
+  ],
+  "empty": {
+   "null": {
+    "i64": {}
+   }
+  },
+  "kind": "aggregate",
+  "laws": [],
+  "name": "kurtosis",
+  "raises": true,
+  "result": "double",
+  "sql": "kurtosis({0})"
+ },
+ {
+  "anchor": 733,
+  "args": [
+   "double"
+  ],
+  "empty": {
+   "null": {
+    "i64": {}
+   }
+  },
+  "kind": "aggregate",
+  "laws": [],
+  "name": "kurtosis_pop",
+  "raises": true,
+  "result": "double",
+  "sql": "kurtosis_pop({0})"
+ },
+ {
+  "anchor": 734,
+  "args": [
+   "double"
+  ],
+  "empty": {
+   "null": {
+    "i64": {}
+   }
+  },
+  "kind": "aggregate",
+  "laws": [],
+  "name": "skewness",
+  "raises": true,
+  "result": "double",
+  "sql": "skewness({0})"
+ }
+]

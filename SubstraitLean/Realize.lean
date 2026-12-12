@@ -166,7 +166,8 @@ def engineJson (es : List EngineProfile) (E : EngineProfile) (ds : List Dep) (re
   let facts := (rows.flatMap fun (_, r) => r.evidence.facts).eraseDups
   let theorems := (rows.filterMap fun (_, r) => r.evidence.theorem?).eraseDups
   let shims := rows.filterMap fun (d, r) =>
-    if rowClass E d r == .shim then r.shim.map fun s => Json.mkObj (where_ d ++ [("shim", toJson s)])
+    if rowClass E d r == .shim then
+      r.shim.map fun s => Json.mkObj (where_ d ++ [("shim", toJson s), ("text", toJson r.shimText)])
     else none
   let observed := rows.filterMap fun (d, r) =>
     if rowClass E d r == .observed then
@@ -532,7 +533,7 @@ def realizeJson (E : EngineProfile) (rows : List (Dep × ObsRow))
         match r.shim with
         | some s =>
           if worst.rank < RouteClass.shim.rank then worst := .shim
-          shims := shims ++ [Json.mkObj (where_ d ++ [("shim", toJson s)])]
+          shims := shims ++ [Json.mkObj (where_ d ++ [("shim", toJson s), ("text", toJson r.shimText)])]
         | none =>
           problems := problems ++ [Json.mkObj ([("code", toJson "observation_missed"),
             ("components", toJson missed), ("observed", rest.sparseJson)] ++ loc)]

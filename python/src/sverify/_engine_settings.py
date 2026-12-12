@@ -27,7 +27,7 @@ from sverify.profiles import Setting
 def settings_of(engine: str) -> tuple[Setting, ...]:
     """The settings `engine`'s profile assumes (its plugin's)."""
     p = profiles.find(engine)
-    return () if p is None else p.settings
+    return () if p is None or p.profile is None else p.profile.settings
 
 
 def _norm(v: Any) -> Any:
@@ -47,9 +47,10 @@ def current(engine: str, session: Any = None) -> dict[str, Any]:
     session starts (it starts with `SPARK_CONF`)."""
     p = profiles.find(engine)
     settings = settings_of(engine)
-    if p is None or not settings or p.read_settings is None:
+    read = p.runtime.read_settings if p is not None and p.runtime else None
+    if not settings or read is None:
         return {}
-    return dict(p.read_settings([s.name for s in settings], session))
+    return dict(read([s.name for s in settings], session))
 
 
 def differences(engine: str, values: Mapping[str, Any] | None = None) -> list[tuple[Setting, Any]]:
@@ -74,21 +75,16 @@ def relies(setting: Setting, depends: list[dict] | None) -> bool:
 def restore(engine: str, setting: Setting) -> str:
     """How the user puts a setting back."""
     p = profiles.find(engine)
-    if p is not None and p.restore is not None:
-        return p.restore(setting)
+    if p is not None and p.runtime is not None and p.runtime.restore is not None:
+        return p.runtime.restore(setting)
     return f"set {setting.name} back to {setting.expected[0]!r}"
 
 
 def describe(engine: str, setting: Setting, value: Any) -> str:
     """How a check names a setting that differs."""
     want = " or ".join(repr(v) for v in setting.expected)
-    facts = (
-        f" ({', '.join(setting.facts[:3])}{', …' if len(setting.facts) > 3 else ''})"
-        if setting.facts
-        else ""
-    )
     return (
         f"{engine}'s {setting.name} is {value!r}, and the facts of "
-        f'semantics="{engine}" hold under '
-        f"{want}{facts}: it changes {setting.affects}"
+        f'semantics="{engine}" hold under {want} (the facts in '
+        f"engines/{engine}/facts that name {setting.name}): it changes {setting.affects}"
     )

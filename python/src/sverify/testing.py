@@ -52,7 +52,7 @@ import ibis.expr.operations as ops
 import ibis.expr.types as ir
 import pyarrow as pa
 
-from sverify import counterexample
+from sverify import _engines, counterexample
 from sverify._engines import MODULES
 from sverify._lean_eval import (  # noqa: F401  (re-exported for the tests)
     _ESCAPE,
@@ -150,10 +150,11 @@ def duckdb_rows(plan_json: str, tables: Mapping[str, pa.Table] | None = None) ->
     from sverify.engine import writer_plan
 
     plugin = profiles.find("duckdb")
-    if plugin is None or plugin.run_tables is None:
+    run = plugin.runtime.run_tables if plugin is not None and plugin.runtime else None
+    if plugin is None or run is None:
         raise ImportError("DuckDB is not installed: pip install sverify")
     dialect = plugin.dialect() if plugin.dialect is not None else None
-    return arrow_rows(plugin.run_tables(writer_plan(plan_json, dialect), tables or {}))
+    return arrow_rows(run(writer_plan(plan_json, dialect), tables or {}))
 
 
 def _one_zero(v: Any) -> Any:
@@ -469,7 +470,7 @@ def assert_contract(
     data: Mapping[str, Rows],
     *,
     expected: Rows | None = None,
-    engine: str = "duckdb",
+    engine: str | None = None,
 ) -> pa.Table: ...
 
 
@@ -478,7 +479,7 @@ def assert_contract(
     data: Mapping[str, Rows] | None = None,
     *,
     expected: Rows | None = None,
-    engine: str = "duckdb",
+    engine: str | None = None,
 ) -> pa.Table | None:
     """Assert that a node's contract is proved, and that it holds on `data`.
 
@@ -507,8 +508,8 @@ def assert_contract(
             none, which only checks the proof.
         expected: The rows the node should give on `data`: dicts by column
             name, tuples in column order, or an Arrow table.
-        engine: Where to run the node: `"duckdb"` (the default),
-            `"polars"` or `"spark"`.
+        engine: Where to run the node: `"duckdb"`, `"polars"` or
+            `"spark"`. Default: the default engine (`sv.connect()`'s).
 
     Returns:
         The node's output on `data`, or None without `data`.
@@ -560,6 +561,7 @@ def assert_contract(
         if expected is not None:
             raise TypeError("assert_contract(expected=...) needs data=")
         return None
+    engine = engine or _engines.default()
     out, problems = _output(_connection(target, data), target, engine)
     if problems:
         raise AssertionError(

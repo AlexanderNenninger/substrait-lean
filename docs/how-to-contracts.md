@@ -66,6 +66,17 @@ except VerificationError as e:
 #     would hold with `(_.amount >= 5)` in the requires of 'orders'
 ```
 
+The `would hold with` line is a suggested precondition
+(`CheckedCondition.needs`). Sverify finds it by running the range analysis
+backwards from the postcondition's comparison to the input columns, through
+filters, `+`, `-`, `*`, `MIN`, `MAX`, `SUM` and `COUNT`. A suggestion is never
+assumed and leaves the verdict as it was: before the report shows one,
+sverify adds it to `requires` and proves again, and drops it if the
+postcondition is still unproved. Where several ranges would do, as for
+`_.qty * _.price >= 0`, the report shows one of them, here `qty >= 0` and
+`price >= 0` ([tests](../python/tests/test_suggestions.py),
+[#663](https://github.com/AlexanderNenninger/sverify/issues/663)).
+
 ## Conditions and the report
 
 * Conditions are Ibis expressions (`_.amount >= 0`) or SQL snippets

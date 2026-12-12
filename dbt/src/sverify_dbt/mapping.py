@@ -639,37 +639,6 @@ def constraint_label(constraint: dict[str, Any], column: str | None) -> str:
     return f"{constraint.get('type')}({inner})"
 
 
-@dataclass
-class Bound:
-    """A bound on one column, parsed from an inferred precondition."""
-
-    column: str
-    op: str
-    value: str
-
-
-def bound(sql: str) -> Bound | None:
-    """`"qty" IS NULL OR "qty" < 9000000000000000000` as a bound on `qty`."""
-    try:
-        tree = sg.parse_one(sql, read=CONDITIONS)
-    except sg.errors.ParseError:
-        return None
-    if isinstance(tree, sg.exp.Or) and isinstance(tree.this, sg.exp.Is):
-        tree = tree.expression
-    tree = tree.unnest() if isinstance(tree, sg.exp.Paren) else tree
-    ops: dict[type, str] = {sg.exp.LT: "<", sg.exp.LTE: "<=", sg.exp.GT: ">", sg.exp.GTE: ">="}
-    op = ops.get(type(tree))
-    if op is None:
-        return None
-    left, right = tree.this, tree.expression
-    if isinstance(right, sg.exp.Column) and not isinstance(left, sg.exp.Column):
-        left, right = right, left
-        op = {"<": ">", "<=": ">=", ">": "<", ">=": "<="}[op]
-    if not isinstance(left, sg.exp.Column):
-        return None
-    return Bound(left.name, op, right.sql(CONDITIONS))
-
-
 def dbt_test(column: str | None, op: str | None, value: str | None, sql: str) -> str:
     """A precondition on one column (`col <op> <value>`, as `Report.needs`
     gives it) as the YAML of a dbt test to add to that column."""
@@ -683,11 +652,10 @@ def dbt_test(column: str | None, op: str | None, value: str | None, sql: str) ->
     return f'dbt_utils.expression_is_true: {{arguments: {{expression: "{expr}"}}}}'
 
 
-def as_dbt_test(sql: str) -> tuple[str | None, str]:
-    """A precondition as SQL (a suggestion of `Postcondition.needs`)
-    as a dbt test to add: the column it goes on (None for a test on the
-    table) and the test's YAML."""
-    b = bound(sql)
-    if b is None:
-        return None, dbt_test(None, None, None, sql)
-    return b.column, dbt_test(b.column, b.op, b.value, sql)
+def needed_test(n: Any) -> tuple[str | None, str]:
+    """A `Needed` precondition (`Postcondition.needs`) as a dbt test to add:
+    the column it goes on (None for a test on the table) and the test's YAML."""
+    on_column = n.op in ("<", "<=", ">", ">=", "IS NOT NULL")
+    return (n.column if on_column else None), dbt_test(
+        n.column if on_column else None, n.op, n.value, n.sql
+    )

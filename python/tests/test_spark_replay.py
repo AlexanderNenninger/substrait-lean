@@ -61,6 +61,23 @@ def test_golden_cells_parse_by_type_and_a_string_null_is_ambiguous() -> None:
     assert sr.cells("one\tx\ttrue\t1", types) is None
 
 
+def test_golden_doubles_parse_as_java_prints_them_and_match_to_six_decimals() -> None:
+    """#3258: a double cell is Java's text; the model's doubles, printed to six
+    decimals, match it closely, with NaN, the infinities and a zero's sign exact."""
+    types = [ibis.dtype("float64")] * 5
+    cand = sr.cells("1.0\t1.0E20\t-0.0\tNaN\t-Infinity", types)
+    assert cand is not None
+    assert sr.compare([(1.0, 1e20, -0.0, float("nan"), float("-inf"))], [cand])
+    assert not sr.compare([(1.0, 1e20, 0.0, float("nan"), float("-inf"))], [cand])
+    third, one = sr.cells("0.3333333333333333", types[:1]), sr.cells("1.0", types[:1])
+    assert third is not None and one is not None
+    assert sr.compare([(0.333333,)], [third])
+    assert not sr.compare([(0.3334,)], [third])
+    assert not sr.compare([(1,)], [one])  # an integer is no double
+    assert sr.cells("1", types[:1]) is None
+    assert sr.cells("inf", types[:1]) is None
+
+
 def test_rows_compare_as_bags_unless_sorted() -> None:
     golden = [[{1}], [{2}]]
     assert sr.compare([(2,), (1,)], golden)
@@ -133,16 +150,26 @@ def test_no_disagreement_is_stored_without_its_issue() -> None:
 
 
 def test_a_refusal_waits_on_its_issue_its_upstream_bug_or_a_design() -> None:
-    assert sr.waits_on("X is not read in Spark SQL yet; tracked in #866 (https://…)") == {
-        "issue": 866
-    }
-    assert sr.waits_on("WITH RECURSIVE is not supported yet (#320)") == {"issue": 320}
+    assert sr.waits_on("X is not read in Spark SQL yet", 866) == {"issue": 866}
     assert sr.waits_on("a unary + is not read in Spark SQL: SQLGlot drops it (SG-12)") == {
         "upstream": "SG-12"
     }
-    assert sr.waits_on("'a%#1b' ILIKE … is not read in Spark SQL yet") == {"issue": 866}
     assert "design" in sr.waits_on("abs of a string is not supported; write this step in Ibis")
+    # The issue is the refusal's field: a message that names one is not read for it (#3410).
+    assert sr.waits_on("WITH RECURSIVE is not supported yet (#320)") == {}
     assert sr.waits_on("something new") == {}
+
+
+def test_a_refusal_with_a_hint_keeps_its_issue() -> None:
+    """#3405: a refusal with a hint has no "tracked in #N" in its message; its
+    issue is the field the ledger reads."""
+    from sverify.plan_json import SqlUnsupported
+
+    q = "SELECT LOG(2, n) FROM t"
+    with pytest.raises(SqlUnsupported) as e:
+        sr._lift(_session("CREATE TABLE t (n INT)"), q, sg.parse_one(q, read="spark"))
+    assert "tracked in" not in str(e.value) and e.value.issue == 866
+    assert sr.waits_on(str(e.value), e.value.issue) == {"issue": 866}
 
 
 @needs_repo
@@ -258,3 +285,14 @@ def test_every_engine_raise_or_disagreement_names_its_issue() -> None:
         for line, v in lines.items():
             if not v.startswith(("agree", "refused")):
                 assert sr._TRACKED.search(v), f"{rel}:{line}: {v}"
+
+
+def test_sverify_sql_keeps_a_refusals_issue() -> None:
+    """`sverify.sql` re-raises the lift's refusal with its issue, which the
+    CLI's JSON error carries (#3410)."""
+    import sverify as sv
+
+    t = ibis.table({"amount": "string"}, name="t")
+    with pytest.raises(sv.errors.UnsupportedError) as e:
+        sv.sql("SELECT CAST('amount' AS BIGINT) AS n FROM t", dialect="spark", tables={"t": t})
+    assert e.value.issue == 866
