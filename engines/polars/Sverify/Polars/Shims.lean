@@ -1,6 +1,6 @@
-import Sverify.Core.Profile
 import Sverify.Core.Order
 import Sverify.Polars.Tables
+import Sverify.Polars.Profile
 import Sverify.Analysis.Guards
 import Sverify.Engines.Shims
 import Sverify.Core.StatProps
@@ -46,15 +46,11 @@ namespace Substrait.Polars
 
 open Shim
 
-/-! ## Integers: Polars's `//` and `%` floor -/
+/-! ## Integers: Polars's `//` and `%` floor
 
-/-- Polars's `//` of integers floors (polars-int-divide), exactly: the engine
-computes on 128 bits, where a 64-bit quotient cannot overflow but for
-`MIN // -1`, which the reference raises on. -/
-def floorDiv (a b : Int) : Int := a.fdiv b
-
-/-- Polars's `%` of integers takes the divisor's sign (polars-int-modulus). -/
-def floorMod (a b : Int) : Int := a.fmod b
+Polars's own `//`, `%` and decimal rescale (`floorDiv`, `floorMod`,
+`rescaleEven`) are stated with the profile (`Polars/Profile.lean`): a shim
+compensates for what the engine computes, so it reads the profile's side. -/
 
 /-! ## Doubles: `rounding` and `zero_sign` -/
 
@@ -499,17 +495,6 @@ theorem covGuard_covStat {t : StatTol} {sample : Bool} {vs : List Value} {body :
 end Stats
 
 /-! ## Decimals: `decimal_rescale` = `TIE_AWAY_FROM_ZERO` -/
-
-/-- Polars's cast of an unscaled decimal to a scale `k` digits smaller, and
-its `×` and `/` past the result's scale, round half to even
-(polars-decimal-arith, polars-decimal-casts). -/
-def rescaleEven (k : Nat) (u : Int) : Int :=
-  let q := u.natAbs / 10 ^ k
-  let r := u.natAbs % 10 ^ k
-  let m : Int := (if 2 * r > 10 ^ k ∨ (2 * r = 10 ^ k ∧ q % 2 = 1) then q + 1 else q : Nat)
-  if u < 0 then -m else m
-
-#guard rescaleEven 1 125 == 12 && rescaleEven 1 135 == 14 && rescaleEven 2 (-250) == -2
 
 /-- `decimal_round_half_away`: `(|u| + 5·10ᵏ⁻¹) // 10ᵏ`, with `u`'s sign. -/
 def decimalRoundHalfAway (k : Nat) (u : Int) : Int :=

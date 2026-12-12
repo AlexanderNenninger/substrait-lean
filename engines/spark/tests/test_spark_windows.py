@@ -10,8 +10,6 @@ import pytest
 from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
 from sverify.errors import UnsupportedError
 
-pytestmark = pytest.mark.backend("spark")
-
 #: A frame of the row and its neighbours in `k`.
 NEAR = ibis.window(group_by="k", order_by="i", preceding=1, following=1)
 T = ibis.table({"k": "string", "q": "int64", "x": "float64", "i": "!int64"}, name="t")
@@ -23,13 +21,6 @@ ROWS = pa.table(
         "i": [0, 1, 2, 3, 4, 5, 6],
     }
 )
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def both(spark, expr) -> tuple[list[tuple], list[tuple]]:

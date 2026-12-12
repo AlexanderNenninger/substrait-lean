@@ -1,5 +1,4 @@
 import Sverify.Engines.Lowering
-import Sverify.Polars.Shims
 
 /-!
 # Polars as a profile (#444)
@@ -36,8 +35,8 @@ What is proved here:
 
 * `Profile.polars`, an evaluable `Profile`: its `//` and `%` are the
   templates under the reference, and on 64-bit integers they are Polars's
-  (`Polars.floorDiv`, `Polars.floorMod`, the trusted model of
-  `Polars/Shims.lean`): `Profile.polars_idiv`, `Profile.polars_imod`. A zero
+  (`Polars.floorDiv`, `Polars.floorMod`, the trusted model below):
+  `Profile.polars_idiv`, `Profile.polars_imod`. A zero
   divisor raises (`Profile.polars_zero_divisor`).
 * `Polars.elaborate_eq`: evaluating an expression under `Profile.polars` is
   evaluating its elaboration (`Polars.elaborate`: each `//` and `%` replaced by
@@ -56,6 +55,27 @@ as Polars's operators (`tests/test_profiles_e2e.py`).
 namespace Substrait
 
 namespace Polars
+
+/-! ## What Polars computes: `//`, `%` and a decimal's rescale -/
+
+/-- Polars's `//` of integers floors (polars-int-divide), exactly: the engine
+computes on 128 bits, where a 64-bit quotient cannot overflow but for
+`MIN // -1`, which the reference raises on. -/
+def floorDiv (a b : Int) : Int := a.fdiv b
+
+/-- Polars's `%` of integers takes the divisor's sign (polars-int-modulus). -/
+def floorMod (a b : Int) : Int := a.fmod b
+
+/-- Polars's cast of an unscaled decimal to a scale `k` digits smaller, and
+its `×` and `/` past the result's scale, round half to even
+(polars-decimal-arith, polars-decimal-casts). -/
+def rescaleEven (k : Nat) (u : Int) : Int :=
+  let q := u.natAbs / 10 ^ k
+  let r := u.natAbs % 10 ^ k
+  let m : Int := (if 2 * r > 10 ^ k ∨ (2 * r = 10 ^ k ∧ q % 2 = 1) then q + 1 else q : Nat)
+  if u < 0 then -m else m
+
+#guard rescaleEven 1 125 == 12 && rescaleEven 1 135 == 14 && rescaleEven 2 (-250) == -2
 
 /-- Polars's `//` over the arguments as fields 0 and 1. -/
 def floorDivT : Expr := Expr.floorDivOf (.field 0) (.field 1)
@@ -716,7 +736,7 @@ theorem Profile.polars_un_not_float (f : UnFn) (v : Value) (hv : ∀ c, v ≠ .f
 -- `0.250` at scale 3 to scale 1 is `0.2`, where the reference gives `0.13`,
 -- `-0.13` and `0.3`; `0.135` is `0.14` on both. On every unscaled value of
 -- `-300` to `300` and a rescale by 0 to 3 digits, the profile's cast is
--- `Polars.rescaleEven`, the trusted model of Polars's (`Polars/Shims.lean`).
+-- `Polars.rescaleEven`, the trusted model of Polars's rescale (above).
 #guard letI := Boxes.Ambient.none
   [(125, 1, 12, 13), (-125, 1, -12, -13), (250, 2, 2, 3), (135, 1, 14, 14)].all
     fun (i, k, polars, ref) =>

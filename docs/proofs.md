@@ -89,7 +89,7 @@ contract's preconditions.
 | SQL lifted under the reference means DuckDB's value wherever it gives one (D54): every function the reference does not refuse gives DuckDB's value where the reference's meaning gives one, so every entry of `liftReference` does | `eval` | `DuckFn.reference_refines_duckdb`, `LiftEntry.refines_duckdb`, `liftReference_refines_duckdb` | `DuckDB/LiftRefines.lean` |
 | DuckDB's native `avg` of integers gives one of the doubles `duckdb-avg-int` states, a set the lifted plan's value is in; an integer mean of small integers is exact, and every member is within one unit in the last place of the plan's value, or `16 · 2⁻⁵³` of it past `2⁵³` | `eval` | `DuckAgg.eval_allowed`, `DuckAgg.avgBigint_exact`, `DuckAgg.avgBigint_near`, `AggEntry.allowed_near`, `DuckAgg.avgBigint_nearRel` and the lifted entry's mark (D52, `Lift.duckdb_marked`) | `DuckDB/AvgSet.lean`, `DuckDB/Lift.lean` |
 | A plan lowered with a partial table (one without an entry for every function) computes the reference, or raises; a plan with a function the table lacks is refused, naming it | `eval` | `Lowering.lowerRel?_sound`, `Rel.evalI_mapExprs_on` | `Lowering.lean`, `Profile.lean` |
-| A lowered plan with the guards of issues it never meets dropped computes the reference, or raises | `eval` | `Lowering.lowerRelWith_sound`, `Lowering.lowerRelWith_mayIssues_sound` | `Lowering.lean` |
+| A lowered plan with the guards of issues it never meets dropped computes the reference, or raises | `eval` | `Lowering.lowerRelWith_sound`, `Lowering.lowerRelWith_mayIssues_sound` | `LoweringRaises.lean` |
 | A lowered expression agrees with the reference or raises, for any table with every guard kept; where every entry it uses is exact (`UnEntry.exact`), it raises only where the reference does; an entry stated on doubles only (`UnEntry.onDbl`) needs a catalog of doubles and a plan whose constants are doubles (rulings 250, 252, 254) | `eval` | `Lowering.lower_agreeOrRaises`, `Lowering.lower_correct`, `Lowering.lowerRel_sound_dbl`, `Lowering.lowerRel?_sound_dbl`, `Rel.evalI_mapExprs_rows`, `Rel.exprRows_dbl` | `Lowering.lean`, `Profile.lean`, `EvalDbl.lean` |
 | The generated Spark lowering computes the reference, or raises, on a catalog of doubles for a plan whose constants are doubles; a plan with `power` or `atan2` of doubles is refused, naming them; IEEE division is the one entry that may raise where the reference has a value (Spark under ANSI at a zero divisor), and `floor` and `ceil` the only ones stated on doubles (rulings 248, 249, 254) | `eval` | `Rel.spark_lowered_sound`, `Lowering.spark_exact_except`, `Lowering.spark_onDbl_only` | `Spark/Lowering.lean`, `Spark/LoweringLemmas.lean` |
 | DuckDB's templates without their guards (`to_sql(guards=False)`), for a plan with only assumed issues, compute the reference, or raise | `eval` | `Rel.duckdb_guardFree_sound`, `Lowering.duckdb_guardsFor_none` | `DuckDB/Lowering.lean`, `DuckDB/LoweringOn/Guards.lean` |
@@ -213,7 +213,7 @@ declares no instance. An engine's theorems name the instance: DuckDB's is
 | `Rel.lean` | The relational operators, arity, well-formedness and `Rel.eval`, one evaluator for the reference and an engine's functions |
 | `OrderAllowed.lean` | `Rel.OrderAllowed`, the results of every order the reference leaves open, and `Rel.eval` as one of them |
 | `Kinds.lean` | `Rel.inferKinds`, the kind checker, and its soundness |
-| `Issue.lean` | The issue model: what goes wrong when a function runs on a row (`Issue`, `Expr.issues`) |
+| `Issue.lean` | The issue model: what goes wrong when a function runs on a row (`Issue`, `Expr.issues`); a row's issue is never a `SUM`'s or an overflow to `±∞` (`Expr.issues_ne_sumWraps`, `UnFn.issue_ne_infinite`) |
 | `Decomposable.lean` | Aggregates that combine from parts or ignore the order of their rows; `Measure.eval_perm` |
 | `Allowed.lean` | `Rel.Allowed`, the results the reference allows |
 | `Ties.lean` | Every row order the reference allows is one `Rel.Allowed` allows |
@@ -329,7 +329,7 @@ the guard. The modules below it import it as
 |---|---|
 | `Engine.lean` | The Engine object (#900): an engine's profile, table, observation rows, translation and functions, with the proof that the table allows them; `Profile.okImpl`, `AllowedE`, `Engine.reference`, the per-plan `Refines` certificate |
 | `Entry.lean` | The checker's registry entry for an engine (#1443): the `Engine`, its side condition and its `Engine.Sound` proof as a term, written by `engine_entry%` with the names of the theorem and of the side condition, and the tables derived from it |
-| `Lowering.lean` | Lowerings: tables of proved templates per engine profile |
+| `Lowering.lean` | Lowerings: tables of proved templates per engine profile. It imports the core only, so the generated entries don't rebuild when an analysis changes (#3392) |
 | `LoweringHint.lean` | The hints that tell the lowering search which template to try first |
 | `LoweringSearch.lean` | `generate_lowering`, the lowering search |
 | `LiftHint.lean` | `LiftHint`: a hint that tells a surface's lift search which template to try first |
@@ -338,7 +338,7 @@ the guard. The modules below it import it as
 | `LiftSearch.lean` | The lift search for any SQL surface (#866): the candidates, the parser's reading of them, the `--lift-table` rows (`Table.rows`, `liftTableJson`), and the generated modules' writer (`LiftGen`) |
 | `SumGuard.lean` | A lifted `SUM` and `AVG` of doubles (DuckDB's and Spark's) as a guarded sum and the extremes: `SumGuard.agree` (it is the aggregate's value, for every group of doubles, `SumGuard.Has`) and `SumGuard.noNan` (no measure has a domain error, #341) |
 | `LoweringExport.lean` | A generated lowering's table as JSON (`substrait-check --lowering-table`), for every engine's table interpreter |
-| `LoweringRaises.lean` | A lowered plan raises only where the reference may (`Lowering.lowerRel_raises`, and `Lowering.lowerRel?_raises` for a partial table) |
+| `LoweringRaises.lean` | A lowered plan raises only where the reference may (`Lowering.lowerRel_raises`, and `Lowering.lowerRel?_raises` for a partial table); dropping the guards of issues a plan never meets (`Lowering.lowerRelWith_sound`, `Lowering.lowerRelWith_mayIssues_sound`) |
 | `LoweringBounds.lean` | A one-sided entry is exact where the inputs' descriptions bound its operands (`Rel.ExactOnAB`, `Lowering.lowerRel?_raises_bounds`, ruling 296) |
 | `LoweringGuards.lean` | The template guards no engine owns (NaN of IEEE operations, a zero divisor, an elementary function's domain), for every engine's hand-written schemas (#271) |
 | `Generated.lean` | The `check_generated` switch for the generated modules |
@@ -407,8 +407,8 @@ and CI runs that build as the guard. The modules below import it as
 | Module | Job |
 |---|---|
 | `Polars/Tables.lean` | Polars's choice table and observation rows, refining the core |
-| `Polars/Shims.lean` | The Polars shims, proved against a model of Polars's functions |
-| `Polars/Profile.lean` | `Profile.polars`, the semantics `semantics="polars"` will check under (pending, #2545): its floored `//` and `%`, and `round` and `ceil` with IEEE's `-0.0` |
+| `Polars/Shims.lean` | The Polars shims, proved against a model of Polars's functions. It imports the profile, never the reverse |
+| `Polars/Profile.lean` | `Profile.polars`, the semantics `semantics="polars"` will check under (pending, #2545): its floored `//` and `%` (`Polars.floorDiv`, `Polars.floorMod`), its rescale (`Polars.rescaleEven`), and `round` and `ceil` with IEEE's `-0.0` |
 | `Polars/LoweringLemmas.lean` | The truncating `//` and `%` from Polars's floored ones, and `>>` and `<<` in Polars's 64-bit functions, on every value (`Polars.idiv_agree`, `Polars.imod_agree`, `Polars.bit_shr_agree`, `Polars.bit_shl_agree`) |
 | `Polars/LoweringSchemas.lean` | Polars's hand-written template schemas, for the search |
 | `Polars/Lowering.lean` | The Polars lowering's table (partial: `%` of doubles refused), `Lowering.polars_exact`, `Rel.polars_lowered_sound` and its export |

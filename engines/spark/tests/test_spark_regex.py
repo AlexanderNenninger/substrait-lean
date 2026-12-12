@@ -10,8 +10,6 @@ import pytest
 from sverify._lean_eval import inline_tables, lean_rows
 from sverify.engine import connect, run_plan, substrait_json, written_plan
 
-pytestmark = pytest.mark.backend("spark")
-
 TEXTS = ["abc", "bab", "", "aXbY", "a\nb", "a\r\nb", "ab\n", "aaa", "bbb", " \x0b\t", "ab ab",
          "xay", "cab", "a$1\\", "é日", None]  # fmt: skip
 SCHEMA = ibis.schema({"i": "int64", "s": "string"})
@@ -36,13 +34,6 @@ CALLS = [
     "sha256(s)",
 ]
 ASCII_CALLS = ["regexp_replace(s, '\\s+', '_', 'g')", "regexp_extract(s, '[^\\s]+', 0)"]
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def check(spark, call: str, texts: list) -> None:

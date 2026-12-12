@@ -8,8 +8,6 @@ import pytest
 from sverify.engine import connect, run_plan, written_plan
 from sverify.ibis_substrait import to_substrait_json
 
-pytestmark = pytest.mark.backend("polars")
-
 T = ibis.table({"a": "float64", "b": "float64"}, name="t")
 
 

@@ -1,4 +1,4 @@
-import Sverify.Analysis.Partition
+import Sverify.Analysis.Safety
 
 /-!
 # Guard elimination
@@ -77,64 +77,6 @@ theorem Expr.evalI_eq {I : Impl} (hI : I.Faithful) {row : Row} :
     simp only [issues, List.append_eq_nil_iff, List.flatMap_eq_nil_iff] at h
     simp only [eval, evalI_eq hI h.1]
     exact HoFn.apply_congr f _ fun x hx => evalI_eq hI (h.2 x hx)
-
-theorem UnFn.issue_ne_sumWraps (f : UnFn) (v : Value) : f.issue v ≠ some .sumWraps := by
-  unfold UnFn.issue wrapIf rangeIssue domainIssue
-  split <;> (try split) <;> (try split) <;> simp
-
-theorem BinFn.issue_ne_sumWraps (f : BinFn) (v w : Value) : f.issue v w ≠ some .sumWraps := by
-  unfold BinFn.issue wrapNum wrapIf rangeIssue domainIssue nanIssue
-  split <;> (repeat' split) <;> simp
-
-theorem UnFn.issueAll_ne_sumWraps (f : UnFn) (v : Value) : f.issueAll v ≠ some .sumWraps := by
-  intro h
-  unfold UnFn.issueAll at h
-  cases hi : f.issue v with
-  | some k => rw [hi] at h; exact f.issue_ne_sumWraps v (hi.trans h)
-  | none => rw [hi, Option.none_or] at h; cases UnFn.infIssue_eq h
-
-theorem BinFn.issueAll_ne_sumWraps (f : BinFn) (v w : Value) : f.issueAll v w ≠ some .sumWraps := by
-  intro h
-  unfold BinFn.issueAll at h
-  cases hi : f.issue v w with
-  | some k => rw [hi] at h; exact f.issue_ne_sumWraps v w (hi.trans h)
-  | none => rw [hi, Option.none_or] at h; cases BinFn.infIssue_eq h
-
-/-- Row-level issues are never `SUM`s. -/
-theorem Expr.issues_ne_sumWraps {row : Row} :
-    ∀ {e : Expr} {p : Issue × Expr}, p ∈ e.issues row → p.1 ≠ .sumWraps
-  | .lit _, _, h | .field _, _, h => by simp [issues] at h
-  | .un f a, p, h => by
-    simp only [issues, List.mem_append, Option.mem_toList, Option.map_eq_some_iff] at h
-    rcases h with h | ⟨i, hi, rfl⟩
-    · exact issues_ne_sumWraps h
-    · rintro rfl; exact f.issueAll_ne_sumWraps _ hi
-  | .bin f a b, p, h => by
-    simp only [issues, List.mem_append, Option.mem_toList, Option.map_eq_some_iff] at h
-    rcases h with (h | h) | ⟨i, hi, rfl⟩
-    · exact issues_ne_sumWraps h
-    · exact issues_ne_sumWraps h
-    · rintro rfl; exact f.issueAll_ne_sumWraps _ _ hi
-  | .ifThen c t e, p, h => by
-    simp only [issues, List.mem_append] at h
-    rcases h with h | h
-    · exact issues_ne_sumWraps h
-    · split at h
-      · exact issues_ne_sumWraps h
-      · exact issues_ne_sumWraps h
-  | .hof _ l b, p, h => by
-    simp only [issues, List.mem_append, List.mem_flatMap] at h
-    rcases h with h | ⟨_, _, h⟩
-    · exact issues_ne_sumWraps h
-    · exact issues_ne_sumWraps h
-
-theorem UnFn.issue_ne_infinite (f : UnFn) (v : Value) : f.issue v ≠ some .infinite := by
-  unfold UnFn.issue wrapIf rangeIssue domainIssue
-  split <;> (try split) <;> (try split) <;> simp
-
-theorem BinFn.issue_ne_infinite (f : BinFn) (v w : Value) : f.issue v w ≠ some .infinite := by
-  unfold BinFn.issue wrapNum wrapIf rangeIssue domainIssue nanIssue
-  split <;> (repeat' split) <;> simp
 
 omit [Boxes.Ambient] in
 /-- A call whose only issue is assumed (`Issue.assumed`: an overflow to `±∞`)

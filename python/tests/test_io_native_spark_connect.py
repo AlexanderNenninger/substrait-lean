@@ -49,11 +49,9 @@ spark.stop()
 
 def test_a_connect_session_reads_the_files_on_the_server(tmp_path):
     pytest.importorskip("grpc")
-    pytest.importorskip("pyspark")
-    from spark_session import has_java
+    from spark_session import needs_jvm
 
-    if not has_java():
-        pytest.skip("Spark needs a JVM")
+    needs_jvm()
     f = tmp_path / "a.parquet"
     pq.write_table(pa.table({"id": pa.array([1, 2, 3], pa.int32()), "k": ["a", None, "c"]}), f)
     out = subprocess.run(

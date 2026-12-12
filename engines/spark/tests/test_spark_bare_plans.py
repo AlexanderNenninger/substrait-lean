@@ -11,18 +11,9 @@ from sverify.engines.plan import to_sql
 from sverify.io import StaticSource
 from sverify_spark.dialect import SPARK
 
-pytestmark = pytest.mark.backend("spark")
-
 T = ibis.table({"k": "!int64", "a": "!int64", "v": "!int64"}, name="t")
 TOTAL = pa.table({"k": [1, 1, 2, 2, 3], "a": [5, 4, 3, 2, 1], "v": [10, 20, 30, 40, 50]})
 TIES = pa.table({"k": [1, 1, 1, 2, 2], "a": [1, 1, 2, 7, 7], "v": [10, 20, 30, 40, 50]})
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def run(spark, table: pa.Table, expr) -> list[dict]:

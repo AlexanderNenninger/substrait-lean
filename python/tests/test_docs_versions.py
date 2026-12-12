@@ -150,7 +150,8 @@ def test_prepare_lays_the_brand_over_an_old_tree(dv, tmp_path):
     assert cfg["parser"] == "numpy" and cfg["versions"] == config
     assert cfg["favicon"] == "assets/favicon.svg"
     assert (py / "assets" / "logo.svg").is_file()
-    assert (py / "scripts" / "ci" / "docs_no_web_fonts.py").is_file()
+    for script in ("docs_no_web_fonts.py", "docs_navbar.py"):
+        assert (py / "scripts" / "ci" / script).is_file()
 
 
 def test_icons_get_their_hash(dv, tmp_path):
