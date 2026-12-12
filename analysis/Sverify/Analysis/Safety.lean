@@ -3095,6 +3095,48 @@ def Expr.constIssues : Expr → List (Issue × Expr)
   -- A lambda's body too: a constant in it that raises counts as everywhere else (D21).
   | .hof _ l b => l.constIssues ++ b.constIssues
 
+/-- `Expr.constIssues` and `Expr.isConst` together, in one walk: each level
+asked `isConst` of its whole subexpression, which on a chain of `OR`s nested
+on the left (`x IN (...)`) walked the chain again at every level (#1902). -/
+def Expr.constIssuesA : Expr → List (Issue × Expr) × Bool
+  | .lit _ => ([], true)
+  | .field _ => ([], false)
+  | e@(.un _ a) =>
+    let ra := a.constIssuesA
+    ((if ra.2 then (e.issues []).filter (·.1.isError) else []) ++ ra.1, ra.2)
+  | e@(.bin _ a b) =>
+    let ra := a.constIssuesA
+    let rb := b.constIssuesA
+    let k := ra.2 && rb.2
+    ((if k then (e.issues []).filter (·.1.isError) else []) ++ ra.1 ++ rb.1, k)
+  | e@(.ifThen c t x) =>
+    let rc := c.constIssuesA
+    let rt := t.constIssuesA
+    let rx := x.constIssuesA
+    let k := rc.2 && rt.2 && rx.2
+    ((if k then (e.issues []).filter (·.1.isError) else []) ++ rc.1 ++ rt.1 ++ rx.1, k)
+  | .hof _ l b => (l.constIssuesA.1 ++ b.constIssuesA.1, false)
+
+theorem Expr.constIssuesA_eq : ∀ e : Expr, e.constIssuesA = (e.constIssues, e.isConst)
+  | .lit _ | .field _ => rfl
+  | .un _ a => by
+    simp only [constIssuesA, Expr.constIssuesA_eq a, constIssues, selfConstIssues, isConst] <;> rfl
+  | .bin _ a b => by
+    simp only [constIssuesA, Expr.constIssuesA_eq a, Expr.constIssuesA_eq b, constIssues,
+      selfConstIssues, isConst] <;> rfl
+  | .ifThen c t x => by
+    simp only [constIssuesA, Expr.constIssuesA_eq c, Expr.constIssuesA_eq t, Expr.constIssuesA_eq x,
+      constIssues, selfConstIssues, isConst] <;> rfl
+  | .hof _ l b => by
+    simp only [constIssuesA, Expr.constIssuesA_eq l, Expr.constIssuesA_eq b, constIssues, isConst]
+
+/-- `Expr.constIssues` by `Expr.constIssuesA`. -/
+def Expr.constIssuesFast (e : Expr) : List (Issue × Expr) := e.constIssuesA.1
+
+omit [Boxes.Ambient] in
+@[csimp] theorem Expr.constIssues_csimp : @Expr.constIssues = @Expr.constIssuesFast := by
+  funext _ e; rw [Expr.constIssuesFast, Expr.constIssuesA_eq]
+
 /-- Every expression of a plan: conditions, projections, grouping keys and
 the measures' arguments and filters. -/
 def Rel.planExprs : Rel → List Expr
