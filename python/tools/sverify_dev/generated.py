@@ -144,6 +144,12 @@ def _spark_replay() -> str:
     return "\n".join(spark_replay.summary_lines(spark_replay.stored_ledgers()))
 
 
+def _spark_evidence() -> str:
+    from sverify_dev import spark_evidence
+
+    return spark_evidence.table()
+
+
 def _profile_diff() -> str:
     from sverify_dev import profile_diff
 
@@ -165,6 +171,7 @@ TABLES = (
     Generated("duckdb-replay", _facts("duckdb"), _duckdb_replay, "slt"),
     Generated("polars-replay", _facts("polars"), _polars_replay, "replay"),
     Generated("spark-replay", _facts("spark"), _spark_replay, "replay"),
+    Generated("spark-evidence", _facts("spark"), _spark_evidence, "evidence"),
 )
 _PROFILE_DIFF = ROOT / "docs" / "core-semantics.md"
 ENTRIES = {
