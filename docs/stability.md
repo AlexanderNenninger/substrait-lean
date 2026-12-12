@@ -178,11 +178,12 @@ flags where backends differ is outside the 1.x promise (F219). Every other
 module is internal, whether or not its name starts with an underscore, and so are
 the maintainer tooling `sverify_dev` and the printed text of a report
 (`str(report)`); tools read the report through its attributes or its JSON.
-Three parts of `sverify.engines` are documented but outside the promise,
+Four parts of `sverify.engines` are documented but outside the promise,
 and may change in a minor release: the plan layer, the module
-`sverify.engines.plan`, which takes sverify's internal plan; `Dialect`'s
-SQL-writing methods and subclasses of it; and the members of `Native`,
-while the native scans move into the engine packages. `run` and
+`sverify.engines.plan`, which takes sverify's internal plan; the parts
+store an engine's runtime builds on, `sverify.engines.parts`; `Dialect`'s
+SQL-writing methods and subclasses of it; and the members of `Native`, `Scan`
+and `EqualityDelete`, while the native scans move into the engine packages. `run` and
 `run_sharded` take a plan as a value a node or report holds
 (`node.internal_plan`), and its content is outside the promise.
 `Node.to_sql`, `Report.to_sql` and `Report.to_substrait` are the stable way
