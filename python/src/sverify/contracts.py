@@ -903,7 +903,7 @@ def verify(
         semantics = _expr_semantics(transform)
     # The run's environment values, read from the context source (D80).
     if isinstance(transform, str):
-        context = _context.of_sql(transform)
+        context = _context.of_sql(transform, semantics)
     else:
         transform, context = _context.of_ibis(transform, semantics)
     _refuse_context_named(tables, requires, ensures)

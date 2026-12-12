@@ -48,7 +48,7 @@ from sverify._unsupported import MIN_MOD_GUARD, RANGE_GUARD
 from sverify._weighted import WEIGHT
 from sverify.profiles import Finite, Profile, ProfilePlugin, Runtime, Setting, SQLFrontEnd
 from sverify_duckdb.declared import refuse_base_table
-from sverify_duckdb.scan import duckdb_types
+from sverify_duckdb.scan import duckdb_types, reaches, read_scan
 from sverify_duckdb.weighted import WeightedSQL, _same_rows
 
 #: The settings DuckDB's profile assumes.
@@ -207,7 +207,20 @@ class DuckDBStore(WeightedSQL, Runtime[Any]):
     keep = True
 
     def reads(self, scan: Scan, engine: object) -> bool:
-        return True
+        return reaches(scan)
+
+    def read(self, scan: Scan) -> pa.Table:
+        return read_scan(scan)
+
+    def sink_writer(self) -> Any:
+        import sverify_duckdb.sink
+
+        return sverify_duckdb.sink
+
+    def ibis(self) -> Any:
+        from sverify_duckdb.engine import IbisTables
+
+        return IbisTables()
 
     def _sql(self, sql: str, *, kind: str = "TABLE", reads: tuple[Resident, ...] = ()) -> Resident:
         """A new resident holding the result of `sql` (or with `kind`

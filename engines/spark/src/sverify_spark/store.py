@@ -22,6 +22,7 @@ from sverify._parts import Backend, Lazy, Part, PartsStore
 from sverify._scan import Scan, local_path
 from sverify._store import MERGE_A, MERGE_B
 from sverify._weighted import WEIGHT
+from sverify_duckdb.scan import read_scan
 from sverify_duckdb.weighted import WeightedSQL
 
 #: The bytes of state one shuffle partition of a consolidation holds.
@@ -169,6 +170,14 @@ class SparkStore(WeightedSQL, PartsStore):
         from sverify_spark import engine
 
         return SparkBackend(engine.session())
+
+    def read(self, scan: Scan) -> pa.Table:
+        return read_scan(scan)
+
+    def ibis(self) -> Any:
+        from sverify_duckdb.engine import IbisTables
+
+        return IbisTables()
 
     def reads(self, scan: Scan, engine: object) -> bool:
         """The session the view runs on (`engine`, or sverify's own session for

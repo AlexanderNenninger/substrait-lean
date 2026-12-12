@@ -1,8 +1,8 @@
-"""Sinks written by DuckDB (#173).
+"""Sinks written by DuckDB (#173): DuckDB's sink writer (`Runtime.sink_writer`).
 
 Internal: not part of sverify's public API.
 
-When a view keeps its state in DuckDB (`sverify._state.DuckDBStore`), its
+When a view keeps its state in DuckDB (`sverify_duckdb.DuckDBStore`), its
 Delta and Iceberg sinks have DuckDB write the Parquet files, and sverify
 commits them with the contract and the epoch, as it commits the files the
 Arrow path writes. The rows never pass through Python:
@@ -33,7 +33,7 @@ import pyarrow as pa
 from sverify import _duckdb
 from sverify._scan import Resident, Scan, _q
 from sverify._weighted import WEIGHT
-from sverify_duckdb.scan import FILE, POS, duckdb_types, lit
+from sverify_duckdb.scan import FILE, POS, attach_scan, duckdb_types, lit
 
 if TYPE_CHECKING:
     import duckdb
@@ -163,7 +163,7 @@ def positions(scan: Scan, change: Resident) -> pa.Table | None:
     same = " AND ".join(f"s.{_q(c)} IS NOT DISTINCT FROM d.{_q(c)}" for c in names)
     view = f"__sverify_scan_{uuid.uuid4().hex}"
     with _cursor() as db:
-        drop = scan.attach(db, view, positions=True)
+        drop = attach_scan(scan, db, view, positions=True)
         try:
             deletes = (
                 f"SELECT {', '.join(_q(c) for c in names)}, -{w} AS n, "

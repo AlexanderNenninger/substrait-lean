@@ -171,6 +171,11 @@ class PolarsRuntime(PolarsStore):
     run_tables = staticmethod(_run_tables)
     fallbacks = staticmethod(_fallbacks)
 
+    @classmethod
+    def limits(cls, budget: str) -> str | None:
+        # Polars has no memory cap sverify can set (#783).
+        return "the memory limit bounds DuckDB and Spark's driver; it does not reach Polars"
+
 
 #: Polars's plugin, registered under the entry-point group `sverify.profiles`.
 PLUGIN = ProfilePlugin(

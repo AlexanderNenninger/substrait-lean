@@ -15,12 +15,12 @@ from __future__ import annotations
 import functools
 import uuid
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
 import pyarrow as pa
 
-from sverify._scan import _q
+from sverify._scan import Native, Scan, _q
 
 if TYPE_CHECKING:
     import duckdb
@@ -28,7 +28,7 @@ else:
     from sverify._duckdb import lazy as duckdb
 
 if TYPE_CHECKING:
-    from sverify._scan import EqualityDelete, Scan
+    from sverify._scan import EqualityDelete
 
 #: The option names of `Storage` (delta-rs's) and the fields of DuckDB's S3 secret: the one
 #: table from a storage option to this engine.
@@ -100,6 +100,24 @@ def readable_here(options: dict[str, str]) -> bool:
     Sverify installs nothing. The answer is cached for the process: an extension
     installed later in the same process is seen at the next start."""
     return _loadable("httpfs") and ("AWS_ACCESS_KEY_ID" in options or _loadable("aws"))
+
+
+def reaches(scan: Scan) -> bool:
+    """Whether DuckDB reaches the scan's files: local ones, or files in S3
+    where `readable_here` says so for the scan's storage options."""
+    if scan.storage is None:
+        return True
+    schemes = {_store_scheme(f) for f in scan.files} - {"", "file"}
+    return schemes <= {"s3"} and readable_here(scan.storage.options())
+
+
+def attach(
+    native: Native, db: duckdb.DuckDBPyConnection, name: str, **kw: Any
+) -> Callable[[], None]:
+    """`native` as a view in `db` (`Native.attach`), a `Scan` by `attach_scan`."""
+    if isinstance(native, Scan):
+        return attach_scan(native, db, name, **kw)
+    return native.attach(db, name, **kw)
 
 
 @functools.cache

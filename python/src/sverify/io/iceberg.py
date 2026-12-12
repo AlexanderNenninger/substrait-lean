@@ -98,7 +98,6 @@ from sverify.incremental import (
     row_key,
     snapshot_diff,
 )
-from sverify.io import _engine
 from sverify.io._common import (
     ColumnStats,
     Contract,
@@ -325,6 +324,15 @@ def contract_facts(t: Table) -> list[Fact]:
     ]
 
 
+def _default_reads(scan: Scan) -> bool:
+    """Whether the default engine's runtime reaches the files of `scan`
+    (`Runtime.reads`): a source's own read is that runtime's (ruling 403, E-2)."""
+    from sverify import _engines
+    from sverify._store import default_runtime
+
+    return default_runtime().reads(scan, _engines.default())
+
+
 class IcebergSource(_TableSource):
     """An Iceberg table of a catalog, read by snapshot sequence number, as
     the input of transforms. `name` is the table's name in the plans that
@@ -441,7 +449,7 @@ class IcebergSource(_TableSource):
         if any(e["data_file"]["content"] == DataFileContent.EQUALITY_DELETES for e in entries):
             # pyiceberg reads none: the descriptor's reader does.
             snap = self._native(_version(s))
-            if snap is None:
+            if snap is None or not _default_reads(snap.scan):
                 raise ValueError(f"{self.identifier} has equality deletes that sverify cannot read")
             return snap.scan.to_arrow(), files
         if self.where is None:
@@ -1566,6 +1574,8 @@ class IcebergSink(_TableSink[Table]):
         assert change._native is not None
         contract, props = change.contract, self._props(change.contract)
         rows, delta = change._native
+        writer = change._writer
+        assert writer is not None
         schema = change.schema
         fields = t.schema().fields
         if not t.spec().is_unpartitioned() or any(pa.types.is_nested(f.type) for f in schema):
@@ -1577,12 +1587,12 @@ class IcebergSink(_TableSink[Table]):
             local = local_path(uri)
             assert local is not None
             os.makedirs(os.path.dirname(local), exist_ok=True)
-            if not _engine.copy(sql, local, schema, ids):
+            if not writer.copy(sql, local, schema, ids):
                 os.remove(local)
                 return []
             f = parquet_file_to_data_file(t.io, t.metadata, uri)
             types = {fld.name: fld.field_type for fld in fields}
-            for c, (lo, hi) in _engine.float_bounds(local, schema).items():
+            for c, (lo, hi) in writer.float_bounds(local, schema).items():
                 f.lower_bounds[ids[c]] = to_bytes(types[c], lo)
                 f.upper_bounds[ids[c]] = to_bytes(types[c], hi)
             return [f]
@@ -1592,19 +1602,19 @@ class IcebergSink(_TableSink[Table]):
         if created:
             with self._transaction(t) as tx:
                 tx.set_properties({KEY: contract.to_json()})
-                _commit_rows(tx, t, data_file(_engine.rows_sql(rows, schema)), [], props)
+                _commit_rows(tx, t, data_file(writer.rows_sql(rows, schema)), [], props)
             return SinkWrite(
                 mode="created",
                 version=None,
                 contract=contract,
-                inserts=_engine.rows_count(rows),
+                inserts=writer.rows_count(rows),
                 deletes=0,
             )
-        inserted, deleted = _engine.counts(delta)
+        inserted, deleted = writer.counts(delta)
         deletes: list[DataFile] = []
         if deleted:
             snap = self.source()._native()
-            gone = _engine.deletes_by_file(None if snap is None else snap.scan, delta)
+            gone = writer.deletes_by_file(change._scan(None if snap is None else snap.scan), delta)
             if gone is None:
                 return None
             tasks = _tasks(t, t.current_snapshot())
@@ -1612,7 +1622,7 @@ class IcebergSink(_TableSink[Table]):
             by_file = {uris[f]: pos for f, pos in gone.items()}
             data = {p: tasks[p].file for p in by_file}
             deletes = _position_deletes(t, by_file, data)
-        added = data_file(_engine.inserts_sql(delta, schema)) if inserted else []
+        added = data_file(writer.inserts_sql(delta, schema)) if inserted else []
         with self._transaction(t) as tx:
             tx.set_properties({KEY: contract.to_json()})
             _commit_rows(tx, t, added, deletes, props)

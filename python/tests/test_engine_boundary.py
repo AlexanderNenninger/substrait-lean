@@ -1,0 +1,207 @@
+"""The core and the engines meet only at the plugin API (#3396, ruling 403).
+
+The core (`sverify`) imports no engine package (`sverify_*`): it stands on
+its own, with every engine behind its plugin (`sverify.profiles`). An engine
+package imports from the core only the public names: those in the `__all__`
+of the nine public modules (`docs/stability.md`) and of the extension point,
+`sverify.profiles`. `PRIVATE` lists the core's other names the engines import
+today, each as (module, name); the slices of #3396 remove them, and the list
+shrinks with each, to none. Imports under `if TYPE_CHECKING:` are for
+annotations only and are not counted.
+"""
+
+from __future__ import annotations
+
+import ast
+import importlib
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+CORE = ROOT / "python" / "src" / "sverify"
+ENGINES = sorted((ROOT / "engines").glob("*/src/sverify_*"))
+
+pytestmark = pytest.mark.needs_repo
+
+#: The modules whose `__all__` an engine package may import from.
+PUBLIC = (
+    "sverify",
+    "sverify.io",
+    "sverify.engines",
+    "sverify.types",
+    "sverify.testing",
+    "sverify.errors",
+    "sverify.cli",
+    "sverify.odcs",
+    "sverify.openlineage",
+    "sverify.profiles",
+)
+
+#: The core's other names the engine packages import today: (module, name),
+#: `"*"` for a module imported whole.
+PRIVATE = frozenset(
+    {
+        ("sverify", "_case_tables"),
+        ("sverify", "_decimals"),
+        ("sverify", "_duckdb"),
+        ("sverify", "_meta"),
+        ("sverify", "_plan_read"),
+        ("sverify", "_support"),
+        ("sverify", "black_box"),
+        ("sverify._checker", "decode_double"),
+        ("sverify._lean_tables", "export"),
+        ("sverify._lean_tables", "issue_name"),
+        ("sverify._parts", "Backend"),
+        ("sverify._parts", "Lazy"),
+        ("sverify._parts", "Part"),
+        ("sverify._parts", "PartsState"),
+        ("sverify._parts", "PartsStore"),
+        ("sverify._plan_read", "REPEAT_MAX"),
+        ("sverify._plan_read", "US_PER_DAY"),
+        ("sverify._plan_read", "capture_groups"),
+        ("sverify._plan_read", "quantile_fraction"),
+        ("sverify._plan_read", "unicode_classes"),
+        ("sverify._scan", "Native"),
+        ("sverify._scan", "Resident"),
+        ("sverify._scan", "Scan"),
+        ("sverify._scan", "_q"),
+        ("sverify._scan", "local_path"),
+        ("sverify._scan", "widens"),
+        ("sverify._store", "MERGE_A"),
+        ("sverify._store", "MERGE_B"),
+        ("sverify._store", "State"),
+        ("sverify._support", "DUCKDB_ONLY"),
+        ("sverify._unsupported", "DECIMAL_38_38"),
+        ("sverify._unsupported", "DECIMAL_MOD_38"),
+        ("sverify._unsupported", "DUCKDB_ONLY"),
+        ("sverify._unsupported", "ISSUE_1725"),
+        ("sverify._unsupported", "ISSUE_2849"),
+        ("sverify._unsupported", "MIN_MOD_GUARD"),
+        ("sverify._unsupported", "RANGE_GUARD"),
+        ("sverify._unsupported", "Unsupported"),
+        ("sverify._unsupported", "unstated_sort"),
+        ("sverify._weighted", "WEIGHT"),
+        ("sverify._weighted", "_ROW"),
+        ("sverify._weighted", "_call"),
+        ("sverify._weighted", "_indices"),
+        ("sverify._weighted", "_is_in"),
+        ("sverify._weighted", "_q"),
+        ("sverify._weighted", "concat"),
+        ("sverify._weighted", "negative"),
+        ("sverify._weighted", "rows_of"),
+        ("sverify.black_box", "BlackBox"),
+        ("sverify.engine", "_check_calendar_view"),
+        ("sverify.engine", "_rename_tables"),
+        ("sverify.engine", "engine_plan"),
+        ("sverify.engine", "read_tables"),
+        ("sverify.engine", "writer_plan"),
+        ("sverify.plan_json", "SqlUnsupported"),
+        ("sverify.plan_json", "Unsupported"),
+        ("sverify.plan_json", "decimal_dtype"),
+        ("sverify.plan_json", "literal"),
+        ("sverify.profiles", "Finite"),
+        ("sverify.routes", "EngineSettingsError"),
+        ("sverify.routes", "_options_json"),
+        ("sverify.sql", "lowering"),
+        ("sverify.sql", "to_sql"),
+        ("sverify.sql.core", "Dec"),
+        ("sverify.sql.core", "Dialect"),
+        ("sverify.sql.core", "GuardIssue"),
+        ("sverify.sql.core", "I64_MAX"),
+        ("sverify.sql.core", "I64_MIN"),
+        ("sverify.sql.core", "Kind"),
+        ("sverify.sql.core", "Lst"),
+        ("sverify.sql.core", "Unsupported"),
+        ("sverify.sql.core", "_timestamp_text"),
+        ("sverify.sql.core", "raised_issue"),
+        ("sverify.sql.lowering", "round_digits"),
+        ("sverify.sql_lift", "DUCKDB"),
+        ("sverify.sql_lift", "E"),
+        ("sverify.sql_lift", "IS_PREDICATES"),
+        ("sverify.sql_lift", "Lifted"),
+        ("sverify.sql_lift", "PORTABLE"),
+        ("sverify.sql_lift", "Profile"),
+        ("sverify.sql_lift", "RULES"),
+        ("sverify.sql_lift", "Surface"),
+        ("sverify.sql_lift", "_fn"),
+        ("sverify.sql_lift", "_number"),
+        ("sverify.sql_lift", "_option"),
+        ("sverify.sql_lift", "_overflow"),
+        ("sverify.sql_lift", "generated_elementary"),
+        ("sverify.sql_lift", "lift"),
+        ("sverify.sql_lift", "modulus"),
+        ("sverify.sql_lift", "read_once"),
+        ("sverify.sql_lift", "reading"),
+        ("sverify.sql_lift._base", "CONTEXT_WORDS"),
+        ("sverify.sql_lift._base", "_KNOWN"),
+        ("sverify.sql_lift._base", "context_column"),
+        ("sverify.sql_lift._base", "full_name"),
+    }
+)
+
+
+def _imports(path: Path) -> list[tuple[int, str, str]]:
+    """The imports of `path` outside `if TYPE_CHECKING:`: (line, module, name),
+    with name `"*"` for `import module`."""
+    out: list[tuple[int, str, str]] = []
+
+    def walk(node: ast.AST) -> None:
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, ast.If) and "TYPE_CHECKING" in ast.unparse(child.test):
+                for c in child.orelse:
+                    walk(c)
+                continue
+            if isinstance(child, ast.Import):
+                out.extend((child.lineno, a.name, "*") for a in child.names)
+            elif isinstance(child, ast.ImportFrom) and child.module and not child.level:
+                out.extend((child.lineno, child.module, a.name) for a in child.names)
+            walk(child)
+
+    walk(ast.parse(path.read_text(encoding="utf-8")))
+    return out
+
+
+def _where(path: Path, line: int) -> str:
+    return f"{path.relative_to(ROOT)}:{line}"
+
+
+def test_the_core_imports_no_engine_package():
+    found = [
+        f"{_where(p, line)}: {module}"
+        for p in sorted(CORE.rglob("*.py"))
+        for line, module, _ in _imports(p)
+        if module.split(".")[0].startswith("sverify_")
+    ]
+    assert not found, "the core imports an engine package:\n" + "\n".join(found)
+
+
+def _public(module: str, name: str) -> bool:
+    if module not in PUBLIC or name.startswith("_"):
+        return False
+    return name in getattr(importlib.import_module(module), "__all__", ())
+
+
+def _engine_imports() -> dict[tuple[str, str], list[str]]:
+    """The core's names the engine packages import outside the public API."""
+    found: dict[tuple[str, str], list[str]] = {}
+    for package in ENGINES:
+        for p in sorted(package.rglob("*.py")):
+            for line, module, name in _imports(p):
+                if module.split(".")[0] != "sverify" or _public(module, name):
+                    continue
+                found.setdefault((module, name), []).append(_where(p, line))
+    return found
+
+
+def test_the_engines_import_only_the_public_api():
+    found = _engine_imports()
+    new = sorted(
+        f"{m}.{n} ({', '.join(where)})" for (m, n), where in found.items() if (m, n) not in PRIVATE
+    )
+    assert not new, (
+        "an engine package imports a private name of the core; use the plugin API "
+        "(`sverify.profiles`), or move the name to the engine:\n" + "\n".join(new)
+    )
+    gone = sorted(f"{m}.{n}" for m, n in PRIVATE - set(found))
+    assert not gone, "no engine imports these any more; drop them from PRIVATE:\n" + "\n".join(gone)

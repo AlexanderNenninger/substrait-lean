@@ -221,7 +221,7 @@ that the driver and every executor read and write
 ([Environment variables](how-to-command-line.md#environment-variables)).
 
 A node on DuckDB has DuckDB write its Delta and Iceberg sinks
-(`sverify.io._engine`). DuckDB writes the Parquet files of the state or of
+(`sverify_duckdb.sink`, its runtime's `sink_writer`). DuckDB writes the Parquet files of the state or of
 the change, cast to the sink's schema. It finds where the rows a change
 deletes are by joining the sink's scan, with each row's file and position,
 to the deleted rows by the model's row equality, one position per deleted
