@@ -133,16 +133,26 @@ def test_no_disagreement_is_stored_without_its_issue() -> None:
 
 
 def test_a_refusal_waits_on_its_issue_its_upstream_bug_or_a_design() -> None:
-    assert sr.waits_on("X is not read in Spark SQL yet; tracked in #866 (https://…)") == {
-        "issue": 866
-    }
-    assert sr.waits_on("WITH RECURSIVE is not supported yet (#320)") == {"issue": 320}
+    assert sr.waits_on("X is not read in Spark SQL yet", 866) == {"issue": 866}
     assert sr.waits_on("a unary + is not read in Spark SQL: SQLGlot drops it (SG-12)") == {
         "upstream": "SG-12"
     }
-    assert sr.waits_on("'a%#1b' ILIKE … is not read in Spark SQL yet") == {"issue": 866}
     assert "design" in sr.waits_on("abs of a string is not supported; write this step in Ibis")
+    # The issue is the refusal's field: a message that names one is not read for it (#3410).
+    assert sr.waits_on("WITH RECURSIVE is not supported yet (#320)") == {}
     assert sr.waits_on("something new") == {}
+
+
+def test_a_refusal_with_a_hint_keeps_its_issue() -> None:
+    """#3405: a refusal with a hint has no "tracked in #N" in its message; its
+    issue is the field the ledger reads."""
+    from sverify.plan_json import SqlUnsupported
+
+    q = "SELECT LOG(2, n) FROM t"
+    with pytest.raises(SqlUnsupported) as e:
+        sr._lift(_session("CREATE TABLE t (n INT)"), q, sg.parse_one(q, read="spark"))
+    assert "tracked in" not in str(e.value) and e.value.issue == 866
+    assert sr.waits_on(str(e.value), e.value.issue) == {"issue": 866}
 
 
 @needs_repo

@@ -275,6 +275,7 @@ def _rewrite(tree: sge.Expr) -> sge.Expr:
                 raise Unsupported(
                     "array_value of arrays is not supported: DuckDB's fixed-size arrays must "
                     "agree in size, which the model's lists do not (#327)",
+                    issue=327,
                     construct="function array_value",
                 )
             return sge.Array(expressions=[e.transform(node, copy=False) for e in n.expressions])

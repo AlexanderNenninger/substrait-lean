@@ -727,6 +727,7 @@ def parse(query: str, schemas: Mapping[str, Any]) -> sge.Select | sge.SetOperati
                 f"{f.name.lower()}() is not supported yet: {_UNREAD_AGGREGATES[f.name.lower()]} "
                 "(#326)",
                 hint="write the step in Ibis, or compute it from other aggregates",
+                issue=326,
                 construct=f"function {f.name.lower()}",
                 sql=_shown(f),
             )
@@ -1645,7 +1646,9 @@ class _Lift:
             # A WITH in front of a set operation covers all its branches.
             if with_.args.get("recursive"):
                 raise Unsupported(
-                    "WITH RECURSIVE is not supported yet (#320)", construct="WITH RECURSIVE"
+                    "WITH RECURSIVE is not supported yet (#320)",
+                    issue=320,
+                    construct="WITH RECURSIVE",
                 )
             saved = self.ctes
             self.ctes = dict(saved)
@@ -3224,6 +3227,7 @@ class _Lift:
             raise SqlUnsupported(
                 f"{what} of a timestamp with a time zone and another type follows the session "
                 "time zone in DuckDB; convert with x AT TIME ZONE 'UTC' (#1725)",
+                issue=1725,
                 construct="TIMESTAMP WITH TIME ZONE",
             )
         if all(t.is_temporal() and not t.is_time() for t in ts):

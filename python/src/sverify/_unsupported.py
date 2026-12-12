@@ -111,7 +111,13 @@ class UnsupportedError(SverifyError, ValueError):
 
     code = "unsupported"
 
-    def __init__(self, *args: object, construct: str | None = None, sql: str | None = None):
+    def __init__(
+        self,
+        *args: object,
+        construct: str | None = None,
+        sql: str | None = None,
+        issue: int | None = None,
+    ):
         super().__init__(*args)
         self.construct = construct
         """The construct refused, as `"function md5"` for a function (its lower-case
@@ -121,6 +127,9 @@ class UnsupportedError(SverifyError, ValueError):
         """The SQL fragment the SQL lift refused, as the lift writes it (shortened): the
         innermost node being read, or the node a whole-query check found. None for the Ibis
         producer, and for a refusal about the query as a whole (its syntax, a clause)."""
+        self.issue = issue
+        """The open issue whose work would lift the refusal, as its number (`866` for
+        #866); None where none does. The message may name it too, for the reader."""
 
 
 Unsupported = UnsupportedError
