@@ -241,6 +241,13 @@ def AggFn.nanCase : AggFn → List Value → Bool
       quantileOpposite num scale vs
   | _, _ => false
 
+/-- Would IEEE make the aggregate of these values NaN, from numbers (#257)?
+`AggFn.nanCase`'s cases, and a black box that raises on them (#326), reported
+here as the same domain error. -/
+def AggFn.makesNan : AggFn → List Value → Bool
+  | .bbox n, vs => BlackBox.aggRaisesOn Boxes.Ambient.boxes n vs
+  | f, vs => f.nanCase vs
+
 def nanIssue (f : BinFn) (a b : Int) : Option Issue := if nanCase f a b then some .domain else none
 
 omit [Boxes.Ambient] in

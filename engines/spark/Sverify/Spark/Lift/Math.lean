@@ -1,4 +1,4 @@
-import Sverify.Spark.LiftSearch
+import Sverify.Spark.LiftProof
 import Sverify.Core.Numeric
 import Init.Data.Option.Basic
 import Sverify.Core.Expr
@@ -314,48 +314,4 @@ abbrev Substrait.liftSpark.elementary_atan : Substrait.SparkLiftEntry Substrait.
   (Substrait.SparkFn.elementary Substrait.FMath.atan) :=
   ⟨"{\"scalarFunction\":{\"arguments\":[{\"value\":{\"selection\":{\"directReference\":{\"structField\":{\"field\":0}},\"rootReference\":{}}}}],\"functionReference\":27,\"options\":[],\"outputType\":{\"fp64\":{\"nullability\":\"NULLABILITY_NULLABLE\"}}}}", Substrait.Expr.un (Substrait.UnFn.fmath Substrait.FMath.atan) (Substrait.Expr.field 0),
     Substrait.SparkLiftEntry.of₁ rfl Substrait.liftSpark.elementary_atan_agree⟩
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.elementary Substrait.FMath.sqrt)
-  ((Lean.Json.parse (Substrait.liftSpark.elementary_sqrt).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.elementary_sqrt).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.elementary Substrait.FMath.exp)
-  ((Lean.Json.parse (Substrait.liftSpark.elementary_exp).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.elementary_exp).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.elementary Substrait.FMath.ln)
-  ((Lean.Json.parse (Substrait.liftSpark.elementary_ln).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.elementary_ln).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.elementary Substrait.FMath.log10)
-  ((Lean.Json.parse (Substrait.liftSpark.elementary_log10).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.elementary_log10).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.elementary Substrait.FMath.log2)
-  ((Lean.Json.parse (Substrait.liftSpark.elementary_log2).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.elementary_log2).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.elementary Substrait.FMath.sin)
-  ((Lean.Json.parse (Substrait.liftSpark.elementary_sin).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.elementary_sin).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.elementary Substrait.FMath.cos)
-  ((Lean.Json.parse (Substrait.liftSpark.elementary_cos).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.elementary_cos).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.elementary Substrait.FMath.tan)
-  ((Lean.Json.parse (Substrait.liftSpark.elementary_tan).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.elementary_tan).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.elementary Substrait.FMath.asin)
-  ((Lean.Json.parse (Substrait.liftSpark.elementary_asin).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.elementary_asin).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.elementary Substrait.FMath.acos)
-  ((Lean.Json.parse (Substrait.liftSpark.elementary_acos).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.elementary_acos).tmpl
-
-#guard Substrait.SparkLiftSearch.parse (Substrait.SparkFn.elementary Substrait.FMath.atan)
-  ((Lean.Json.parse (Substrait.liftSpark.elementary_atan).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftSpark.elementary_atan).tmpl
 

@@ -7,7 +7,7 @@ types. SQLGlot reads most of them as `Anonymous`; `_rewrite` gives each call
 a node of its own (`BlackBoxCall`, `BlackBoxAgg`) before the lift checks the
 query's functions, so that an aggregate is found as one (`AGG_RULES`).
 
-A row's arguments are its SQL's (`BlackBox.duckdb`): `base64(encode(s))`
+A row's arguments are its SQL's (`BlackBox.sql`): `base64(encode(s))`
 takes the string `s`, DuckDB's `base64` a BLOB.
 """
 
@@ -104,7 +104,7 @@ def _accepts(ty: str, t: Any) -> bool:
 
 def _unwrap(name: str, arg: sge.Expression) -> sge.Expression:
     """The SQL argument of a row whose SQL wraps it: `encode(s)` of `base64`'s."""
-    if "encode({0})" in black_box.SCALARS[name].duckdb:
+    if "encode({0})" in black_box.SCALARS[name].sql:
         if not isinstance(arg, sge.Encode):
             raise SqlUnsupported(
                 f"{name} of a BLOB is not supported: write {name}(encode(s)) of a string s",

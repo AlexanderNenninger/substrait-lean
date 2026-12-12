@@ -28,14 +28,14 @@ description: Work on sverify's Lean model and proofs (SubstraitLean/): state and
 
 ## While proving
 
-- No `native_decide`, no `sorry`, `decide` only on small terms; prefer
-  reflection or `simp` with specific lemmas.
-- Don't weaken a statement to make it close. If it's false, write down the
-  counterexample, name the side condition as a predicate on the plan, prove
-  the theorem under it, and prove the predicate for the cases you cover.
-  Say so in the PR, and on the issue whose later step discharges it.
-- The reference (`Rel.eval`, `Rel.Allowed`) changes only with a decision
-  recorded in `docs/decisions.md`.
+The rules are [development.md, Lean rules](../../../docs/development.md#lean-rules).
+How to keep them:
+
+- Close goals with reflection or `simp` with specific lemmas.
+- A statement that turns out false: write down the counterexample, name the
+  side condition as a predicate on the plan, prove the theorem under it, and
+  prove the predicate for the cases you cover. Say so in the PR, and on the
+  issue whose later step discharges it.
 - Shims: each comes with a soundness lemma against the reference (or its
   `Allowed` set), named after the engine and the shim, beside the profile's
   other shims (`Polars/Shims.lean`, `Spark/Shims.lean`).
@@ -60,9 +60,9 @@ description: Work on sverify's Lean model and proofs (SubstraitLean/): state and
 
 ## Before the PR
 
-- `#print axioms` of the changed theorems: the same as on main, or the PR
-  says which axiom changed and why.
-- A new module gets its line in `docs/proofs.md`, in its layer.
+- `#print axioms` of the changed theorems is as on main, or the PR says why,
+  and a new module has its line in `docs/proofs.md`, in its layer
+  ([the rules](../../../docs/development.md#lean-rules)).
 - The goldens pass (`tests/run.sh`), and the Python mirror still agrees
   (`substrait-check --functions` against `tests/test_functions.py`) when you
   touched function tables.

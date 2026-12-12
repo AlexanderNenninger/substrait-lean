@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 import sverify as sv
 
@@ -321,10 +323,10 @@ def test_constraints() -> None:
 
 
 @pytest.mark.parametrize(
-    ("sql", "expected"),
+    ("needed", "expected"),
     [
         (
-            '"qty" IS NULL OR "qty" < 9000000000000000000',
+            ("qty", "<", "9000000000000000000", '"qty" IS NULL OR "qty" < 9000000000000000000'),
             (
                 "qty",
                 "dbt_utils.accepted_range: {arguments: {max_value: 9000000000000000000, "
@@ -332,17 +334,20 @@ def test_constraints() -> None:
             ),
         ),
         (
-            '"x" IS NULL OR "x" >= -5',
+            ("x", ">=", "-5", '"x" IS NULL OR "x" >= -5'),
             ("x", "dbt_utils.accepted_range: {arguments: {min_value: -5}}"),
         ),
+        (("q", "IS NOT NULL", None, '"q" IS NOT NULL'), ("q", "not_null")),
         (
-            "a + b < 3",
+            (None, None, None, "a + b < 3"),
             (None, 'dbt_utils.expression_is_true: {arguments: {expression: "a + b < 3"}}'),
         ),
     ],
 )
-def test_needed_as_dbt_tests(sql: str, expected: tuple) -> None:
-    assert mapping.as_dbt_test(sql) == expected
+def test_needed_as_dbt_tests(needed: tuple, expected: tuple) -> None:
+    column, op, value, sql = needed
+    n = SimpleNamespace(column=column, op=op, value=value, sql=sql)
+    assert mapping.needed_test(n) == expected
 
 
 def test_rewrite_reads_inputs_by_name() -> None:

@@ -6,7 +6,7 @@ description: >-
   proofs (`lean` checks them), so it restores the lake cache without saving it.
 inputs:
   upload:
-    description: Upload the checker as the run's artifact (false on an ARM runner, which builds its own; see ./.github/actions/checker)
+    description: Upload the checker as the run's artifact (false when only this job uses it, as in regen.yml)
     default: "true"
 outputs:
   cache-hit:
@@ -15,28 +15,16 @@ outputs:
 runs:
   using: composite
   steps:
-    # A pull request's run on an ARM runner (the Hetzner hosts) only restores
-    # (see setup-lean).
     - id: key
       shell: bash
       env:
         KEY: substrait-check-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('lean-toolchain', '**/lakefile.lean', '**/lakefile.toml', '**/lake-manifest.json', '**/*.lean', '!float-bounds/**', '!python/**', '!docs/templates/engine/outside/**', '!**/.lake/**') }}
       run: echo "key=$KEY" >> "$GITHUB_OUTPUT"
-    - id: save
-      if: runner.arch == 'X64' || github.event_name != 'pull_request'
+    - id: cache
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: checker-bin
         key: ${{ steps.key.outputs.key }}
-    - id: restore
-      if: runner.arch != 'X64' && github.event_name == 'pull_request'
-      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: checker-bin
-        key: ${{ steps.key.outputs.key }}
-    - id: cache
-      shell: bash
-      run: echo "cache-hit=${{ steps.save.outputs.cache-hit || steps.restore.outputs.cache-hit }}" >> "$GITHUB_OUTPUT"
     - if: steps.cache.outputs.cache-hit != 'true'
       uses: ./.github/actions/setup-lean
       with:

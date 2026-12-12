@@ -72,7 +72,7 @@ Read it before acting on a PR that hasn't merged. A batch running for more than 
 ## Things not to do
 
 - Don't rerun a cancelled `qa`. `qa` is an aggregate job, so a cancelled run shows `qa` as `failure`. A red `qa` whose other jobs show `cancelled` means a batch is testing the PR; mergeq itself treats a cancelled check as not run. Check the queue and the PR's state first (`gh run view <id> --json jobs`).
-- Don't merge main after every push. Each push restarts the whole CI run, and the repository runs at most 40 jobs at once, under two full runs.
+- Don't merge main after every push. Each push restarts the whole CI run, and runs wait on each other for runner slots ([development.md, How CI picks jobs](../../../docs/development.md#how-ci-picks-jobs)).
 - Don't push to a branch while its PR is in a running batch unless the batch failed on it.
 - Don't merge into main by hand. The coordinator is the one exception, below.
 

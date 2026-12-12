@@ -30,6 +30,7 @@ LAYERS: list[tuple[str, list[str]]] = [
             "_user_text",
             "_renamed",
             "_vacuity",
+            "_lean_tables",
             "_functions",
             "_case_tables",
             "_dialect",

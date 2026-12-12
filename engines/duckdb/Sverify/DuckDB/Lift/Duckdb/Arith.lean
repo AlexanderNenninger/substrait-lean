@@ -1,4 +1,4 @@
-import Sverify.DuckDB.LiftSearch
+import Sverify.DuckDB.LiftProof
 import Sverify.Core.Numeric
 import Init.Data.Option.Basic
 import Sverify.Core.Expr
@@ -296,20 +296,4 @@ abbrev Substrait.liftDuckDB.power : Substrait.LiftEntry Substrait.Semantics.duck
     (Substrait.Expr.lit (Substrait.Value.float Substrait.FloatCode.nan))
     (Substrait.Expr.bin Substrait.BinFn.fpow (Substrait.Expr.field 0) (Substrait.Expr.field 1))),
     Substrait.LiftEntry.of₂ rfl Substrait.liftDuckDB.power_agree⟩
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.divInt)
-  ((Lean.Json.parse (Substrait.liftDuckDB.divInt).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftDuckDB.divInt).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.divDouble)
-  ((Lean.Json.parse (Substrait.liftDuckDB.divDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftDuckDB.divDouble).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.modDouble)
-  ((Lean.Json.parse (Substrait.liftDuckDB.modDouble).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftDuckDB.modDouble).tmpl
-
-#guard Substrait.LiftSearch.parse (Substrait.DuckFn.power)
-  ((Lean.Json.parse (Substrait.liftDuckDB.power).json).toOption.getD Lean.Json.null) ==
-    some (Substrait.liftDuckDB.power).tmpl
 

@@ -14,6 +14,59 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "proved",
+    "shims": [
+     "agg.order's nan_order: max_nan_greatest"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "clickbench-q09": {
@@ -31,6 +84,57 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "clickbench-q13": {
@@ -48,6 +152,57 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "clickbench-q21": {
@@ -65,6 +220,60 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "proved",
+    "shims": [
+     "str.match's string_positions: strpos from the split",
+     "agg.order's nan_order: max_nan_greatest"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "clickbench-q28": {
@@ -82,6 +291,80 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "a filter"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "unproved": [
+     "(_.c >= 2)",
+     "unique(k)"
+    ],
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "non_ascii_text",
+     "on_division_by_zero",
+     "on_domain_error"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "an ensures not proved",
+      "source_threshold"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "a filter"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "a filter"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "a filter"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "clickbench-q37": {
@@ -99,6 +382,57 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "clickbench-q42": {
@@ -116,6 +450,57 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "fin-running-balance": {
@@ -126,6 +511,63 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: snowflake does not compute decimals as the reference does yet (#27)"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away",
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "fin-velocity-check": {
@@ -136,6 +578,61 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: snowflake does not compute decimals as the reference does yet (#27)"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "fin-impossible-travel": {
@@ -146,6 +643,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "fin-duplicate-payments": {
@@ -156,6 +704,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "fin-structuring": {
@@ -166,6 +765,62 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: snowflake does not compute decimals as the reference does yet (#27)"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "fin-reconciliation": {
@@ -176,6 +831,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: snowflake does not compute decimals as the reference does yet (#27)"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "fin-double-entry-check": {
@@ -186,6 +892,59 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: snowflake does not compute decimals as the reference does yet (#27)"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "proved",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "fin-ar-aging": {
@@ -196,6 +955,53 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: snowflake does not compute decimals as the reference does yet (#27)"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "stage": "lift",
+    "error": "Unsupported: lte of int64, interval('us') is not supported; write this step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: lte of int64, interval('us') is not supported; write this step in Ibis"
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "fin-rfm": {
@@ -206,6 +1012,62 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: snowflake does not compute decimals as the reference does yet (#27)"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "proved",
+    "shims": [
+     "agg.order's nan_order: max_nan_greatest",
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "fin-dormant-reactivation": {
@@ -216,6 +1078,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "fin-vwap": {
@@ -233,6 +1146,67 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "observed"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "observed",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.fsum's empty_group_aggregates: sum_empty_null",
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "fin-ohlc": {
@@ -243,6 +1217,71 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: first() (SQL first) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "shim"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "agg_nulls",
+     "tie_pick"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.first's agg_nulls: agg_nulls"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.first's agg_nulls: agg_nulls",
+     "agg.order's nan_order: max_nan_greatest",
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.first's tie_pick: writer_sort",
+     "agg.first's agg_nulls: agg_nulls",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "fin-bollinger": {
@@ -253,6 +1292,77 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: std() over a window (SQL stddev_samp, stddev_pop OVER) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "stat_algo",
+     "stat_degenerate",
+     "sum_order",
+     "window_sum_algo"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error",
+      "own_raise"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "fin-max-drawdown": {
@@ -263,6 +1373,76 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: MAX of doubles is not yet supported on snowflake: run it with engine='duckdb' (Snowflake is out of tree (private profile))"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero",
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "float_overflow",
+     "nan_creation"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "fin-log-returns": {
@@ -273,6 +1453,77 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: Snowflake's LN is not documented to be C's libm, which the Lean model uses; rewrite this step"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero",
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "on_domain_error",
+     "on_log_zero"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero",
+      "domain error"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "fin-fifo-pnl": {
@@ -283,6 +1534,77 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error",
+      "overflow"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "overflow"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error",
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error",
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error",
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "fin-realized-volatility": {
@@ -293,6 +1615,82 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: Snowflake's LN is not documented to be C's libm, which the Lean model uses; rewrite this step"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero",
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "on_domain_error",
+     "on_log_zero",
+     "stat_algo",
+     "stat_degenerate"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero",
+      "domain error",
+      "own_raise"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "fin-volume-spike": {
@@ -303,6 +1701,58 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "stage": "lift",
+    "error": "Unsupported: frame offset -1 is not supported; use an integer constant"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: frame offset -1 is not supported; use an integer constant"
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "a filter"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "a filter"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "a filter"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "h2o-groupby-q1": {
@@ -320,6 +1770,59 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "proved",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "h2o-groupby-q3": {
@@ -337,6 +1840,64 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "observed"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "observed",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "observed",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "h2o-groupby-q6": {
@@ -354,6 +1915,77 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "shim"
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "unproved": [
+     "(_.median_v3.isnull() | _.median_v3.between(0, 100))",
+     "(_.sd_v3.isnull() | (_.sd_v3 >= 0))",
+     "unique(id4, id5)"
+    ],
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "quantile_interp",
+     "stat_algo",
+     "stat_degenerate"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "an ensures not proved",
+      "own_raise"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.quant's quantile_interp: quantile_guard"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.quant's quantile_interp: quantile_guard"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.quant's quantile_interp: quantile_guard"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "h2o-groupby-q7": {
@@ -371,6 +2003,59 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "proved",
+    "shims": [
+     "agg.order's nan_order: max_nan_greatest"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "h2o-groupby-q8": {
@@ -389,6 +2074,57 @@
   },
   "verified_sql": {
    "duckdb": "no"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "h2o-groupby-q9": {
@@ -406,6 +2142,68 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "observed"
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "on_domain_error",
+     "stat_algo",
+     "stat_degenerate"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "own_raise"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "observed",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "observed",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "fp.pow's rounding is refused on spark"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "h2o-groupby-q10": {
@@ -423,6 +2221,62 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "observed"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "observed",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "observed",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "observed",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "h2o-join-q1": {
@@ -440,6 +2294,57 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "h2o-join-q3": {
@@ -457,6 +2362,57 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "h2o-join-q5": {
@@ -474,6 +2430,57 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "iot-time-weighted-average": {
@@ -484,6 +2491,79 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero",
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "on_division_by_zero",
+     "on_domain_error",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "iot-silent-devices": {
@@ -494,6 +2574,51 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "stage": "lift",
+    "error": "Unsupported: MAKE_TIMESTAMP(2024, 3, 2, 12, 30, 0.0) is not supported yet; write this step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: MAKE_TIMESTAMP(2024, 3, 2, 12, 30, 0.0) is not supported yet; write this step in Ibis"
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.order's nan_order: max_nan_greatest"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "iot-condition-duration": {
@@ -504,6 +2629,62 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's empty_group_aggregates: sum_empty_null",
+     "agg.order's nan_order: max_nan_greatest"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "iot-time-in-state": {
@@ -514,6 +2695,70 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "a filter"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "on_division_by_zero",
+     "on_domain_error",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "int.mod's division_type: int_mod_trunc",
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "iot-counter-increase": {
@@ -524,6 +2769,68 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "overflow"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "overflow"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "iot-gapfill-locf": {
@@ -534,6 +2841,72 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "iot-downsample": {
@@ -544,6 +2917,74 @@
    "duckdb": "runs (Lean's rows: null_at_extreme)",
    "polars": "refused: avg of doubles beside a list in one Polars grouping, which Polars runs on the in-memory engine (polars-exec-streaming-fallback); run it with engine='duckdb' (see the open coverage issues, https://gith",
    "snowflake": "refused: first() (SQL first) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "agg_nulls",
+     "float_overflow",
+     "nan_creation",
+     "sum_order",
+     "tie_pick"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "iot-latest-reading": {
@@ -554,6 +2995,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "iot-change-detection": {
@@ -564,6 +3056,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "iot-consecutive-threshold": {
@@ -574,6 +3117,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "iot-daily-energy": {
@@ -584,6 +3178,71 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: MAX of doubles is not yet supported on snowflake: run it with engine='duckdb' (Snowflake is out of tree (private profile))"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "open": [
+     "float_overflow",
+     "nan_creation"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "iot-event-correlation": {
@@ -594,6 +3253,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "job-1a": {
@@ -611,6 +3321,59 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.order's nan_order: max_nan_greatest"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "job-2a": {
@@ -628,6 +3391,59 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.order's nan_order: max_nan_greatest"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "job-6a": {
@@ -645,6 +3461,59 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.order's nan_order: max_nan_greatest"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "dbt-pivot-conditional": {
@@ -655,6 +3524,72 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "dbt-pivot-wider": {
@@ -665,6 +3600,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   }
   }
  },
  "dbt-unpivot-longer": {
@@ -675,6 +3661,49 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "stage": "lift",
+    "error": "Unsupported: {'quarter': 'q1', 'sales': \"t0\".\"q1\"} is not supported yet; write this step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: {'quarter': 'q1', 'sales': \"t0\".\"q1\"} is not supported yet; write this step in Ibis"
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   }
   }
  },
  "dbt-unpivot-union": {
@@ -685,6 +3714,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   }
   }
  },
  "dbt-scd2-from-updates": {
@@ -695,6 +3775,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "dbt-scd2-point-in-time": {
@@ -705,6 +3836,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "dbt-surrogate-key": {
@@ -715,6 +3897,60 @@
    "duckdb": "runs",
    "polars": "refused: hexdigest('md5') (SQL md5): Polars has no md5 (polars-string-functions-missing); run it with engine='duckdb' (see https://github.com/AlexanderNenninger/sverify/blob/main/engines/polars/facts/polars-st",
    "snowflake": "refused: hexdigest('md5') (SQL md5) runs on duckdb and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "hexdigest('md5') (SQL md5): Polars has no md5"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "dbt-union-sources": {
@@ -725,6 +3961,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   }
   }
  },
  "dbt-mrr-movements": {
@@ -735,13 +4022,82 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "dbt-org-hierarchy": {
   "checker": "rejected",
   "stage": "producer",
   "detail": "WITH RECURSIVE is not supported yet (#320)",
-  "native": "runs"
+  "native": "runs",
+  "sql": {
+   "source": "own",
+   "portable": {
+    "stage": "lift",
+    "error": "Unsupported: WITH RECURSIVE is not supported yet (#320)"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: WITH RECURSIVE is not supported yet (#320)"
+   }
+  },
+  "routes": {
+   "verify": "Unsupported: WITH RECURSIVE is not supported yet (#320)"
+  }
  },
  "dbt-generate-date-spine": {
   "checker": "verified",
@@ -751,6 +4107,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "own",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   }
   }
  },
  "dbt-accepted-values-test": {
@@ -761,6 +4168,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   }
   }
  },
  "dbt-unique-test": {
@@ -771,6 +4229,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "proved",
+     "sequence": "proved",
+     "within": "proved"
+    }
+   }
   }
  },
  "dbt-relationships-test": {
@@ -781,6 +4290,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "pa-funnel-ordered": {
@@ -791,6 +4351,59 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "proved",
+    "shims": [
+     "agg.order's nan_order: max_nan_greatest"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "pa-cohort-retention": {
@@ -801,6 +4414,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "pa-day-n-retention": {
@@ -818,6 +4482,57 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "observed",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "pa-first-touch": {
@@ -828,6 +4543,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "pa-repeat-purchase-rate": {
@@ -838,6 +4604,68 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "pa-users-without-orders": {
@@ -848,6 +4676,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "pa-market-basket": {
@@ -858,6 +4737,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "pa-median-order-value": {
@@ -868,6 +4798,72 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: median() or quantile() (SQL median, quantile_cont) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "nan_creation",
+     "quantile_interp"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "pa-zscore-outliers": {
@@ -878,6 +4874,77 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: std() over a window (SQL stddev_samp, stddev_pop OVER) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "stat_algo",
+     "stat_degenerate",
+     "sum_order",
+     "window_sum_algo"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error",
+      "own_raise"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "pa-histogram": {
@@ -888,6 +4955,77 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "cast out of range",
+      "overflow"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "float_to_int",
+     "round_zero_sign"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "cast out of range",
+      "overflow"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "cast out of range",
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "cast out of range",
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "cast out of range",
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "pa-string-agg": {
@@ -898,6 +5036,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: group_concat() (SQL string_agg) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "pa-ntile-free-spenders": {
@@ -908,6 +5097,72 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "pa-cumulative-signups": {
@@ -918,6 +5173,61 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "proved",
+    "shims": [
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "ssb-q1.1": {
@@ -935,6 +5245,61 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "ssb-q2.1": {
@@ -952,6 +5317,59 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "ssb-q3.1": {
@@ -969,6 +5387,59 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "ssb-q4.1": {
@@ -986,6 +5457,59 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "ts-asof-trades-quotes": {
@@ -996,6 +5520,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "ts-asof-fx-tolerance": {
@@ -1006,6 +5581,71 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "open": [
+     "float_overflow",
+     "nan_creation"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "ts-resample-15min": {
@@ -1016,6 +5656,58 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "stage": "lift",
+    "error": "Unsupported: cannot read 'epoch' as a timestamp(6)"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: cannot read 'epoch' as a timestamp(6)"
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "ts-hourly-rollup": {
@@ -1026,6 +5718,72 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "ts-rolling-time-window": {
@@ -1036,6 +5794,58 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "stage": "lift",
+    "error": "Unsupported: unknown function TO_HOURS(): DuckDB SQL here has no such function; check the name against DuckDB's functions, or write the step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: unknown function TO_HOURS(): DuckDB SQL here has no such function; check the name against DuckDB's functions, or write the step in Ibis"
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "ts-rolling-7day-calendar": {
@@ -1046,6 +5856,78 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error",
+      "needs a precondition"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "date_range",
+     "float_overflow",
+     "nan_creation",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "needs a precondition"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error",
+     "needs a precondition"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error",
+     "needs a precondition"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error",
+     "needs a precondition"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "ts-date-spine": {
@@ -1056,6 +5938,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "ts-dau-rolling-7d": {
@@ -1066,6 +5999,68 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "needs a precondition"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "needs a precondition"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "needs a precondition"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "needs a precondition"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "needs a precondition"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "ts-weekly-active-users": {
@@ -1076,6 +6071,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "ts-mom-growth": {
@@ -1086,6 +6132,77 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero",
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "ts-sessionize": {
@@ -1096,6 +6213,61 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "proved",
+    "shims": [
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "ts-session-starts": {
@@ -1106,13 +6278,78 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "ts-local-day-revenue": {
   "checker": "rejected",
   "stage": "producer",
   "detail": "AT TIME ZONE 'Europe/Berlin': only 'UTC' is read, in the same way as a timestamp with a time zone (#1725): a timestamp with a time zone can be read, compared with other such columns, used as a key and",
-  "native": "runs"
+  "native": "runs",
+  "sql": {
+   "source": "own",
+   "portable": {
+    "stage": "lift",
+    "error": "Unsupported: AT TIME ZONE 'Europe/Berlin': only 'UTC' is read, in the same way as a timestamp with a time zone (#1725): a timestamp with a time zone can be read, compared with other such columns, used as a key and written back, and converted to a timestamp at UTC (a cast to a timestamp, `x AT TIME ZONE 'UTC'` in"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: AT TIME ZONE 'Europe/Berlin': only 'UTC' is read, in the same way as a timestamp with a time zone (#1725): a timestamp with a time zone can be read, compared with other such columns, used as a key and written back, and converted to a timestamp at UTC (a cast to a timestamp, `x AT TIME ZONE 'UTC'` in"
+   }
+  },
+  "routes": {
+   "verify": "SqlUnsupported: AT TIME ZONE 'Europe/Berlin': only 'UTC' is read, in the same way as a timestamp with a time zone (#1725): a timestamp with a time zone can be read, compared with other such columns, used as a key and written back, and converted to a timestamp at UTC (a cast to a timestamp, `x AT TIME ZONE 'UTC'` in SQL), which the calendar functions read (D69)"
+  }
  },
  "ts-overlapping-bookings": {
   "checker": "verified",
@@ -1122,6 +6359,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "ts-pack-intervals": {
@@ -1132,6 +6420,62 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "own",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "proved",
+    "shims": [
+     "agg.order's nan_order: max_nan_greatest",
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "tpcds-q03": {
@@ -1149,6 +6493,59 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "tpcds-q07": {
@@ -1166,6 +6563,66 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "observed"
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "on_division_by_zero"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "source_threshold"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "observed",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal",
+     "dec.arith's overflow: decimal_negate_sub"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "tpcds-q27": {
@@ -1183,6 +6640,73 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "own",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "observed"
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "unproved": [
+     "agg1 IS NULL OR agg1 >= 0"
+    ],
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "on_division_by_zero",
+     "on_domain_error"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "an ensures not proved",
+      "source_threshold"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "observed",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.fsum's empty_group_aggregates: sum_empty_null",
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "tpcds-q36": {
@@ -1200,6 +6724,62 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "own",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "a filter"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "tpcds-q42": {
@@ -1217,6 +6797,59 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpcds-q51": {
@@ -1235,6 +6868,62 @@
   },
   "verified_sql": {
    "duckdb": "no"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's empty_group_aggregates: sum_empty_null",
+     "agg.order's nan_order: max_nan_greatest"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "tpcds-q89": {
@@ -1256,6 +6945,85 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "unproved": [
+     "(_.avg_monthly_sales.isnull() | (_.avg_monthly_sales >= 0))"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "an ensures not proved",
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "unproved": [
+     "(_.sum_sales >= 0)",
+     "(_.avg_monthly_sales.isnull() | (_.avg_monthly_sales >= 0))"
+    ],
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "on_division_by_zero",
+     "on_domain_error"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "an ensures not proved"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero",
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "tpcds-q98": {
@@ -1273,6 +7041,63 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "a filter"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal",
+     "dec.arith's overflow: decimal_negate_sub"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q01": {
@@ -1290,6 +7115,65 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "on_division_by_zero"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal",
+     "dec.arith's overflow: decimal_negate_sub"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q02": {
@@ -1307,6 +7191,59 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.order's nan_order: max_nan_greatest"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "tpch-q03": {
@@ -1324,6 +7261,62 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "tpch-q04": {
@@ -1341,6 +7334,57 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q05": {
@@ -1358,6 +7402,62 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q06": {
@@ -1375,6 +7475,63 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away",
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q07": {
@@ -1392,6 +7549,62 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q08": {
@@ -1409,6 +7622,62 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q09": {
@@ -1426,6 +7695,63 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "str.match's string_positions: strpos from the split",
+     "dec.arith's decimal_rescale: decimal_round_half_away"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q10": {
@@ -1443,6 +7769,62 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "tpch-q11": {
@@ -1460,6 +7842,63 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away",
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q12": {
@@ -1477,6 +7916,59 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q13": {
@@ -1494,6 +7986,57 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q14": {
@@ -1511,6 +8054,63 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away",
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q15": {
@@ -1528,6 +8128,63 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away",
+     "agg.order's nan_order: max_nan_greatest"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q16": {
@@ -1545,6 +8202,57 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q17": {
@@ -1562,6 +8270,66 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved_with_checks",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "on_division_by_zero"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "a filter"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal",
+     "dec.arith's overflow: decimal_negate_sub"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q18": {
@@ -1579,6 +8347,62 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal",
+     "dec.arith's overflow: decimal_negate_sub"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "tpch-q19": {
@@ -1596,6 +8420,63 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away",
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q20": {
@@ -1613,6 +8494,62 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's decimal_rescale: decimal_round_half_away"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.isum's overflow: int_sum_decimal",
+     "dec.arith's overflow: decimal_negate_sub"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q21": {
@@ -1630,6 +8567,57 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "tpch-q22": {
@@ -1647,6 +8635,72 @@
   },
   "verified_sql": {
    "duckdb": "yes"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "unproved": [
+     "(_.numcust >= 1)",
+     "unique(cntrycode)"
+    ],
+    "open": [
+     "on_division_by_zero"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "an ensures not proved"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "tested",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "str.sub's string_positions: substring from the slice",
+     "dec.arith's decimal_rescale: decimal_round_half_away",
+     "agg.isum's empty_group_aggregates: sum_empty_null"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "dec.arith's overflow: decimal_negate_sub",
+     "agg.isum's overflow: int_sum_decimal"
+    ],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "win-dedup-latest": {
@@ -1657,6 +8711,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "win-latest-argmax": {
@@ -1667,6 +8772,68 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: first() (SQL first) runs on duckdb, polars and spark only: run it with engine='duckdb' (snowflake does not run it yet; Snowflake is out of tree (private profile))"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "tested",
+     "class": "shim"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "open": [
+     "agg_nulls",
+     "tie_pick"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.first's agg_nulls: agg_nulls"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.first's agg_nulls: agg_nulls"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "shim",
+    "evidence": "tested",
+    "shims": [
+     "agg.first's tie_pick: writer_sort",
+     "agg.first's agg_nulls: agg_nulls"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "win-top-n-per-group": {
@@ -1677,6 +8844,72 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "win-top-n-with-ties": {
@@ -1687,6 +8920,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "tested",
+     "sequence": "tested",
+     "within": "tested"
+    }
+   }
   }
  },
  "win-running-total": {
@@ -1697,6 +8981,73 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "sum_order",
+     "window_sum_algo"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "win-moving-average": {
@@ -1707,6 +9058,73 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "sum_order",
+     "window_sum_algo"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "win-percent-of-total": {
@@ -1717,6 +9135,75 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: Snowflake window functions need an ORDER BY: run it with engine='duckdb' (Snowflake is out of tree (private profile))"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "on_division_by_zero",
+     "on_domain_error"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "division by zero",
+      "source_threshold"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "division by zero"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "win-above-group-average": {
@@ -1727,6 +9214,71 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "a filter"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "unproved",
+    "open": [
+     "on_division_by_zero"
+    ],
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "source_threshold"
+     ]
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "a filter"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "a filter"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "a filter"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "win-ntile-quartiles": {
@@ -1737,6 +9289,72 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "unproved",
+    "route": {
+     "outcome": "refused",
+     "kinds": [
+      "domain error"
+     ]
+    }
+   },
+   "duckdb": {
+    "verdict": "proved_with_checks",
+    "open": [
+     "float_overflow",
+     "nan_creation",
+     "sum_order"
+    ],
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "win-gaps-and-islands": {
@@ -1747,6 +9365,58 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "stage": "lift",
+    "error": "Unsupported: TO_DAYS(\"t2\".\"rn\") is not supported yet; write this step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: TO_DAYS(\"t2\".\"rn\") is not supported yet; write this step in Ibis"
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "overflow"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "win-forward-fill": {
@@ -1757,6 +9427,57 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "translated",
+     "evidence": "proved",
+     "class": "exact"
+    }
+   },
+   "duckdb": {
+    "verdict": "proved",
+    "route": {
+     "outcome": "native",
+     "evidence": null,
+     "class": "exact"
+    }
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "win-lag-change": {
@@ -1767,6 +9488,58 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "refused: Snowflake has no interval type, so an interval result column is refused: run it with engine='duckdb' (see #852)"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "stage": "lift",
+    "error": "Unsupported: the INTERVAL output column since_prev is not supported yet; tracked in #342 (https://github.com/AlexanderNenninger/sverify/issues/342); until then, write this step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: the INTERVAL output column since_prev is not supported yet; tracked in #342 (https://github.com/AlexanderNenninger/sverify/issues/342); until then, write this step in Ibis"
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "refused",
+    "evidence": null,
+    "shims": [],
+    "refused": [
+     "domain error"
+    ],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  },
  "win-keyset-pagination": {
@@ -1777,6 +9550,49 @@
    "duckdb": "runs",
    "polars": "runs",
    "snowflake": "sql"
+  },
+  "sql": {
+   "source": "ibis",
+   "portable": {
+    "stage": "lift",
+    "error": "Unsupported: MAKE_TIMESTAMP(2024, 1, 15, 0, 0, 0.0) is not supported yet; write this step in Ibis"
+   },
+   "duckdb": {
+    "stage": "lift",
+    "error": "Unsupported: MAKE_TIMESTAMP(2024, 1, 15, 0, 0, 0.0) is not supported yet; write this step in Ibis"
+   }
+  },
+  "routes": {
+   "duckdb": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "polars": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   },
+   "spark": {
+    "class": "exact",
+    "evidence": "proved",
+    "shims": [],
+    "rerun": {
+     "multiset": "refused",
+     "sequence": "refused",
+     "within": "refused"
+    }
+   }
   }
  }
 }

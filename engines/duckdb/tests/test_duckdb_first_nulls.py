@@ -16,9 +16,9 @@ import ibis
 import pyarrow as pa
 import pytest
 
-from sverify.engine import connect, plan_json, put_table, run_plan, writer_plan, written_plan
+from _oracle import reference_rows
+from sverify.engine import connect, plan_json, writer_plan, written_plan
 from sverify.sql import to_sql
-from sverify.testing import inline_tables, lean_rows
 from sverify_duckdb.dialect import DUCKDB
 
 T = ibis.table({"k": "int64", "x": "string", "o": "int64"}, name="t")
@@ -30,15 +30,11 @@ ROWS = [
     (3, None, 1), (3, "z", 2), (3, None, 3),
     (4, "p", 1), (4, "q", 2),
 ]  # fmt: skip
+TABLES = {"t": pa.table({c: [r[i] for r in ROWS] for i, c in enumerate("kxo")})}
 
 
 def lean_and_duckdb(expr: ibis.Expr) -> tuple[list, list]:
-    con = connect("duckdb")
-    put_table(con, "t", pa.table({c: [r[i] for r in ROWS] for i, c in enumerate("kxo")}))
-    plan = written_plan(plan_json(con, expr))
-    lean = lean_rows(json.dumps(inline_tables(json.loads(plan), {"t": ROWS})))
-    duck = [tuple(r.values()) for r in run_plan(con, plan, "duckdb").to_pylist()]
-    return sorted(lean, key=repr), sorted(duck, key=repr)
+    return reference_rows(TABLES, expr, "duckdb")
 
 
 @pytest.mark.parametrize(

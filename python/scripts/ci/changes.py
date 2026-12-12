@@ -73,6 +73,10 @@ AREAS: dict[str, str] = {
         r"^(python/scripts/lean/(lean_timings\.py|lean-budget\.json|checker_speed\.py)$"
         r"|tests/checker-speed/)"
     ),
+    # What names and keys the Lean caches: a change here starts them afresh.
+    "lean-cache": (
+        r"^(\.github/actions/(setup-lean|build-checker)/|python/scripts/lean/packages\.py$)"
+    ),
     "float-bounds": r"^float-bounds/",
     "float-bounds-build": (
         r"^(core/(lakefile\.toml|lake-manifest\.json)$|lean-toolchain$|\.github/actions/setup-lean/)"
@@ -270,8 +274,8 @@ def outputs(
 
 def cache_inputs(files: Iterable[str]) -> list[str]:
     """The changed files a push to main builds for main's Lean caches: the
-    Lean inputs and float-bounds'."""
-    return [f for f in files if area_of(f, "lean") or area_of(f, "float-bounds")]
+    Lean inputs, float-bounds' and the caches' own paths and keys."""
+    return [f for f in files if any(area_of(f, a) for a in ("lean", "float-bounds", "lean-cache"))]
 
 
 def main(argv: list[str] | None = None, stdin: Iterable[str] = sys.stdin) -> int:

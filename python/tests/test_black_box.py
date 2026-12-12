@@ -4,14 +4,13 @@ with the laws their row declares (`engines/duckdb/Sverify/DuckDB/Boxes.lean`,
 
 Each example, `base64` (a scalar) and `entropy` (an aggregate), is lifted,
 verified with its laws, written back by Lean, and run on DuckDB against
-DuckDB on the SQL (the round-trip check). The laws are checked on random data, and the
-Python table against Lean's."""
+DuckDB on the SQL (the round-trip check). The laws are checked on random data. The table
+is Lean's, read from the checker's snapshot (`test_functions.py` checks it is current)."""
 
 import base64
 import json
 import math
 import re
-import subprocess
 
 import duckdb
 import ibis
@@ -22,8 +21,8 @@ from hypothesis import strategies as st
 
 import sverify as sv
 from _sql_lift import SCHEMAS, TABLES
-from sverify import black_box
-from sverify.engine import checker_path, connect, run_checker, run_plan, written_plan
+from sverify import _lean_tables, black_box
+from sverify.engine import connect, run_checker, run_plan, written_plan
 from sverify.plan_json import Unsupported as Refused
 from sverify.sql import Unsupported, to_sql
 from sverify.sql.snowflake import SNOWFLAKE
@@ -54,24 +53,10 @@ def _rows(t: pa.Table) -> list:
     return sorted((tuple(r.values()) for r in t.to_pylist()), key=repr)
 
 
-def test_the_table_is_leans():
-    out = subprocess.run(
-        [str(checker_path()), "--black-boxes"], capture_output=True, text=True, check=True
-    ).stdout
-    lean = json.loads(out)
-    assert [r["name"] for r in lean] == [b.name for b in black_box.TABLE]
-    for i, (r, b) in enumerate(zip(lean, black_box.TABLE, strict=True)):
-        assert r["anchor"] == 700 + i
-        assert r["kind"] == b.kind
-        assert tuple(r["args"]) == b.args
-        assert r["result"] == b.result
-        assert tuple(tuple(law) for law in r["laws"]) == b.laws
-        assert r["raises"] == b.raises
-        if b.kind == "scalar":
-            assert r["strict"] == b.strict
-        else:
-            # A double: `+0.0` (#923).
-            assert r["empty"] == ({"fp64": 0} if b.empty == 0.0 else {"null": {"i64": {}}})
+def test_each_rows_anchor_is_700_plus_its_index():
+    """The anchors `Write.bbAnchor` gives, which the written plans declare."""
+    rows = _lean_tables.export("black-boxes")
+    assert [r["anchor"] for r in rows] == [700 + i for i in range(len(black_box.TABLE))]
 
 
 def test_a_black_box_is_under_sverifys_urn():

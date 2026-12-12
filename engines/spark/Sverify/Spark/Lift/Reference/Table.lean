@@ -1,4 +1,4 @@
-import Sverify.Spark.LiftSearch
+import Sverify.Spark.LiftProof
 import Sverify.Core.Numeric
 import Init.Data.Option.Basic
 import Sverify.Core.Expr
