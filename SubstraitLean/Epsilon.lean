@@ -1568,7 +1568,8 @@ def dependsReads (P : Parsed) : Except String (Option (List Read)) := do
     plan.root
   -- Error-side options count wherever they are met (an engine may evaluate a
   -- column nothing reads, and raise); the others where they reach the output.
-  let live := liveReads cat A F T plan.root (List.range (plan.root.arity cat)) []
+  -- Without its repeats: a read per call, and every read is looked up in it (#1902).
+  let live := (liveReads cat A F T plan.root (List.range (plan.root.arity cat)) []).eraseDups
   let raises (o : String) : Bool :=
     (Profile.reference.tools.find? (·.option == o)).any (·.tool == .raise)
   let reads := (plan.root.reads.filter fun p => raises p.2.1 || live.contains p).filter
