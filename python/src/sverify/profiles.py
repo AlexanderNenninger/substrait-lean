@@ -146,8 +146,6 @@ class Profile:
     """The translation from the reference to the engine, with what makes it
     sound, as a route line names it. Empty: no translation of its own, so a
     route takes the reference's."""
-    shim_text: Mapping[str, str] = field(default_factory=dict)
-    """What each of its shims does, as a route line says it."""
     guard_free_theorem: str = ""
     """The theorem that covers `Runtime.run_tables(..., guard_free=True)`, as
     the checker names it (`"guard_free_theorem"`); empty: no guard-free run."""
