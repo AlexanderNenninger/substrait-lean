@@ -175,9 +175,9 @@ class SparkStore(WeightedSQL, PartsStore):
         return read_scan(scan)
 
     def ibis(self) -> Any:
-        from sverify_duckdb.engine import IbisTables
+        from sverify_duckdb.engine import ibis_tables
 
-        return IbisTables()
+        return ibis_tables()
 
     def reads(self, scan: Scan, engine: object) -> bool:
         """The session the view runs on (`engine`, or sverify's own session for

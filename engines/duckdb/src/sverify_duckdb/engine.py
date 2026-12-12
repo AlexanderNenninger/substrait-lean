@@ -256,3 +256,14 @@ class IbisTables:
                 _check_calendar_view(db, name, table)
         else:
             db.register(name, table)
+
+
+def ibis_tables() -> IbisTables | None:
+    """A connection's tables in Ibis's DuckDB backend (`Runtime.ibis`), or
+    None where DuckDB is not installed: the connection then holds its tables
+    alone, and its Ibis queries refuse to run."""
+    try:
+        import duckdb  # noqa: F401
+    except ImportError:
+        return None
+    return IbisTables()

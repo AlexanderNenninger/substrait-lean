@@ -218,9 +218,9 @@ class DuckDBStore(WeightedSQL, Runtime[Any]):
         return sverify_duckdb.sink
 
     def ibis(self) -> Any:
-        from sverify_duckdb.engine import IbisTables
+        from sverify_duckdb.engine import ibis_tables
 
-        return IbisTables()
+        return ibis_tables()
 
     def _sql(self, sql: str, *, kind: str = "TABLE", reads: tuple[Resident, ...] = ()) -> Resident:
         """A new resident holding the result of `sql` (or with `kind`
