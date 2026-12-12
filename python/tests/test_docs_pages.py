@@ -166,7 +166,7 @@ def test_no_relative_links_to_the_repository(pages):
 
 def test_the_docs_pages_are_on_the_site(pages):
     """Each page of `DOC_SECTIONS` is rendered with GitHub's anchors, so the
-    links of `docs/` (`core-semantics.md#d13-choosing-the-route`) land."""
+    links of `docs/` (`decisions.md#d13-choosing-the-route`) land."""
     module = sys.modules["docs_pages"]
     for section, entries in module.DOC_SECTIONS.items():
         for n, (path, title, _) in enumerate(entries, start=1):
