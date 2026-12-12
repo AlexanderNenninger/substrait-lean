@@ -22,11 +22,11 @@ The choices the design left open were decided in its review
 #185, #202, #209, #257, #336, #427 and #444; [Reference semantics](reference-semantics.md)
 records them.
 
-## Core, profiles and engines
+## Terminology
 
 Sverify has one core that does a superset of operations, and profiles refine
-it (the maintainer, 2026-11-08). The layering is stated once, here, and the
-other pages link to it.
+it (the maintainer, 2026-11-08). The layering and its terms are stated once,
+here, and the other pages link to them.
 
 ```text
 core       every value, every behaviour of every option
@@ -40,32 +40,60 @@ engines    DuckDB · Polars · Spark
 
 Snowflake support is out of tree ([the engines](stability.md#engines)).
 
-- The core computes on the full value space. A double is an IEEE 754
-  binary64 code, `-0.0` and the negative NaN included
-  ([The value domain](#the-value-domain)); `+ − × ÷` are the exact result
-  rounded once ([D31](decisions.md#d31-double-arithmetic-is-exact-rounded-once)), and so
+- The core is the loosest semantics, a specification layer. It admits every
+  engine's behaviour ([D3](decisions.md#d3-behaviours-outside-the-yaml)), every profile
+  refines it, and it is where profiles are stated and related: a profile is
+  the core with its choices narrowed, and a translation from the reference
+  to an engine is a refinement between two profiles
+  ([Translations](#translations-between-profiles)).
+  Every point where engines or Substrait differ is an open option, which
+  holds all of its behaviours ([The option catalogue](#the-option-catalogue)),
+  and its values are at least as fine as Substrait's (`-0.0`, signed NaNs,
+  `fp32` later). The core computes on the full value space: a double is an
+  IEEE 754 binary64 code, `-0.0` and the negative NaN included
+  ([The value domain](#the-value-domain));
+  `+ − × ÷` are the exact result rounded once
+  ([D31](decisions.md#d31-double-arithmetic-is-exact-rounded-once)), and so
   are double sums and statistical moments
   ([D25](decisions.md#d25-float-aggregates-are-correctly-rounded-exact-sums),
   [D30](decisions.md#d30-statistical-aggregates-are-correctly-rounded-exact-moments)).
-  Every option holds all of its behaviours
-  ([The option catalogue](#the-option-catalogue)). One evaluator serves every
-  weight type, bags and Z-sets among them (`Rel.evalK`,
-  [#905](https://github.com/AlexanderNenninger/sverify/issues/905)).
+  One evaluator serves every weight type, bags and Z-sets among them
+  (`Rel.evalK`, [#905](https://github.com/AlexanderNenninger/sverify/issues/905)).
+  Sverify runs no plan under the core. A proof under it would hold under
+  every profile, but few plans verify there: the core allows every engine's
+  raises and NaNs at once.
 - A profile is a refinement of the core: for each option it picks the
   behaviours it allows, such as `zero_sign`, `nan_kind`, `nan_equality`,
   `nan_order`, `stat_algo` and `sum_order` ([The options table](#the-options-table)).
   `Rel.AllowedP_mono` proves that every result a profile allows the core
-  allows. The reference profile (`Profile.reference`) makes the usual SQL
-  choices: `ONE_ZERO`, `ONE_NAN`, `NAN_IS_NAN` and NaN `GREATEST`, and
-  raises on the edge cases where engines disagree. For each option it picks
-  a behaviour every 1.0 engine has natively or reaches with a cheap shim in
-  the writers, such as a stated
-  `NULLS LAST` ([principle 3](reference-semantics.md#principles)). Substrait's profile
-  (`Profile.substrait`) is strict IEEE: two zeros, signed NaNs, and NaN
-  unequal to itself in comparisons. Each engine has a profile of its own, from its facts. The
-  profiles are siblings ([Terminology](#terminology)).
+  allows.
+- The reference profile (`Profile.reference`, "the reference") is what plans
+  are proved under. It is strict, stricter than every engine in most
+  options. It makes the usual SQL choices (`ONE_ZERO`, `ONE_NAN`,
+  `NAN_IS_NAN` and NaN `GREATEST`), and where engines disagree on an edge
+  case (integer overflow, NaN creation, double overflow to `±∞` (#575),
+  domain errors, division by zero, out-of-range casts and dates), it
+  raises. Where it
+  picks a value, it picks one every 1.0 engine has natively or reaches with
+  a cheap shim in the writers, such as a stated `NULLS LAST`
+  ([principle 3](reference-semantics.md#principles)).
+  The reference may still choose a behaviour some engine needs a shim for,
+  where that keeps the profile practical for users (the NULL order, rounding
+  ties). Each such choice
+  costs a shim on every engine that differs, so these choices are few and
+  deliberate: the reference prefers raising, proved absent for a proved
+  plan, or a choice every engine gives natively.
+- Engine profiles say what each engine does, from
+  `engines/<engine>/facts/`, and refine the core. They are
+  siblings: no engine profile refines another, or the reference.
+  `Profile.substrait` is a sibling of the same kind: the YAMLs' own
+  looseness, strict IEEE, with two zeros, signed NaNs, and NaN unequal to
+  itself in comparisons. The reference overrides Substrait in places
+  ([Overrides](reference-semantics.md#overrides)), so neither of the two
+  refines the other.
 - An engine runs its profile. A plan proved under the reference reaches
-  the engine through the engine's translation; per plan, `Engine.Refines`
+  the engine through the engine's translation, shimmed only on the
+  reference's value choices; per plan, `Engine.Refines`
   names the observation rows the run relies on, and `Engine.Sound` proves
   that the rows the engine's model computes are a result the reference
   allows ([#1132](https://github.com/AlexanderNenninger/sverify/pull/1132),
@@ -77,78 +105,6 @@ Snowflake support is out of tree ([the engines](stability.md#engines)).
   [#929](https://github.com/AlexanderNenninger/sverify/issues/929)).
   DuckDB is the default oracle, and no test takes another engine as a reference or
   an oracle ([#1139](https://github.com/AlexanderNenninger/sverify/pull/1139)).
-
-## Principles the code follows
-
-Four rules shape how the core states its guarantees
-([#1017](https://github.com/AlexanderNenninger/sverify/issues/1017)).
-The decisions below apply them; they add no semantics of their own.
-
-- A side condition on a top-level theorem is a decidable predicate of the
-  plan, which the checker proves on each plan; the Python side trusts no
-  hypothesis. `Rel.closedB` is the side condition of
-  `contract_sound_allowed_closed`
-  ([#899](https://github.com/AlexanderNenninger/sverify/issues/899),
-  [#1010](https://github.com/AlexanderNenninger/sverify/pull/1010)),
-  `Expr.robustB` that of `contract_sound_allowed`, and `Rel.FloatOpenSafe`
-  comes with a sufficient condition (`Rel.floatOpenSafe_of_closed`), as the kind checker's `Rel.kinds_sound`
-  carries the kinds (D28).
-- Work across epics goes interface first. A change that several epics build
-  on lands as its interface before the epics change the definitions behind
-  it: the helpers of `Value` by kind
-  ([#1005](https://github.com/AlexanderNenninger/sverify/pull/1005))
-  came before `Value`'s constructor per kind
-  ([D29](decisions.md#d29-a-value-has-its-kind), #923).
-- The reference states a value; a profile states a distance from it. Where
-  engines compute a result in different ways, the reference fixes one value
-  and each engine's profile bounds how far the engine may be from it: the
-  correctly rounded sums and moments of
-  [D25](decisions.md#d25-float-aggregates-are-correctly-rounded-exact-sums) and
-  [D30](decisions.md#d30-statistical-aggregates-are-correctly-rounded-exact-moments),
-  with each engine within the plan's bound (`Relation.Near`).
-- Engines meet the reference through the `AllowedP` profile tables. A new
-  engine is a profile and a facts table, with no change to `Rel.eval` or
-  `Rel.Allowed` ([Translations between profiles](#translations-between-profiles)),
-  and a package can add one without changing sverify
-  ([engine profiles from outside](engine-profiles.md#engine-profiles-from-outside)).
-
-## Terminology
-
-Three kinds of semantics, each with one job.
-
-- The core is the loosest semantics, a specification layer. It admits every
-  engine's behaviour ([D3](decisions.md#d3-behaviours-outside-the-yaml)), every profile
-  refines it, and it is where profiles are stated and related: a profile is
-  the core with its choices narrowed, and a translation from the reference
-  to an engine is a refinement between two profiles
-  ([Translations](#translations-between-profiles)).
-  Every point where engines or Substrait differ is an open option, and its
-  values are at least as fine as Substrait's (`-0.0`, signed NaNs, `fp32`
-  later; [The value domain](#the-value-domain)). Sverify runs no plan under
-  the core. A proof under it would hold under every profile, but few plans
-  verify there: the core allows every engine's raises and NaNs at once.
-- The reference profile (`Profile.reference`, "the reference") is what plans
-  are proved under. It is strict, stricter than every engine in most
-  options. Where engines disagree on an edge case (integer overflow, NaN
-  creation, double overflow to `±∞` (#575), domain errors, division by zero,
-  out-of-range casts and dates), it raises. Where it picks a value, it picks
-  one every engine can produce
-  ([principle 3](reference-semantics.md#principles)).
-  The reference may still choose a behaviour some engine needs a shim for,
-  where that keeps the profile practical for users (the NULL order, rounding
-  ties). Each such choice costs a shim on every engine that differs, so these
-  choices are few and deliberate: the reference prefers raising, proved
-  absent for a proved plan, or a choice every engine gives natively.
-- Engine profiles say what each engine does, from
-  `engines/<engine>/facts/`, and refine the core. They are
-  siblings: no engine profile refines another, or the reference. A plan
-  proved under the reference reaches an engine through a translation,
-  shimmed only on the reference's value choices
-  ([Which plans run on an engine](#which-plans-run-on-an-engine)).
-  `Profile.substrait` (step 2) is a sibling of the same kind: the YAMLs'
-  own looseness, with IEEE's two zeros and signed NaNs. The reference
-  overrides Substrait in places ([Overrides](reference-semantics.md#overrides)),
-  so neither of the two refines the other.
 
 A plan is verified when its verdict is one of the proved values and it is
 determined up to its profile's observation `o`: every result the reference
@@ -203,6 +159,40 @@ A precondition only checked on the data, such as a `SUM`'s overflow bound
 (#316), needs its run-time check, the guard, on every engine; guard
 elimination (#83) drops the guards the inferred bounds rule out.
 [The Polars example](engine-profiles.md#the-polars-example) counts the shims for one engine.
+
+## Principles the code follows
+
+Four rules shape how the core states its guarantees
+([#1017](https://github.com/AlexanderNenninger/sverify/issues/1017)).
+The decisions below apply them; they add no semantics of their own.
+
+- A side condition on a top-level theorem is a decidable predicate of the
+  plan, which the checker proves on each plan; the Python side trusts no
+  hypothesis. `Rel.closedB` is the side condition of
+  `contract_sound_allowed_closed`
+  ([#899](https://github.com/AlexanderNenninger/sverify/issues/899),
+  [#1010](https://github.com/AlexanderNenninger/sverify/pull/1010)),
+  `Expr.robustB` that of `contract_sound_allowed`, and `Rel.FloatOpenSafe`
+  comes with a sufficient condition (`Rel.floatOpenSafe_of_closed`), as the kind checker's `Rel.kinds_sound`
+  carries the kinds (D28).
+- Work across epics goes interface first. A change that several epics build
+  on lands as its interface before the epics change the definitions behind
+  it: the helpers of `Value` by kind
+  ([#1005](https://github.com/AlexanderNenninger/sverify/pull/1005))
+  came before `Value`'s constructor per kind
+  ([D29](decisions.md#d29-a-value-has-its-kind), #923).
+- The reference states a value; a profile states a distance from it. Where
+  engines compute a result in different ways, the reference fixes one value
+  and each engine's profile bounds how far the engine may be from it: the
+  correctly rounded sums and moments of
+  [D25](decisions.md#d25-float-aggregates-are-correctly-rounded-exact-sums) and
+  [D30](decisions.md#d30-statistical-aggregates-are-correctly-rounded-exact-moments),
+  with each engine within the plan's bound (`Relation.Near`).
+- Engines meet the reference through the `AllowedP` profile tables. A new
+  engine is a profile and a facts table, with no change to `Rel.eval` or
+  `Rel.Allowed` ([Translations between profiles](#translations-between-profiles)),
+  and a package can add one without changing sverify
+  ([engine profiles from outside](engine-profiles.md#engine-profiles-from-outside)).
 
 ## The shape
 

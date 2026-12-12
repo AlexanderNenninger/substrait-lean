@@ -256,27 +256,21 @@ coordinator session that assigns work and merges PRs through batches.
 
 ### The design, in one picture
 
-`docs/core-semantics.md` ("Terminology") is the source; this is the summary
-every session should hold before it touches `SubstraitLean/`.
+[docs/core-semantics.md, Terminology](docs/core-semantics.md#terminology)
+states the design. Hold this summary before touching the Lean sources.
 
-- The core (`Rel.eval`, `Rel.Allowed`, the options) is an abstract machine.
-  It runs no plan. Every point where engines or Substrait differ is an open
-  option, so the core can simulate every supported behaviour by narrowing
-  its options. A profile is the core with its options narrowed.
-- The reference profile (`Profile.reference`) is one profile among the
-  others, separate from the core. Plans are verified under it. It is strict
-  where engines disagree (it raises), and where it picks a value it picks one
-  every engine gives natively or with a cheap shim. It belongs to no engine.
-- Each engine has a profile of its own (`Profile.duckdb`, Polars, Spark),
-  stating what that engine computes, from
-  `engines/<engine>/facts/`. Engine profiles are siblings: none
-  refines another, and none refines the reference. A plan verified under
-  the reference reaches an engine through a translation (the lowering),
-  shimmed only on the reference's value choices, and the engine's profile
-  is what the lowered plan is evaluated under in `Engine.Sound`.
-- Substrait has a profile of the same kind (`Profile.substrait`): the
-  YAMLs' own looseness, a sibling of the reference, since the reference
-  overrides Substrait in places.
+- The core (`Rel.eval`, `Rel.Allowed`, the options) is an abstract machine
+  that runs no plan: every point where engines or Substrait differ is an open
+  option. A profile is the core with its options narrowed.
+- The reference profile (`Profile.reference`), separate from the core, is
+  the one plans are verified under. It raises where engines disagree, picks values every engine gives
+  natively or with a cheap shim, and belongs to no engine.
+- Engine profiles (`Profile.duckdb`, Polars, Spark) state what each engine
+  computes, from `engines/<engine>/facts/`, and `Profile.substrait` the YAMLs'
+  looseness, which the reference overrides in places. They and the reference
+  are siblings, none refines another, and a verified plan reaches an engine
+  through its lowering, shimmed only on the reference's value choices
+  (`Engine.Sound`).
 
 What goes into the core. The core is the idealised setting and holds no
 engine-specific workaround: no shim, no engine's quirk, no version-specific
