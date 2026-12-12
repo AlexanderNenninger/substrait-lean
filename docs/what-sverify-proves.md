@@ -50,8 +50,8 @@ every possible input, or says why it can't
 By default sverify checks a plan against the reference semantics, written
 in Lean, whose four principles and choices are in
 [The reference semantics](reference-semantics.md#principles).
-The reference raises where engines disagree on an answer, so a proved plan
-runs alike on each: an operation on finite doubles that overflows to `±∞`,
+The reference raises where engines disagree on an answer
+([the raise set](rejections.md)), so a proved plan runs alike on each: an operation on finite doubles that overflows to `±∞`,
 `power(-inf, 0.5)`, a `MEDIAN` between `-inf` and `+inf`, a constant
 subexpression that raises. `AND` and `OR` evaluate both operands, as DuckDB
 and Polars do. A plan proved under the reference creates no NaN and no

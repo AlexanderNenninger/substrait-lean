@@ -198,7 +198,9 @@ Engine quirks belong in the profiles; the reference has none. While sverify is o
 
 `Rel.eval` has no error value. It gives a row's value as if nothing went
 wrong, and `verify` reports separately where the plan may raise
-(`Rel.mayIssues`, `analysis/Sverify/Analysis/Safety.lean`). On a row where an error issue
+(`Rel.mayIssues`, `analysis/Sverify/Analysis/Safety.lean`): the reference's
+raise set, whose cases [the raise set](rejections.md) lists with what rules
+each out. On a row where an error issue
 fires, `Rel.eval`'s value is not the answer.
 
 - An error means "may raise". The reference may raise wherever the plan
