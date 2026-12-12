@@ -55,7 +55,7 @@ def sql(
     *,
     tables: None = None,
     name: str | None = None,
-    dialect: str = "duckdb",
+    dialect: str = SQL_DIALECT,
     semantics: Semantics = "portable",
 ) -> SQLStep: ...
 @overload
@@ -63,7 +63,7 @@ def sql(
     query: str,
     /,
     *,
-    dialect: str = "duckdb",
+    dialect: str = SQL_DIALECT,
     semantics: Semantics = "portable",
     tables: Mapping[str, ir.Table],
 ) -> ir.Table: ...
@@ -72,7 +72,7 @@ def sql(
     /,
     *,
     name: str | None = None,
-    dialect: str = "duckdb",
+    dialect: str = SQL_DIALECT,
     semantics: Semantics = "portable",
     tables: Mapping[str, ir.Table] | None = None,
 ) -> ir.Table | SQLStep:
@@ -209,7 +209,7 @@ def _semantics(dialect: str, semantics: str) -> Semantics:
     return cast(Semantics, semantics)
 
 
-def query_tables(query: str, dialect: str = "duckdb") -> list[str]:
+def query_tables(query: str, dialect: str = SQL_DIALECT) -> list[str]:
     """The tables `query` reads, in the order it first names them: not its
     CTEs, and each once. Unquoted names are lower-cased, as DuckDB reads
     them."""
@@ -259,7 +259,7 @@ class SQLStep(ContractedTransform):
         self,
         query: str,
         as_: str | None = None,
-        dialect: str = "duckdb",
+        dialect: str = SQL_DIALECT,
         semantics: str = "portable",
     ):
         self.query, self.as_ = query, as_
