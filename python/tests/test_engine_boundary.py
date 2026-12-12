@@ -20,13 +20,13 @@ import ast
 import importlib
 from pathlib import Path
 
-import pytest
+from _repo import needs_repo
 
 ROOT = Path(__file__).resolve().parents[2]
 CORE = ROOT / "python" / "src" / "sverify"
 ENGINES = sorted((ROOT / "engines").glob("*/src/sverify_*"))
 
-pytestmark = pytest.mark.needs_repo
+pytestmark = needs_repo
 
 #: The modules whose `__all__` an engine package may import from.
 PUBLIC = (
