@@ -1,11 +1,11 @@
 # OpenLineage
 
-[OpenLineage](https://openlineage.io) is the standard for lineage and run
-events: Airflow, Spark and dbt emit it, and Marquez, DataHub, OpenMetadata
-and the cloud catalogs read it. A refresh emits a run per node, and
-`sverify.openlineage` reads what upstream jobs emitted.
-The events follow spec 2-0-2, the spec of `openlineage-python` 1.55.0, and
-the tests validate every event and facet against it
+A refresh emits an OpenLineage run per node, and `sverify.openlineage`
+reads what upstream jobs emitted. [OpenLineage](https://openlineage.io) is
+the standard for lineage and run events. Airflow, Spark and dbt emit it,
+and Marquez, DataHub, OpenMetadata and the cloud catalogs read it.
+The events follow spec 2-0-2, the spec of `openlineage-python` 1.55.0.
+The tests validate every event and facet against it
 ([tests/standards/](../python/tests/standards/openlineage-1.55.0/),
 [test_openlineage.py](../python/tests/test_openlineage.py)).
 
@@ -33,7 +33,7 @@ stored = shop_orders.pipe(paid_orders).write(paid_sink)
 stored.refresh(lineage=openlineage.Lineage("events.jsonl", namespace="shop"))
 ```
 
-## Targets
+## Choosing a target
 
 The target is a file (JSON lines), `"console"`, a URL such as
 `"http://marquez:5000"`, or `True` for the OpenLineage client's
@@ -45,85 +45,103 @@ sverify refresh pipelines/orders.py:paid --lineage http://marquez:5000
 ```
 
 Sverify sends nothing and opens no connection unless a refresh gets
-`lineage=` (`--lineage` on the command line). `OPENLINEAGE_DISABLED=true`
-turns it off again, `OPENLINEAGE_NAMESPACE` sets the jobs' namespace and
-`OPENLINEAGE_API_KEY` a bearer token (`api_key=` takes a `Secret`).
-A target that fails warns with
-`openlineage.LineageWarning`, and the refresh goes on. The file, console
-and HTTP targets need nothing; `lineage=True` reads the OpenLineage
-client's configuration (any of its transports, Kafka included) and needs
-`pip install 'sverify[openlineage]'`.
+`lineage=` (`--lineage` on the command line). Three environment variables
+change what it sends:
+
+- `OPENLINEAGE_DISABLED=true` turns lineage off again.
+- `OPENLINEAGE_NAMESPACE` sets the jobs' namespace.
+- `OPENLINEAGE_API_KEY` sets a bearer token (`api_key=` takes a `Secret`).
+
+A target that fails warns with `openlineage.LineageWarning`, and the
+refresh goes on.
+
+The file, console and HTTP targets need nothing more. `lineage=True` reads
+the OpenLineage client's configuration (any of its transports, Kafka
+included) and needs `pip install 'sverify[openlineage]'`.
 
 ## Events
 
-Each node is a job named after the node, and each refresh of it a run:
-START, then COMPLETE, or FAIL with the error (a node held by a failed
-precondition, or an exception), or ABORT for the nodes an earlier failure
-kept from running. The run's inputs are the node's sources and the stored
-nodes it reads, at their versions, with the `schema`, `dataSource` and
-`version` facets, and the preconditions checked on their rows as
-`dataQualityAssertions`. Its output is the node's sink, with `schema`,
-`dataSource`, `version`, `outputStatistics`, the postconditions checked on
-the data as `dataQualityAssertions`, and two more facets:
+Each node is a job named after the node, and each refresh of it is a run.
+A run sends START, then one of these:
+
+- COMPLETE;
+- FAIL with the error, for a node held by a failed precondition or one
+  that raised an exception;
+- ABORT, for the nodes an earlier failure kept from running.
+
+The run's inputs are the node's sources and the stored nodes it reads, at
+their versions. Each input carries the `schema`, `dataSource` and
+`version` facets, and the preconditions checked on its rows as
+`dataQualityAssertions`.
+
+The run's output is the node's sink. It carries `schema`, `dataSource`,
+`version` and `outputStatistics`, the postconditions checked on the data as
+`dataQualityAssertions`, and two more facets:
 
 - `columnLineage`, from the plan the checker proved: each output column with the
   input columns it is copied (`IDENTITY`), computed (`TRANSFORMATION`) or
   aggregated (`AGGREGATION`) from, and the columns that pick the rows
-  (`FILTER`, `JOIN`, `GROUP_BY`, `SORT`, `WINDOW`);
-- `sverify_contract`, a custom facet with a JSON schema
-  ([openlineage-contract-facet.schema.json](../python/src/sverify/schemas/openlineage-contract-facet.schema.json),
+  (`FILTER`, `JOIN`, `GROUP_BY`, `SORT`, `WINDOW`).
+- `sverify_contract`, a custom facet. It holds the node, the sha256 of its
+  plan, each postcondition with its status (`proved`, `checked`,
+  `not_proved`), the preconditions, the route and class, the outcome,
+  quarantined rows, and the proved plan exported to Substrait
+  ([Exporting to Substrait](how-to-export.md#exporting-to-substrait)).
+  `Lineage(plan=False)` leaves the plan out. The facet has a JSON schema,
+  format 3
+  ([openlineage-contract-facet.schema.json](../python/src/sverify/schemas/openlineage-contract-facet.schema.json)),
   served on the docs site at
-  `https://alexandernenninger.github.io/sverify/schemas/openlineage-contract-facet/<format>.json`,
-  format 3): the node, the sha256 of its plan, each postcondition with its
-  status (`proved`, `checked`, `not_proved`), the preconditions, the route
-  and class, the outcome, quarantined rows, and the proved plan exported
-  to Substrait ([Exporting to Substrait](how-to-export.md#exporting-to-substrait);
-  `Lineage(plan=False)` leaves it out).
+  `https://alexandernenninger.github.io/sverify/schemas/openlineage-contract-facet/<format>.json`.
 
-The COMPLETE or FAIL run also carries OpenLineage's standard `test` facet,
-the shape dbt's integration uses for its tests
-([TestRunFacet](https://openlineage.io/docs/spec/facets/run-facets/test_run)):
-one test per postcondition, named by its label. A proved postcondition
-passes, one checked on the data passes or fails with the run, and one
-neither proved nor checked is skipped. A key is a `unique` test, a row bound
-a `row_count` test, and a row condition a `custom_sql` test whose content is
+The COMPLETE or FAIL run also carries OpenLineage's standard `test` facet
+([TestRunFacet](https://openlineage.io/docs/spec/facets/run-facets/test_run)),
+the shape dbt's integration uses for its tests. The facet holds one test
+per postcondition, named by its label. A proved postcondition passes. One
+checked on the data passes or fails with the run, and one neither proved
+nor checked is skipped. A key is a `unique` test and a row bound a
+`row_count` test. A row condition is a `custom_sql` test whose content is
 its SQL.
 
-A refresh that raises sends FAIL with the exception's type, and its text
-only for sverify's own errors (`sverify.errors.SverifyError`): another
-library's message may name a bucket, an endpoint or a catalog URI.
-`Lineage(trace=True)` adds the Python stack trace.
+A refresh that raises sends FAIL with the exception's type. It adds the
+exception's text only for sverify's own errors
+(`sverify.errors.SverifyError`), since another library's message may name
+a bucket, an endpoint or a catalog URI. `Lineage(trace=True)` adds the
+Python stack trace.
 
-Datasets are named by OpenLineage's conventions: a Delta table in object
-storage is `s3://bucket` and its path, a local one `file` and its absolute
-path, an Iceberg table `iceberg://<catalog>` and its identifier, and other
-sources `sverify` and their name.
+Datasets are named by OpenLineage's conventions:
+
+- A Delta table in object storage is `s3://bucket` and its path.
+- A local Delta table is `file` and its absolute path.
+- An Iceberg table is `iceberg://<catalog>` and its identifier.
+- Other sources are `sverify` and their name.
 
 ## Reading upstream lineage
 
 `openlineage.read(path)` reads events from a JSON lines file (or a list of
-events), and `openlineage.marquez(url, namespace, name)` reads a dataset
-from Marquez's API. `dataset(source)` gives what upstream jobs said of a
-source: its `schema` as an Ibis schema, its `version`, the job that wrote
-it (`producer`), and
+events). `openlineage.marquez(url, namespace, name)` reads a dataset from
+Marquez's API. `dataset(source)` gives what upstream jobs said of a
+source:
 
+- `schema`, as an Ibis schema.
+- `version`.
+- `producer`, the job that wrote it.
 - `requires`: the postconditions of its `sverify_contract` facet that
   sverify proves again, for a downstream transform's `requires`. The facet
   counts as proved only where it carries its exported plan and the checker
-  proves that plan's postconditions (`sv.Report.from_substrait`). Each
-  claim then becomes a precondition only where the checker proves it of
-  that plan as the facet writes it, a SQL condition over the dataset's
-  `schema`: a contract chains across pipelines, repositories and teams, and
+  proves that plan's postconditions (`sv.Report.from_substrait`). The facet
+  writes each claim as a SQL condition over the dataset's `schema`, and a
+  claim becomes a precondition only where the checker proves it of that
+  plan. A contract so chains across pipelines, repositories and teams, and
   each link is proved where it is used.
-- `assertions`: everything else, as checked evidence: other
-  tools' `dataQualityAssertions` (a dbt test, a Great Expectations suite),
-  and the claims of a facet sverify could not prove again
-  (`why` says why).
+- `assertions`: everything else, as checked evidence. These are other
+  tools' `dataQualityAssertions` (a dbt test, a Great Expectations suite)
+  and the claims of a facet sverify could not prove again (`why` says why).
 
-A warehouse's dataset has its types read as that warehouse names them, by
-its namespace: BigQuery's `INTEGER` (`bigquery`) is 64 bits, Postgres's
-(`postgres://…`) 32, and Snowflake's (`snowflake://…`), like every Snowflake
-integer and `NUMBER(p, 0)`, a decimal of 38 (or `p`) digits (#3165).
+Sverify reads a warehouse dataset's types as that warehouse names them,
+and knows the warehouse by the dataset's namespace. `INTEGER` is 64 bits in
+BigQuery (`bigquery`) and 32 in Postgres (`postgres://…`). In Snowflake
+(`snowflake://…`) it is a decimal of 38 digits, like every Snowflake
+integer, and `NUMBER(p, 0)` is a decimal of `p` digits (#3165).
 
 ```python
 # Another pipeline, in another repository, reads what `shop` wrote.
@@ -139,12 +157,15 @@ print(upstream.verified, doubled_paid.verify(paid=upstream.schema).verdict)
 
 ## Verifying the SQL of other jobs
 
-A scheduler that emits OpenLineage events already says which SQL ran and what
-it read. `Events.queries()` returns each query a job ran over its input
-datasets: the `sql` job facet (the query and its `dialect`) with the inputs'
-`schema` facets. `sverify.verify` takes a `Query` as it takes a SQL string:
-the schema facets are the tables, and `requires`, `ensures` and
-`counterexamples` work as they do there.
+Sverify verifies the SQL another job ran, read from that job's OpenLineage
+events. A scheduler that emits these events already says which SQL ran and
+what it read. `Events.queries()` returns each query a job ran over its
+input datasets. A query is the `sql` job facet (the query and its
+`dialect`) with the inputs' `schema` facets.
+
+`sverify.verify` takes a `Query` as it takes a SQL string. The schema
+facets are the tables, and `requires`, `ensures` and `counterexamples`
+work as they do for a SQL string.
 
 ```python
 import sverify as sv
@@ -188,29 +209,31 @@ print(query.job, sv.verify(query).verdict)
 # airflow/shop.big_orders proved
 ```
 
-The facet's `dialect` (else the scheme of the input datasets' namespace) picks
-the SQL front-end. A dialect no installed package lifts is refused by name,
-as is an input without a `schema` facet. dbt-ol writes that facet where
-`dbt docs generate` made `catalog.json`. dbt-ol puts the facet on child jobs
-of the model's job, and `queries()` takes the datasets of the parent run, and
-the select inside the `create table as` or `create view as` it wraps. A
-statement with no select over an input (`BEGIN`, `alter view`, a catalog
-lookup) is not a query. Spark's events do not reliably carry SQL, so Spark
-jobs are not read.
+The facet's `dialect` picks the SQL front-end. Without one, the scheme of
+the input datasets' namespace picks it. A dialect no installed package
+lifts is refused by name, as is an input without a `schema` facet. dbt-ol
+writes that facet where `dbt docs generate` made `catalog.json`.
 
-### The loop
+dbt-ol puts the facet on child jobs of the model's job. For those,
+`queries()` takes the datasets of the parent run, and the select inside the
+`create table as` or `create view as` that the query wraps. A statement
+with no select over an input (`BEGIN`, `alter view`, a catalog lookup) is
+not a query. Spark's events do not reliably carry SQL, so Spark jobs are
+not read.
 
-Sverify runs no server. The scheduler emits, and a step of its own pipeline
-or of CI checks:
+### Checking a scheduler's queries
+
+Sverify runs no server. The scheduler emits the events, and a step in the
+scheduler's own pipeline or in CI checks them:
 
 1. Point the scheduler's transport at a file or at Marquez. dbt-ol and
    Airflow's OpenLineage provider take the transports of
    [the client](https://openlineage.io/docs/client/python/configuration),
    a `file` transport or `http` to Marquez, or both with the `composite`
    transport.
-2. After a run, read the events: `openlineage.read("events.jsonl")` or
-   `openlineage.read("http://marquez:5000")`, which lists the events
-   the server received.
+2. After a run, read the events with `openlineage.read("events.jsonl")`
+   or `openlineage.read("http://marquez:5000")`. The second lists the
+   events the server received.
 3. Verify each query, and fail the step on a verdict that is not proved or
    on a refusal that matters:
 
@@ -225,15 +248,15 @@ for q in openlineage.read("events.jsonl").queries():
 and [the tests that verify them](../python/tests/test_openlineage.py) show the
 shape: two models and two tests, each a query that proves.
 
-## Marquez and DataHub
+## Using Marquez and DataHub
 
 The tests validate every emitted event and facet against OpenLineage's
 published JSON schemas and check a refresh's events against Marquez: the job,
 its input and output datasets, the completed run and the contract facet.
 `python/scripts/ci/marquez.sh start` runs Marquez 0.51.1 and its Postgres in
-containers, with the API on port 5000, and
+containers, with the API on port 5000. Then
 `SVERIFY_MARQUEZ_URL=http://localhost:5000 pytest tests/test_openlineage.py -k marquez`
-runs the check; CI runs it on main and in the merge queue.
+runs the check. CI runs it on main and in the merge queue.
 
 DataHub takes OpenLineage events at
 `/openapi/openlineage/api/v1/lineage` on its GMS, so its target is the
