@@ -90,12 +90,12 @@ def _arith(name: str) -> Callable[[Exprs, Any], Json]:
 
 def _floors() -> bool:
     """Does the profile the plan is produced for floor integer `//` and `%`
-    (`ProfilePlugin.floor_division`, Polars's)? Then the producer writes them
+    (`Profile.floor_division`, Polars's)? Then the producer writes them
     as that engine computes them."""
     from sverify import profiles
 
     p = profiles.plugins().get(semantics())
-    return p is not None and p.floor_division
+    return p is not None and p.profile is not None and p.profile.floor_division
 
 
 def _modulus(x: Exprs, op: Any) -> Json:

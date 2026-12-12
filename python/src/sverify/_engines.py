@@ -14,70 +14,43 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
+# Re-exported: the errors for an engine that is not installed live beside the registry.
+from sverify.profiles import _engine_extras as _engine_extras
+from sverify.profiles import not_installed as not_installed
 from sverify.profiles import plugins
 
 _FOUND = plugins()
 
 #: The engines a `Connection` runs plans on (`sverify.engines.ENGINES`).
-LOCAL: tuple[str, ...] = tuple(e for e, p in _FOUND.items() if p.local)
+LOCAL: tuple[str, ...] = tuple(e for e, p in _FOUND.items() if p.runtime and p.runtime.local)
 #: The engines sverify supports, local or not: every plugin that runs plans
 #: or writes their SQL (a profile alone, Substrait's, is no engine).
-SUPPORTED: tuple[str, ...] = tuple(e for e, p in _FOUND.items() if p.local or p.runner or p.dialect)
+SUPPORTED: tuple[str, ...] = tuple(e for e, p in _FOUND.items() if p.runtime or p.dialect)
 #: The dialects `to_sql` writes.
 DIALECTS: tuple[str, ...] = tuple(e for e, p in _FOUND.items() if p.dialect)
 #: Every engine sverify names: each plugin's.
 NAMED: frozenset[str] = frozenset(_FOUND)
 #: The modules each engine needs.
-MODULES: Mapping[str, tuple[str, ...]] = {e: p.modules for e, p in _FOUND.items()}
-#: The engines whose plans read the context source (`ProfilePlugin.context_fact`).
-CONTEXT: frozenset[str] = frozenset(e for e, p in _FOUND.items() if p.context_fact)
+MODULES: Mapping[str, tuple[str, ...]] = {
+    e: p.runtime.modules if p.runtime else () for e, p in _FOUND.items()
+}
+#: The engines whose plans read the context source (`Profile.context_fact`).
+CONTEXT: frozenset[str] = frozenset(
+    e for e, p in _FOUND.items() if p.profile and p.profile.context_fact
+)
 #: The Ibis backends of those engines, by the engine's name or a module it
 #: runs on (Spark's `pyspark`).
-CONTEXT_BACKENDS: frozenset[str] = frozenset(
-    name for e in CONTEXT for name in (e, *_FOUND[e].modules)
-)
+CONTEXT_BACKENDS: frozenset[str] = frozenset(name for e in CONTEXT for name in (e, *MODULES[e]))
 
 #: The engines whose Ibis backend gives each `now()` its own value, by the
 #: engine's name or a module it runs on, with the fact that says so
-#: (`ProfilePlugin.context_refused`).
+#: (`Profile.context_refused`).
 CONTEXT_REFUSED: Mapping[str, str] = {
-    name: p.context_refused
+    name: p.profile.context_refused
     for e, p in _FOUND.items()
-    if p.context_refused
-    for name in (e, *p.modules)
+    if p.profile and p.profile.context_refused
+    for name in (e, *MODULES[e])
 }
-
-
-def _engine_extras() -> dict[str, str]:
-    """The extras of sverify named for the engine package they install, with
-    that package's module (`polars`: `sverify-polars`, so `sverify_polars`),
-    read from sverify's own metadata."""
-    import re
-    from importlib.metadata import PackageNotFoundError, requires
-
-    try:
-        reqs = requires("sverify") or []
-    except PackageNotFoundError:
-        return {}
-    found = (re.match(r"sverify-([\w-]+).*extra *== *['\"]([\w-]+)['\"]", r) for r in reqs)
-    return {m.group(2): f"sverify_{m.group(1)}" for m in found if m and m.group(1) == m.group(2)}
-
-
-def not_installed(name: object) -> ImportError | None:
-    """The error for a name of an engine sverify installs as an extra, where
-    the engine's package or a module it runs on is missing: it names the
-    extra. None for any other name."""
-    from importlib.util import find_spec
-
-    if not isinstance(name, str) or (module := _engine_extras().get(name.lower())) is None:
-        return None
-    p = plugins().get(name.lower())
-    # A package that is installed but registers no plugin is a broken
-    # install (`profiles.MISSING_BUILTINS`), which no extra fixes.
-    modules = (*(p.modules or (p.engine,)), module) if p is not None else (module,)
-    if all(find_spec(m) is not None for m in modules):
-        return None
-    return ImportError(f"engine {name!r} is not installed: pip install 'sverify[{name.lower()}]'")
 
 
 def default() -> str:
@@ -91,7 +64,7 @@ def default() -> str:
     from sverify import profiles
 
     found = profiles.plugins()
-    local = [e for e, p in found.items() if p.local]
+    local = [e for e, p in found.items() if p.runtime and p.runtime.local]
     named = [e for e in local if found[e].default]
     if not (named or local):
         raise ValueError(
@@ -120,7 +93,18 @@ def sql_dialect() -> Callable[[], Any]:
 def translations() -> dict[str, str]:
     """The translation from the reference to each engine that has one of its
     own, with what makes it sound: every engine a route may reach."""
-    return {e: p.translation for e, p in plugins().items() if p.translation}
+    return {
+        e: p.profile.translation
+        for e, p in plugins().items()
+        if p.profile and p.profile.translation
+    }
+
+
+def rows(plugin: Any) -> str:
+    """What `plugin`'s runner and dialect write for the rows (`to_sql`'s
+    `rows`): its dialect's (`Dialect.rows`), or Lean's order where it writes
+    no SQL."""
+    return plugin.dialect().rows if plugin.dialect is not None else "sequence"
 
 
 def title(engine: str) -> str:

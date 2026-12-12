@@ -27,7 +27,7 @@ def _engines() -> dict[str, Any]:
     SQL (a profile alone is no engine)."""
     from sverify import profiles
 
-    return {e: p for e, p in profiles.plugins().items() if p.local or p.runner or p.dialect}
+    return {e: p for e, p in profiles.plugins().items() if p.runtime or p.dialect}
 
 
 def _restricted(field: str) -> frozenset[str]:
