@@ -148,8 +148,11 @@ upstream record behind each soundness fix of 0.9.0.
 renamed name of a public module read as an attribute
 (`sverify.types.Observation`), a removed flag and a sink's `_keeps_retired`
 also said what replaced them. After 0.10 an old spelling raises Python's own
-`AttributeError`, `ImportError` or argument error, and the notes below name
-the replacement ([#3390](https://github.com/AlexanderNenninger/sverify/issues/3390)).
+`AttributeError`, `ImportError` or argument error, a sink's `_keeps_retired`
+is ignored, and the notes below name the replacement
+([#3390](https://github.com/AlexanderNenninger/sverify/issues/3390)).
+[`tests/test_breaking_0_9.py`](../python/tests/test_breaking_0_9.py) runs
+each old spelling that raises.
 
 ### Install
 
