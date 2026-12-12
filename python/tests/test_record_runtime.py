@@ -38,7 +38,7 @@ def stored_by(v, **fields: Any) -> Stored:
     """What a sink that held `v`'s state under `fields` stored."""
     now = profiles.runtime(v.engine)
     base: dict[str, Any] = {f: now[f] for f in profiles.RUNTIME_FIELDS}
-    base["semantics"] = v.profile
+    base["semantics"] = v.semantics
     stored = Stored(
         "x@v1",
         "x",
