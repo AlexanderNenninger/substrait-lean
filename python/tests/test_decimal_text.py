@@ -11,9 +11,7 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
-
-SPARK = pytest.mark.backend("spark")
-ENGINES = ["duckdb", "polars", pytest.param("spark", marks=SPARK)]
+from _engines import PROFILED
 
 #: Column name: (precision, scale, values).
 COLUMNS: dict[str, tuple[int, int, list[Decimal | None]]] = {
@@ -105,7 +103,7 @@ def _run(report, engine, names):
     return report.run(con, engine, unverified=True)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 @pytest.mark.parametrize("name", [n for n in COLUMNS if n != "same37"])
 def test_a_decimal_casts_to_its_text(engine, name):
     t = _ibis([name])
@@ -113,7 +111,7 @@ def test_a_decimal_casts_to_its_text(engine, name):
     assert _run(report, engine, [name]).column("x").to_pylist() == _want(name)
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_the_widest_precision_equal_to_scale_below_38_has_its_integer_part(engine):
     t = _ibis(["same37"])
     report = sv.verify(t.select(x=t.same37.cast("string")), counterexamples=0)

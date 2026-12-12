@@ -33,8 +33,6 @@ from sverify.testing import inline_tables, lean_rows, lean_values
 from sverify_polars import engine as polars_engine
 from sverify_polars import lowering, shims
 
-pytestmark = pytest.mark.backend("polars")
-
 MIN, MAX = -(2**63), 2**63 - 1
 INTS = ibis.schema({"g": "int64", "a": "int64", "b": "int64"})
 FLOATS = ibis.schema({"g": "int64", "x": "float64"})

@@ -11,8 +11,6 @@ import pytest
 from sverify.engine import connect, plan_json, put_table, run_plan, substrait_json, written_plan
 from sverify.testing import inline_tables, lean_values
 
-pytestmark = pytest.mark.backend("polars")
-
 TEXTS = ["ab", "Üé", "straße"]
 
 

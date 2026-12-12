@@ -26,8 +26,6 @@ from sverify.testing import inline_tables, lean_values
 from sverify_spark.dialect import SPARK
 from test_decimal import TABLES, G, T, lean
 
-pytestmark = pytest.mark.backend("spark")
-
 
 def _plan(con, query: str | ibis.Table) -> dict:
     return json.loads(

@@ -1,0 +1,17 @@
+{
+  "id": "U-2026-12-11-core-stands-without-engines",
+  "date": "2026-12-11",
+  "decided_by": "user",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "The core package stands on its own without any engine: python/src/sverify imports no engine package, engine packages use only the plugin API, and the base no longer depends on sverify-duckdb. The public plugin API is kept as small as possible. With no engine installed, the base verifies Ibis expressions and stored Substrait plans; SQL text needs a dialect's engine extra (sverify[duckdb]).",
+  "issues": [
+    3396,
+    3379
+  ],
+  "amends": [
+    "U-2026-11-09-engine-free-verify-only-base"
+  ],
+  "source": "maintainer, coordinator session 2026-12-11: \"The code should stand on its own without any engine\" and \"We should try to minimize and simplify the public plugin api where possible\"; design per ruling 403 (#3396), which replaced ruling 402",
+  "note": "Replaces the reason for the light sverify-duckdb base dependency (writing DuckDB's SQL for verify); the dependency is dropped in #3396's last slice."
+}

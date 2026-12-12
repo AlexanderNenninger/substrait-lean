@@ -10,12 +10,10 @@ import functools
 import json
 import re
 
-import pytest
-
 from _repo import needs_repo
 from sverify_dev import slt, spark_fuzz
 
-pytestmark = [needs_repo, pytest.mark.backend("duckdb")]
+pytestmark = needs_repo
 
 
 @functools.cache

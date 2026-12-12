@@ -14,9 +14,8 @@ import pytest
 from ibis import _
 
 import sverify as sv
+from _engines import PROFILED
 from sverify._unsupported import Unsupported
-
-ENGINES = ["duckdb", "polars", "spark"]
 
 T = ibis.table({"f": "float32", "d": "float64", "i": "int64"}, name="t")
 DATA = pa.table(
@@ -71,7 +70,7 @@ def run(report, engine):
     return report.run(con, engine).column("x")
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 @pytest.mark.parametrize("name", list(READS))
 def test_float32_is_read(name, engine):
     build, expected, ty = READS[name]
@@ -124,7 +123,7 @@ def single_bits(x: float) -> int:
     return struct.unpack("<I", struct.pack("<f", x))[0]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 @pytest.mark.parametrize("v", CONSTANTS, ids=repr)
 def test_a_float32_constant_is_exact_on_every_engine(engine, v):
     report = sv.verify(T.select(x=ibis.literal(v, "float32")).limit(1))
@@ -203,7 +202,7 @@ def test_an_integer_constant_rounds_to_float32_as_duckdb():
     assert report.run(con, "duckdb").column("f").to_pylist() == [16777216.0]
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_a_negative_zero_constant_meets_zero_at_a_key(engine):
     """A `-0.0` constant stays `-0.0` (ruling 186 P4, D31), and a key compares
     it equal to `0.0`: one group, and every row joins."""
@@ -219,7 +218,7 @@ def test_a_negative_zero_constant_meets_zero_at_a_key(engine):
     assert len(run(joined, engine)) == 25
 
 
-@pytest.mark.parametrize("engine", ENGINES)
+@pytest.mark.parametrize("engine", PROFILED)
 def test_a_float32_cast_to_an_integer_truncates_on_every_engine(engine):
     """The reference truncates (R9), and the written plan does too, where
     DuckDB's own cast rounds 0.55 to 1 (#2152)."""

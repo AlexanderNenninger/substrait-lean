@@ -12,8 +12,6 @@ import pytest
 
 from sverify_dev import probe_polars
 
-pytestmark = pytest.mark.backend("polars")
-
 
 def _verdict(construct: str, args: tuple[str, ...], option: str | None = None) -> dict:
     p = next(

@@ -17,6 +17,7 @@ PUBLIC = (
     "sverify.cli",
     "sverify.odcs",
     "sverify.openlineage",
+    "sverify.profiles",
 )
 #: What it still takes from outside the public API, each recorded in
 #: API-NOTES.md ("sverify-dbt reads sverify's finding codes and budgets from
@@ -25,7 +26,6 @@ PRIVATE = {
     ("sverify._duckdb", "memory_limit_error"),
     ("sverify.cli", "_limits"),
     ("sverify.cli", "_explain"),
-    ("ibis.backends.sql.datatypes", "DuckDBType"),
 }
 
 

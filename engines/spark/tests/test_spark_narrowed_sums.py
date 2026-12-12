@@ -15,8 +15,6 @@ from sverify.sql import to_sql
 from sverify_spark.dialect import SPARK
 from sverify_spark.sql import lift_spark
 
-pytestmark = pytest.mark.backend("spark")
-
 
 def _sum_of_ones(n: int) -> str:
     return "SELECT " + " + ".join(["1"] * n) + " AS s"
@@ -32,13 +30,6 @@ def test_a_chain_of_sums_grows_linearly():
     # Each term adds about the same: on main the tenth term added 27 MB.
     assert max(steps) < 2 * min(steps)
     assert sizes[-1] < 10_000
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def test_the_chain_runs_on_spark(spark):

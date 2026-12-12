@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import collections
 import functools
+import itertools
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -52,6 +53,7 @@ from sverify.sql_lift import (
     _number,
     _option,
     _overflow,
+    generated_elementary,
     lift,
     read_once,
 )
@@ -90,6 +92,9 @@ def spark_profile() -> Profile:
         values[name] = found[0]
     return Profile("spark", **values)
 
+
+#: The elementary functions of a double, by SQLGlot node class (`Log` holds `log10` and `log2`).
+ELEMENTARY = ("Sqrt", "Exp", "Ln", "Log", "Sin", "Cos", "Tan", "Asin", "Acos", "Atan")
 
 #: The constructs the lift reads in Spark's SQL, by SQLGlot node class, each
 #: with the Spark fact (`engines/spark/facts/`) that states what Spark computes.
@@ -144,6 +149,13 @@ RULES: Mapping[str, str] = {
     # The generated table's `CAST(DOUBLE AS BIGINT)` (ruling 304), read as ANSI's
     # `CAST` (`_ansi_cast`); to a decimal, spark-cast-decimal (`_decimal_cast`)
     "Cast": "spark-cast-double-to-int",
+    # The generated table's `name(DOUBLE)` (`TRANSLATIONS`): Spark's own domain
+    # behaviour (spark-math-domain), each entry with its guard. `power` lifts under
+    # `"portable"` only (ruling 389); `log10` and `log2` are SQLGlot's `Log` of a base.
+    **dict.fromkeys(
+        (*ELEMENTARY, "Pow"),
+        "spark-math-domain",
+    ),
     # Strings
     "DPipe": "spark-concat",
     # Aggregates
@@ -303,6 +315,29 @@ def _check_unary_plus(query: str, tokens: Sequence[Any]) -> None:
         prev = t
 
 
+def _check_two_argument_log(query: str, tokens: Sequence[Any]) -> None:
+    """Refuse `LOG(base, x)`: SQLGlot reads it, and `log10(x)` and `log2(x)`, as the one
+    node `Log(base, x)`, where Spark computes `log10` by `StrictMath.log10` and `log(b, x)` as
+    `log(x) / log(b)` (spark-math-domain). The lift reads `log10` and `log2`, and cannot tell
+    the written two-argument form from them after parsing."""
+    for i, (t, after) in enumerate(itertools.pairwise(tokens)):
+        if t.text.upper() != "LOG" or after.token_type.name != "L_PAREN":
+            continue
+        depth = 0
+        for u in tokens[i + 1 :]:
+            depth += {"L_PAREN": 1, "R_PAREN": -1}.get(u.token_type.name, 0)
+            if depth == 0:
+                break
+            if depth == 1 and u.token_type.name == "COMMA":
+                raise SqlUnsupported(
+                    "a two-argument LOG(base, x) is not read in Spark SQL: Spark takes the "
+                    "base first and computes log(x) / log(base), where log10(x) is its own "
+                    "function, and SQLGlot gives both the same node (#866)",
+                    hint="write log10(x), log2(x) or ln(x)",
+                    construct="function log",
+                )
+
+
 def _plain(t: Any) -> bool:
     """`INT`, `BIGINT`, booleans and strings (and NULL). A narrower integer is
     refused: the lift types an integer literal beside one as DuckDB does
@@ -317,14 +352,14 @@ def _plain(t: Any) -> bool:
 #: `values`. The comparisons, `min`, `max`, `count` and the keys of `GROUP BY`,
 #: `DISTINCT` and the set operations (a join's are its `=`) are the reference's:
 #: NaN equals NaN and is the largest double, and `-0.0` equals `0.0`, at a key
-#: too (spark-nan-equality, spark-nan-order, spark-zero-order). `CASE`, `IF` and
-#: `COALESCE` evaluate only the arm they take, as the reference does, an integer arm
-#: widened to a double (spark-exec-evaluation-order, spark-implicit-casts), and `-x`
-#: flips the sign, of `0.0` and of NaN too, one NaN to the reference
+#: too (spark-nan-equality, spark-nan-order, spark-zero-order), and the elementary
+#: functions and `power` (spark-math-domain). `CASE`, `IF` and `COALESCE` evaluate
+#: only the arm they take, as the reference does, an integer arm widened to a
+#: double (spark-exec-evaluation-order, spark-implicit-casts), and `-x` flips the
+#: sign, of `0.0` and of NaN too, one NaN to the reference
 #: (spark-negated-nan-literal). `IS [NOT] NULL` reads a double as any value
 #: (spark-is-null); `COALESCE` is read as its `CASE` (`_lazy_coalesce`). The
-#: others wait for #866's next slices: the elementary functions, `power`, the
-#: other casts and `IN`.
+#: others wait for #866's next slices: the other casts, `IN` and the choices.
 DOUBLES = frozenset(
     {
         *("Column", "Paren", "Alias", "Literal", "Add", "Sub", "Mul", "Div", "Mod", "Neg"),
@@ -332,6 +367,8 @@ DOUBLES = frozenset(
         *("Avg", "Sum", "Min", "Max", "Count"),
         *("Group", "Distinct", "Union", "Intersect", "Except"),
         *("Case", "If", "Coalesce", "Is", "Not"),
+        *ELEMENTARY,
+        "Pow",
     }
 )
 
@@ -459,14 +496,17 @@ def _decimal_values(construct: str, operands: Sequence[Any], result: Any) -> boo
 def values(construct: str, operands: Sequence[Any], result: Any) -> bool:
     """The signatures the lift reads Spark's SQL at: values of plain types
     (`_plain`), and doubles in the constructs of `DOUBLES` only. The generated
-    table's `CAST(DOUBLE AS BIGINT)`, `sum` of a `DOUBLE`, and `avg` of a `DOUBLE`
-    or an integer (ruling 304); `sum` of an integer stays refused, since a partial
-    sum of `BIGINT` raises in Spark (spark-sum-int). Decimals as
-    `_decimal_values` reads them."""
+    table's `CAST(DOUBLE AS BIGINT)` and `CAST(BIGINT AS DOUBLE)`, `sum` of a
+    `DOUBLE`, and `avg` of a `DOUBLE` or an integer (ruling 304); `sum` of an
+    integer stays refused, since a partial sum of `BIGINT` raises in Spark
+    (spark-sum-int). Decimals as `_decimal_values` reads them."""
     types = [*operands, result]
     if any(t.is_decimal() for t in types) and not any(t.is_float64() for t in types):
         return _decimal_values(construct, operands, result)
     if construct == "Cast":
+        if result.is_float64():
+            # The generated table's `CAST(BIGINT AS DOUBLE)` (spark-bigint-to-double)
+            return all(t.is_int64() for t in operands)
         return result.is_int64() and all(t.is_float64() for t in operands)
     if construct == "Sum":
         return all(t.is_float64() for t in operands)
@@ -610,6 +650,8 @@ TRANSLATIONS: Mapping[type, Any] = {
     sge.Neg: _negation,
     sge.Div: _division,
     **{c: _arithmetic for c in _DECIMAL_ARITHMETIC},
+    # The elementary functions and `power`: the generated table's, in place of DuckDB's options
+    **dict.fromkeys((*(getattr(sge, n) for n in ELEMENTARY), sge.Pow), generated_elementary),
 }
 
 
@@ -682,7 +724,7 @@ def spark_sql() -> Surface:
             _literal_sort_names,
             _lazy_coalesce,
         ),
-        checks=(_check_unary_plus,),
+        checks=(_check_unary_plus, _check_two_argument_log),
         # One value per query, fixed by the optimizer (spark-current-timestamp-per-query):
         # a `TIMESTAMP_LTZ` and a `DATE`.
         context={"now": dt.Timestamp(timezone="UTC"), "today": dt.date},

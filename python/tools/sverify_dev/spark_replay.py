@@ -57,7 +57,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-from sverify_dev import spark_tests
+from sverify_dev import generated, replay_ledger, spark_tests
 
 ROOT = Path(__file__).resolve().parents[3]
 LEDGERS = ROOT / "engines" / "spark" / "replay"
@@ -70,16 +70,11 @@ ENGINE = LEDGERS / "engine.json"
 def stored_ledgers() -> dict[str, dict[str, Any]]:
     """The committed ledgers by area: every JSON file beside `control.json`
     and `engine.json` but those two."""
-    return {
-        p.stem: json.loads(p.read_text())
-        for p in sorted(LEDGERS.glob("*.json"))
-        if p not in (CONTROL, ENGINE)
-    }
+    return replay_ledger.stored(LEDGERS, but=[CONTROL, ENGINE])
 
 
 README = ROOT / "engines" / "spark" / "facts" / "README.md"
-_MARKERS = ("<!-- replay:start -->", "<!-- replay:end -->")
-OUTCOMES = ("agree", "disagree", "refused", "skipped")
+OUTCOMES = replay_ledger.outcomes()
 
 #: The golden files' directories outside the Spark profile, skipped whole.
 SKIP_DIRS = {
@@ -971,13 +966,12 @@ def _area(rel: str) -> str:
 
 
 def ledger(rel: str, results: list[dict[str, Any]]) -> dict[str, Any]:
-    counts = collections.Counter(r["cls"] for r in results)
     return {
         "spark": spark_tests.TAG,
         "source": f"{spark_tests.URL}{rel}",
         "license": "Apache-2.0",
         "file": rel,
-        "summary": {k: counts.get(k, 0) for k in OUTCOMES},
+        "summary": replay_ledger.counts(results, OUTCOMES, "cls"),
         "agree_ambiguous": sum(1 for r in results if r.get("ambiguous")),
         "results": results,
     }
@@ -1000,8 +994,13 @@ def _by_text(by: collections.Counter[str]) -> str:
 
 
 def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) -> None:
+    """`summary_lines` between `readme`'s `replay` markers."""
+    generated.write_block(readme, "replay", summary_lines(ledgers, readme))
+
+
+def summary_lines(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) -> list[str]:
     """The totals against every query of the golden files (H4) and a row per
-    file with a decided query, between `readme`'s `replay` markers."""
+    file with a decided query, linked from `readme`."""
     total: collections.Counter[str] = collections.Counter()
     reasons: collections.Counter[str] = collections.Counter()
     waits: collections.Counter[str] = collections.Counter()
@@ -1014,7 +1013,6 @@ def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) 
     n = sum(total.values())
     ambiguous = sum(led.get("agree_ambiguous", 0) for led in ledgers.values())
     lines = [
-        _MARKERS[0],
         f"Totals over {n} queries of Spark's `{spark_tests.TAG}` golden files: "
         + ", ".join(f"{total[k]} {k}" for k in OUTCOMES)
         + "; skipped by reason: "
@@ -1025,8 +1023,7 @@ def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) 
         + " (a string `NULL`)."
         + _engine_text(),
         "",
-        "| File | " + " | ".join(k.capitalize() for k in OUTCOMES) + " | Refused by |",
-        "|---|" + "---:|" * len(OUTCOMES) + "---|",
+        *replay_ledger.table(OUTCOMES, "File", ["Refused by"]),
     ]
     for area, led in sorted(ledgers.items()):
         s = led["summary"]
@@ -1035,14 +1032,7 @@ def write_summary(ledgers: Mapping[str, dict[str, Any]], readme: Path = README) 
             by = _by_text(refused_by(led["results"]))
             row = " | ".join(str(s[k]) for k in OUTCOMES)
             lines.append(f"| [{area}]({link}) | {row} | {by} |")
-    lines.append(_MARKERS[1])
-    text = readme.read_text(encoding="utf-8")
-    start, end = text.find(_MARKERS[0]), text.find(_MARKERS[1])
-    if start < 0 or end < 0:
-        raise SystemExit(f"{readme} has no {_MARKERS[0]} … {_MARKERS[1]} block")
-    readme.write_text(
-        text[:start] + "\n".join(lines) + text[end + len(_MARKERS[1]) :], encoding="utf-8"
-    )
+    return lines
 
 
 def _engine_text() -> str:
@@ -1061,23 +1051,14 @@ def _engine_text() -> str:
 
 def changes(fresh: Mapping[str, dict[str, Any]]) -> tuple[list[str], list[str]]:
     """What fails the gate (a query that agreed and no longer does, a new
-    disagreement) and what only drifted."""
-    fails, notes = [], []
-    for area, led in fresh.items():
-        path = LEDGERS / f"{area}.json"
-        old = {}
-        if path.exists():
-            old = {(r["line"], r["query"]): r for r in json.loads(path.read_text())["results"]}
-        for r in led["results"]:
-            was = old.get((r["line"], r["query"]), {}).get("cls")
-            now = r["cls"]
-            if was == now:
-                continue
-            line = (
-                f"{area}:{r['line']}: {was} -> {now} ({r.get('reason') or r.get('construct', '')})"
-            )
-            (fails if now == "disagree" or was == "agree" else notes).append(line)
-    return fails, notes
+    disagreement) and what only drifted (`replay_ledger.changes`)."""
+    return replay_ledger.changes(
+        fresh,
+        LEDGERS,
+        entries=lambda led: {(r["line"], r["query"]): r for r in led["results"]},
+        name=lambda area, key: f"{area}:{key[0]}",
+        field="cls",
+    )
 
 
 def golden_files(root: Path) -> list[str]:
@@ -1088,6 +1069,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     ap.add_argument("files", nargs="*", help="golden files under results/, without .sql.out")
     ap.add_argument("--write", action="store_true", help="rewrite the ledgers and the summary")
+    ap.add_argument(
+        "--write-summary",
+        action="store_true",
+        help="rewrite the facts README's block from the stored ledgers, not replaying",
+    )
     ap.add_argument(
         "--check",
         action="store_true",
@@ -1102,6 +1088,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         "with --write, write engine.json; with --check, compare with it",
     )
     args = ap.parse_args(argv)
+    if args.write_summary:
+        stored = stored_ledgers()
+        write_summary(stored)
+        print(json.dumps(replay_ledger.summary(stored, OUTCOMES)))
+        return 0
     root = spark_tests.fetch()
     rels = [f"results/{f}.sql.out" for f in args.files] or golden_files(root)
     if args.engine:
@@ -1128,10 +1119,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     for rel in rels:
         ctl = None if args.no_control else stored_control.get(rel, {})
         fresh[_area(rel)] = ledger(rel, replay_file(root, rel, ctl))
-    total: collections.Counter[str] = collections.Counter()
-    for led in fresh.values():
-        total.update(led["summary"])
-    print(json.dumps({k: total.get(k, 0) for k in OUTCOMES}))
+    print(json.dumps(replay_ledger.summary(fresh, OUTCOMES)))
     fails, notes = changes(fresh)
     if args.write:
         LEDGERS.mkdir(parents=True, exist_ok=True)

@@ -26,11 +26,16 @@ def has_java() -> bool:
     )
 
 
-def session() -> Any:
-    """One JVM for every Spark test in this process."""
+def needs_jvm() -> None:
+    """Skip the test without pyspark or a JVM."""
     pytest.importorskip("pyspark")
     if not has_java():
         pytest.skip("Spark needs a JVM: set JAVA_HOME or put java on PATH")
+
+
+def session() -> Any:
+    """One JVM for every Spark test in this process."""
+    needs_jvm()
     from sverify_spark import engine as spark_engine
 
     return spark_engine.session()

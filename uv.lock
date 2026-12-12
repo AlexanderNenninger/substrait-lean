@@ -5033,6 +5033,7 @@ testing = [
 [package.dev-dependencies]
 dev = [
     { name = "fakesnow" },
+    { name = "griffe" },
     { name = "hypothesis" },
     { name = "jsonschema" },
     { name = "marimo" },
@@ -5087,6 +5088,7 @@ provides-extras = ["duckdb", "polars", "spark", "delta", "iceberg", "flight", "t
 [package.metadata.requires-dev]
 dev = [
     { name = "fakesnow", specifier = ">=0.13.0" },
+    { name = "griffe", specifier = ">=1.0" },
     { name = "hypothesis", specifier = ">=6.170.14" },
     { name = "jsonschema", specifier = ">=4.26.0" },
     { name = "marimo", specifier = ">=0.25.2" },
@@ -5126,6 +5128,7 @@ dev = [
     { name = "pyrefly" },
     { name = "pytest" },
     { name = "ruff" },
+    { name = "sverify-spark" },
 ]
 
 [package.metadata]
@@ -5145,6 +5148,7 @@ dev = [
     { name = "pyrefly", specifier = ">=1.4.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "ruff", specifier = ">=0.17.3" },
+    { name = "sverify-spark", editable = "engines/spark" },
 ]
 
 [[package]]

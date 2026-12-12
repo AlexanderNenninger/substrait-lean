@@ -223,56 +223,56 @@
    "line": 464,
    "query": "223d0ecc37a8431b",
    "cls": "refused",
-   "construct": "function sqrt",
+   "construct": "function cast",
    "issue": 866
   },
   {
    "line": 472,
    "query": "1379d8f33b82d360",
    "cls": "refused",
-   "construct": "function power",
+   "construct": "function cast",
    "issue": 866
   },
   {
    "line": 480,
    "query": "0bbdedd6b4bf5dbc",
    "cls": "refused",
-   "construct": "function power",
+   "construct": "function cast",
    "issue": 866
   },
   {
    "line": 488,
    "query": "801657a3b6cd49fc",
    "cls": "refused",
-   "construct": "function power",
+   "construct": "function cast",
    "issue": 866
   },
   {
    "line": 496,
    "query": "fb2cd58ab236ce78",
    "cls": "refused",
-   "construct": "function power",
+   "construct": "function cast",
    "issue": 866
   },
   {
    "line": 504,
    "query": "90da28a7e6f0533d",
    "cls": "refused",
-   "construct": "function power",
+   "construct": "function cast",
    "issue": 866
   },
   {
    "line": 512,
    "query": "3cab632b81d216ed",
    "cls": "refused",
-   "construct": "function power",
+   "construct": "function cast",
    "issue": 866
   },
   {
    "line": 520,
    "query": "bd372d47254d1ead",
    "cls": "refused",
-   "construct": "function power",
+   "construct": "function cast",
    "issue": 866
   },
   {
