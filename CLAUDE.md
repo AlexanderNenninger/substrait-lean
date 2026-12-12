@@ -254,17 +254,21 @@ coordinator session that assigns work and merges PRs through batches.
 states the design. Hold this summary before touching the Lean sources.
 
 - The core (`Rel.eval`, `Rel.Allowed`, the options) is an abstract machine
-  that runs no plan: every point where engines or Substrait differ is an open
-  option. A profile is the core with its options narrowed.
-- The reference profile (`Profile.reference`), separate from the core, is
-  the one plans are verified under. It raises where engines disagree, picks values every engine gives
-  natively or with a cheap shim, and belongs to no engine.
+  that runs no plan. Every point where engines or Substrait differ is an
+  open option, so narrowing the options simulates every supported
+  behaviour, and a profile is the core with its options narrowed.
+- The reference profile (`Profile.reference`), separate from the core and
+  belonging to no engine, is the one plans are verified under. It raises on
+  the edge cases where engines disagree, and where it picks a value it picks
+  one every engine gives natively or with a cheap shim.
 - Engine profiles (`Profile.duckdb`, Polars, Spark) state what each engine
-  computes, from `engines/<engine>/facts/`, and `Profile.substrait` the YAMLs'
-  looseness, which the reference overrides in places. They and the reference
-  are siblings, none refines another, and a verified plan reaches an engine
-  through its lowering, shimmed only on the reference's value choices
-  (`Engine.Sound`).
+  computes, from `engines/<engine>/facts/`. They are siblings: none refines
+  another or the reference. `Profile.substrait`, the YAMLs' own looseness,
+  is a sibling of the same kind, and it and the reference don't refine each
+  other, since the reference overrides Substrait in places. A verified plan
+  reaches an engine through its lowering, shimmed only on the reference's
+  value choices, and `Engine.Sound` evaluates the lowered plan under the
+  engine's profile.
 
 What goes into the core. The core is the idealised setting and holds no
 engine-specific workaround: no shim, no engine's quirk, no version-specific

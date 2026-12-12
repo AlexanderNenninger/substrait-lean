@@ -47,11 +47,10 @@ Snowflake support is out of tree ([the engines](stability.md#engines)).
   to an engine is a refinement between two profiles
   ([Translations](#translations-between-profiles)).
   Every point where engines or Substrait differ is an open option, which
-  holds all of its behaviours ([The option catalogue](#the-option-catalogue)),
-  and its values are at least as fine as Substrait's (`-0.0`, signed NaNs,
-  `fp32` later). The core computes on the full value space: a double is an
-  IEEE 754 binary64 code, `-0.0` and the negative NaN included
-  ([The value domain](#the-value-domain));
+  holds all of its behaviours ([The option catalogue](#the-option-catalogue)).
+  The core computes on the full value space, at least as fine as
+  Substrait's (`fp32` later): a double is an IEEE 754 binary64 code, `-0.0`
+  and the negative NaN included ([The value domain](#the-value-domain));
   `+ − × ÷` are the exact result rounded once
   ([D31](decisions.md#d31-double-arithmetic-is-exact-rounded-once)), and so
   are double sums and statistical moments
@@ -77,7 +76,7 @@ Snowflake support is out of tree ([the engines](stability.md#engines)).
   picks a value, it picks one every 1.0 engine has natively or reaches with
   a cheap shim in the writers, such as a stated `NULLS LAST`
   ([principle 3](reference-semantics.md#principles)).
-  The reference may still choose a behaviour some engine needs a shim for,
+  The reference may choose a behaviour some engine needs a shim for,
   where that keeps the profile practical for users (the NULL order, rounding
   ties). Each such choice
   costs a shim on every engine that differs, so these choices are few and
@@ -87,8 +86,8 @@ Snowflake support is out of tree ([the engines](stability.md#engines)).
   `engines/<engine>/facts/`, and refine the core. They are
   siblings: no engine profile refines another, or the reference.
   `Profile.substrait` is a sibling of the same kind: the YAMLs' own
-  looseness, strict IEEE, with two zeros, signed NaNs, and NaN unequal to
-  itself in comparisons. The reference overrides Substrait in places
+  looseness, over IEEE values and comparisons: two zeros, signed NaNs, and
+  NaN unequal to itself. The reference overrides Substrait in places
   ([Overrides](reference-semantics.md#overrides)), so neither of the two
   refines the other.
 - An engine runs its profile. A plan proved under the reference reaches
