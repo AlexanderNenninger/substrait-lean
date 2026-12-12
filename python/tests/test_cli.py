@@ -445,6 +445,7 @@ stored = orders.pipe(ids).write(DeltaSink(SINK))
 """
 
 
+@pytest.mark.slow
 def test_a_duckdb_memory_breach_exits_5_and_writes_nothing(tmp_path):
     """In a process of its own: the limit is the process's DuckDB's."""
     sink = tmp_path / "lake" / "ids"
