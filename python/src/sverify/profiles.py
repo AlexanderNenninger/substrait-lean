@@ -280,22 +280,19 @@ class Runtime[S](ABC):
     def weighted(self, rows: S, weight: int = 1) -> S:
         """`rows` (a batch the engine read) with the weight `weight` on
         every row."""
-        from sverify._store import arrow_of
-        from sverify._weighted import weighted
+        from sverify._weighted import arrow_of, weighted
 
         return weighted(arrow_of(rows), weight)  # type: ignore[arg-type, return-value]
 
     def negated(self, z: S) -> S:
         """`z` with every weight negated."""
-        from sverify._store import arrow_of
-        from sverify._weighted import negated
+        from sverify._weighted import arrow_of, negated
 
         return negated(arrow_of(z))  # type: ignore[arg-type, return-value]
 
     def expanded(self, z: S) -> S:
         """Each row as many times as its weight."""
-        from sverify._store import arrow_of
-        from sverify._weighted import expanded
+        from sverify._weighted import arrow_of, expanded
 
         return expanded(arrow_of(z))  # type: ignore[arg-type, return-value]
 
@@ -322,16 +319,14 @@ class Runtime[S](ABC):
 
     def has_negative(self, z: S) -> bool:
         """Does a row of `z` have a negative weight?"""
-        from sverify._store import arrow_of
-        from sverify._weighted import has_negative
+        from sverify._weighted import arrow_of, has_negative
 
         return has_negative(arrow_of(z))  # type: ignore[arg-type]
 
     def retire(self, view, column: str, cutoff: object) -> int:
         """Drop the rows of `view.state` whose bucket `column` starts at or
         before `cutoff` (`sverify._retention`); returns how many buckets."""
-        from sverify._store import arrow_of
-        from sverify._weighted import after, buckets, through
+        from sverify._weighted import after, arrow_of, buckets, through
 
         state = arrow_of(view.state)
         gone = buckets(through(state, column, cutoff), column)
@@ -341,14 +336,14 @@ class Runtime[S](ABC):
     def with_keys(self, z: S, columns: Sequence[str], keys: S) -> S:
         """The rows of `z` whose `columns` equal a row of `keys` (the same
         number of columns, in order), NULLs equal."""
-        from sverify._store import arrow_of, by_keys
+        from sverify._weighted import arrow_of, by_keys
 
         return by_keys(arrow_of(z), columns, arrow_of(keys))  # type: ignore[arg-type, return-value]
 
     def without_keys(self, z: S, columns: Sequence[str], keys: S) -> S:
         """The rows of `z` whose `columns` equal no row of `keys`: the rows
         `with_keys` leaves out."""
-        from sverify._store import arrow_of, by_keys
+        from sverify._weighted import arrow_of, by_keys
 
         return by_keys(arrow_of(z), columns, arrow_of(keys), keep=False)  # type: ignore[arg-type, return-value]
 
@@ -423,12 +418,9 @@ class _Registry(dict[str, ProfilePlugin]):
     def _refuse(self, engine: str) -> None:
         if engine not in self.blocked:
             return
-        if engine in self.failed:
-            from sverify._engines import not_installed
-
-            # A record that did not load because its engine is missing names the extra.
-            if (missing := not_installed(engine)) is not None:
-                raise ImportError(f"{missing} ({self.blocked[engine]})")
+        # A record that did not load because its engine is missing names the extra.
+        if engine in self.failed and (missing := not_installed(engine)) is not None:
+            raise ImportError(f"{missing} ({self.blocked[engine]})")
         raise ValueError(self.blocked[engine])
 
     def __getitem__(self, engine: str) -> ProfilePlugin:
@@ -490,6 +482,39 @@ def plugins() -> dict[str, ProfilePlugin]:
     for e in blocked:
         found.pop(e, None)
     return _Registry(found, blocked, failed)
+
+
+def _engine_extras() -> dict[str, str]:
+    """The extras of sverify named for the engine package they install, with
+    that package's module (`polars`: `sverify-polars`, so `sverify_polars`),
+    read from sverify's own metadata."""
+    import re
+    from importlib.metadata import PackageNotFoundError, requires
+
+    try:
+        reqs = requires("sverify") or []
+    except PackageNotFoundError:
+        return {}
+    found = (re.match(r"sverify-([\w-]+).*extra *== *['\"]([\w-]+)['\"]", r) for r in reqs)
+    return {m.group(2): f"sverify_{m.group(1)}" for m in found if m and m.group(1) == m.group(2)}
+
+
+def not_installed(name: object) -> ImportError | None:
+    """The error for a name of an engine sverify installs as an extra, where
+    the engine's package or a module it runs on is missing: it names the
+    extra. None for any other name."""
+    from importlib.util import find_spec
+
+    if not isinstance(name, str) or (module := _engine_extras().get(name.lower())) is None:
+        return None
+    p = dict.get(plugins(), name.lower())  # a record that did not load is None here
+    # A package that is installed but registers no plugin is a broken
+    # install (`profiles.MISSING_BUILTINS`), which no extra fixes.
+    own = p.runtime.modules if p is not None and p.runtime else ()
+    modules = (*(own or (name.lower(),)), module) if p is not None else (module,)
+    if all(find_spec(m) is not None for m in modules):
+        return None
+    return ImportError(f"engine {name!r} is not installed: pip install 'sverify[{name.lower()}]'")
 
 
 def sql_front_ends() -> dict[str, tuple[ProfilePlugin, SQLFrontEnd]]:

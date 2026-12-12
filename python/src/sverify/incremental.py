@@ -81,7 +81,6 @@ from sverify._retention import RetentionReport
 from sverify._run_schema import table_problems
 from sverify._scan import Native, Resident, Scan, ScanSnapshot
 from sverify._state import Merger, State, arrow_of, by_keys, store_for
-from sverify._store import instants_schema
 from sverify._unsupported import ROWS_ASIDE, SverifyError
 from sverify._weighted import (
     WEIGHT,
@@ -94,6 +93,7 @@ from sverify._weighted import (
     duplicate_keys,
     expanded,
     inserted_count,
+    instants_schema,
     matching,
     missing,
     negated,

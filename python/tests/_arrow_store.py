@@ -7,8 +7,8 @@ from typing import Any
 
 import pyarrow as pa
 
-from sverify._store import State, arrow_of
-from sverify._weighted import consolidated
+from sverify._store import State
+from sverify._weighted import arrow_of, consolidated
 from sverify.profiles import Runtime
 
 

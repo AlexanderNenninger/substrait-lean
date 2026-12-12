@@ -44,8 +44,8 @@ from sverify._checker import (  # noqa: F401  (re-exported: `sverify.engine.chec
 from sverify._dialect import DialectDifference
 from sverify._plan_read import objects
 from sverify._scan import Native, Resident, Scan
-from sverify._store import instants_in_utc
 from sverify._unsupported import SverifyError
+from sverify._weighted import instants_in_utc
 from sverify.ibis_substrait import to_substrait_json
 from sverify.profiles import Finite
 from sverify.sql_lift._base import CONTEXT

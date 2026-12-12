@@ -12,7 +12,7 @@ import pyarrow as pa
 import pytest
 
 import sverify as sv
-from sverify._store import by_keys
+from sverify._weighted import by_keys
 from sverify.engines import ENGINES
 from sverify.incremental import IncrementalView
 from sverify.io import Changes

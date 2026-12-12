@@ -14,6 +14,9 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
+# Re-exported: the errors for an engine that is not installed live beside the registry.
+from sverify.profiles import _engine_extras as _engine_extras
+from sverify.profiles import not_installed as not_installed
 from sverify.profiles import plugins
 
 _FOUND = plugins()
@@ -48,39 +51,6 @@ CONTEXT_REFUSED: Mapping[str, str] = {
     if p.profile and p.profile.context_refused
     for name in (e, *MODULES[e])
 }
-
-
-def _engine_extras() -> dict[str, str]:
-    """The extras of sverify named for the engine package they install, with
-    that package's module (`polars`: `sverify-polars`, so `sverify_polars`),
-    read from sverify's own metadata."""
-    import re
-    from importlib.metadata import PackageNotFoundError, requires
-
-    try:
-        reqs = requires("sverify") or []
-    except PackageNotFoundError:
-        return {}
-    found = (re.match(r"sverify-([\w-]+).*extra *== *['\"]([\w-]+)['\"]", r) for r in reqs)
-    return {m.group(2): f"sverify_{m.group(1)}" for m in found if m and m.group(1) == m.group(2)}
-
-
-def not_installed(name: object) -> ImportError | None:
-    """The error for a name of an engine sverify installs as an extra, where
-    the engine's package or a module it runs on is missing: it names the
-    extra. None for any other name."""
-    from importlib.util import find_spec
-
-    if not isinstance(name, str) or (module := _engine_extras().get(name.lower())) is None:
-        return None
-    p = dict.get(plugins(), name.lower())  # a record that did not load is None here
-    # A package that is installed but registers no plugin is a broken
-    # install (`profiles.MISSING_BUILTINS`), which no extra fixes.
-    own = p.runtime.modules if p is not None and p.runtime else ()
-    modules = (*(own or (name.lower(),)), module) if p is not None else (module,)
-    if all(find_spec(m) is not None for m in modules):
-        return None
-    return ImportError(f"engine {name!r} is not installed: pip install 'sverify[{name.lower()}]'")
 
 
 def default() -> str:
