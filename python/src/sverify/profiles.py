@@ -40,6 +40,7 @@ reference and the other engines work as before.
 
 `plugins` returns the installed engines by name; `Profile`, `Runtime` and
 `SQLFrontEnd` are the parts, and `Setting` a setting a profile assumes.
+`Finite` says which overflows to ±∞ a run checks (`Runtime.run`).
 `PLUGIN_API` is the revision of this interface, which an engine package
 checks against the one it was built for. A runtime's weighted tables carry
 each row's copies in the column `WEIGHT`, and a merge plan reads the two
@@ -68,6 +69,7 @@ Finite = Literal[True, False, "aggregates"]
 """Which overflows to ±∞ a run checks: all, none, or only an aggregate's."""
 
 __all__ = [
+    "Finite",
     "MERGE_A",
     "MERGE_B",
     "PLUGIN_API",

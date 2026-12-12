@@ -41,9 +41,13 @@ if getattr(_profiles, "PLUGIN_API", None) != 9:
         "install both from the same release (`pip install -U sverify sverify-duckdb`)"
     )
 
-from sverify import _duckdb, black_box
-from sverify._scan import Resident, Scan
+from sverify import (
+    _duckdb,  # slice 5 moves it here (ruling 403, H-D)
+    black_box,
+)
+from sverify._scan import Resident  # slice 5 moves it here (ruling 403, H-D)
 from sverify._unsupported import MIN_MOD_GUARD, RANGE_GUARD
+from sverify.engines import Scan
 from sverify.profiles import (
     WEIGHT,
     Finite,
@@ -143,7 +147,7 @@ def _run(
     unchecked: dict | None = None,
     rows: Literal["sequence", "multiset"] = "sequence",
 ) -> Any:
-    from sverify.engine import read_tables
+    from sverify.engines.plan import read_tables
     from sverify_duckdb import engine as duckdb_engine
 
     # DuckDB reads `Scan` and `Resident` tables where they are. `unchecked`:
@@ -245,13 +249,14 @@ class DuckDBStore(WeightedSQL, Runtime[Any]):
     def merge(
         self, plan: str, schema: pa.Schema, a: State, b: State, *, keep: bool
     ) -> State | pa.Table:
-        from sverify.engine import writer_plan
+        from sverify.engines.plan import engine_plan
         from sverify.profiles import MERGE_A, MERGE_B
         from sverify_duckdb import engine as duckdb_engine
 
-        # The checker's engine plan, as every route to the writer takes (#2902):
-        # the writer leaves a NULL-keeping aggregate's skip to the plan (ruling 347).
-        plan = writer_plan(plan, "duckdb")
+        # The checker's engine plan, as every route to the writer takes (#2902,
+        # `writer_plan` for a dialect that sets `engine_plan`): the writer
+        # leaves a NULL-keeping aggregate's skip to the plan (ruling 347).
+        plan = engine_plan(plan, "duckdb")
         tables = {MERGE_A: a, MERGE_B: b}
         if keep:
             return duckdb_engine.run(plan, tables, keep=True)

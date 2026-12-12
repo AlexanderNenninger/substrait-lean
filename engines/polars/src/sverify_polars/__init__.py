@@ -60,7 +60,7 @@ def _run(
     tie_free: bool,
     rows: Literal["sequence", "multiset"] = "sequence",
 ) -> Any:
-    from sverify.engine import read_tables
+    from sverify.engines.plan import read_tables
 
     # `rows="multiset"`: `Report.run` passes it where the result needs no
     # ordinal (`Report._run_rows`): joins, sorts, groups and `DISTINCT`s come
@@ -104,7 +104,7 @@ def _kept(
 def _table(con: Any, name: str) -> Any:
     """Table `name` of the connection for Polars: a `Scan` of local files without a
     `where` as a lazy scan (`sverify_polars.scan`), any other table as Arrow."""
-    from sverify._scan import Scan
+    from sverify.engines import Scan
 
     table = con.get(name)
     if isinstance(table, Scan) and table.readable() and table.where is None:

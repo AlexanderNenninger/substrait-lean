@@ -19,8 +19,8 @@ from typing import TYPE_CHECKING, Any
 import pyarrow as pa
 import pyarrow.compute as pc
 
-from sverify import _duckdb
-from sverify._scan import Native
+from sverify import _duckdb  # slice 5 moves it here (ruling 403, H-D)
+from sverify.engines import Native
 from sverify.profiles import WEIGHT
 from sverify_duckdb.scan import _q, attach
 

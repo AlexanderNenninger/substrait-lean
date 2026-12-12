@@ -17,8 +17,8 @@ from typing import TYPE_CHECKING, Any
 
 import pyarrow as pa
 
-from sverify._parts import Backend, Lazy, Part, PartsStore
-from sverify._scan import Scan
+from sverify.engines import Scan
+from sverify.engines.parts import Backend, Lazy, Part, PartsStore
 from sverify.profiles import MERGE_A, MERGE_B, WEIGHT
 from sverify_duckdb.scan import reaches, read_scan
 from sverify_duckdb.weighted import WeightedSQL
