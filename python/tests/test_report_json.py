@@ -167,3 +167,20 @@ def test_a_report_of_format_2_reads_with_its_verdict_as_the_first_line() -> None
     assert back.verdict == report.verdict and back._summary == report._summary
     with pytest.raises(ValueError, match="no release wrote"):
         Report.from_json({**doc, "format": 1})
+
+
+def test_an_earlier_reports_shims_read_as_its_route_line_said_them() -> None:
+    """A route saved before `shim_texts` (#3381) reads with the texts its route
+    line gave then: a plugin's text where it had one, the key's words otherwise."""
+    saved = {
+        "engine": "polars",
+        "taken": "translated",
+        "semantics": "portable",
+        "why": "the reference's translation",
+        "class": "shim",
+        "evidence": "proved",
+        "shims": ["int.div division_type: int_div_trunc", "list_null_order: list_lt"],
+    }
+    r = report_json.route(saved)
+    assert r.shim_texts == ("integer division rewritten to truncate", "list lt")
+    assert str(r).startswith("shim (integer division rewritten to truncate; list lt)")
