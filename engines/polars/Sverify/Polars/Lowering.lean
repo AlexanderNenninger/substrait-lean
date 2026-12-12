@@ -164,10 +164,10 @@ def Lowering.polarsRenderings : List Rendering :=
     -- which a plan's reads cannot label without demoting `MIN` and `MAX` of the group.
     { construct := "quantile_disc", hook := "qdisc", exception := true,
       facts := ["polars-quantile", "polars-nan-order"],
-      test := "engines/polars/tests/test_polars_quantile_mode.py" },
+      test := "python/tests/test_quantile_mode.py" },
     { construct := "mode", hook := "mode", exception := true,
       facts := ["polars-mode", "polars-min-max-nan"],
-      test := "engines/polars/tests/test_polars_quantile_mode.py" } ]
+      test := "python/tests/test_quantile_mode.py" } ]
 
 /-- The refused constructs a rendering stands for: those where Polars's profile states its
 own function (`UnFn.polarsTmpl`), which the run path does not call. -/
