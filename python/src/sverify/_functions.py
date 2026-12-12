@@ -327,3 +327,56 @@ def kinds(area_: str, un: bool) -> dict[str, FixedKind]:
 def sql(fn: Fn, dialect: str) -> str | No | None:
     """The row's SQL for `dialect`, its default, or `None`."""
     return fn.sql.get(dialect, fn.sql.get(""))
+
+
+# -- aggregates -----------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Agg:
+    """An aggregate, by the name its measure has in a plan, with what the SQL
+    lift makes of it (#3391)."""
+
+    name: str
+    """Substrait's name, or sverify's own for a function Substrait lacks."""
+    lift: tuple[str, ...] = ()
+    """SQLGlot's nodes that the lift reads as this aggregate."""
+    ordered: bool = False
+    """It takes its rows in the order of its ORDER BY (#810)."""
+    holistic: bool = False
+    """It needs every value of a group (#53)."""
+    paired: bool = False
+    """It aggregates a pair of values."""
+
+
+AGGREGATES: tuple[Agg, ...] = (
+    Agg("count", lift=("Count",)),
+    Agg("sum", lift=("Sum",)),
+    Agg("avg", lift=("Avg",)),
+    # `bool_and`/`bool_or` are `min`/`max` of booleans, FALSE < TRUE, as the
+    # Ibis producer writes `all()`/`any()` (#810).
+    Agg("min", lift=("Min", "LogicalAnd")),
+    Agg("max", lift=("Max", "LogicalOr")),
+    # The variance family (#433), as the Ibis producer writes them (#54):
+    # each engine's own algorithm, of doubles or of integers converted.
+    Agg("variance", lift=("Variance", "VariancePop")),
+    Agg("std_dev", lift=("Stddev", "StddevSamp", "StddevPop")),
+    Agg("covar_samp", lift=("CovarSamp",), paired=True),
+    Agg("covar_pop", lift=("CovarPop",), paired=True),
+    Agg("corr", lift=("Corr",), paired=True),
+    # Exact quantiles, the mode and arg_min/arg_max (#53). DuckDB's `quantile`
+    # is `quantile_disc`.
+    Agg("median", lift=("Median",), holistic=True),
+    Agg("quantile_cont", lift=("PercentileCont",), holistic=True),
+    Agg("quantile_disc", lift=("PercentileDisc", "Quantile"), holistic=True),
+    Agg("mode", lift=("Mode",), holistic=True),
+    Agg("arg_min", lift=("ArgMin",), holistic=True),
+    Agg("arg_max", lift=("ArgMax",), holistic=True),
+    # Aggregates that take their rows in an order (#810).
+    Agg("string_agg", lift=("GroupConcat",), ordered=True),
+    Agg("array_agg", lift=("ArrayAgg",), ordered=True),
+    # `any_value`: a non-NULL value of the group, as the Ibis producer writes
+    # `arbitrary()` (#1920, #319).
+    Agg("first", lift=("First", "AnyValue"), ordered=True),
+    Agg("last", lift=("Last",), ordered=True),
+)
