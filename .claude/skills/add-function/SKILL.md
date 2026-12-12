@@ -56,6 +56,9 @@ file; touch the shared `_base.py` only for what the area files say lives there.
   `BIN_KINDS`. In `_base.py`, add the op to the area's `<Area>UnOp`/`<Area>BinOp`
   Literal and the `Dialect` hook under the area's comment. Core functions,
   aggregates, windows, casts and relations are still in `_base.py`.
+  An aggregate's function there is a name of `MeasureFn` (Lean's `AggFn`,
+  as `parseMeasure` reads it), and joins `_INT_MEASURES` or `_FLOAT_MEASURES`
+  if its result is an integer or a double whatever its argument.
 - **SQL lift** (`python/src/sverify/sql_lift/<area>.py`): the rule function and
   its entry in the area's `register({...})`, keyed by SQLGlot node type.
   Aggregates, windows (`_RANKING`), joins, set operations and UNNEST are
