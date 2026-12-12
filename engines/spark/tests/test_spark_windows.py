@@ -7,7 +7,8 @@ import ibis
 import pyarrow as pa
 import pytest
 
-from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
+from _oracle import engine_rows, written
+from sverify.engine import run_plan
 from sverify.errors import UnsupportedError
 
 #: A frame of the row and its neighbours in `k`.
@@ -23,16 +24,9 @@ ROWS = pa.table(
 )
 
 
-def both(spark, expr) -> tuple[list[tuple], list[tuple]]:
-    con = connect()
-    put_table(con, "t", ROWS)
-    plan = written_plan(plan_json(con, expr))
-
-    def rows(engine) -> list[tuple]:
-        out = run_plan(con, plan, engine, tie_free=False).to_pylist()
-        return sorted((tuple(r.values()) for r in out), key=lambda r: r[3])
-
-    return rows("duckdb"), rows(spark)
+def both(spark, expr) -> list[list[tuple]]:
+    """DuckDB's rows and Spark's, in the order of `i`."""
+    return engine_rows({"t": ROWS}, expr, ("duckdb", spark), key=lambda r: r[3])
 
 
 @pytest.mark.parametrize(
@@ -65,8 +59,6 @@ def test_the_variance_over_a_frame_is_duckdbs(spark, build):
 
 
 def test_row_number_without_an_order_stays_refused(spark):
-    con = connect()
-    put_table(con, "t", ROWS)
-    plan = written_plan(plan_json(con, T.mutate(o=ibis.row_number().over(group_by="k"))))
+    con, plan = written({"t": ROWS}, T.mutate(o=ibis.row_number().over(group_by="k")))
     with pytest.raises(UnsupportedError, match="ORDER BY"):
         run_plan(con, plan, spark, tie_free=False)

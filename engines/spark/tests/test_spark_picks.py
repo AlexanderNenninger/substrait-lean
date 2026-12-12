@@ -6,7 +6,7 @@ import ibis
 import pyarrow as pa
 import pytest
 
-from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
+from _oracle import engine_rows
 
 T = ibis.table({"k": "int64", "x": "string", "o": "int64", "p": "float64"}, name="t")
 ROWS = pa.table(
@@ -17,13 +17,6 @@ ROWS = pa.table(
         "p": [0.5, float("nan"), 1.0, -0.0, 1.0, 2.0, None, 2.0, 1.0, float("nan")],
     }
 )  # fmt: skip
-
-
-def both(spark, expr) -> tuple[list[dict], list[dict]]:
-    con = connect()
-    put_table(con, "t", ROWS)
-    plan = written_plan(plan_json(con, expr))
-    return run_plan(con, plan, "duckdb").to_pylist(), run_plan(con, plan, spark).to_pylist()
 
 
 @pytest.mark.parametrize(
@@ -39,11 +32,12 @@ def both(spark, expr) -> tuple[list[dict], list[dict]]:
     ids=["first, last", "descending", "argmin, argmax", "collect ordered"],
 )
 def test_spark_is_duckdbs(spark, build):
-    duck, got = both(spark, build().order_by("k"))
+    duck, got = engine_rows({"t": ROWS}, build().order_by("k"), ("duckdb", spark))
     assert got == duck
 
 
 def test_null_keys_sort_last_and_null_values_are_skipped(spark):
-    _, got = both(spark, T.group_by("k").aggregate(f=T.x.first(order_by=T.o)).order_by("k"))
+    q = T.group_by("k").aggregate(f=T.x.first(order_by=T.o)).order_by("k")
+    (got,) = engine_rows({"t": ROWS}, q, (spark,))
     # Group 1: "c" (o = 2) after the NULL value at o = 1; group 2 has no values.
-    assert [r["f"] for r in got] == ["c", None, "z", "p"]
+    assert [f for _, f in got] == ["c", None, "z", "p"]

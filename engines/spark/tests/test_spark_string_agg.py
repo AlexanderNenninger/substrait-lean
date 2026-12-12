@@ -5,7 +5,7 @@ order (spark-string-agg), against DuckDB's, on rows without ties."""
 import ibis
 import pyarrow as pa
 
-from sverify.engine import connect, plan_json, put_table, run_plan, written_plan
+from _oracle import engine_rows
 
 T = ibis.table({"k": "int64", "s": "string", "o": "int64"}, name="t")
 ROWS = pa.table(
@@ -17,16 +17,8 @@ ROWS = pa.table(
 )
 
 
-def both(spark, expr) -> tuple[list[tuple], list[tuple]]:
-    con = connect()
-    put_table(con, "t", ROWS)
-    plan = written_plan(plan_json(con, expr))
-
-    def rows(engine) -> list[tuple]:
-        out = run_plan(con, plan, engine, tie_free=False).to_pylist()
-        return sorted((tuple(r.values()) for r in out), key=repr)
-
-    return rows("duckdb"), rows(spark)
+def both(spark, expr) -> list[list[tuple]]:
+    return engine_rows({"t": ROWS}, expr, ("duckdb", spark), key=repr)
 
 
 def test_ordered_group_concat_is_duckdbs(spark):

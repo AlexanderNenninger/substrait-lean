@@ -33,9 +33,8 @@ from sverify.sql_lift import lift_table
 from sverify.testing import LeanRaised, canonical, lean_values
 from sverify_spark import ASSUMES, SETTINGS
 from sverify_spark import sql as spark_sql_module
+from sverify_spark.engine import put_tables
 from sverify_spark.sql import RULES, lift_spark, spark_profile, spark_sql
-
-pytestmark = pytest.mark.backend("spark")
 
 #: NaN with its sign bit set, which Spark groups, deduplicates and joins with NaN.
 _NEG_NAN = struct.unpack(">d", bytes.fromhex("fff8000000000000"))[0]
@@ -458,12 +457,12 @@ def test_other_clock_functions_stay_refused(query: str) -> None:
 
 
 def _spark_rows(spark, query: str, tables: dict[str, pa.Table]) -> list[tuple]:
-    spark.put_tables(tables)
+    put_tables(tables, spark)
     try:
-        return spark.query(query)
+        return _query(spark, query)
     finally:
         # Put back only the tables `tables` replaced.
-        spark.put_tables({n: TABLES[n] for n in tables if n in TABLES})
+        put_tables({n: TABLES[n] for n in tables if n in TABLES}, spark)
 
 
 def _lean_rows_in(query: str, tables: dict[str, pa.Table], semantics: str) -> list[tuple]:
@@ -564,12 +563,14 @@ def _lean(query: str, semantics: str = "spark") -> list[tuple]:
 
 
 @pytest.fixture(scope="module")
-def spark():
-    spark_session = pytest.importorskip("spark_session")
-    if not spark_session.has_java():
-        pytest.skip("Spark needs a JVM")
-    spark_session.put_tables(TABLES)
-    return spark_session
+def spark(spark):
+    """The session (`_suite.spark`), with `TABLES` in it."""
+    put_tables(TABLES, spark)
+    return spark
+
+
+def _query(spark, query: str) -> list[tuple]:
+    return [tuple(r) for r in spark.sql(query).collect()]
 
 
 #: Spark's rows for each query over `TABLES`, asked once per worker: the tests
@@ -579,7 +580,7 @@ _SPARK_ROWS: dict[str, list[tuple]] = {}
 
 def _spark(spark, query: str) -> list[tuple]:
     if query not in _SPARK_ROWS:
-        _SPARK_ROWS[query] = spark.query(query)
+        _SPARK_ROWS[query] = _query(spark, query)
     return _SPARK_ROWS[query]
 
 
@@ -657,7 +658,7 @@ def test_arms_and_negation_give_what_spark_computes(spark, query: str, semantics
 @pytest.mark.parametrize("query", list(RAISES.values()), ids=list(RAISES))
 def test_the_lift_raises_where_spark_does(spark, query: str) -> None:
     with pytest.raises(Exception):  # noqa: B017, PT011 - Spark's ArithmeticException
-        spark.query(query)
+        _query(spark, query)
     with pytest.raises(LeanRaised):
         _lean(query)
 
@@ -845,10 +846,10 @@ def test_decimal_arithmetic_is_refused_where_spark_differs(query: str) -> None:
 def test_the_decimal_arithmetic_lift_gives_what_spark_computes(spark, query: str) -> None:
     """H2 for decimal arithmetic: Spark's types, and the same exact values as bags of
     rows."""
-    spark.put_tables(DECIMAL_ARITH_TABLES)
+    put_tables(DECIMAL_ARITH_TABLES, spark)
     want_types = [
         (f.dataType.precision, f.dataType.scale)
-        for f in spark.session().sql(query).schema.fields
+        for f in spark.sql(query).schema.fields
         if f.dataType.typeName() == "decimal"
     ]
     got_types = [
@@ -943,13 +944,13 @@ def test_spark_rounds_a_decimal_avg_half_away_from_zero(spark) -> None:
     with #3260 (ruling 400), at Spark's value."""
     query = "SELECT k, avg(x) AS a FROM t GROUP BY k"
     try:
-        spark.put_tables({"t": DECIMAL_ARITH_TABLES["t"]})
-        frame = spark.session().sql(query)
+        put_tables({"t": DECIMAL_ARITH_TABLES["t"]}, spark)
+        frame = spark.sql(query)
         a = frame.schema["a"].dataType
         assert (a.precision, a.scale) == (9, 4)
         rows = sorted(tuple(r) for r in frame.collect())
     finally:
-        spark.put_tables({"t": TABLES["t"]})
+        put_tables({"t": TABLES["t"]}, spark)
     assert rows == [("a", Decimal("0.0313")), ("b", Decimal("-0.0313"))]
     assert sorted(_lean_rows(query, {"t": DECIMAL_ARITH_TABLES["t"]})) == rows
 
@@ -1135,7 +1136,7 @@ def test_spark_raises_at_a_partial_sum_in_some_order(spark) -> None:
     outcomes = set()
     for rows in ("(9223372036854775807L), (1L), (-2L)", "(-2L), (1L), (9223372036854775807L)"):
         try:
-            got = spark.session().sql(f"SELECT sum(x) AS r FROM VALUES {rows} AS v(x)").collect()
+            got = spark.sql(f"SELECT sum(x) AS r FROM VALUES {rows} AS v(x)").collect()
             outcomes.add(got[0][0])
         except Exception:  # noqa: BLE001 - Spark's ARITHMETIC_OVERFLOW
             outcomes.add("raised")

@@ -3,21 +3,11 @@
 every read of it is one value."""
 
 import pyarrow as pa
-import pytest
 
 import sverify as sv
 from sverify import _context, profiles
 from sverify.sql import dialect_of
 from sverify_spark.sql import spark_sql
-
-pytestmark = pytest.mark.backend("spark")
-
-
-@pytest.fixture(scope="module")
-def spark():
-    from spark_session import session
-
-    return session()
 
 
 def _report() -> sv.Report:
