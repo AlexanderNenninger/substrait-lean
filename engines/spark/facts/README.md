@@ -105,72 +105,72 @@ type. A query enters the gate only where sverify's own Spark session, under
 one per golden file:
 
 <!-- replay:start -->
-Totals over 16290 queries of Spark's `v4.3.0` golden files: 841 agree, 0 disagree, 9055 refused, 6394 skipped; skipped by reason: settings 4304, setup 1879, nondeterministic 118, ties 54, error 39; refused by what each waits on: #866 7651, design 955, #1725 265, #27 103, #320 33, SG-12 31, SG-15 17. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`). Spark, running the lowered plan, gives the golden rows for 798 of the 840 agreements on rows ([engine.json](../replay/engine.json)); refused 42.
+Totals over 16290 queries of Spark's `v4.3.0` golden files: 841 agree, 0 disagree, 9055 refused, 6394 skipped; skipped by reason: settings 4304, setup 1879, nondeterministic 118, ties 54, error 39; refused by what each waits on: #3499 7651, design 955, #1725 265, #27 103, #320 33, SG-12 31, SG-15 17. 1 of the agreements rests on a cell whose text is ambiguous (a string `NULL`). Spark, running the lowered plan, gives the golden rows for 798 of the 840 agreements on rows ([engine.json](../replay/engine.json)); refused 42.
 
 | File | Agree | Disagree | Refused | Skipped | Refused by |
 |---|---:|---:|---:|---:|---|
-| [alias-resolution-edge-cases](../replay/alias-resolution-edge-cases.json) | 1 | 0 | 5 | 0 | #866 4, design 1 |
-| [cast](../replay/cast.json) | 13 | 0 | 157 | 100 | #866 148, design 6, #1725 3 |
-| [column-resolution-aggregate](../replay/column-resolution-aggregate.json) | 1 | 0 | 4 | 4 | design 2, #866 2 |
-| [column-resolution-sort](../replay/column-resolution-sort.json) | 1 | 0 | 2 | 0 | #866 2 |
+| [alias-resolution-edge-cases](../replay/alias-resolution-edge-cases.json) | 1 | 0 | 5 | 0 | #3499 4, design 1 |
+| [cast](../replay/cast.json) | 13 | 0 | 157 | 100 | #3499 148, design 6, #1725 3 |
+| [column-resolution-aggregate](../replay/column-resolution-aggregate.json) | 1 | 0 | 4 | 4 | design 2, #3499 2 |
+| [column-resolution-sort](../replay/column-resolution-sort.json) | 1 | 0 | 2 | 0 | #3499 2 |
 | [columnresolution-views](../replay/columnresolution-views.json) | 6 | 0 | 0 | 7 |  |
 | [comments](../replay/comments.json) | 9 | 0 | 0 | 0 |  |
-| [conditional-functions](../replay/conditional-functions.json) | 6 | 0 | 4 | 6 | #866 4 |
-| [cte](../replay/cte.json) | 4 | 0 | 24 | 19 | #866 17, design 7 |
+| [conditional-functions](../replay/conditional-functions.json) | 6 | 0 | 4 | 6 | #3499 4 |
+| [cte](../replay/cte.json) | 4 | 0 | 24 | 19 | #3499 17, design 7 |
 | [cte-command](../replay/cte-command.json) | 2 | 0 | 0 | 4 |  |
-| [cte-legacy](../replay/cte-legacy.json) | 2 | 0 | 11 | 11 | #866 11 |
-| [cte-nested](../replay/cte-nested.json) | 5 | 0 | 17 | 2 | #866 17 |
-| [cte-nonlegacy](../replay/cte-nonlegacy.json) | 3 | 0 | 13 | 8 | #866 13 |
-| [decimalArithmeticOperations](../replay/decimalArithmeticOperations.json) | 10 | 0 | 33 | 7 | #866 19, #27 12, SG-12 2 |
-| [double-quoted-identifiers](../replay/double-quoted-identifiers.json) | 2 | 0 | 6 | 8 | #866 5, design 1 |
-| [double-quoted-identifiers-enabled](../replay/double-quoted-identifiers-enabled.json) | 1 | 0 | 3 | 12 | #866 3 |
-| [except](../replay/except.json) | 5 | 0 | 2 | 2 | #866 2 |
-| [except-all](../replay/except-all.json) | 14 | 0 | 5 | 0 | #866 4, design 1 |
-| [group-by](../replay/group-by.json) | 11 | 0 | 77 | 7 | #866 69, design 8 |
-| [group-by-alias](../replay/group-by-alias.json) | 4 | 0 | 24 | 6 | #866 14, design 10 |
-| [group-by-all](../replay/group-by-all.json) | 10 | 0 | 18 | 0 | #866 10, design 7, #27 1 |
-| [group-by-all-duckdb](../replay/group-by-all-duckdb.json) | 5 | 0 | 4 | 0 | #866 3, design 1 |
-| [group-by-ordinal](../replay/group-by-ordinal.json) | 9 | 0 | 22 | 2 | #866 15, design 7 |
-| [having](../replay/having.json) | 6 | 0 | 40 | 3 | #866 35, design 5 |
+| [cte-legacy](../replay/cte-legacy.json) | 2 | 0 | 11 | 11 | #3499 11 |
+| [cte-nested](../replay/cte-nested.json) | 5 | 0 | 17 | 2 | #3499 17 |
+| [cte-nonlegacy](../replay/cte-nonlegacy.json) | 3 | 0 | 13 | 8 | #3499 13 |
+| [decimalArithmeticOperations](../replay/decimalArithmeticOperations.json) | 10 | 0 | 33 | 7 | #3499 19, #27 12, SG-12 2 |
+| [double-quoted-identifiers](../replay/double-quoted-identifiers.json) | 2 | 0 | 6 | 8 | #3499 5, design 1 |
+| [double-quoted-identifiers-enabled](../replay/double-quoted-identifiers-enabled.json) | 1 | 0 | 3 | 12 | #3499 3 |
+| [except](../replay/except.json) | 5 | 0 | 2 | 2 | #3499 2 |
+| [except-all](../replay/except-all.json) | 14 | 0 | 5 | 0 | #3499 4, design 1 |
+| [group-by](../replay/group-by.json) | 11 | 0 | 77 | 7 | #3499 69, design 8 |
+| [group-by-alias](../replay/group-by-alias.json) | 4 | 0 | 24 | 6 | #3499 14, design 10 |
+| [group-by-all](../replay/group-by-all.json) | 10 | 0 | 18 | 0 | #3499 10, design 7, #27 1 |
+| [group-by-all-duckdb](../replay/group-by-all-duckdb.json) | 5 | 0 | 4 | 0 | #3499 3, design 1 |
+| [group-by-ordinal](../replay/group-by-ordinal.json) | 9 | 0 | 22 | 2 | #3499 15, design 7 |
+| [having](../replay/having.json) | 6 | 0 | 40 | 3 | #3499 35, design 5 |
 | [inner-join](../replay/inner-join.json) | 1 | 0 | 0 | 0 |  |
-| [intersect-all](../replay/intersect-all.json) | 6 | 0 | 4 | 7 | #866 3, design 1 |
-| [literals](../replay/literals.json) | 15 | 0 | 41 | 5 | #866 23, design 9, SG-12 7, #1725 2 |
-| [natural-join](../replay/natural-join.json) | 8 | 0 | 21 | 1 | #866 10, SG-15 8, design 3 |
-| [operators](../replay/operators.json) | 13 | 0 | 57 | 7 | #866 52, SG-12 4, design 1 |
-| [order-by](../replay/order-by.json) | 2 | 0 | 23 | 10 | #866 19, design 4 |
-| [order-by-alias](../replay/order-by-alias.json) | 3 | 0 | 11 | 3 | #866 10, design 1 |
+| [intersect-all](../replay/intersect-all.json) | 6 | 0 | 4 | 7 | #3499 3, design 1 |
+| [literals](../replay/literals.json) | 15 | 0 | 41 | 5 | #3499 23, design 9, SG-12 7, #1725 2 |
+| [natural-join](../replay/natural-join.json) | 8 | 0 | 21 | 1 | #3499 10, SG-15 8, design 3 |
+| [operators](../replay/operators.json) | 13 | 0 | 57 | 7 | #3499 52, SG-12 4, design 1 |
+| [order-by](../replay/order-by.json) | 2 | 0 | 23 | 10 | #3499 19, design 4 |
+| [order-by-alias](../replay/order-by-alias.json) | 3 | 0 | 11 | 3 | #3499 10, design 1 |
 | [order-by-and-having-on-top-of-aggregate-with-join](../replay/order-by-and-having-on-top-of-aggregate-with-join.json) | 18 | 0 | 80 | 46 | design 80 |
-| [order-by-ordinal](../replay/order-by-ordinal.json) | 3 | 0 | 17 | 4 | design 15, #866 2 |
+| [order-by-ordinal](../replay/order-by-ordinal.json) | 3 | 0 | 17 | 4 | design 15, #3499 2 |
 | [parse-query-correctness](../replay/parse-query-correctness.json) | 21 | 0 | 10 | 0 | design 10 |
-| [pipe-operators](../replay/pipe-operators.json) | 1 | 0 | 248 | 35 | design 219, #866 29 |
-| [postgreSQL__boolean](../replay/postgreSQL__boolean.json) | 3 | 0 | 37 | 31 | #866 37 |
+| [pipe-operators](../replay/pipe-operators.json) | 1 | 0 | 248 | 35 | design 219, #3499 29 |
+| [postgreSQL__boolean](../replay/postgreSQL__boolean.json) | 3 | 0 | 37 | 31 | #3499 37 |
 | [postgreSQL__case](../replay/postgreSQL__case.json) | 8 | 0 | 0 | 13 |  |
 | [postgreSQL__comments](../replay/postgreSQL__comments.json) | 5 | 0 | 0 | 1 |  |
 | [postgreSQL__create_view](../replay/postgreSQL__create_view.json) | 2 | 0 | 0 | 2 |  |
-| [postgreSQL__int4](../replay/postgreSQL__int4.json) | 9 | 0 | 8 | 29 | #866 8 |
-| [postgreSQL__join](../replay/postgreSQL__join.json) | 7 | 0 | 31 | 84 | #866 25, design 6 |
-| [postgreSQL__numeric](../replay/postgreSQL__numeric.json) | 4 | 0 | 58 | 23 | #866 53, design 4, #27 1 |
-| [postgreSQL__select](../replay/postgreSQL__select.json) | 6 | 0 | 5 | 20 | #866 5 |
+| [postgreSQL__int4](../replay/postgreSQL__int4.json) | 9 | 0 | 8 | 29 | #3499 8 |
+| [postgreSQL__join](../replay/postgreSQL__join.json) | 7 | 0 | 31 | 84 | #3499 25, design 6 |
+| [postgreSQL__numeric](../replay/postgreSQL__numeric.json) | 4 | 0 | 58 | 23 | #3499 53, design 4, #27 1 |
+| [postgreSQL__select](../replay/postgreSQL__select.json) | 6 | 0 | 5 | 20 | #3499 5 |
 | [postgreSQL__select_distinct](../replay/postgreSQL__select_distinct.json) | 12 | 0 | 0 | 5 |  |
-| [postgreSQL__select_having](../replay/postgreSQL__select_having.json) | 2 | 0 | 8 | 0 | design 5, #866 3 |
-| [postgreSQL__select_implicit](../replay/postgreSQL__select_implicit.json) | 2 | 0 | 13 | 11 | design 7, #866 6 |
-| [postgreSQL__strings](../replay/postgreSQL__strings.json) | 1 | 0 | 112 | 5 | #866 112 |
-| [postgreSQL__text](../replay/postgreSQL__text.json) | 1 | 0 | 32 | 5 | #866 31, design 1 |
-| [postgreSQL__union](../replay/postgreSQL__union.json) | 8 | 0 | 28 | 32 | #866 28 |
-| [postgreSQL__with](../replay/postgreSQL__with.json) | 6 | 0 | 38 | 21 | #866 22, #320 12, design 4 |
-| [predicate-functions](../replay/predicate-functions.json) | 26 | 0 | 63 | 4 | #866 56, design 7 |
+| [postgreSQL__select_having](../replay/postgreSQL__select_having.json) | 2 | 0 | 8 | 0 | design 5, #3499 3 |
+| [postgreSQL__select_implicit](../replay/postgreSQL__select_implicit.json) | 2 | 0 | 13 | 11 | design 7, #3499 6 |
+| [postgreSQL__strings](../replay/postgreSQL__strings.json) | 1 | 0 | 112 | 5 | #3499 112 |
+| [postgreSQL__text](../replay/postgreSQL__text.json) | 1 | 0 | 32 | 5 | #3499 31, design 1 |
+| [postgreSQL__union](../replay/postgreSQL__union.json) | 8 | 0 | 28 | 32 | #3499 28 |
+| [postgreSQL__with](../replay/postgreSQL__with.json) | 6 | 0 | 38 | 21 | #3499 22, #320 12, design 4 |
+| [predicate-functions](../replay/predicate-functions.json) | 26 | 0 | 63 | 4 | #3499 56, design 7 |
 | [query_regex_column](../replay/query_regex_column.json) | 2 | 0 | 14 | 12 | design 14 |
-| [sql-compatibility-functions](../replay/sql-compatibility-functions.json) | 2 | 0 | 11 | 1 | #866 11 |
-| [string-functions](../replay/string-functions.json) | 1 | 0 | 282 | 2 | #866 278, design 4 |
-| [typeCoercion__native__caseWhenCoercion](../replay/typeCoercion__native__caseWhenCoercion.json) | 4 | 0 | 140 | 0 | #866 123, #1725 17 |
-| [typeCoercion__native__decimalPrecision](../replay/typeCoercion__native__decimalPrecision.json) | 440 | 0 | 704 | 0 | #866 556, #1725 80, #27 68 |
-| [typeCoercion__native__division](../replay/typeCoercion__native__division.json) | 4 | 0 | 140 | 0 | #866 108, #27 16, #1725 16 |
-| [typeCoercion__native__ifCoercion](../replay/typeCoercion__native__ifCoercion.json) | 4 | 0 | 140 | 0 | #866 123, #1725 17 |
-| [typeCoercion__native__implicitTypeCasts](../replay/typeCoercion__native__implicitTypeCasts.json) | 3 | 0 | 40 | 3 | #866 26, design 12, #27 2 |
-| [typeCoercion__native__inConversion](../replay/typeCoercion__native__inConversion.json) | 22 | 0 | 266 | 0 | #866 226, #1725 35, design 5 |
-| [typeCoercion__native__promoteStrings](../replay/typeCoercion__native__promoteStrings.json) | 4 | 0 | 311 | 0 | #866 197, design 87, #1725 24, #27 2, SG-12 1 |
-| [typeCoercion__native__widenSetOperationTypes](../replay/typeCoercion__native__widenSetOperationTypes.json) | 5 | 0 | 139 | 0 | #866 122, #1725 17 |
-| [using-join](../replay/using-join.json) | 11 | 0 | 29 | 0 | design 13, #866 11, SG-15 5 |
+| [sql-compatibility-functions](../replay/sql-compatibility-functions.json) | 2 | 0 | 11 | 1 | #3499 11 |
+| [string-functions](../replay/string-functions.json) | 1 | 0 | 282 | 2 | #3499 278, design 4 |
+| [typeCoercion__native__caseWhenCoercion](../replay/typeCoercion__native__caseWhenCoercion.json) | 4 | 0 | 140 | 0 | #3499 123, #1725 17 |
+| [typeCoercion__native__decimalPrecision](../replay/typeCoercion__native__decimalPrecision.json) | 440 | 0 | 704 | 0 | #3499 556, #1725 80, #27 68 |
+| [typeCoercion__native__division](../replay/typeCoercion__native__division.json) | 4 | 0 | 140 | 0 | #3499 108, #27 16, #1725 16 |
+| [typeCoercion__native__ifCoercion](../replay/typeCoercion__native__ifCoercion.json) | 4 | 0 | 140 | 0 | #3499 123, #1725 17 |
+| [typeCoercion__native__implicitTypeCasts](../replay/typeCoercion__native__implicitTypeCasts.json) | 3 | 0 | 40 | 3 | #3499 26, design 12, #27 2 |
+| [typeCoercion__native__inConversion](../replay/typeCoercion__native__inConversion.json) | 22 | 0 | 266 | 0 | #3499 226, #1725 35, design 5 |
+| [typeCoercion__native__promoteStrings](../replay/typeCoercion__native__promoteStrings.json) | 4 | 0 | 311 | 0 | #3499 197, design 87, #1725 24, #27 2, SG-12 1 |
+| [typeCoercion__native__widenSetOperationTypes](../replay/typeCoercion__native__widenSetOperationTypes.json) | 5 | 0 | 139 | 0 | #3499 122, #1725 17 |
+| [using-join](../replay/using-join.json) | 11 | 0 | 29 | 0 | design 13, #3499 11, SG-15 5 |
 | [view-schema-binding](../replay/view-schema-binding.json) | 3 | 0 | 0 | 3 |  |
 | [view-schema-binding-config](../replay/view-schema-binding-config.json) | 4 | 0 | 0 | 8 |  |
 | [view-schema-compensation](../replay/view-schema-compensation.json) | 2 | 0 | 0 | 8 |  |

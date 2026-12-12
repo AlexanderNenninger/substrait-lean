@@ -88,14 +88,14 @@
    "query": "271c2313473de171",
    "cls": "refused",
    "construct": "INTERVAL",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 123,
    "query": "aeff01bef109808e",
    "cls": "refused",
    "construct": "INTERVAL",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 148,
@@ -108,14 +108,14 @@
    "query": "8579a793c01716aa",
    "cls": "refused",
    "construct": "INTERVAL",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 181,
    "query": "1f0e19fe50838b79",
    "cls": "refused",
    "construct": "INTERVAL",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 206,
@@ -128,42 +128,42 @@
    "query": "9e1f08ed41225e91",
    "cls": "refused",
    "construct": "INTERVAL",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 239,
    "query": "1d59717b1c51843e",
    "cls": "refused",
    "construct": "INTERVAL",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 264,
    "query": "1b97e3dc69837474",
    "cls": "refused",
    "construct": "INTERVAL",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 289,
    "query": "f3627100211fd3a6",
    "cls": "refused",
    "construct": "INTERVAL",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 314,
    "query": "592c9c00757d709a",
    "cls": "refused",
    "construct": "INTERVAL",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 339,
    "query": "05e7879c3dbc0a69",
    "cls": "refused",
    "construct": "INTERVAL",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

@@ -16,35 +16,35 @@
    "query": "bd86935b9bec9d11",
    "cls": "refused",
    "construct": "HEX STRING",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 10,
    "query": "e0d2c5b934091028",
    "cls": "refused",
    "construct": "HEX STRING",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 18,
    "query": "a13089e2a5a9c1a2",
    "cls": "refused",
    "construct": "function cast",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 26,
    "query": "0b9772f8c72f86a1",
    "cls": "refused",
    "construct": "function array",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 34,
    "query": "ce96745579307fe3",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 42,
@@ -57,14 +57,14 @@
    "query": "ecf46a6ae2085338",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 64,
    "query": "dbe4053b053374fe",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

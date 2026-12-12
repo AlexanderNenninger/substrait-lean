@@ -70,14 +70,14 @@
    "query": "27e748402474f9cd",
    "cls": "refused",
    "construct": "function anonymous",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 354,
    "query": "512c5bf6fb128a7f",
    "cls": "refused",
    "construct": "DOT",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 377,
@@ -101,7 +101,7 @@
    "query": "c7046e2a7bcb8726",
    "cls": "refused",
    "construct": "INTERVAL",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 496,

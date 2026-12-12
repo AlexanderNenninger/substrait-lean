@@ -34,35 +34,35 @@
    "query": "4493058c2b9e4736",
    "cls": "refused",
    "construct": "function trim",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 75,
    "query": "c2fa807cbad96585",
    "cls": "refused",
    "construct": "function trim",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 83,
    "query": "d35301a8c2390209",
    "cls": "refused",
    "construct": "function trim",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 91,
    "query": "dc8dfb5311d7e17e",
    "cls": "refused",
    "construct": "function trim",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 99,
    "query": "6411b1284738a091",
    "cls": "refused",
    "construct": "function lower",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }

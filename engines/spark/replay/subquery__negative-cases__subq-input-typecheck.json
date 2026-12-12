@@ -16,21 +16,21 @@
    "query": "0b9fd977f0fd0511",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 80,
    "query": "5e2e26a929a26410",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 108,
    "query": "8b8ef371ecaa66fc",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 138,

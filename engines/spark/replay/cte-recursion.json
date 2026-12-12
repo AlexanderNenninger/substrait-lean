@@ -16,7 +16,7 @@
    "query": "9b3d5a9ca455b681",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 30,
@@ -30,14 +30,14 @@
    "query": "ee07a9f16ddeb6a5",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 74,
    "query": "5fe5f54f6376a406",
    "cls": "refused",
    "construct": "function chr",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 96,
@@ -110,7 +110,7 @@
    "query": "2b8309df981074c5",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 655,
@@ -124,7 +124,7 @@
    "query": "d9841ad7b4a6d2c9",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 703,
@@ -144,7 +144,7 @@
    "query": "74ed44170e4c59da",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 755,
@@ -158,119 +158,119 @@
    "query": "50fc774fe80e4898",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 786,
    "query": "bf551e5c88e04c1a",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 803,
    "query": "228f0455b72f5f4d",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 825,
    "query": "859f53f016c62866",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 842,
    "query": "3c2d08882389aeb3",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 875,
    "query": "ffb7115b10df9947",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 905,
    "query": "323297ec32b33997",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 930,
    "query": "55b56861c0179525",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 957,
    "query": "cdf6e1cccb68d237",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 979,
    "query": "772886501424602d",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1006,
    "query": "049bc5353136c204",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1028,
    "query": "b0fdac6e50e47f7d",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1050,
    "query": "76cbb418eff241e7",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1077,
    "query": "702bd4df5316915d",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1098,
    "query": "4e79c12b5a5098b8",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1125,
    "query": "6c119833a8b85c5a",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1146,
    "query": "8abce3636fbd8d4d",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1163,
@@ -323,28 +323,28 @@
    "query": "dc639b726bd590bd",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1433,
    "query": "09120f2f8db095a7",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1473,
    "query": "ab30bfa88a2bb2f4",
    "cls": "refused",
    "construct": "function concat",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1500,
    "query": "7edace97ec2a91de",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1520,
@@ -379,7 +379,7 @@
    "query": "699aefee64435924",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1709,
@@ -407,21 +407,21 @@
    "query": "e26c3604da597f21",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1803,
    "query": "e26c3604da597f21",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1830,
    "query": "20f40b9f3a33340e",
    "cls": "refused",
    "construct": "VALUES",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1849,
@@ -434,7 +434,7 @@
    "query": "e1f4a869f8f595a0",
    "cls": "refused",
    "construct": "function uniform",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1885,
@@ -447,7 +447,7 @@
    "query": "d7a5329939a83084",
    "cls": "refused",
    "construct": "function randstr",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 1921,
@@ -493,35 +493,35 @@
    "query": "f09afb187b886905",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 2060,
    "query": "61cec3f5d89283df",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 2073,
    "query": "d4824da9e27ac3f5",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 2141,
    "query": "daf40bef3f67786f",
    "cls": "refused",
    "construct": "WINDOW",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 2159,
    "query": "1eeb71f9a1511b77",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   },
   {
    "line": 2176,
@@ -556,7 +556,7 @@
    "query": "bfac38cc192b62df",
    "cls": "refused",
    "construct": "SUBQUERY",
-   "issue": 866
+   "issue": 3499
   }
  ]
 }
