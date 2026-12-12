@@ -18,8 +18,8 @@ outcome is `same`, the conditions that differ, or why the transform is
 refused.
 
 `python -m sverify_dev.odcs_examples` prints the totals; `--write` rewrites
-the ledger `python/tests/odcs_examples.json`; `tests/test_odcs.py` compares
-a fresh read with it.
+the ledger `python/tests/odcs_examples.json` and `--check` exits 1 if it is
+stale; `tests/test_odcs.py` compares a fresh read with it.
 """
 
 from __future__ import annotations
@@ -31,6 +31,8 @@ import re
 import warnings
 from pathlib import Path
 from typing import Any
+
+from sverify_dev.generated import write_or_check
 
 ROOT = Path(__file__).resolve().parents[3]
 EXAMPLES = ROOT / "python" / "tests" / "standards" / "odcs-examples-v3.2.0"
@@ -180,12 +182,14 @@ def ledger() -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--write", action="store_true", help="rewrite the ledger")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true", help="rewrite the ledger")
+    mode.add_argument("--check", action="store_true", help="exit 1 if the ledger is stale")
     args = ap.parse_args(argv)
     fresh = ledger()
     print(json.dumps(fresh["summary"], indent=1))
-    if args.write:
-        LEDGER.write_text(json.dumps(fresh, indent=2, ensure_ascii=False) + "\n")
+    if args.write or args.check:
+        return write_or_check(LEDGER, fresh, check=args.check)
     return 0
 
 
