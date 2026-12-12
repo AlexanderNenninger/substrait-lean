@@ -10,26 +10,27 @@ one a run took.
 
 ## Under the reference
 
-`sv.verify(plan)`, `@sv.transform(...)` and `semantics="portable"` prove
-the plan under the reference profile
-([The core and the profiles](core-and-profiles.md)):
+By default, sverify proves the plan under the reference profile
+([The core and the profiles](core-and-profiles.md)). That is what
+`sv.verify(plan)` and `@sv.transform(...)` do, and what
+`semantics="portable"` asks for:
 
-- The proof is strict. Where engines disagree on an edge case (overflow,
-  division by zero, a NaN or `±∞` an operation creates), the reference
+- The proof is strict. Engines disagree on some edge cases: overflow,
+  division by zero, a NaN or `±∞` an operation creates. There the reference
   raises, and the plan is proved only where its preconditions rule that
   case out ([the raise set](rejections.md)).
 - One proof carries to every engine. A run on DuckDB, Polars or Spark takes
-  the route `translated`: sverify writes the plan for the engine with every
-  choice spelled out, and a shim wherever the engine's value differs from
-  the reference's (a truncating division, a NULL placement). Lean theorems
+  the route `translated`. Sverify writes the plan for the engine with every
+  choice spelled out. It adds a shim wherever the engine's value differs
+  from the reference's (a truncating division, a NULL placement). Lean theorems
   prove each engine's expression lowering, shims included, against a model
   of the engine's functions. The writer that prints the lowered plan, with
   its joins, windows and row numbering, is tested
   ([the proofs](https://github.com/AlexanderNenninger/sverify/blob/main/docs/proofs.md);
   [what a proved run covers](trusted-base.md#what-a-proved-engine-run-covers)).
-- Where the reference leaves a choice open (the order of tied rows, the
-  order of a sum of doubles), each engine's pick is one the proof covers,
-  or within the plan's bound on doubles.
+- The reference leaves some choices open, such as the order of tied rows
+  or the order of a sum of doubles. Each engine's pick is one the proof
+  covers, or within the plan's bound on doubles.
 
 Use this path for a plan that must run on more than one engine, or that
 may move between engines later.
@@ -40,30 +41,32 @@ may move between engines later.
 `semantics="substrait"` under Substrait's:
 
 - The proof is about what that engine computes. A plan whose meaning
-  depends on the engine can be proved here and not under the reference:
-  under `semantics="polars"` integer `%` floors, so `-7 % 2` is `1` and
-  `_.odd >= 0` holds, which the reference does not prove.
+  depends on the engine can be proved here and not under the reference.
+  Under `semantics="polars"`, integer `%` floors, so `-7 % 2` is `1` and
+  `_.odd >= 0` holds. The reference does not prove it.
 - The run takes the route `native`: the engine runs its own operations, with
   no shim.
-- The proof holds for that engine. A run on another engine goes through
-  `transfer`, where the other engine's choices are within this profile's
-  at every option the plan reads, which the checker decides and a Lean
-  theorem proves sufficient, or
-  `recheck`, which proves the plan again under the other engine's profile.
-  Where neither applies, the run is refused.
+- The proof holds for that engine. A run on another engine takes one of two
+  routes:
+  - `transfer`, where the other engine's choices are within this profile's
+    at every option the plan reads. The checker decides this, and a Lean
+    theorem proves it sufficient.
+  - `recheck`, which proves the plan again under the other engine's profile.
+
+  Where neither applies, sverify refuses the run.
 - `semantics="substrait"` proves a plan under Substrait's extension YAMLs,
-  open wherever they say nothing; the report names the options where
+  open wherever they say nothing. The report names the options where
   Substrait allows more than the reference.
 
-Spark's and Polars's profiles are their own. `semantics="spark"` and
-`semantics="polars"` give the verdict under the engine's profile as
-`Report.meaning`; the rest of the report is the portable route's, and the
-route to those engines is `translated`
+Spark's and Polars's profiles are their own. Under `semantics="spark"` or
+`semantics="polars"`, the report gives the verdict under the engine's
+profile as `Report.meaning`. The rest of the report is the portable route's,
+and the route to those engines is `translated`
 ([the engine's own report](engine-profiles.md#the-engines-own-report)).
 
-`sv.sql` is DuckDB-dialect SQL, verified under the reference like
-everything else; `semantics="duckdb"` on a `sv.sql` reads that node as
-DuckDB computes it.
+`sv.sql` is DuckDB-dialect SQL, and sverify verifies it under the reference
+like everything else. With `semantics="duckdb"`, sverify reads a `sv.sql`
+node as DuckDB computes it.
 
 ## Choosing a path
 
@@ -75,22 +78,24 @@ DuckDB computes it.
 | What any Substrait consumer may compute | `"substrait"` | no engine route: the plan is certified against the spec, exported like any plan |
 
 `report.run(con, engine)` and `node.refresh(engine=...)` choose the route
-(`route="auto"`, the default) and run the plan only if one applies.
-`route="translated"`, `"native"`, `"transfer"` or `"recheck"` asks for one
-and says why it fails.
+themselves (`route="auto"`, the default). They run the plan only if a route
+applies. To ask for one route, pass `route="translated"`, `"native"`,
+`"transfer"` or `"recheck"`; sverify then says why that route fails, if it
+does.
 
 ## What the report says
 
 - `report.semantics` names the profile the proof is under.
 - `report.routes[engine]` records the route a run took, with its class:
-  `exact` (every result the engine's model gives at the options the plan
-  reads is one the proof covers),
-  `observed` (equal to one up to the report's lenses, such as doubles
-  within the plan's bound), `shim` (either, after a proved fix) or
-  `refused`.
-- `route.evidence` says whether the options the plan reads on that engine
-  rest on a Lean proof about the engine's model (`proved`) or on tests and
-  probes (`tested`); `route.theorems` names the proofs and
+  - `exact`: every result the engine's model gives at the options the plan
+    reads is one the proof covers;
+  - `observed`: equal to one up to the report's lenses, such as doubles
+    within the plan's bound;
+  - `shim`: either, after a proved fix;
+  - `refused`.
+- `route.evidence` says what the options the plan reads on that engine
+  rest on: a Lean proof about the engine's model (`proved`), or tests and
+  probes (`tested`). `route.theorems` names the proofs, and
   `route.engine_facts` the engine facts behind them. The writer is tested on
   every route.
 - A refusal raises `sverify.errors.RouteError` and names its reason: the
@@ -100,7 +105,7 @@ and says why it fails.
   `verify with semantics='portable' to run on duckdb`.
 
 [Routes, classes and profiles](how-to-engines-and-sql.md#routes-classes-and-profiles)
-has the details and what to do about a refusal;
-[the reference semantics](reference-semantics.md) states what each option
+has the details and what to do about a refusal.
+[The reference semantics](reference-semantics.md) states what each option
 does under the reference.
 
