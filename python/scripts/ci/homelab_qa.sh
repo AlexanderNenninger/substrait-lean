@@ -55,11 +55,12 @@
 # directory. To stop a run, send SIGTERM to the script's own bash (its PID):
 # it stops the scope that is running and deletes the directory.
 #
-# The warm build is the root package's `.lake`. The `.lake` of the core,
-# the analysis and engines-common are not kept: they build in about 20 s.
-# `float-bounds/` and its Mathlib are not part of `poe qa`. The warm build lives
-# in ~/.cache/substrait-lean/lake/<toolchain>, is copied into the clone before
-# the build, and is replaced by the clone's `.lake` after a successful run.
+# The warm build is every Lean package's `.lake`: the root's and those of the
+# packages it requires (`python/scripts/lean/packages.py --lake-dirs`, as CI's
+# setup-lean caches them). `float-bounds/` and its Mathlib are not part of
+# `poe qa`. The warm build lives in ~/.cache/substrait-lean/lake/<toolchain>,
+# each `.lake` under its path, is copied into the clone before the build, and
+# is replaced by the clone's after a successful run.
 # Lake decides what to rebuild from the hashes in its trace files, so a cache
 # from another commit is safe: changed modules and their dependents rebuild.
 set -uo pipefail
@@ -271,9 +272,12 @@ toolchain=$(tr -c 'A-Za-z0-9.\n-' '-' < lean-toolchain | head -1)
 cache=$cache_root/$toolchain
 mkdir -p "$cache_root"
 
-if [ -d "$cache/" ]; then
+lake_dirs=$(python3 python/scripts/lean/packages.py --lake-dirs) || exit 1
+if [ -d "$cache/.lake" ]; then
   echo "homelab_qa: warm Lean build from $(readlink "$cache")"
-  mkdir -p .lake && cp -a "$cache/." .lake/
+  for d in $lake_dirs; do
+    if [ -d "$cache/$d" ]; then mkdir -p "$d" && cp -a "$cache/$d/." "$d/"; fi
+  done
 else
   echo "homelab_qa: no warm Lean build for $toolchain, building cold"
 fi
@@ -305,7 +309,12 @@ if [ $status -eq 0 ] && [ "$check_generated" = true ]; then
   (
     flock -n 9 || { echo "homelab_qa: another run is refreshing the cache, skipping"; exit 0; }
     snap=$cache_root/.snap-$toolchain-$(uuidgen)
-    if cp -a .lake "$snap"; then
+    copied=true
+    for d in $lake_dirs; do
+      [ -d "$d" ] || continue
+      mkdir -p "$snap/$(dirname "$d")" && cp -a "$d" "$snap/$d" || { copied=false; break; }
+    done
+    if $copied; then
       old=$(readlink "$cache" 2>/dev/null)
       ln -sfn "$snap" "$cache.tmp" && mv -T "$cache.tmp" "$cache"
       [ -n "$old" ] && [ "$old" != "$snap" ] && rm -rf "$old"

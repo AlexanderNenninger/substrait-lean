@@ -98,6 +98,8 @@ def test_an_installed_engine_is_not_missing() -> None:
     from sverify import _engines, profiles
 
     for engine, p in profiles.plugins().items():
-        if engine in _engines._engine_extras() and all(find_spec(m) for m in p.modules):
+        if engine in _engines._engine_extras() and all(
+            find_spec(m) for m in (p.runtime.modules if p.runtime else ())
+        ):
             assert _engines.not_installed(engine) is None, engine
     assert "spark" in _engines._engine_extras() and "all" not in _engines._engine_extras()

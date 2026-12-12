@@ -131,14 +131,18 @@ jobs:
           || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Later jobs repeat this step as `*checkout`.
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # No cache: a release wheel is built only from what is in this commit.
       - uses: ./.github/actions/setup-lean
         with:
           cache: "false"
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      # Later jobs repeat this step as `*setup-uv`.
+      - &setup-uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
           python-version: "3.12"
           enable-cache: false
@@ -248,13 +252,8 @@ jobs:
     if: ${{ !inputs.notebooks && needs.nightly.outputs.build == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          python-version: "3.12"
-          enable-cache: false
+      - *checkout
+      - *setup-uv
       - name: Check sverify-dbt's version and pin, and set the nightly one
         env:
           VERSION: ${{ needs.nightly.outputs.version }}
@@ -266,12 +265,16 @@ jobs:
           fi
       - name: Build sdist, then the wheel from it
         run: uv build dbt --out-dir dist-dbt
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      # Later jobs repeat this step as `*wheelhouse`.
+      - &wheelhouse
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist-ubuntu-latest
           path: wheelhouse
       # The engine packages from this run, as a release publishes them.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      # Later jobs repeat this step as `*engine-wheels`.
+      - &engine-wheels
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: engine-*
           path: dist-engines
@@ -304,22 +307,10 @@ jobs:
         combination: [base, duckdb, polars, spark, spark-light, dbt]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          python-version: "3.12"
-          enable-cache: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist-ubuntu-latest
-          path: wheelhouse
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: engine-*
-          path: dist-engines
-          merge-multiple: true
+      - *checkout
+      - *setup-uv
+      - *wheelhouse
+      - *engine-wheels
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist-dbt
@@ -397,9 +388,7 @@ jobs:
     env:
       WHEELS_RUN: ${{ inputs.dbt_demo || github.run_id }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
@@ -481,22 +470,10 @@ jobs:
     if: ${{ !inputs.notebooks && needs.nightly.outputs.build == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          python-version: "3.12"
-          enable-cache: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist-ubuntu-latest
-          path: wheelhouse
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: engine-*
-          path: dist-engines
-          merge-multiple: true
+      - *checkout
+      - *setup-uv
+      - *wheelhouse
+      - *engine-wheels
       - name: Install and check each extra alone
         run: |
           wheel=$(ls "$PWD"/wheelhouse/*.whl)
@@ -532,22 +509,10 @@ jobs:
     if: ${{ !inputs.notebooks && needs.nightly.outputs.build == 'true' }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          python-version: "3.12"
-          enable-cache: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist-ubuntu-latest
-          path: wheelhouse
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: engine-*
-          path: dist-engines
-          merge-multiple: true
+      - *checkout
+      - *setup-uv
+      - *wheelhouse
+      - *engine-wheels
       - name: Check and export the template's pipelines with the wheel
         run: |
           wheel=$(ls "$PWD"/wheelhouse/*.whl)
@@ -574,9 +539,7 @@ jobs:
           && '["ubuntu-latest"]' || '["ubuntu-latest", "ubuntu-24.04-arm"]') }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist-${{ matrix.os }}
@@ -618,9 +581,7 @@ jobs:
     outputs:
       notebooks: ${{ steps.list.outputs.notebooks }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       - id: list
         run: |
           echo "notebooks=$(cd docs/notebooks && ls [0-9]*.py | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
@@ -634,13 +595,8 @@ jobs:
         notebook: ${{ fromJSON(needs.notebook-list.outputs.notebooks) }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          python-version: "3.12"
-          enable-cache: false
+      - *checkout
+      - *setup-uv
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist-ubuntu-latest
@@ -709,9 +665,7 @@ jobs:
         include: ${{ fromJSON(needs.test-matrix.outputs.include) }}
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       # A prerelease Python (3.15 before October 2026) is used while it is the
       # only one of its version.
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
@@ -766,9 +720,7 @@ jobs:
     if: github.event.schedule == '17 4 * * 1'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       - uses: ./.github/actions/setup-lean
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       - working-directory: docs/notebooks
@@ -793,9 +745,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+      - *checkout
       - name: Check the tag matches the package version
         env:
           PUBLISH_ENGINES: ${{ vars.PUBLISH_ENGINES }}
@@ -860,13 +810,8 @@ jobs:
       VERSION: ${{ inputs.notebooks || github.ref_name }}
       DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          python-version: "3.12"
-          enable-cache: false
+      - *checkout
+      - *setup-uv
 
       # The release's own notebooks, except in a dry run (this ref's).
       - name: Rewrite the notebooks for the release

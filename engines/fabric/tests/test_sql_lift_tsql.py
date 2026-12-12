@@ -502,6 +502,6 @@ def test_the_plugin_reads_tsql() -> None:
     """The plugin `fabric` brings the `tsql` front end and no profile, and a
     report names the collation the reading assumes."""
     plugin, front = sql_front_end("tsql")
-    assert plugin is PLUGIN and plugin.engine == "fabric" and not plugin.verifiable
+    assert plugin is PLUGIN and plugin.engine == "fabric" and plugin.profile is None
     assert front.lift is lift_tsql and "Latin1_General_100_BIN2_UTF8" in ASSUMES
     assert tsql().issue == 3016

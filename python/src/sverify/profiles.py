@@ -2,69 +2,66 @@
 the entry-point group `sverify.profiles`, and sverify finds engines there and
 nowhere else.
 
-An engine is one `ProfilePlugin`. sverify's own engines register theirs in
-sverify's metadata (`sverify._builtin`), the same way a package from outside
-does:
+An engine is one `ProfilePlugin`, under one entry point. sverify's own engines
+register theirs in sverify's metadata (`sverify._builtin`), the same way a
+package from outside does:
 
 ```toml
 [project.entry-points."sverify.profiles"]
-myengine = "my_package:PROFILE"
+myengine = "my_package:PLUGIN"
 ```
 
-Every field but `engine` is optional, and each says one thing the engine
-brings:
+A plugin is made of the parts the engine brings, each optional:
 
-- a profile: `versions`, `translation`, `settings`, `shim_text`,
-  `installed_version`, `restore`, `checker`. A profile from outside has a
-  Lean package that requires substrait-lean, proves its `Engine` sound, states
-  its `EngineEntry`, checks it with `#check_engine_profiles` and builds a
-  checker over `builtinEntries ++ [its entry]`
-  (`docs/templates/engine/SubstraitCheckExamples/DummyEngine.lean`); its plugin
-  names that checker. With it installed, `verify(semantics=...)`
+- `profile`, a `Profile`: how the checker's profile of the engine is reached,
+  with the versions and settings it assumes and its translation from the
+  reference. A profile from outside has a Lean package that requires
+  substrait-lean, proves its `Engine` sound, states its `EngineEntry`, checks
+  it with `#check_engine_profiles` and builds a checker over
+  `builtinEntries ++ [its entry]`
+  (`docs/templates/engine/SubstraitCheckExamples/DummyEngine.lean`); its
+  profile names that checker. With it installed, `verify(semantics=...)`
   checks under the profile and `sverify.routes.choose` routes plans to the
   engine with their class. `$SVERIFY_CHECKER` still takes precedence over a
   plugin's checker.
-- a runner: `runner`, `local`, `session`, `modules`,
-  `read_settings`. `sverify.engines.run` runs plans with it, and a
-  `Connection` takes the engine when it is `local`.
-- runs over Arrow tables: `run_tables`, for `sverify.partition.run_sharded`
-  and, with `guard_free_theorem`, for plans whose checks a contract report
-  discharged; `fallbacks`, the plan's nodes the engine runs outside its
-  chosen executor, which a route records.
-- a SQL dialect: `dialect`, for `to_sql`.
-- its name in prose: `title`.
+- `dialect`, the `sverify.sql.Dialect` that `to_sql` writes for it.
+- `sql`, a `SQLFrontEnd`: the SQL the engine's package reads.
+- `runtime`, a `Runtime` subclass: runs plans on the engine and keeps an
+  incremental pipeline's state there.
 
-Several entry points may describe one engine; they are merged field by
-field, so a package can add a profile to an engine whose dialect another
-ships. Two that set one field differently warn, and the first one wins.
+Beside the parts, `functions`, `window_functions`, `refuses` and `guards`
+say which functions the engine runs, whichever part runs or writes them.
 
-`plugins` returns the installed engines by name, merged; `Setting` is a setting a
-profile assumes, and `SQLFrontEnd` the SQL an engine's package reads.
+One engine has one record. An installed package's record replaces a
+built-in one of the same engine whole (sverify's Snowflake writer). An
+engine two installed records claim, or whose record does not load, warns
+when sverify reads the plugins and raises wherever its name is used; the
+reference and the other engines work as before.
+
+`plugins` returns the installed engines by name; `Profile`, `Runtime` and
+`SQLFrontEnd` are the parts, and `Setting` a setting a profile assumes.
 """
 
 from __future__ import annotations
 
 import functools
 import warnings
+from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import MISSING, dataclass, field, fields, replace
+from dataclasses import dataclass, field
 from importlib.metadata import PackageNotFoundError, entry_points, packages_distributions, version
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from sverify._unsupported import SverifyWarning
+
+if TYPE_CHECKING:
+    import pyarrow as pa
 
 Finite = Literal[True, False, "aggregates"]
 """Which overflows to ±∞ a run checks: all, none, or only an aggregate's."""
 
-__all__ = ["ProfilePlugin", "SQLFrontEnd", "Setting", "plugins"]
-
-#: A plan runner: `runner(con, plan_json, session, keep=, finite=, tie_free=)`.
-Runner = Callable[..., Any]
-#: A run over Arrow tables: `run_tables(plan_json, tables, guard_free=, finite=)`.
-TablesRunner = Callable[..., Any]
-
-Action = Literal["refuse", "warn"]
+__all__ = ["Profile", "ProfilePlugin", "Runtime", "SQLFrontEnd", "Setting", "plugins"]
 
 
 @dataclass(frozen=True)
@@ -75,7 +72,7 @@ class Setting:
     expected: tuple[Any, ...]
     """The values the profile's facts hold under (normalised: lower-case
     strings, bools)."""
-    action: Action
+    action: Literal["refuse", "warn"]
     """`"refuse"` where a choice-table row depends on the setting, `"warn"`
     where only behaviour sverify does not rely on changes."""
     facts: tuple[str, ...] = ()
@@ -130,119 +127,35 @@ class SQLFrontEnd:
 
 
 @dataclass(frozen=True)
-class ProfilePlugin:
-    """An engine, as sverify needs it: its profile, its runner and its SQL
-    dialect, each optional. This is the plugin interface; sverify's own
-    engines use it as a package from outside does."""
+class Profile:
+    """How the checker's profile of an engine is reached (Lean's
+    `Profile.duckdb`, `Profile.polars`, …): one concept with Lean's `Profile`,
+    here with the versions and settings it assumes, its translation from the
+    reference and the facts the Python side reads. The reference is no
+    plugin's."""
 
-    engine: str
-    """The engine's name, the profile's in the checker's tables."""
+    checker: str | Path | None = None
+    """A `substrait-check` built over the built-in profiles and this one;
+    None: sverify's own, which holds the profiles of sverify's engines."""
     versions: tuple[str, ...] = ()
-    """The engine versions its facts were probed at. Empty for a
-    profile the checker carries the versions of (sverify's own) or an
-    engine without one."""
+    """The engine versions its facts were probed at. Empty for a profile the
+    checker carries the versions of (sverify's own)."""
+    settings: tuple[Setting, ...] = ()
+    """The engine settings the profile assumes, checked before a routed run."""
     translation: str = ""
     """The translation from the reference to the engine, with what makes it
     sound, as a route line names it. Empty: no translation of its own, so a
     route takes the reference's."""
-    checker: str | Path | None = None
-    """A `substrait-check` built over the built-in profiles and this one;
-    None to use sverify's own."""
-    settings: tuple[Setting, ...] = ()
-    """The engine settings the profile assumes, checked before a routed run."""
     shim_text: Mapping[str, str] = field(default_factory=dict)
     """What each of its shims does, as a route line says it."""
-    installed_version: Callable[[], str | None] | None = None
-    """The engine version this process runs, where it can tell."""
-    restore: Callable[[Setting], str] | None = None
-    """How the user puts a setting back."""
-    runner: Runner | None = None
-    """Runs a plan in Lean's written form over a `Connection`'s tables:
-    `runner(con, plan_json, session, *, keep, finite, tie_free)`, with
-    `session` the object `session` recognised (None: the engine's own).
-    None: `sverify.engines.run` does not run on the engine."""
-    credentials: Mapping[str, str] = field(default_factory=dict)
-    """The secrets its runner takes, by keyword, each with the name the
-    caller's configuration looks it up by (`sverify.io.Secret`, #775). A run
-    passes each as a `Secret` (the caller's own reference where
-    `sverify.engines.run(credentials=)` gives one), so the runner reads the
-    value through the configured resolver when it connects and no value
-    passes through sverify. Empty: the runner takes none."""
-    rows: Literal["sequence", "multiset"] = "sequence"
-    """What its runner and its dialect write for the rows (`to_sql`'s `rows`):
-    `"sequence"` carries Lean's row order in an ordinal column, so two
-    statements over one input pick the same tied rows; `"multiset"` leaves ties
-    and the rows of a `LIMIT` open, and each statement picks its own."""
-    local: bool = False
-    """A `Connection` takes the engine as the one it runs plans on."""
-    session: Callable[[Any], bool] | None = None
-    """Recognises a session of the engine passed as `engine=` in place of
-    its name (a Spark session)."""
-    modules: tuple[str, ...] = ()
-    """The modules a run on it needs (`sverify.testing.installed_engines`)."""
-    read_settings: Callable[[Sequence[str], Any], Mapping[str, Any]] | None = None
-    """The values of the named settings in `session` (None: the session the
-    next run uses); empty where it cannot tell yet. None: the settings are
-    read where the engine runs."""
-    dialect: Callable[[], Any] | None = None
-    """The `sverify.sql.Dialect` that `to_sql` writes for it."""
-    title: str = ""
-    """The engine's name as prose writes it (`"DuckDB"`); empty: `engine`."""
-    functions: frozenset[str] = frozenset()
-    """The functions it runs that not every engine runs, by plan name
-    (`sverify._support`): a function some engine lists here runs only on the
-    engines that list it; any other runs everywhere."""
-    window_functions: frozenset[str] = frozenset()
-    """The same over a window, where fewer engines run a function than as an
-    aggregate."""
-    refuses: Mapping[str, tuple[str, str]] = field(default_factory=dict)
-    """The functions it refuses with a reason of their own: by plan name, the
-    reason and what tracks it (an issue or an upstream bug)."""
-    guards: tuple[str, ...] = ()
-    """The guards that raise (`sverify_raise`) its dialect writes, by the start
-    of their message, beside the ones it runs as functions."""
-    run_tables: TablesRunner | None = None
-    """Runs a plan in Lean's written form over Arrow tables by name:
-    `run_tables(plan_json, tables, *, guard_free=False, finite=True)`.
-    `guard_free=True` leaves out the per-row checks a `guard_free` contract
-    report discharged, keeping the assumed issues' checks. `finite` is a
-    `Finite`: True checks every overflow to ±∞, False none, and
-    "aggregates" only a `SUM`'s or `AVG`'s (the lens of `semantics="duckdb"`,
-    where an operation's ±∞ is the engine's value). None: no run over
-    tables (`sverify.partition.run_sharded`, guard-free runs)."""
     guard_free_theorem: str = ""
-    """The theorem that covers `run_tables(..., guard_free=True)`, as the
-    checker names it (`"guard_free_theorem"`); empty: no guard-free run."""
-    profile: bool | None = None
-    """The checker has the engine's profile, and a plan may be verified under
-    it (`verify(semantics=engine)`): a `--contract` request names it
-    (`"profile"`). Unset, it is whether the plugin brings a checker of its
-    own (`checker`), which holds its profile: a profile from outside sverify
-    needs nothing more (`verifiable`). sverify's own engines say it, since
-    they use sverify's checker. False for an engine that only runs plans or
-    writes SQL."""
-    fallbacks: Callable[[Mapping[str, Any], Mapping[str, Any]], Sequence[str]] | None = None
-    """The nodes of a plan (Lean's written form, parsed) the engine would run
-    outside its chosen executor over these tables (Polars's in-memory nodes
-    of a streaming plan). A route records them; `streaming="require"`
-    refuses a plan with any. None: the engine has one executor."""
+    """The theorem that covers `Runtime.run_tables(..., guard_free=True)`, as
+    the checker names it (`"guard_free_theorem"`); empty: no guard-free run."""
     floor_division: bool = False
     """The engine's integer `//` and `%` floor (the remainder takes the
     divisor's sign): under its profile, the Ibis producer writes them as the
     engine computes them (`division_type: FLOOR`), and no division hint is
     given."""
-    store: Callable[[], Any] | None = None
-    """Makes the engine's state store (`sverify._state.Store`): where an
-    incremental pipeline's views keep their state on the engine, as the
-    engine's own handles. None: the engine runs one-shot plans only, and a
-    view refreshed on it is an error."""
-    refuse_declared_types: Callable[[Any, Any], None] | None = None
-    """Refuses an Ibis base table (an `ops.DatabaseTable`) of the engine's
-    backend by the types the engine declares for its columns, which Ibis may
-    type as another kind (DuckDB's ENUM is `string` to Ibis): `(backend,
-    table_op)`, raising `ValueError` with the exit. Called once for each base
-    table of an expression that `to_substrait` compiles. None: Ibis's types
-    are the engine's."""
     context_fact: str = ""
     """The engine fact that gives `CURRENT_TIMESTAMP` and `CURRENT_DATE` one
     value per statement (ruling 386, K4). Plans verified under its profile,
@@ -254,79 +167,300 @@ class ProfilePlugin:
     a plan on it: `sverify._context.of_ibis` refuses them under this engine's
     semantics or on its backend, citing the fact (#3239). Never set with
     `context_fact`."""
-    context_native: Mapping[str, tuple[str, str]] = field(default_factory=dict)
-    """The engine's own function for each context column, at its native type,
-    as `{column: (SQL, Arrow type)}` (`{"now": ("CURRENT_TIMESTAMP",
-    "timestamp[us, tz=UTC]"), ...}`): `Report.to_sql` binds the context to
-    them (ruling 395). Set only where the engine fact `context_fact` says the
-    value is never NULL as well, as the context's knowledge does (ruling 391,
-    M5). Empty: `to_sql` refuses a plan that reads the context for this
-    dialect, as an out-of-tree plugin does until it brings its own evidence.
-    `context_fact` alone gates the run, which binds a literal."""
+
+
+class Runtime[S](ABC):
+    """Runs plans on an engine and keeps an incremental pipeline's state there
+    (#1189): the part of a plugin that holds data. The plugin names the class;
+    sverify makes an instance where a pipeline needs the engine's state
+    (`sverify._store.store_for`) and reads the rest from the class.
+
+    The class says what the engine runs, each None where it does not:
+
+    - `run(con, plan_json, session, *, keep, finite, tie_free)` runs a plan in
+      Lean's written form over a `Connection`'s tables, with `session` the
+      object `session` recognised (None: the engine's own);
+      `sverify.engines.run` runs plans with it.
+    - `run_tables(plan_json, tables, *, guard_free=False, finite=True)` runs
+      one over Arrow tables by name. `guard_free=True` leaves out the per-row
+      checks a `guard_free` contract report discharged, keeping the assumed
+      issues' checks (`Profile.guard_free_theorem`). `finite` is a `Finite`:
+      True checks every overflow to ±∞, False none, and "aggregates" only a
+      `SUM`'s or `AVG`'s. For `sverify.partition.run_sharded` and guard-free
+      runs.
+    - `fallbacks(plan, tables)`: the nodes of a plan (Lean's written form,
+      parsed) the engine runs outside its chosen executor over these tables
+      (Polars's in-memory nodes of a streaming plan). A route records them;
+      `streaming="require"` refuses a plan with any.
+    - `session(obj)`: whether `obj` is a session of the engine passed as
+      `engine=` in place of its name (a Spark session).
+    - `version()`: the engine version this process runs, where it can tell.
+    - `read_settings(names, session)`: the values of the named settings in
+      `session` (None: the session the next run uses); empty where it cannot
+      tell yet. None: they are read where the engine runs.
+    - `restore(setting)`: how the user puts a setting back.
+    - `refuse_declared_types(backend, table_op)` refuses an Ibis base table
+      of the engine's backend by the types the engine declares for its
+      columns, which Ibis may type as another kind (DuckDB's ENUM is `string`
+      to Ibis), raising `ValueError` with the exit. Called once for each base
+      table of an expression that `to_substrait` compiles.
+
+    `local`: a `Connection` takes the engine as the one it runs plans on.
+    `modules`: the modules a run needs (`sverify.testing.installed_engines`).
+    `credentials`: the secrets `run` takes, by keyword, each with the name
+    the caller's configuration looks it up by (`sverify.io.Secret`, #775). A
+    run passes each as a `Secret` (the caller's own reference where
+    `sverify.engines.run(credentials=)` gives one), so the runner reads the
+    value through the configured resolver when it connects and no value
+    passes through sverify.
+
+    An instance is the engine's state store. `S` is the engine's own handle
+    on a weighted table (`Resident` for a table DuckDB holds,
+    `sverify._parts.PartsState` for Polars and Spark), opaque to sverify. The
+    invariant: state stays a handle. The operations take and give back
+    handles, so the state stays where the engine keeps it; only answers cross
+    into concrete data (a count, whether a weight is negative, how many
+    buckets were retired, a bounded set of violating keys), and the rows a
+    sink writes at the end.
+
+    `keep`: whether merges leave their result where the engine holds it."""
+
+    local: ClassVar[bool] = False
+    modules: ClassVar[tuple[str, ...]] = ()
+    credentials: ClassVar[Mapping[str, str]] = {}
+    run: ClassVar[Callable[..., Any] | None] = None
+    run_tables: ClassVar[Callable[..., Any] | None] = None
+    fallbacks: ClassVar[Callable[[Mapping[str, Any], Mapping[str, Any]], Sequence[str]] | None] = (
+        None
+    )
+    session: ClassVar[Callable[[Any], bool] | None] = None
+    version: ClassVar[Callable[[], str | None] | None] = None
+    read_settings: ClassVar[Callable[[Sequence[str], Any], Mapping[str, Any]] | None] = None
+    restore: ClassVar[Callable[[Setting], str] | None] = None
+    refuse_declared_types: ClassVar[Callable[[Any, Any], None] | None] = None
+
+    keep = False
+
+    def reads(self, scan: Any, engine: object) -> bool:
+        """Whether `engine` (a name, or a session the plugin recognises) reads
+        `scan`, a table format's version as its files, itself, so that a
+        pipeline holds such a source as those files and keeps no copy of it
+        (#2907). Default: no."""
+        return False
+
+    @abstractmethod
+    def merge(self, plan: str, schema: pa.Schema, a: S, b: S, *, keep: bool) -> S | pa.Table:
+        """The weighted tables `a` and `b` added up by the merge `plan`
+        (`sverify._state.Merger`: its tables are `MERGE_A` and `MERGE_B`), run
+        on the store's engine: the result as the store's state with `keep`,
+        else an Arrow table. Raises `Unsupported` where the engine refuses
+        the plan."""
+
+    def kept(self, table: pa.Table) -> S:
+        """A weighted Arrow table as the store's state: the table itself, for
+        a store that holds Arrow tables."""
+        return table  # type: ignore[return-value]
+
+    def copy(self, z: S) -> S:
+        """A state with the rows of `z` that a later `apply` leaves alone:
+        `z` itself, for a store whose states are never changed in place."""
+        return z
+
+    def apply(self, updates: list[tuple[S, pa.Table, pa.Table]]) -> None:
+        """For each `(state, change, merged)`, all or none: replace the rows
+        of `state` equal to a row of `change` by `merged`, in place. Only a
+        store whose states are changed in place (`keep`) has it."""
+        raise NotImplementedError(f"{type(self).__name__} changes no state in place")
+
+    # The operations below do what an Arrow table needs (a change, the state
+    # per group): `sverify._weighted`, in the Python process. A store
+    # overrides them for the handles of its own engine and calls them for an
+    # Arrow table.
+
+    def weighted(self, rows: S, weight: int = 1) -> S:
+        """`rows` (a batch the engine read) with the weight `weight` on
+        every row."""
+        from sverify._weighted import arrow_of, weighted
+
+        return weighted(arrow_of(rows), weight)  # type: ignore[arg-type, return-value]
+
+    def negated(self, z: S) -> S:
+        """`z` with every weight negated."""
+        from sverify._weighted import arrow_of, negated
+
+        return negated(arrow_of(z))  # type: ignore[arg-type, return-value]
+
+    def expanded(self, z: S) -> S:
+        """Each row as many times as its weight."""
+        from sverify._weighted import arrow_of, expanded
+
+        return expanded(arrow_of(z))  # type: ignore[arg-type, return-value]
+
+    def prune(self, rows: pa.Table, keep: frozenset[str]) -> pa.Table:
+        """`rows` as the store holds a table that keeps only the columns `keep`
+        (#1329, reduction 2): here, the others NULL, which Parquet stores at
+        almost no cost. `WEIGHT` stays."""
+        import pyarrow as pa
+
+        from sverify._weighted import WEIGHT
+
+        return pa.table(
+            [
+                c if f.name in keep or f.name == WEIGHT else pa.nulls(len(rows), f.type)
+                for f, c in zip(rows.schema, rows.columns, strict=True)
+            ],
+            schema=rows.schema,
+        )
+
+    def widen(self, rows: S, schema: pa.Schema) -> S:
+        """`rows` (an expanded state of pruned rows, `prune`) with every column
+        of `schema`, a column `prune` dropped as NULL: here, `rows` as they are."""
+        return rows
+
+    def has_negative(self, z: S) -> bool:
+        """Does a row of `z` have a negative weight?"""
+        from sverify._weighted import arrow_of, has_negative
+
+        return has_negative(arrow_of(z))  # type: ignore[arg-type]
+
+    def retire(self, view, column: str, cutoff: object) -> int:
+        """Drop the rows of `view.state` whose bucket `column` starts at or
+        before `cutoff` (`sverify._retention`); returns how many buckets."""
+        from sverify._weighted import after, arrow_of, buckets, through
+
+        state = arrow_of(view.state)
+        gone = buckets(through(state, column, cutoff), column)
+        view.state = after(state, column, cutoff)
+        return gone
+
+    def with_keys(self, z: S, columns: Sequence[str], keys: S) -> S:
+        """The rows of `z` whose `columns` equal a row of `keys` (the same
+        number of columns, in order), NULLs equal."""
+        from sverify._weighted import arrow_of, by_keys
+
+        return by_keys(arrow_of(z), columns, arrow_of(keys))  # type: ignore[arg-type, return-value]
+
+    def without_keys(self, z: S, columns: Sequence[str], keys: S) -> S:
+        """The rows of `z` whose `columns` equal no row of `keys`: the rows
+        `with_keys` leaves out."""
+        from sverify._weighted import arrow_of, by_keys
+
+        return by_keys(arrow_of(z), columns, arrow_of(keys), keep=False)  # type: ignore[arg-type, return-value]
+
+
+@dataclass(frozen=True)
+class ProfilePlugin:
+    """An engine, as sverify needs it: the parts it brings, each optional
+    (`sverify.profiles`). This is the plugin interface; sverify's own engines
+    use it as a package from outside does."""
+
+    engine: str
+    """The engine's name, the profile's in the checker's tables."""
+    title: str = ""
+    """The engine's name as prose writes it (`"DuckDB"`); empty: `engine`."""
     default: bool = False
     """The engine that runs plans where none is named (`sv.connect()`,
     `Node.refresh()`, `sverify refresh`): `sverify._engines.default`."""
+    profile: Profile | None = None
+    """The checker's profile of the engine. None: the engine only runs plans
+    or writes SQL."""
+    dialect: Callable[[], Any] | None = None
+    """The `sverify.sql.Dialect` that `to_sql` writes for it, made on first
+    use."""
     sql: SQLFrontEnd | None = None
     """The SQL the engine's package reads (`sverify.sql`, `sverify check
     query.sql`). The semantics of the dialect is the engine's own (`engine`),
-    accepted only where this plugin brings the checker's profile (`verifiable`);
-    the front-end offers or refuses any other. None: no SQL front-end."""
-
-    @property
-    def verifiable(self) -> bool:
-        """Whether a plan may be verified under the engine's profile:
-        `profile`, or, unset, whether the plugin brings a checker. Read
-        here, not stored, so two entry points of one engine merge `profile`
-        as unset (`plugins`)."""
-        return self.profile if self.profile is not None else self.checker is not None
-
-
-def _merged(found: list[ProfilePlugin]) -> ProfilePlugin:
-    """One engine's entries, merged field by field: a field takes the first
-    value an entry sets; a second, different one warns."""
-    out = found[0]
-    for other in found[1:]:
-        changes = {}
-        for f in fields(ProfilePlugin)[1:]:  # `engine` is theirs in common
-            mine, theirs = getattr(out, f.name), getattr(other, f.name)
-            default = f.default if f.default is not MISSING else f.default_factory()  # type: ignore[misc]
-            if theirs in (default, mine):
-                continue
-            if mine == default:
-                changes[f.name] = theirs
-            else:
-                warnings.warn(
-                    f"two {GROUP} entry points set {out.engine}'s {f.name}; "
-                    "the first one's is kept",
-                    ProfilePluginWarning,
-                    stacklevel=3,
-                )
-        out = replace(out, **changes)
-    return out
+    accepted only where this plugin brings a profile; the front-end offers or
+    refuses any other. None: no SQL front-end."""
+    runtime: type[Runtime] | None = None
+    """Runs plans on the engine and keeps pipeline state there. None: the
+    engine runs no plan, and a view refreshed on it is an error."""
+    functions: frozenset[str] = frozenset()
+    """The functions it runs that not every engine runs, by plan name
+    (`sverify._support`): a function some engine lists here runs only on the
+    engines that list them; any other runs everywhere."""
+    window_functions: frozenset[str] = frozenset()
+    """The same over a window, where fewer engines run a function than as an
+    aggregate."""
+    refuses: Mapping[str, tuple[str, str]] = field(default_factory=dict)
+    """The functions it refuses with a reason of their own: by plan name, the
+    reason and what tracks it (an issue or an upstream bug)."""
+    guards: tuple[str, ...] = ()
+    """The guards that raise (`sverify_raise`) it runs or writes, by the start
+    of their message, beside the ones it runs as functions."""
 
 
 class ProfilePluginWarning(SverifyWarning):
     """An entry point of `sverify.profiles` did not load."""
 
 
+def _builtin(ep: Any) -> bool:
+    return getattr(ep, "value", "").startswith("sverify._builtin.")
+
+
+def _dist(ep: Any) -> str:
+    dist = getattr(ep, "dist", None)
+    return dist.name if dist is not None else f"the entry point {ep.name!r}"
+
+
+class _Registry(dict[str, ProfilePlugin]):
+    """The installed engines, by name, and the names no record may stand for
+    (ruling 403, amendment B): an engine two installed records claim, or whose
+    record did not load. Looking one up raises `ValueError` with the reason;
+    every other engine, and the reference, work as before."""
+
+    def __init__(
+        self, found: dict[str, ProfilePlugin], blocked: dict[str, str], failed: set[str]
+    ) -> None:
+        super().__init__(sorted(found.items()))
+        self.blocked, self.failed = blocked, failed
+
+    def _refuse(self, engine: str) -> None:
+        if engine not in self.blocked:
+            return
+        # A record that did not load because its engine is missing names the extra.
+        if engine in self.failed and (missing := not_installed(engine)) is not None:
+            raise ImportError(f"{missing} ({self.blocked[engine]})")
+        raise ValueError(self.blocked[engine])
+
+    def __getitem__(self, engine: str) -> ProfilePlugin:
+        self._refuse(engine)
+        return super().__getitem__(engine)
+
+    def get(self, engine: str, default: Any = None) -> Any:  # type: ignore[override]
+        self._refuse(engine)
+        return super().get(engine, default)
+
+
 @functools.cache
 def plugins() -> dict[str, ProfilePlugin]:
     """The installed engines, by name, sverify's own among them. An entry
-    point that fails to load, or loads no `ProfilePlugin`, warns and is
-    skipped; entries of one engine are merged."""
-    found: dict[str, list[ProfilePlugin]] = {}
+    point that loads no `ProfilePlugin` warns and is skipped. An installed
+    package's record replaces a built-in one of the same engine. An engine
+    two installed records claim, or whose record does not load, warns here
+    and raises `ValueError` wherever its name is used: neither record is
+    registered (ruling 403, amendment B)."""
+    found: dict[str, ProfilePlugin] = {}
+    source: dict[str, Any] = {}
+    blocked: dict[str, str] = {}
+    failed: set[str] = set()
     eps = list(entry_points(group=GROUP))
-    if not any(getattr(ep, "value", "").startswith("sverify._builtin.") for ep in eps):
+    if not any(_builtin(ep) for ep in eps):
         warnings.warn(MISSING_BUILTINS, ProfilePluginWarning, stacklevel=2)
-    for ep in eps:
+    seen: set[str] = set()
+    for ep in sorted(eps, key=lambda ep: not _builtin(ep)):  # built-ins first
+        value = getattr(ep, "value", None)
+        if value is not None and value in seen:
+            continue  # one module:attribute, as an editable install beside a wheel
+        if value is not None:
+            seen.add(value)
         try:
             plugin = ep.load()
         except Exception as err:  # a broken plugin must not break sverify
-            warnings.warn(
-                f"{GROUP} entry point {ep.name!r} did not load: {err}",
-                ProfilePluginWarning,
-                stacklevel=2,
-            )
+            msg = f"{GROUP} entry point {ep.name!r} ({_dist(ep)}) did not load: {err}"
+            warnings.warn(msg, ProfilePluginWarning, stacklevel=2)
+            blocked.setdefault(ep.name.lower(), msg)
+            failed.add(ep.name.lower())
             continue
         if not isinstance(plugin, ProfilePlugin):
             warnings.warn(
@@ -335,8 +469,52 @@ def plugins() -> dict[str, ProfilePlugin]:
                 stacklevel=2,
             )
             continue
-        found.setdefault(plugin.engine, []).append(plugin)
-    return {e: _merged(ps) for e, ps in sorted(found.items())}
+        e = plugin.engine
+        if e in found and not _builtin(source[e]):
+            msg = (
+                f"{_dist(source[e])} and {_dist(ep)} both register the engine {e!r}; "
+                "an engine has one record, so uninstall one of them"
+            )
+            warnings.warn(msg, ProfilePluginWarning, stacklevel=2)
+            blocked[e] = msg
+            continue
+        found[e], source[e] = plugin, ep
+    for e in blocked:
+        found.pop(e, None)
+    return _Registry(found, blocked, failed)
+
+
+def _engine_extras() -> dict[str, str]:
+    """The extras of sverify named for the engine package they install, with
+    that package's module (`polars`: `sverify-polars`, so `sverify_polars`),
+    read from sverify's own metadata."""
+    import re
+    from importlib.metadata import PackageNotFoundError, requires
+
+    try:
+        reqs = requires("sverify") or []
+    except PackageNotFoundError:
+        return {}
+    found = (re.match(r"sverify-([\w-]+).*extra *== *['\"]([\w-]+)['\"]", r) for r in reqs)
+    return {m.group(2): f"sverify_{m.group(1)}" for m in found if m and m.group(1) == m.group(2)}
+
+
+def not_installed(name: object) -> ImportError | None:
+    """The error for a name of an engine sverify installs as an extra, where
+    the engine's package or a module it runs on is missing: it names the
+    extra. None for any other name."""
+    from importlib.util import find_spec
+
+    if not isinstance(name, str) or (module := _engine_extras().get(name.lower())) is None:
+        return None
+    p = dict.get(plugins(), name.lower())  # a record that did not load is None here
+    # A package that is installed but registers no plugin is a broken
+    # install (`profiles.MISSING_BUILTINS`), which no extra fixes.
+    own = p.runtime.modules if p is not None and p.runtime else ()
+    modules = (*(own or (name.lower(),)), module) if p is not None else (module,)
+    if all(find_spec(m) is not None for m in modules):
+        return None
+    return ImportError(f"engine {name!r} is not installed: pip install 'sverify[{name.lower()}]'")
 
 
 def sql_front_ends() -> dict[str, tuple[ProfilePlugin, SQLFrontEnd]]:
@@ -350,6 +528,7 @@ def sql_front_end(dialect: str) -> tuple[ProfilePlugin, SQLFrontEnd]:
     Raises:
         ValueError: No installed package reads it; the message lists those that do.
     """
+    plugins().get(dialect)  # an engine two records claim raises here
     found = sql_front_ends()
     if dialect not in found:
         names = ", ".join(repr(n) for n in sorted(found)) or "none installed"
@@ -380,10 +559,17 @@ def front_end_label(dialect: str) -> str:
 
 def find(engine: Any) -> ProfilePlugin | None:
     """The installed engine `engine` names: by name (any case), or a session
-    an engine recognises (`ProfilePlugin.session`)."""
+    an engine recognises (`Runtime.session`)."""
     if isinstance(engine, str):
         return plugins().get(engine.lower())
-    return next((p for p in plugins().values() if p.session and p.session(engine)), None)
+    return next(
+        (
+            p
+            for p in plugins().values()
+            if p.runtime is not None and p.runtime.session and p.runtime.session(engine)
+        ),
+        None,
+    )
 
 
 #: What a sink records about the engine and the release that wrote a state
@@ -403,7 +589,8 @@ def runtime(engine: Any) -> dict[str, str | None]:
     out["engine"] = plugin.engine if plugin else (engine if isinstance(engine, str) else None)
     if plugin is None:
         return out
-    for module in plugin.modules or (plugin.engine,):
+    modules = plugin.runtime.modules if plugin.runtime is not None else ()
+    for module in modules or (plugin.engine,):
         try:
             out["engine_version"] = version(module.split(".")[0])
             break
@@ -430,7 +617,11 @@ def checker() -> Path | None:
         ValueError: Two profiles name different checkers: neither is a
             superset of the other, so set `SVERIFY_CHECKER`.
     """
-    named = {e: Path(p.checker) for e, p in plugins().items() if p.checker is not None}
+    named = {
+        e: Path(p.profile.checker)
+        for e, p in plugins().items()
+        if p.profile is not None and p.profile.checker is not None
+    }
     paths = set(named.values())
     if len(paths) > 1:
         raise ValueError(
@@ -452,5 +643,6 @@ def check_declared_types(expr: Any) -> None:
         if backend is None or hasattr(backend, "_sverify_connection"):
             continue
         plugin = plugins().get(str(getattr(backend, "name", "")).lower())
-        if plugin is not None and plugin.refuse_declared_types is not None:
-            plugin.refuse_declared_types(backend, op)
+        runtime = plugin.runtime if plugin is not None else None
+        if runtime is not None and runtime.refuse_declared_types is not None:
+            runtime.refuse_declared_types(backend, op)

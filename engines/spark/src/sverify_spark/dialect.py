@@ -71,9 +71,9 @@ result is the Lean value, checked on a local Spark session by
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 from sverify._plan_read import capture_groups, quantile_fraction
 from sverify._unsupported import DUCKDB_ONLY, ISSUE_1725
@@ -297,6 +297,13 @@ class SparkDialect(Dialect):
     smallest_modes: ClassVar[bool] = True
     # The checker's engine plan, its aggregate shims written (#2902).
     engine_plan: ClassVar[bool] = True
+    # Spark tables have no row order, so ties and the rows of a `LIMIT` are open.
+    rows: ClassVar[Literal["sequence", "multiset"]] = "multiset"
+    # Never NULL too, by spark-current-timestamp-per-query's probe (ruling 395, W5).
+    context_native: ClassVar[Mapping[str, tuple[str, str]]] = {
+        "now": ("current_timestamp()", "timestamp[us, tz=UTC]"),
+        "today": ("current_date()", "date32[day]"),
+    }
 
     # The widest flat `UNION ALL` written for Spark. Spark reads one as a
     # left-deep chain, and its analyzer (`DeduplicateRelations`) recurses once

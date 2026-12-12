@@ -54,7 +54,7 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
     the context's schema where it or a SQL step of it (`sverify.sql`) reads
     the context, else None. `ibis.now()` and `ibis.today()` stay as they are
     under a `semantics`, or with tables of a backend, whose engine has no
-    fact for them (`ProfilePlugin.context_fact`): the producer then refuses
+    fact for them (`Profile.context_fact`): the producer then refuses
     them, as before. Where the engine's plugin sets `context_refused` (Polars)
     it refuses them itself, citing the engine fact.
 
@@ -104,7 +104,7 @@ def of_ibis(expr: ir.Table, semantics: str) -> tuple[ir.Table, ibis.Schema | Non
 
 def _refuse_per_call(op: Any, fact: str) -> None:
     """Refuse `ibis.now()` or `ibis.today()` where the engine's Ibis backend
-    gives each call a value of its own (`ProfilePlugin.context_refused`), with
+    gives each call a value of its own (`Profile.context_refused`), with
     the producer's reason and the engine fact: one query can read several
     values where the context holds one.
 

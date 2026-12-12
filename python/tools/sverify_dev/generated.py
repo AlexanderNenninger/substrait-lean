@@ -25,6 +25,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from sverify import _engines
+
 ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -144,6 +146,15 @@ def _spark_replay() -> str:
     return "\n".join(spark_replay.summary_lines(spark_replay.stored_ledgers()))
 
 
+def _shims(engine: str) -> Callable[[], str]:
+    def render() -> str:
+        from sverify_dev import realizability
+
+        return realizability.shims_block(engine, realizability.table()[engine])
+
+    return render
+
+
 def _profile_diff() -> str:
     from sverify_dev import profile_diff
 
@@ -160,6 +171,11 @@ TABLES = (
     Generated("catalogue-stats", ROOT / "catalogue" / "FINDINGS.md", _catalogue_stats, "stats"),
     Generated("coverage", ROOT / "docs" / "coverage.md", _coverage, "coverage"),
     Generated("realizability", ROOT / "docs" / "realizability.md", _realizability),
+    *(
+        Generated(f"{e}-shims", ROOT / "docs" / f"engine-{e}.md", _shims(e), "shims")
+        for e in _engines.translations()
+        if (ROOT / "docs" / f"engine-{e}.md").exists()
+    ),
     Generated("upstream-report", ROOT / "docs" / "upstream" / "REPORT.md", _upstream_report),
     Generated("ledger", ROOT / "docs" / "ledger.md", _ledger),
     Generated("duckdb-replay", _facts("duckdb"), _duckdb_replay, "slt"),

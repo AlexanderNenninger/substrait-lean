@@ -23,13 +23,13 @@ from collections.abc import Mapping, Sequence
 # An engine built from main beside PyPI's sverify of the same version number
 # fails deep inside sverify with a TypeError (#1585): check the interface first.
 from importlib.metadata import version as _version
-from typing import Any, Literal
+from typing import Any
 
 from ibis.backends.sql.datatypes import PySparkType
 
 from sverify import _meta
 
-if getattr(_meta, "PLUGIN_API", None) != 7:
+if getattr(_meta, "PLUGIN_API", None) != 8:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
         f"needs a sverify of its own build, found sverify {_meta.VERSION}: "
@@ -37,7 +37,7 @@ if getattr(_meta, "PLUGIN_API", None) != 7:
     )
 
 from sverify._unsupported import ISSUE_2849, MIN_MOD_GUARD, RANGE_GUARD
-from sverify.profiles import Finite, ProfilePlugin, Setting, SQLFrontEnd
+from sverify.profiles import Finite, Profile, ProfilePlugin, Setting, SQLFrontEnd
 from sverify_spark.store import SparkStore
 
 #: The settings Spark's profile assumes.
@@ -211,11 +211,6 @@ def _dialect() -> Any:
     return SPARK
 
 
-#: What the runner writes for the rows (`ProfilePlugin.rows`): Spark tables have
-#: no row order, so ties and the rows of a `LIMIT` are open.
-ROWS: Literal["sequence", "multiset"] = "multiset"
-
-
 def _lift(query: str, schemas: Any, semantics: str) -> Any:
     """Spark's SQL lifted to a plan (`sverify_spark.sql`, no JVM), under the
     profile `semantics` names (`"spark"` or `"portable"`)."""
@@ -232,31 +227,36 @@ def _assumed(s: Setting) -> str:
 #: What Spark's SQL is read as (C1): the version and every setting the profile assumes.
 ASSUMES = "Spark 4.3.0 SQL under " + ", ".join(_assumed(s) for s in SETTINGS)
 
+
+class SparkRuntime(SparkStore):
+    """Spark's runtime: its store and its runs (`sverify.profiles.Runtime`)."""
+
+    version = staticmethod(_version)
+    restore = staticmethod(_restore)
+    run = staticmethod(_run)
+    session = staticmethod(_is_session)
+    modules = ("pyspark",)
+    read_settings = staticmethod(_read_settings)
+
+
 #: Spark's plugin, registered under the entry-point group `sverify.profiles`.
 PLUGIN = ProfilePlugin(
     "spark",
-    context_fact="spark-current-timestamp-per-query",
-    # Never NULL too, by the same fact's probe (ruling 395, W5).
-    context_native={
-        "now": ("current_timestamp()", "timestamp[us, tz=UTC]"),
-        "today": ("current_date()", "date32[day]"),
-    },
-    sql=SQLFrontEnd("spark", _lift, assumes=ASSUMES, types=PySparkType),
-    store=SparkStore,
     title="Spark",
-    profile=True,
-    translation="sverify's Spark SQL writer, with shims where Spark differs from the "
-    "reference, proved against Spark's facts (Rel.spark_sound) and tested against "
-    "the reference",
-    settings=SETTINGS,
-    installed_version=_version,
-    restore=_restore,
-    runner=_run,
-    rows=ROWS,
-    session=_is_session,
-    modules=("pyspark",),
-    read_settings=_read_settings,
+    profile=Profile(
+        context_fact="spark-current-timestamp-per-query",
+        translation="sverify's Spark SQL writer, with shims where Spark differs from the "
+        "reference, proved against Spark's facts (Rel.spark_sound) and tested against "
+        "the reference",
+        settings=SETTINGS,
+        shim_text={
+            "null_order": "NULLs sorted as the reference sorts them",
+            "agg_nulls": "FIRST and LAST written to skip NULLs",
+        },
+    ),
     dialect=_dialect,
+    sql=SQLFrontEnd("spark", _lift, assumes=ASSUMES, types=PySparkType),
+    runtime=SparkRuntime,
     refuses={
         "sverify_raise": (
             "Spark's SQL of the date guards exhausts its JVM's heap (a date from columns "
@@ -296,10 +296,6 @@ PLUGIN = ProfilePlugin(
     # The variance over a frame: Spark's own `VAR_*` and `STDDEV_*` (spark-var-stddev),
     # and `string_agg` in the window's order (spark-string-agg).
     window_functions=frozenset({"variance", "std_dev", "string_agg"}),
-    shim_text={
-        "null_order": "NULLs sorted as the reference sorts them",
-        "agg_nulls": "FIRST and LAST written to skip NULLs",
-    },
 )
 
 __all__ = ["PLUGIN", "SETTINGS"]
