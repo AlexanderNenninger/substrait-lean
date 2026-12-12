@@ -416,7 +416,7 @@ def route_json(r: Route) -> Json:
         "class": r.cls,
         "evidence": r.evidence,
         **cited,
-        "semantics": r.profile,
+        "semantics": r.semantics,
         "why": r.why,
         "deterministic": r.deterministic,
         # D70: only on a run that is on an unprobed version in the range.

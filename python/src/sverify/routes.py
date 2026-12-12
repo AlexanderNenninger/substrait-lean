@@ -236,7 +236,7 @@ class Route:
     taken: Taken | None
     """The route taken; `"unverified"` for a plan that is not proved, run
     with `unverified=True`; None when the plan is refused."""
-    profile: str
+    semantics: str
     """The profile the proof the run relies on is under: the engine's own
     for `"native"`, `"transfer"` and `"recheck"`, `"portable"` for
     `"translated"`; for a refusal, the profile the plan was verified under."""

@@ -163,7 +163,7 @@ class Meaning:
     on DuckDB cites, and the portable route's is shown beside it
     ([engine profiles](https://github.com/AlexanderNenninger/sverify/blob/main/docs/engine-profiles.md))."""
 
-    profile: str
+    semantics: str
     """The engine whose profile the plan's meaning is under."""
     proved: bool
     """Every postcondition holds on every result that profile allows."""
@@ -196,7 +196,7 @@ class Meaning:
             return None
         opts = j.get("options") or []
         return cls(
-            profile=j["profile"],
+            semantics=j["profile"],
             proved=bool(j.get("ok"))
             and all(e.get("proved", False) for e in j.get("ensures") or []),
             with_checks=bool(j.get("with_checks")),
@@ -215,12 +215,12 @@ class Meaning:
             why = f": {', '.join(self.open)} allow more" if self.open else ""
             if self._any_value:
                 why += f"; at {', '.join(self._any_value)}, {self._any_value_label}"
-            return f"under {self.profile}'s own profile: not proved{why}"
+            return f"under {self.semantics}'s own profile: not proved{why}"
         checks = " with checks (the assumed issues, on the data)" if self.with_checks else ""
         if portable:
-            return f"under {self.profile}'s own profile: proved{checks}"
+            return f"under {self.semantics}'s own profile: proved{checks}"
         return (
-            f"under {self.profile}'s own profile: proved{checks}, though not on the portable "
+            f"under {self.semantics}'s own profile: proved{checks}, though not on the portable "
             "route, which runs rest on"
         )
 
@@ -229,12 +229,12 @@ class Meaning:
         reference's beside it."""
         if self.proved:
             checks = " with checks (the assumed issues, on the data)" if self.with_checks else ""
-            head = f"verdict under {self.profile}'s own profile: proved{checks}"
+            head = f"verdict under {self.semantics}'s own profile: proved{checks}"
         else:
             why = f": {', '.join(self.open)} allow more" if self.open else ""
             if self._any_value:
                 why += f"; at {', '.join(self._any_value)}, {self._any_value_label}"
-            head = f"verdict under {self.profile}'s own profile: not proved{why}"
+            head = f"verdict under {self.semantics}'s own profile: not proved{why}"
         tail = "proved" if self._portable else "not proved"
         return f"{head}; under the portable semantics: {tail}"
 
@@ -2178,7 +2178,7 @@ class Report:
             refused = routes.Route(
                 engine=engine,
                 taken=None,
-                profile=chosen.profile if chosen is not None else self.semantics,
+                semantics=chosen.semantics if chosen is not None else self.semantics,
                 why=(
                     f"{len(nodes)} node(s) of the streaming plan run on the in-memory engine "
                     f"(streaming='require'): "

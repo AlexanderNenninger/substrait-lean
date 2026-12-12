@@ -189,7 +189,7 @@ def test_reference_reads_as_portable_only_in_the_formats_before_1_0() -> None:
     assert v3["format"] == 3 and v3["semantics"] == "reference"
     report = sv.Report.from_json(v3)
     assert report.semantics == "portable"
-    assert {r.profile for r in report.routes.values()} == {"portable"}
+    assert {r.semantics for r in report.routes.values()} == {"portable"}
     now = json.loads(report.to_json())
     route = next(iter(now["routes"]))
     said = {
@@ -198,7 +198,7 @@ def test_reference_reads_as_portable_only_in_the_formats_before_1_0() -> None:
         "routes": {route: {**now["routes"][route], "semantics": "reference"}},
     }
     read = sv.Report.from_json(said)
-    assert read.semantics == "reference" and read.routes[route].profile == "reference"
+    assert read.semantics == "reference" and read.routes[route].semantics == "reference"
 
 
 def test_sink_record_profile(tmp_path: Path) -> None:

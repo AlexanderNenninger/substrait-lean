@@ -42,7 +42,7 @@ def stored_by(v, **fields: Any) -> Stored:
     stored = Stored(
         "x@v1",
         "x",
-        plan_digest(v.plan, profile=v.profile),
+        plan_digest(v.plan, semantics=v.semantics),
         dict(v.pipeline.lineage("t")),
         v.pipeline.digests("t"),
         v.table.to_pyarrow(),
@@ -108,16 +108,16 @@ def test_the_same_plan_under_two_profiles_is_recomputed_and_names_both() -> None
     stored = under_duckdb(lambda t: positive(t))
     assert stored.semantics == "portable"
     v = view("duckdb", lambda t: positive_as_duckdb(t), resume=stored)
-    assert v.profile == "duckdb"
+    assert v.semantics == "duckdb"
     assert v.resumed is not None and v.resumed.startswith("computed:")
     assert "semantics='portable'" in v.resumed and "semantics='duckdb'" in v.resumed
 
 
 def test_the_profile_is_a_component_of_the_digest_unless_it_is_the_reference() -> None:
     plan = view("duckdb", lambda t: positive(t)).plan
-    assert plan_digest(plan, profile="portable") == plan_digest(plan)
-    assert plan_digest(plan, profile="duckdb") != plan_digest(plan)
-    assert plan_digest(plan, profile="duckdb") != plan_digest(plan, profile="polars")
+    assert plan_digest(plan, semantics="portable") == plan_digest(plan)
+    assert plan_digest(plan, semantics="duckdb") != plan_digest(plan)
+    assert plan_digest(plan, semantics="duckdb") != plan_digest(plan, semantics="polars")
 
 
 @pytest.mark.parametrize("engine", ["duckdb", "polars"])

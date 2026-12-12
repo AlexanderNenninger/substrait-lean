@@ -29,7 +29,7 @@ def test_native_and_reference(con) -> None:
     for engine in ("duckdb", "polars"):
         out = report.run(con, engine, route="auto")
         r = report.routes[engine]
-        assert r.taken == "translated" and r.profile == "portable", r
+        assert r.taken == "translated" and r.semantics == "portable", r
         assert sorted(out.column("j").to_pylist()) == [-6, 3, 4]
     assert "route on polars: exact" in report.details()
     duck = sv.verify("SELECT k, i % 3 AS m FROM t", tables={"t": t}, semantics="duckdb")
@@ -659,3 +659,20 @@ def test_polars_routes_corr_as_duckdb_does(grouped, bounded) -> None:
     assert route.refused == report.route("duckdb").refused, route.why
     if bounded:
         assert route.taken is not None
+
+
+def test_a_route_and_a_meaning_say_semantics():
+    """#3390, F405: `Route.profile` and `Meaning.profile` are `semantics`, as the
+    report's JSON already says; the old names raise."""
+    import dataclasses
+
+    from sverify.types import Meaning, Route
+
+    route = Route("duckdb", "native", "duckdb", "why")
+    assert route.semantics == "duckdb"
+    with pytest.raises(AttributeError, match="profile"):
+        getattr(route, "profile")  # noqa: B009
+    with pytest.raises(TypeError, match="profile"):
+        Route("duckdb", "native", why="why", profile="duckdb")  # type: ignore[call-arg]
+    names = {f.name for f in dataclasses.fields(Meaning)}
+    assert "semantics" in names and "profile" not in names

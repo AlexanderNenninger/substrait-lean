@@ -55,7 +55,7 @@ def report() -> sv.Report:
         semantics="spark",
     )
     assert r.verdict == sv.Verdict.PROVED_WITH_CHECKS and r.semantics == "portable", str(r)
-    assert r.meaning is not None and r.meaning.profile == "spark"
+    assert r.meaning is not None and r.meaning.semantics == "spark"
     return r
 
 

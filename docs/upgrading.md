@@ -12,6 +12,10 @@ Pass input tables to `sv.sql` in a mapping: `sv.sql(query, orders=orders)` becom
 `sv.sql(query, tables={"orders": orders})`. Keys such as `name` and `dialect` are then
 ordinary table names. A step inside `pipe` still takes its inputs from the pipeline.
 
+A route and a report's meaning name the profile their proof is under `semantics`, as
+`Report.semantics` and the report's JSON already do: `route.profile` becomes
+`route.semantics`, and `report.meaning.profile` becomes `report.meaning.semantics`.
+
 ## From 0.9 to 0.10
 
 0.10.0 keeps no deprecated alias: an old spelling raises, and
