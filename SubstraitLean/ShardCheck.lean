@@ -136,6 +136,31 @@ def reads : Expr → List Nat
   | .ifThen c t e => reads c ++ reads t ++ reads e
   | .hof _ l _ => reads l
 
+/-- `reads e ++ acc` (`readsAppend_eq`), which copies no list: `reads` appends
+each left operand's list, so on a chain of `OR`s nested on the left
+(`x IN (...)`) it copied the chain's again at every level (#1902). -/
+def readsAppend : Expr → List Nat → List Nat
+  | .lit _, acc => acc
+  | .field i, acc => i :: acc
+  | .un _ a, acc => readsAppend a acc
+  | .bin _ a b, acc => readsAppend a (readsAppend b acc)
+  | .ifThen c t e, acc => readsAppend c (readsAppend t (readsAppend e acc))
+  | .hof _ l _, acc => readsAppend l acc
+
+theorem readsAppend_eq : ∀ (e : Expr) (acc : List Nat), readsAppend e acc = reads e ++ acc
+  | .lit _, _ | .field _, _ => rfl
+  | .un _ a, acc => by simp [readsAppend, reads, readsAppend_eq a]
+  | .bin _ a b, acc => by simp [readsAppend, reads, readsAppend_eq a, readsAppend_eq b]
+  | .ifThen c t e, acc => by
+    simp [readsAppend, reads, readsAppend_eq c, readsAppend_eq t, readsAppend_eq e]
+  | .hof _ l _, acc => by simp [readsAppend, reads, readsAppend_eq l]
+
+/-- `reads`, as compiled code runs it (`reads_csimp`). -/
+def readsFast (e : Expr) : List Nat := readsAppend e []
+
+@[csimp] theorem reads_csimp : @reads = @readsFast := by
+  funext e; simp [readsFast, readsAppend_eq]
+
 /-- The source of a `CASE` that takes one of two branches: a key is exact; exact with exact is
 exact, exact with `bounded j` is `bounded j`, `bounded j` with itself is `bounded j`, and everything
 else is `unbounded`. -/
