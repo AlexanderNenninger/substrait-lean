@@ -53,7 +53,8 @@ done
 # `-Kcheck_generated=true` would ship them as `sorry`. An editable install
 # builds them unchecked (python/hatch_build.py), so `--editable` skips this.
 if [ -n "$wheel" ]; then
-  uv run --isolated --no-project ${python[@]+"${python[@]}"} --with "sverify @ $wheel" python -c '
+  # Without `SVERIFY_CHECKER`, so the wheel's own checker answers.
+  env -u SVERIFY_CHECKER uv run --isolated --no-project ${python[@]+"${python[@]}"} --with "sverify @ $wheel" python -c '
 import sys
 from sverify._checker import generated_proofs
 if not generated_proofs():

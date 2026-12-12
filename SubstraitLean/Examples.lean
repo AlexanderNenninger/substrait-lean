@@ -46,7 +46,6 @@ import SubstraitLean.Engine
 import SubstraitLean.ContractCheck
 import SubstraitLean.ProvedOn
 import Sverify.Polars.OpenSums
-import SubstraitLean.Statements
 import Sverify.Core.FloatExact
 import Sverify.Core.FloatMoments
 import Sverify.Polars.Runs
