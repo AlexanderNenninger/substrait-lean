@@ -126,6 +126,7 @@ locally, `git checkout` its file again.
 | `duckdb-replay` | `engines/duckdb/facts/README.md`, the replay totals and table |
 | `polars-replay` | `engines/polars/facts/README.md`, the replay totals and table |
 | `spark-replay` | `engines/spark/facts/README.md`, the replay totals and table |
+| `spark-evidence` | `engines/spark/facts/README.md`, the evidence table |
 
 A test ([`test_development_doc.py`](../python/tests/test_development_doc.py))
 keeps this table equal to the registry's `TABLES`.
