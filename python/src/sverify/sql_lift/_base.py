@@ -97,23 +97,47 @@ class Profile:
     """
 
     name: str
-    overflow: str = "ERROR"
-    on_division_by_zero: str = "ERROR"
-    min_mod_neg_one: str = "ZERO"
-    float_division_by_zero: str = "ERROR"
-    domain_error: str = "ERROR"
-    log_zero: str = "ERROR"
-    corr_degenerate: str = "NULL"
+    overflow: str
+    on_division_by_zero: str
+    min_mod_neg_one: str
+    float_division_by_zero: str
+    domain_error: str
+    log_zero: str
+    corr_degenerate: str
 
 
-DUCKDB = Profile(
-    "duckdb",
+#: The (group, option) of Lean's option table each `Profile` field reads.
+_OPTIONS = {
+    "overflow": ("int.arith", "overflow"),
+    "on_division_by_zero": ("int.div", "on_division_by_zero"),
+    "min_mod_neg_one": ("int.mod", "min_mod_neg_one"),
+    "float_division_by_zero": ("fp.div", "on_division_by_zero"),
+    "domain_error": ("fp.elem", "on_domain_error"),
+    "log_zero": ("fp.log", "on_log_zero"),
+    "corr_degenerate": ("agg.stat", "stat_degenerate"),
+}
+
+
+def _reference(group: str, option: str) -> str:
+    """The reference's behaviour at `option` in `group`: its default where a
+    plan may ask for another."""
+    c = _functions.choice("reference", group, option)
+    (behaviour,) = c.default or c.behaviours
+    return behaviour
+
+
+PORTABLE = Profile("portable", **{f: _reference(*go) for f, go in _OPTIONS.items()})
+#: DuckDB's own value where its table leaves several (`log_zero`,
+#: `corr_degenerate`, `loose`) or reads another than the reference's. Its `/` by
+#: zero keeps the reference's: D76 asks for a nonzero divisor.
+DUCKDB = dataclasses.replace(
+    PORTABLE,
+    name="duckdb",
     min_mod_neg_one="ERROR",
     domain_error="NAN",
     log_zero="MINUS_INFINITY",
     corr_degenerate="NAN",
 )
-PORTABLE = Profile("portable")
 
 
 #: The `IS` predicates (`IS [NOT] NULL`, `IS [NOT] TRUE`, `ISNULL`, `IS [NOT]

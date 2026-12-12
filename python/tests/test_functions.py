@@ -14,6 +14,7 @@ from sverify import _functions as fns
 from sverify import _lean_tables
 from sverify._engines import DIALECTS as SQL_DIALECTS
 from sverify.engine import checker_path
+from sverify.sql_lift import _base as lift_base
 from sverify_duckdb.sql import DUCKDB_SQL
 
 
@@ -167,26 +168,20 @@ def test_each_profile_states_its_own_double_to_decimal(engine: str, status: str)
     assert rows == [status]
 
 
-@pytest.mark.parametrize("group", ["fp.pow", "fp.atan2", "fp.elem", "fp.log"])
-def test_lift_profiles_agree(group: str) -> None:
-    """The options the lift writes are its profile's choice: one DuckDB's table
-    allows, the reference's default. A `loose` row only bounds the lift: DuckDB's
-    `on_log_zero` is loose, as its elementary functions are an engine extra
-    (`duckdb-R15-math-domain`), which `test_duckdbs_log_of_zero_is_its_fact` pins.
-    The lift's `DUCKDB` is a verification semantics, where D76 asks for a nonzero
-    divisor, so Lean's `IEEE` row for `fp.div` is DuckDB's engine fact, not the lift's."""
-    for name, p in DUCKDB_SQL.profiles.items():
-        fixed = {"on_domain_error": p.domain_error, "on_log_zero": p.log_zero}
-        for option in fns.groups()[group]:
-            if option not in fixed:
-                continue
-            # The portable lift's choices are the reference profile's rows.
-            c = fns.choice("reference" if name == "portable" else name, group, option)
-            if name == "portable":
-                assert (fixed[option],) == c.default, (name, option)
-            else:
-                # An `any` row lists no behaviours: every one the core allows.
-                assert fixed[option] in (c.behaviours or fns.options()[option].core), (name, option)
+def test_the_duckdb_lift_is_one_of_duckdbs_choices() -> None:
+    """The DuckDB lift's behaviour at each option is one DuckDB's table allows:
+    its own where the table leaves several (`log_zero`, `corr_degenerate`, both
+    engine extras; `test_duckdbs_log_of_zero_is_its_fact` pins the first). The
+    portable lift is the reference's choices (`sql_lift._base.PORTABLE`). The
+    DuckDB lift is a verification semantics, where D76 asks for a nonzero
+    divisor, so Lean's `IEEE` row for `fp.div` is DuckDB's engine fact, not the
+    lift's."""
+    duckdb = DUCKDB_SQL.profiles["duckdb"]
+    for field, (group, option) in lift_base._OPTIONS.items():
+        if field == "float_division_by_zero":
+            continue
+        c = fns.choice("duckdb", group, option)
+        assert getattr(duckdb, field) in (c.behaviours or fns.options()[option].core), field
 
 
 @needs_repo
