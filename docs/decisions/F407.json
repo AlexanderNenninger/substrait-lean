@@ -1,0 +1,16 @@
+{
+  "id": "F407",
+  "date": "2026-12-12",
+  "decided_by": "fable",
+  "scope": "architecture",
+  "status": "in-force",
+  "summary": "The three engine-name branches left by #3390 item 4 get no ProfilePlugin field for 1.0. `report._lowered_exactly`'s Polars test stays, as ruling 282 Q2's phasing. D50's eager AND/OR test in `plan_json.logical` and `contracts._OWN_VERDICT` (ruling 375 S1) state one fact, the semantics whose verdict a native run realizes: a native run realizes none of the frontend's guards, so its plan keeps the core's eager connectives, sound for any engine and exact for DuckDB's projections. That fact gets one name, written once, which `logical` and `_LIFTED` read. It does not point at `profiles.SQL_DIALECT`, a parameter's default that names a dialect.",
+  "issues": [
+    3390
+  ],
+  "prs": [
+    3526
+  ],
+  "source": "fable-ruling-407-3390-engine-name-branches.md",
+  "note": "Asked by the #3390 author, with reviewer A's analysis agreeing. Redirects the proposal to point the branches at SQL_DIALECT once #3520 lands: a default and a capability share a value today but change for different reasons. A \"duckdb\" literal that is a dialect default reads SQL_DIALECT; one that names the native-verdict semantics reads the new name. A plugin field earns its place when a second engine's semantics gets a native, own-verdict path. Evidence: engines/duckdb/facts/duckdb-exec-short-circuit.json. No D-number; no result changes."
+}
