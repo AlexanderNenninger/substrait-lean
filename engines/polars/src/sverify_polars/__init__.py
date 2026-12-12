@@ -22,12 +22,12 @@ from importlib.metadata import version as _version
 from importlib.util import find_spec
 from typing import Any, Literal
 
-from sverify import _meta
+from sverify import profiles as _profiles
 
-if getattr(_meta, "PLUGIN_API", None) != 9:
+if getattr(_profiles, "PLUGIN_API", None) != 9:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
-        f"needs a sverify of its own build, found sverify {_meta.VERSION}: "
+        f"needs a sverify of its own build, found sverify {_version('sverify')}: "
         "install both from the same release (`pip install -U sverify sverify-polars`)"
     )
 

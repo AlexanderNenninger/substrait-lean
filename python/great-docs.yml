@@ -300,6 +300,10 @@ reference:
       - profiles.Setting
       - profiles.SQLFrontEnd
       - profiles.plugins
+      - profiles.PLUGIN_API
+      - profiles.WEIGHT
+      - profiles.MERGE_A
+      - profiles.MERGE_B
 
   - title: Errors
     desc: >

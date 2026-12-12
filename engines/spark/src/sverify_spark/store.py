@@ -20,8 +20,7 @@ import pyarrow as pa
 
 from sverify._parts import Backend, Lazy, Part, PartsStore
 from sverify._scan import Scan, local_path
-from sverify._store import MERGE_A, MERGE_B
-from sverify._weighted import WEIGHT
+from sverify.profiles import MERGE_A, MERGE_B, WEIGHT
 from sverify_duckdb.scan import read_scan
 from sverify_duckdb.weighted import WeightedSQL
 

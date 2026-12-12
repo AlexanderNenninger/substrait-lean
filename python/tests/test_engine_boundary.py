@@ -54,7 +54,6 @@ PRIVATE = frozenset(
         ("sverify", "_case_tables"),
         ("sverify", "_decimals"),
         ("sverify", "_duckdb"),
-        ("sverify", "_meta"),
         ("sverify", "_plan_read"),
         ("sverify", "_support"),
         ("sverify", "black_box"),
@@ -74,12 +73,8 @@ PRIVATE = frozenset(
         ("sverify._scan", "Native"),
         ("sverify._scan", "Resident"),
         ("sverify._scan", "Scan"),
-        ("sverify._scan", "_q"),
         ("sverify._scan", "local_path"),
         ("sverify._scan", "widens"),
-        ("sverify._store", "MERGE_A"),
-        ("sverify._store", "MERGE_B"),
-        ("sverify._store", "State"),
         ("sverify._support", "DUCKDB_ONLY"),
         ("sverify._unsupported", "DECIMAL_38_38"),
         ("sverify._unsupported", "DECIMAL_MOD_38"),
@@ -90,15 +85,6 @@ PRIVATE = frozenset(
         ("sverify._unsupported", "RANGE_GUARD"),
         ("sverify._unsupported", "Unsupported"),
         ("sverify._unsupported", "unstated_sort"),
-        ("sverify._weighted", "WEIGHT"),
-        ("sverify._weighted", "_ROW"),
-        ("sverify._weighted", "_call"),
-        ("sverify._weighted", "_indices"),
-        ("sverify._weighted", "_is_in"),
-        ("sverify._weighted", "_q"),
-        ("sverify._weighted", "concat"),
-        ("sverify._weighted", "negative"),
-        ("sverify._weighted", "rows_of"),
         ("sverify.black_box", "BlackBox"),
         ("sverify.engine", "_check_calendar_view"),
         ("sverify.engine", "_rename_tables"),
@@ -170,6 +156,8 @@ def test_the_core_imports_no_engine_package():
 
 
 def _public(module: str, name: str) -> bool:
+    if f"{module}.{name}" in PUBLIC:  # a public module, imported by name
+        return True
     if module not in PUBLIC or name.startswith("_"):
         return False
     return name in getattr(importlib.import_module(module), "__all__", ())

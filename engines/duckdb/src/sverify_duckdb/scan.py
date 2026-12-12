@@ -20,7 +20,7 @@ from urllib.parse import urlparse
 
 import pyarrow as pa
 
-from sverify._scan import Native, Scan, _q
+from sverify._scan import Native, Scan
 
 if TYPE_CHECKING:
     import duckdb
@@ -29,6 +29,12 @@ else:
 
 if TYPE_CHECKING:
     from sverify._scan import EqualityDelete
+
+
+def _q(name: str) -> str:
+    """A quoted DuckDB identifier."""
+    return '"' + name.replace('"', '""') + '"'
+
 
 #: The option names of `Storage` (delta-rs's) and the fields of DuckDB's S3 secret: the one
 #: table from a storage option to this engine.

@@ -32,23 +32,29 @@ from typing import Any, Literal
 import pyarrow as pa
 from ibis.backends.sql.datatypes import DuckDBType
 
-from sverify import _meta
+from sverify import profiles as _profiles
 
-if getattr(_meta, "PLUGIN_API", None) != 9:
+if getattr(_profiles, "PLUGIN_API", None) != 9:
     raise ImportError(
         f"{__name__.replace('_', '-')} {_version(__name__.replace('_', '-'))} "
-        f"needs a sverify of its own build, found sverify {_meta.VERSION}: "
+        f"needs a sverify of its own build, found sverify {_version('sverify')}: "
         "install both from the same release (`pip install -U sverify sverify-duckdb`)"
     )
 
 from sverify import _duckdb, black_box
-from sverify._scan import Resident, Scan, _q
-from sverify._store import State
+from sverify._scan import Resident, Scan
 from sverify._unsupported import MIN_MOD_GUARD, RANGE_GUARD
-from sverify._weighted import WEIGHT
-from sverify.profiles import Finite, Profile, ProfilePlugin, Runtime, Setting, SQLFrontEnd
+from sverify.profiles import (
+    WEIGHT,
+    Finite,
+    Profile,
+    ProfilePlugin,
+    Runtime,
+    Setting,
+    SQLFrontEnd,
+)
 from sverify_duckdb.declared import refuse_base_table
-from sverify_duckdb.scan import duckdb_types, reaches, read_scan
+from sverify_duckdb.scan import _q, duckdb_types, reaches, read_scan
 from sverify_duckdb.weighted import WeightedSQL, _same_rows
 
 #: The settings DuckDB's profile assumes.
@@ -193,6 +199,11 @@ def _dialect() -> Any:
     return DUCKDB
 
 
+type State = Any
+"""A weighted table as DuckDB's store holds it: a `Resident`, or an Arrow
+table where a merge was refused."""
+
+
 class DuckDBStore(WeightedSQL, Runtime[Any]):
     # Its handle: a table DuckDB holds (`Resident`), or an Arrow batch read in.
     """The state as a table DuckDB holds (`Resident`): merges leave their
@@ -234,8 +245,8 @@ class DuckDBStore(WeightedSQL, Runtime[Any]):
     def merge(
         self, plan: str, schema: pa.Schema, a: State, b: State, *, keep: bool
     ) -> State | pa.Table:
-        from sverify._store import MERGE_A, MERGE_B
         from sverify.engine import writer_plan
+        from sverify.profiles import MERGE_A, MERGE_B
         from sverify_duckdb import engine as duckdb_engine
 
         # The checker's engine plan, as every route to the writer takes (#2902):

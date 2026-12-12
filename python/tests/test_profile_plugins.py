@@ -323,7 +323,7 @@ def test_an_engine_beside_a_sverify_of_another_build_says_which_to_align(engine)
     import sys
 
     pytest.importorskip(f"sverify_{engine}")
-    code = f"from sverify import _meta; del _meta.PLUGIN_API\nimport sverify_{engine}\n"
+    code = f"from sverify import profiles; del profiles.PLUGIN_API\nimport sverify_{engine}\n"
     p = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert p.returncode != 0
     assert "ImportError" in p.stderr and "from the same release" in p.stderr
