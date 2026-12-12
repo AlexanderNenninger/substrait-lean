@@ -332,9 +332,10 @@ def test_a_proof_of_the_engine_s_model_names_its_facts(con) -> None:
 def test_the_class_and_the_refusals_are_the_checker_s(con) -> None:
     t = con.table("t")
     report = sv.verify(t.select("k"))
-    shim = {"group": "", "option": "b", "shim": "CASE"}
+    shim = {"group": "", "option": "b", "shim": "CASE", "text": "a CASE written"}
     r = _on_polars(report, cls="shim", evidence="tested", shims=[shim], facts=["polars-b"])
     assert (r.taken, r.cls, r.evidence, r.shims) == ("translated", "shim", "tested", ("b: CASE",))
+    assert r.shim_texts == ("a CASE written",)
     assert str(r).startswith("shim (") and str(r).endswith(
         "; evidence tested at 2.2.0 (facts polars-b)"
     )

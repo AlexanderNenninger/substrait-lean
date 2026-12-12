@@ -44,7 +44,6 @@ DUMMY = ProfilePlugin(
         versions=("1.2.0",),
         translation="the dummy writer, proved (DummyEngine.dummy_sound)",
         settings=(Setting("dummy_mode", ("strict",), "refuse", affects="every value"),),
-        shim_text={"dummy_shim": "a dummy rewrite"},
     ),
 )
 
@@ -95,7 +94,6 @@ def test_the_routes_take_it_in(installed: None) -> None:
     assert routes.profiles()["dummy"].versions == ("1.2.0",)
     assert DUMMY.profile is not None
     assert routes.translations()["dummy"] == DUMMY.profile.translation
-    assert routes.shim_text("dummy_shim") == "a dummy rewrite"
     assert routes.installed_version("dummy") == "1.2.3"
     assert routes.check_version("dummy", "1.2.0") is None
     with pytest.raises(EngineVersionError, match="probed at 1.2.0"):
