@@ -4039,7 +4039,7 @@ Found by sverify_dev.substrait_validator, the validation of every plan to_substr
 <span class="lg-dot lg-dot-settled">fixed upstream</span> delta-rs 1.6.6 bug fixed in 1.7.0
 
 
-`DeltaTable.history()` and `DeltaTable.alter.set_table_properties()` keep the GIL during object store requests. A server in the same Python process, such as moto's `ThreadedMotoServer`, never answers, and the call hangs. `optimize.compact`, `vacuum`, `create_checkpoint`, `merge` and `write_deltalake` release it and finish.
+`DeltaTable.history()` and `DeltaTable.alter.set_table_properties()` keep the GIL during object store requests. A server in the same Python process, such as moto's `ThreadedMotoServer`, never answers, and the call hangs. `optimize.compact`, `vacuum`, `create_checkpoint`, [merge](../reference/profiles.Runtime.md#sverify.profiles.Runtime.merge) and `write_deltalake` release it and finish.
 
 Reproduction:
 

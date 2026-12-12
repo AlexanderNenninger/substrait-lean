@@ -135,8 +135,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "name": "sverify",
     "description": "Contracts and incremental views, proved before they run, on DuckDB, Polars and Spark",
     "license": "MPL-2.0 AND Apache-2.0",
-    "url": "https://AlexanderNenninger.github.io/sverify",
-    "documentation": "https://AlexanderNenninger.github.io/sverify",
+    "url": "https://alexandernenninger.github.io/sverify",
+    "documentation": "https://alexandernenninger.github.io/sverify",
     "programmingLanguage": {
       "@type": "ComputerLanguage",
       "name": "Python"
@@ -150,14 +150,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       "@type": "WebSite",
       "name": "sverify"
     },
-    "url": "https://AlexanderNenninger.github.io/sverify/reference/sql.to_sql.html"
+    "url": "https://alexandernenninger.github.io/sverify/reference/sql.to_sql.html"
   }
 ]
 </script>
   <meta property="og:type" content="website">
   <meta property="og:title" content="sql.to_sql() – sverify (dev)">
   <meta property="og:description" content="SQL for a Substrait JSON plan, with the semantics Rel.eval gives it.">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/reference/sql.to_sql.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/reference/sql.to_sql.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="sql.to_sql() – sverify (dev)">
@@ -230,10 +230,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link active" href="../reference/index.html" aria-current="page"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -1271,6 +1282,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">cli.ExitCode</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.budget.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">cli.budget</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.github.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">cli.github</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.sarif.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">cli.sarif</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.junit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">cli.junit</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1383,6 +1418,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../reference/profiles.ProfilePlugin.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">profiles.ProfilePlugin</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/profiles.Profile.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">profiles.Profile</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/profiles.Runtime.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">profiles.Runtime</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -1627,7 +1674,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/AlexanderNenninger/sverify/blob/main/src/sverify/sql/core/_base.py#L6761-L6899" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/AlexanderNenninger/sverify/blob/main/src/sverify/sql/core/_base.py#L6779-L6911" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-Kind.FUNCTION">
 <div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="sig-class">sql</span><span class="op">.</span><span class="sig-name">to_sql</span>(</span>
@@ -1645,7 +1692,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="doc-text">
 <p>The result has the plan’s output names (<code>RelRoot.names</code>, else <code>c0</code>, …), and is ordered as Lean orders it when the plan has a FETCH or a window. Raises <a href="sql.Unsupported.html#sverify.sql.Unsupported" class="gdls-link gdls-code">Unsupported</a> for plans outside the Lean model. <a href="engines.plan.to_sql.html#sverify.engines.plan.to_sql" class="gdls-link gdls-code">sverify.engines.plan.to_sql</a> is its public form, which always writes every check (ruling 322).</p>
 <p><code>deterministic=True</code> promises that no two rows tie on any window’s PARTITION BY and ORDER BY columns (what a contract report’s <a href="types.Route.html#sverify.types.Route.deterministic" class="gdls-link gdls-code">deterministic</a> says). Then windows need no ordinal tiebreak, so engines without a stable scan order can run them; FETCH still needs one.</p>
-<p><a href="io.Fact.html#sverify.io.Fact.rows" class="gdls-link gdls-code">rows</a> says what the SQL promises about the order of rows. <code>"multiset"</code> leaves it open where <code>Rel.Allowed</code> does (the observation’s <a href="io.Fact.html#sverify.io.Fact.rows" class="gdls-link gdls-code">rows</a> of anything but <code>"sequence"</code>): ties in a sort and the rows a LIMIT keeps among them are the engine’s choice, and the result is ordered only where the plan’s last sort orders it. <code>"sequence"</code> writes Lean’s order, ties by the input’s row order, which needs a scan order the engine may not have. The default is what the engine’s runner writes (<a href="profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.rows" class="gdls-link gdls-code">ProfilePlugin.rows</a>): <code>"multiset"</code> for Spark and Snowflake, <code>"sequence"</code> for DuckDB and for a dialect no engine provides.</p>
+<p><a href="io.Fact.html#sverify.io.Fact.rows" class="gdls-link gdls-code">rows</a> says what the SQL promises about the order of rows. <code>"multiset"</code> leaves it open where <code>Rel.Allowed</code> does (the observation’s <a href="io.Fact.html#sverify.io.Fact.rows" class="gdls-link gdls-code">rows</a> of anything but <code>"sequence"</code>): ties in a sort and the rows a LIMIT keeps among them are the engine’s choice, and the result is ordered only where the plan’s last sort orders it. <code>"sequence"</code> writes Lean’s order, ties by the input’s row order, which needs a scan order the engine may not have. The default is the dialect’s (<a href="sql.Dialect.html#sverify.sql.Dialect.rows" class="gdls-link gdls-code">Dialect.rows</a>): <code>"multiset"</code> for Spark and Snowflake, <code>"sequence"</code> for DuckDB and any other.</p>
 <p><code>guards=False</code> leaves out the run-time checks (<a href="sql.Dialect.html#sverify.sql.Dialect.guards" class="gdls-link gdls-code">Dialect.guards</a>). Only pass it for a plan whose contract report is <code>guard_free</code>, and run the SQL on data that meets the contract’s preconditions.</p>
 <p><code>unchecked</code> leaves them out of some expressions only, the check against <code>±∞</code> included: pass a contract report’s <code>unchecked</code> for the same plan, and run the SQL on data that meets its preconditions (<code>Rel.evalG_marks</code>; <code>Expr.issues_nil_of_safe</code> for <code>±∞</code>). The other expressions, and every aggregate’s own checks, keep theirs.</p>
 </div>

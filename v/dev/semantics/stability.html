@@ -97,7 +97,7 @@ ul.task-list li input[type="checkbox"] {
   <meta property="og:type" content="website">
   <meta property="og:title" content="Stability in 1.x – sverify (dev)">
   <meta property="og:description" content="The formats, proofs, API and engines 1.x keeps">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/semantics/stability.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/semantics/stability.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Stability in 1.x – sverify (dev)">
@@ -170,10 +170,21 @@ ul.task-list li input[type="checkbox"] {
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -401,7 +412,7 @@ main section.level2 {
 <section id="the-python-api" class="level1">
 <h1>The Python API</h1>
 <p>The public API is the names in the <code>__all__</code> of nine modules, <a href="../reference/io.Stored.html#sverify.io.Stored.sverify" class="gdls-link gdls-code">sverify</a>, <code>sverify.io</code>, <code>sverify.engines</code>, <code>sverify.types</code>, <code>sverify.testing</code>, <code>sverify.errors</code>, <code>sverify.cli</code>, <code>sverify.odcs</code> and <code>sverify.openlineage</code>, and the members without a leading underscore of the classes among them. Every type a public name returns, holds or takes is public too, so <code>sverify.types</code> names the types a report and a refresh hold. The <a href="../index.md">API reference</a> documents each public name, and <code>tests/test_public_api.py</code> holds the reference, the <code>__all__</code>s and that closure equal. <code>sv.connect()</code> returns a <a href="../reference/engines.Connection.html#sverify.engines.Connection" class="gdls-link gdls-code">sverify.engines.Connection</a>, public there. In the Python API “verify” proves (<code>sv.verify</code>, <a href="../reference/ContractedTransform.html#sverify.ContractedTransform.verify" class="gdls-link gdls-code">ContractedTransform.verify</a>) and “check” reads data (<code>check_requires</code>, <a href="../reference/Report.check_inputs.html#sverify.Report.check_inputs" class="gdls-link gdls-code">Report.check_inputs</a>, <code>proved_with_checks</code>); the commands named <code>check</code> (<code>sverify check</code>, <code>sverify-dbt check</code>) verify a project. A <a href="../reference/types.Postcondition.html#sverify.types.Postcondition.reason" class="gdls-link gdls-code">reason</a> is a code and <a href="../reference/types.Route.html#sverify.types.Route.why" class="gdls-link gdls-code">why</a> is words, in the Python API and the JSON sverify writes per run (<a href="../reference/types.Postcondition.html#sverify.types.Postcondition.reason" class="gdls-link gdls-code">Postcondition.reason</a> and <a href="../reference/types.Postcondition.html#sverify.types.Postcondition.why" class="gdls-link gdls-code">Postcondition.why</a>, <a href="../reference/types.Route.html#sverify.types.Route.why" class="gdls-link gdls-code">Route.why</a>); a stored table’s columns and record keys keep their names (the quarantine table’s <code>_reason</code>). A check on data of a table of <code>sv.connect()</code> runs the plan the checker wrote for the condition. A check through Ibis, on a table of the caller’s own Ibis backend, reads the condition as that backend does, and which rows it flags where backends differ is outside the 1.x promise (F219). Every other module is internal, whether or not its name starts with an underscore, and so are the maintainer tooling <code>sverify_dev</code> and the printed text of a report (<code>str(report)</code>); tools read the report through its attributes or its JSON. Three parts of <code>sverify.engines</code> are documented but outside the promise, and may change in a minor release: the plan layer, the module <code>sverify.engines.plan</code>, which takes sverify’s internal plan; <a href="../reference/sql.Dialect.html#sverify.sql.Dialect" class="gdls-link gdls-code">Dialect</a>’s SQL-writing methods and subclasses of it; and the members of <a href="../reference/engines.Native.html#sverify.engines.Native" class="gdls-link gdls-code">Native</a>, while the native scans move into the engine packages. <a href="../reference/Report.run.html#sverify.Report.run" class="gdls-link gdls-code">run</a> and <a href="../reference/engines.run_sharded.html#sverify.engines.run_sharded" class="gdls-link gdls-code">run_sharded</a> take a plan as a value a node or report holds (<code>node.internal_plan</code>), and its content is outside the promise. <a href="../reference/Node.to_sql.html#sverify.Node.to_sql" class="gdls-link gdls-code">Node.to_sql</a>, <a href="../reference/Report.to_sql.html#sverify.Report.to_sql" class="gdls-link gdls-code">Report.to_sql</a> and <a href="../reference/Report.to_substrait.html#sverify.Report.to_substrait" class="gdls-link gdls-code">Report.to_substrait</a> are the stable way to a plan’s SQL and Substrait. The pytest plugin (<code>sverify.pytest_plugin</code>: the fixtures <code>sv_engine</code> and <code>sv_source</code>, the flag <code>--sv-engines</code>) is documented and outside the promise as well.</p>
-<p>The engine extension point is documented and outside the promise as well: the entry-point group <code>sverify.profiles</code>, <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin" class="gdls-link gdls-code">ProfilePlugin</a>, <a href="../reference/profiles.SQLFrontEnd.html#sverify.profiles.SQLFrontEnd" class="gdls-link gdls-code">SQLFrontEnd</a> (the SQL a plugin reads, which <code>sverify-snowflake</code> builds on out of tree) and the checker’s engine list (<code>EngineEntry</code>, <code>builtinEntries</code>, <a href="../design/engine-profiles.html#engine-profiles-from-outside">engine profiles from outside</a>) may change in a minor release. A plugin checks <code>PLUGIN_API</code>, and an engine package pins the sverify version it was built for. Custom sources and sinks are the stable extension points.</p>
+<p>The engine extension point is documented and outside the promise as well: the entry-point group <code>sverify.profiles</code>, <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin" class="gdls-link gdls-code">ProfilePlugin</a> and its parts (<a href="../reference/profiles.Profile.html#sverify.profiles.Profile" class="gdls-link gdls-code">Profile</a>, <a href="../reference/profiles.SQLFrontEnd.html#sverify.profiles.SQLFrontEnd" class="gdls-link gdls-code">SQLFrontEnd</a>, the SQL a plugin reads, which <code>sverify-snowflake</code> builds on out of tree, and <a href="../reference/profiles.Runtime.html#sverify.profiles.Runtime" class="gdls-link gdls-code">Runtime</a>) and the checker’s engine list (<code>EngineEntry</code>, <code>builtinEntries</code>, <a href="../design/engine-profiles.html#engine-profiles-from-outside">engine profiles from outside</a>) may change in a minor release. A plugin checks <code>PLUGIN_API</code>, and an engine package pins the sverify version it was built for. Custom sources and sinks are the stable extension points.</p>
 <p>The checker, <code>substrait-check</code>, ships in the wheel as part of the package. Its flags and its JSON protocol belong to one release of sverify, and <a href="../reference/errors.CheckerVersionError.html#sverify.errors.CheckerVersionError" class="gdls-link gdls-code">CheckerVersionError</a> is the whole promise about a binary of another release.</p>
 <p>The engines in the promise are those <a href="#engines">Engines</a> lists.</p>
 <p>A minor release may break the public API only when the break is:</p>

@@ -132,7 +132,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <meta property="og:type" content="website">
   <meta property="og:title" content="Checking without running, and the command line – sverify (dev)">
   <meta property="og:description" content="sverify check, its formats and exit codes, and the environment variables">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/examples/how-to-command-line.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/examples/how-to-command-line.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Checking without running, and the command line – sverify (dev)">
@@ -205,10 +205,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -474,8 +485,9 @@ doubled (d): NOT proved: 1 precondition needed</code></pre>
 <ul>
 <li><a href="../reference/types.Needed.html#sverify.types.Needed.text" class="gdls-link gdls-code">text</a>, the default, as above;</li>
 <li><code>json</code>, one document for tools in the format of <a href="https://github.com/AlexanderNenninger/sverify/blob/main/python/src/sverify/schemas/cli.schema.json"><code>cli.schema.json</code></a>: the exit code and its <a href="../reference/Node.status.html#sverify.Node.status" class="gdls-link gdls-code">status</a>, for each node its <a href="../reference/Node.status.html#sverify.Node.status" class="gdls-link gdls-code">status</a>, the plain words (<a href="../reference/cli.summary.html#sverify.cli.summary" class="gdls-link gdls-code">summary</a>) and its report as <a href="../reference/Report.to_json.html#sverify.Report.to_json" class="gdls-link gdls-code">Report.to_json()</a> writes it, and the <code>findings</code>, each with its code, level and line;</li>
-<li>for <code>check</code>, <code>github</code>: GitHub’s <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands">workflow commands</a>, which annotate the transform’s line on a pull request in any repository and in the mobile app;</li>
-<li><code>sarif</code>: a SARIF 2.1.0 log for code scanning (<code>github/codeql-action/upload-sarif</code>), one rule per code, with <code>explain</code>’s text. A transform’s first <a href="../reference/Report.needs.html#sverify.Report.needs" class="gdls-link gdls-code">needs</a> result carries a fix: the edits <code>check --fix</code> makes to its <code>requires=</code>, as byte ranges of the file.</li>
+<li>for <code>check</code>, <a href="../reference/cli.github.html#sverify.cli.github" class="gdls-link gdls-code">github</a>: GitHub’s <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands">workflow commands</a>, which annotate the transform’s line on a pull request in any repository and in the mobile app;</li>
+<li><a href="../reference/cli.junit.html#sverify.cli.junit" class="gdls-link gdls-code">junit</a>: JUnit XML, one suite per file, a case per node or transform, which fails on an error finding; <a href="../reference/cli.junit.html#sverify.cli.junit" class="gdls-link gdls-code">sverify.cli.junit</a> writes the same document for other tools;</li>
+<li><a href="../reference/cli.sarif.html#sverify.cli.sarif" class="gdls-link gdls-code">sarif</a>: a SARIF 2.1.0 log for code scanning (<code>github/codeql-action/upload-sarif</code>), one rule per code, with <code>explain</code>’s text. A transform’s first <a href="../reference/Report.needs.html#sverify.Report.needs" class="gdls-link gdls-code">needs</a> result carries a fix: the edits <code>check --fix</code> makes to its <code>requires=</code>, as byte ranges of the file.</li>
 </ul>
 </section>
 <section id="in-github-actions" class="level1">

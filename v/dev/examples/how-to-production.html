@@ -131,7 +131,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <meta property="og:type" content="website">
   <meta property="og:title" content="Reproducible sinks, engine settings, sharding and pytest – sverify (dev)">
   <meta property="og:description" content="Run it in production and test it">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/examples/how-to-production.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/examples/how-to-production.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Reproducible sinks, engine settings, sharding and pytest – sverify (dev)">
@@ -204,10 +204,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -456,7 +467,7 @@ main section.level2 {
 <span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    per_line.run(gcon, <span class="st">"duckdb"</span>, route<span class="op">=</span><span class="st">"auto"</span>)</span>
 <span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> EngineSettingsError <span class="im">as</span> e:</span>
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(e)</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co"># duckdb's integer_division is True, and the facts of semantics="duckdb" hold under False (duckdb-F1): ...</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="co"># duckdb's integer_division is True, and the facts of semantics="duckdb" hold under False (the facts in engines/duckdb/facts that name integer_division): ...</span></span>
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>lines.get_backend().raw_sql(<span class="st">"SET GLOBAL integer_division = false"</span>)</span></code></pre></div>
 </section>
 <section id="sharding-and-other-optimizations" class="level1">

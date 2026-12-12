@@ -33,14 +33,31 @@ The engine's name, used in [Unsupported](sql.Unsupported.md#sverify.sql.Unsuppor
 
 | Name | Description |
 |----|----|
+| [context_native](#context_native) | The engine's own function for each context column, at its native type, |
 | [engine_plan](#engine_plan) | The engine's writer takes the plan the checker writes for the engine |
 | [list_sort_keys](#list_sort_keys) | The engine orders lists as `Value.le` does, a NULL element greatest |
 | [nan_orders](#nan_orders) | The engine compares and sorts doubles as `Value.le` does: NaN equal to |
 | [native_asof](#native_asof) | The dialect writes an as-of join natively ([asof_join](asof_join.md#sverify.asof_join)). |
 | [not_yet](#not_yet) | What this dialect's refusals of what its writer does not write yet |
 | [quantile_zero_rep](#quantile_zero_rep) | Whether the engine's `QUANTILE_CONT` of equal zeros depends on row order, so the |
+| [rows](#rows) | What it writes for the rows ([to_sql](sql.to_sql.md#sverify.sql.to_sql)'s [rows](io.Fact.md#sverify.io.Fact.rows)), and what a runner |
 | [smallest_modes](#smallest_modes) | The engine has a `MODE` that keeps the smallest of the tied values |
 | [two_stage_sums](#two_stage_sums) | Internal (ruling 212 C5): write a grouped double `SUM` or `AVG` in two |
+
+------------------------------------------------------------------------
+
+
+#### context_native
+
+
+The engine's own function for each context column, at its native type,
+
+
+`context_native: Mapping[str, tuple[str, str]] = {}`
+
+
+as `{column: (SQL, Arrow type)}` (`{"now": ("CURRENT_TIMESTAMP", "timestamp[us, tz=UTC]"), ...}`): [Report.to_sql](Report.to_sql.md#sverify.Report.to_sql) binds the context to them (ruling 395). Set only where the engine fact [Profile.context_fact](profiles.Profile.md#sverify.profiles.Profile.context_fact) names says the value is never NULL as well, as the context's knowledge does (ruling 391, M5). Empty: [to_sql](sql.to_sql.md#sverify.sql.to_sql) refuses a plan that reads the context for this dialect, as an out-of-tree dialect does until it brings its own evidence. [Profile.context_fact](profiles.Profile.md#sverify.profiles.Profile.context_fact) alone gates the run, which binds a literal.
+
 
 ------------------------------------------------------------------------
 
@@ -127,6 +144,21 @@ Whether the engine's `QUANTILE_CONT` of equal zeros depends on row order, so the
 
 
 writer prints the class's canonical value ([Dialect.zero_rep](sql.Dialect.md#sverify.sql.Dialect.zero_rep)).
+
+
+------------------------------------------------------------------------
+
+
+#### rows
+
+
+What it writes for the rows ([to_sql](sql.to_sql.md#sverify.sql.to_sql)'s [rows](io.Fact.md#sverify.io.Fact.rows)), and what a runner
+
+
+`rows: Literal[``"sequence", `<span class="st">`"multiset"``]`</span>` = ``"sequence"`
+
+
+that runs its SQL keeps: `"sequence"` carries Lean's row order in an ordinal column, so two statements over one input pick the same tied rows; `"multiset"` leaves ties and the rows of a `LIMIT` open, and each statement picks its own.
 
 
 ------------------------------------------------------------------------

@@ -132,7 +132,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <meta property="og:type" content="website">
   <meta property="og:title" content="Bounds, row caps and suggested preconditions – sverify (dev)">
   <meta property="og:description" content="Inferred bounds, row caps, non-overlapping ranges and rows per key">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/examples/how-to-bounds.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/examples/how-to-bounds.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Bounds, row caps and suggested preconditions – sverify (dev)">
@@ -205,10 +205,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -526,6 +537,7 @@ main section.level2 {
 <li>Filters, semi-joins and <code>DISTINCT</code> keep at most their input’s rows, <code>LIMIT</code> at most its count, <code>UNION ALL</code> adds, and an aggregate without <code>GROUP BY</code> has one row. A join multiplies, or keeps the left side’s rows when its condition matches a <a href="../reference/unique.html#sverify.unique" class="gdls-link gdls-code">unique</a> key of the right side.</li>
 <li>A cap is checked on the data at call time and on every batch of an incremental view, or proved from the record counts of the Delta or Iceberg files a source reads.</li>
 <li>In <code>ensures</code>, <code>sv.max_rows(n)</code> is proved from the inputs’ caps. <code>Report.rows</code> is the cap on the output, under “known about the output”.</li>
+<li>Where every output column has a bounded width, the line also gives the output’s data size, <code>rows: at most 1,000 × 16 B = 16.0 kB of data</code>. A cell counts its kind’s slot, 8 bytes for a BIGINT and 16 for a decimal or a string, plus a string’s bytes, so a string column has a width when its values come from a known list (<a href="https://github.com/AlexanderNenninger/sverify/blob/main/analysis/Sverify/Analysis/Bytes.lean">Bytes.lean</a>, #219). It bounds the data, and an engine needs some constant factor of it in memory.</li>
 <li>The SUM hint names the cap that proves a sum fits.</li>
 <li>A cap also bounds the magnitude of an integer or decimal <code>SUM</code>: at most <code>n</code> values in <code>[lo, hi]</code> add up to within <code>[min(0, n·lo), max(0, n·hi)]</code>, so arithmetic on the sum can be proved to fit.</li>
 </ul>

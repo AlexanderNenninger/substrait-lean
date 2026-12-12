@@ -130,7 +130,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <meta property="og:type" content="website">
   <meta property="og:title" content="Checking a dbt project – sverify (dev)">
   <meta property="og:description" content="sverify-dbt: the tests and contracts it proves, its options and its limits">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/dbt/how-to-dbt.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/dbt/how-to-dbt.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Checking a dbt project – sverify (dev)">
@@ -203,10 +203,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -373,33 +384,29 @@ subscription_arr (models/marts/subscription_arr.sql)
 </tr>
 <tr class="even">
 <td><code>--format text\|json\|github\|sarif\|junit</code></td>
-<td>How to print the result (default <a href="../reference/types.Needed.html#sverify.types.Needed.text" class="gdls-link gdls-code">text</a>): <code>github</code> is one annotation per finding on the model’s file, <code>sarif</code> a code-scanning log, <code>junit</code> a suite per model</td>
+<td>How to print the result (default <a href="../reference/types.Needed.html#sverify.types.Needed.text" class="gdls-link gdls-code">text</a>): <code>json</code> is the document of <a href="https://github.com/AlexanderNenninger/sverify/blob/main/python/src/sverify/schemas/cli.schema.json"><code>sverify check --format json</code></a>, with each model as an item; <a href="../reference/cli.github.html#sverify.cli.github" class="gdls-link gdls-code">github</a> is one annotation per finding on the model’s file, <a href="../reference/cli.sarif.html#sverify.cli.sarif" class="gdls-link gdls-code">sarif</a> a code-scanning log, <a href="../reference/cli.junit.html#sverify.cli.junit" class="gdls-link gdls-code">junit</a> a suite per model</td>
 </tr>
 <tr class="odd">
-<td><code>--json</code></td>
-<td>The same as <code>--format json</code>: the document of <a href="https://github.com/AlexanderNenninger/sverify/blob/main/python/src/sverify/schemas/cli.schema.json"><code>sverify check --format json</code></a>, with each model as an item</td>
-</tr>
-<tr class="even">
 <td><code>--selectors [FILE]</code></td>
 <td>Adds the selector <code>sverify_proved</code> to <code>FILE</code> (default <code>selectors.yml</code>, relative to the project)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>--counterexamples N</code></td>
 <td>Small inputs to try per unproved test (default 200; 0 skips the search)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>--timeout SECONDS</code></td>
 <td>Seconds for the whole project check (default <code>$SVERIFY_TIMEOUT</code>, else no limit)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>--memory-limit SIZE</code></td>
 <td>DuckDB’s memory limit, such as <code>2GB</code> (default <code>$SVERIFY_MEMORY_LIMIT</code>)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>--fail-on</code></td>
 <td>When to exit 1: <a href="../reference/io.Sink.html#sverify.io.Sink.contract" class="gdls-link gdls-code">contract</a> (the default), <a href="../reference/Report.unproved.html#sverify.Report.unproved" class="gdls-link gdls-code">unproved</a>, <a href="../reference/types.Route.html#sverify.types.Route.refused" class="gdls-link gdls-code">refused</a> or <code>never</code>; see below</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>--target-path</code></td>
 <td>The target directory, if not <code>target</code></td>
 </tr>
@@ -516,7 +523,7 @@ subscription_arr (models/marts/subscription_arr.sql)
 <li>Generic data tests only. Singular tests and unit tests (<code>given</code>/<code>expect</code>) are listed as not checked.</li>
 <li>A model is refused where sverify cannot read its SQL (<code>WITH RECURSIVE</code>), where it reads a table that is no <a href="../reference/io.Secret.html#sverify.io.Secret.ref" class="gdls-link gdls-code">ref</a> or <a href="../reference/io.Sink.html#sverify.io.Sink.source" class="gdls-link gdls-code">source</a>, where its inputs have no column types, and for Python models.</li>
 <li>Sverify tracks the strings of a column while they are few (up to 64). Tests on what is inside a string (<code>LIKE</code>, regexes, lengths) are proved where the same test holds upstream and the column passes through (<a href="../examples/how-to-contracts.html#contracts">the contracts guide</a>). A regex test with <code>flags</code> is not checked.</li>
-<li>A table or view is checked. An incremental model is checked as its full refresh, and its tests are skippable only under <code>merge</code> or <code>delete+insert</code> on a <code>unique_key</code> that a proved <a href="../reference/unique.html#sverify.unique" class="gdls-link gdls-code">unique</a> test names. An ephemeral model is inlined, and a snapshot is an input only (<a href="https://github.com/AlexanderNenninger/sverify/blob/main/dbt/README.md#limits">README, Limits</a>).</li>
+<li>A table or view is checked. An incremental model is checked as its full refresh, and its tests are skippable only under <a href="../reference/profiles.Runtime.html#sverify.profiles.Runtime.merge" class="gdls-link gdls-code">merge</a> or <code>delete+insert</code> on a <code>unique_key</code> that a proved <a href="../reference/unique.html#sverify.unique" class="gdls-link gdls-code">unique</a> test names. An ephemeral model is inlined, and a snapshot is an input only (<a href="https://github.com/AlexanderNenninger/sverify/blob/main/dbt/README.md#limits">README, Limits</a>).</li>
 <li>Only tests carry from one model to the next. A key sverify proves of a model’s result, and no test states, is unknown downstream.</li>
 <li>A model whose proof needs a precondition no test states, such as a bound that rules out an overflow, stays unproved and the report names the test to add.</li>
 <li>The <code>duckdb</code> and <code>spark</code> adapters, each at the version its facts probe (<a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/duckdb/facts/README.md">DuckDB’s facts</a>, <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/spark/facts/README.md">Spark’s facts</a>). Spark’s lift reads fewer functions than DuckDB’s (<a href="https://github.com/AlexanderNenninger/sverify/issues/866">#866</a>), and on Spark a test’s own SQL is checked within a small subset (<a href="https://github.com/AlexanderNenninger/sverify/blob/main/dbt/README.md#adapters">README, Adapters</a>). A profile plugin adds other adapters (<a href="https://github.com/AlexanderNenninger/sverify/issues/2450">#2450</a>).</li>

@@ -132,7 +132,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <meta property="og:type" content="website">
   <meta property="og:title" content="Upstream bugs – sverify (dev)">
   <meta property="og:description" content="132 bugs found upstream, with how sverify handles each">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/ledgers/upstream-bugs.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/ledgers/upstream-bugs.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Upstream bugs – sverify (dev)">
@@ -205,10 +205,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -4227,7 +4238,7 @@ Spark 4.3.0: <code>SELECT false = true &lt; false, (false = true) &lt; false, fa
 <div class="lg-meta">
 <p><span class="lg-chip lg-settled"><span class="lg-dot lg-dot-settled"></span>fixed upstream</span> <span class="lg-tag">delta-rs 1.6.6</span> <span class="lg-tag">bug</span> <span class="lg-tag">fixed in 1.7.0</span></p>
 </div>
-<p><code>DeltaTable.history()</code> and <code>DeltaTable.alter.set_table_properties()</code> keep the GIL during object store requests. A server in the same Python process, such as moto’s <code>ThreadedMotoServer</code>, never answers, and the call hangs. <code>optimize.compact</code>, <code>vacuum</code>, <code>create_checkpoint</code>, <code>merge</code> and <code>write_deltalake</code> release it and finish.</p>
+<p><code>DeltaTable.history()</code> and <code>DeltaTable.alter.set_table_properties()</code> keep the GIL during object store requests. A server in the same Python process, such as moto’s <code>ThreadedMotoServer</code>, never answers, and the call hangs. <code>optimize.compact</code>, <code>vacuum</code>, <code>create_checkpoint</code>, <a href="../reference/profiles.Runtime.html#sverify.profiles.Runtime.merge" class="gdls-link gdls-code">merge</a> and <code>write_deltalake</code> release it and finish.</p>
 <p>Reproduction:</p>
 <ul>
 <li>Start <code>moto.server.ThreadedMotoServer(port=5066)</code>, write a table to <code>s3://lake/t</code> with <code>AWS_ENDPOINT_URL=http://127.0.0.1:5066</code>, then call <code>DeltaTable(uri, storage_options=...).history()</code>: it never returns.</li>

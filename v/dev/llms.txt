@@ -216,6 +216,10 @@
 - [cli.Discovery](https://alexandernenninger.github.io/sverify/reference/cli.Discovery.html)
 - [cli.Checked](https://alexandernenninger.github.io/sverify/reference/cli.Checked.html)
 - [cli.ExitCode](https://alexandernenninger.github.io/sverify/reference/cli.ExitCode.html)
+- [cli.budget](https://alexandernenninger.github.io/sverify/reference/cli.budget.html)
+- [cli.github](https://alexandernenninger.github.io/sverify/reference/cli.github.html)
+- [cli.sarif](https://alexandernenninger.github.io/sverify/reference/cli.sarif.html)
+- [cli.junit](https://alexandernenninger.github.io/sverify/reference/cli.junit.html)
 
 #### Standards
 > Contracts in the Open Data Contract Standard (`sverify.odcs`): a node's contract written as ODCS, and ODCS contracts read as conditions.
@@ -242,10 +246,12 @@
 - [openlineage.LineageWarning](https://alexandernenninger.github.io/sverify/reference/openlineage.LineageWarning.html)
 
 #### Plugin API
-> Engines from outside (`sverify.profiles`): a package registers a `ProfilePlugin` under the entry-point group `sverify.profiles`, and sverify finds its profile, runner and dialect there. Outside the 1.x promise; a plugin checks `PLUGIN_API`.
+> Engines from outside (`sverify.profiles`): a package registers a `ProfilePlugin` under the entry-point group `sverify.profiles`, and sverify finds its profile, runtime and dialect there. Outside the 1.x promise; a plugin checks `PLUGIN_API`.
 
 
 - [profiles.ProfilePlugin](https://alexandernenninger.github.io/sverify/reference/profiles.ProfilePlugin.html)
+- [profiles.Profile](https://alexandernenninger.github.io/sverify/reference/profiles.Profile.html)
+- [profiles.Runtime](https://alexandernenninger.github.io/sverify/reference/profiles.Runtime.html)
 - [profiles.Setting](https://alexandernenninger.github.io/sverify/reference/profiles.Setting.html)
 - [profiles.SQLFrontEnd](https://alexandernenninger.github.io/sverify/reference/profiles.SQLFrontEnd.html)
 - [profiles.plugins](https://alexandernenninger.github.io/sverify/reference/profiles.plugins.html)

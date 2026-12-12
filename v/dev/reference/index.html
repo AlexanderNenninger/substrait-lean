@@ -99,8 +99,8 @@ ul.task-list li input[type="checkbox"] {
   "name": "sverify",
   "description": "Contracts and incremental views, proved before they run, on DuckDB, Polars and Spark",
   "license": "MPL-2.0 AND Apache-2.0",
-  "url": "https://AlexanderNenninger.github.io/sverify",
-  "documentation": "https://AlexanderNenninger.github.io/sverify",
+  "url": "https://alexandernenninger.github.io/sverify",
+  "documentation": "https://alexandernenninger.github.io/sverify",
   "programmingLanguage": {
     "@type": "ComputerLanguage",
     "name": "Python"
@@ -110,7 +110,7 @@ ul.task-list li input[type="checkbox"] {
   <meta property="og:type" content="website">
   <meta property="og:title" content="API Reference – sverify (dev)">
   <meta property="og:description" content="State what a transformation assumes and promises, and have it proved before any data runs.">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/reference/">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/reference/">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="API Reference – sverify (dev)">
@@ -183,10 +183,21 @@ ul.task-list li input[type="checkbox"] {
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link active" href="../reference/index.html" aria-current="page"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -1224,6 +1235,30 @@ ul.task-list li input[type="checkbox"] {
  <span class="menu-text">cli.ExitCode</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.budget.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">cli.budget</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.github.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">cli.github</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.sarif.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">cli.sarif</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.junit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">cli.junit</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1336,6 +1371,18 @@ ul.task-list li input[type="checkbox"] {
   <div class="sidebar-item-container"> 
   <a href="../reference/profiles.ProfilePlugin.html" class="sidebar-item-text sidebar-link">
  <span class="menu-text">profiles.ProfilePlugin</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/profiles.Profile.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">profiles.Profile</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/profiles.Runtime.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">profiles.Runtime</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -2287,6 +2334,22 @@ ul.task-list li input[type="checkbox"] {
 <dd>
 <p>The exit code of <code>sverify check</code>, <code>refresh</code> and <code>explain</code>, and the</p>
 </dd>
+<dt><a href="../reference/cli.budget.html#sverify.cli.budget" class="doc-function doc-label doc-label-function">cli.budget()</a></dt>
+<dd>
+<p>Bound the block as <code>sverify check</code> bounds a call: by a time budget.</p>
+</dd>
+<dt><a href="../reference/cli.github.html#sverify.cli.github" class="doc-function doc-label doc-label-function">cli.github()</a></dt>
+<dd>
+<p>One workflow command per finding: <code>::error file=…,line=…,title=…::…</code>,</p>
+</dd>
+<dt><a href="../reference/cli.sarif.html#sverify.cli.sarif" class="doc-function doc-label doc-label-function">cli.sarif()</a></dt>
+<dd>
+<p>A SARIF 2.1.0 log with one run: sverify’s rules (its codes, with</p>
+</dd>
+<dt><a href="../reference/cli.junit.html#sverify.cli.junit" class="doc-function doc-label doc-label-function">cli.junit()</a></dt>
+<dd>
+<p>JUnit XML: a suite per key, a case per entry.</p>
+</dd>
 </dl>
 </section>
 <section id="standards" class="level2 doc-group">
@@ -2364,16 +2427,24 @@ ul.task-list li input[type="checkbox"] {
 <section id="plugin-api" class="level2 doc-group">
 <h2 class="doc-group">Plugin API</h2>
 <div class="doc-description">
-<p>Engines from outside (<code>sverify.profiles</code>): a package registers a <code>ProfilePlugin</code> under the entry-point group <code>sverify.profiles</code>, and sverify finds its profile, runner and dialect there. Outside the 1.x promise; a plugin checks <code>PLUGIN_API</code>.</p>
+<p>Engines from outside (<code>sverify.profiles</code>): a package registers a <code>ProfilePlugin</code> under the entry-point group <code>sverify.profiles</code>, and sverify finds its profile, runtime and dialect there. Outside the 1.x promise; a plugin checks <code>PLUGIN_API</code>.</p>
 </div>
 <dl>
 <dt><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin" class="doc-class doc-label doc-label-dataclass">profiles.ProfilePlugin</a></dt>
 <dd>
-<p>An engine, as sverify needs it: its profile, its runner and its SQL</p>
+<p>An engine, as sverify needs it: the parts it brings, each optional</p>
+</dd>
+<dt><a href="../reference/profiles.Profile.html#sverify.profiles.Profile" class="doc-class doc-label doc-label-dataclass">profiles.Profile</a></dt>
+<dd>
+<p>How the checker’s profile of an engine is reached (Lean’s</p>
+</dd>
+<dt><a href="../reference/profiles.Runtime.html#sverify.profiles.Runtime" class="doc-class doc-label doc-label-abc">profiles.Runtime</a></dt>
+<dd>
+<p>Runs plans on an engine and keeps an incremental pipeline’s state there</p>
 </dd>
 <dt><a href="../reference/profiles.Setting.html#sverify.profiles.Setting" class="doc-class doc-label doc-label-dataclass">profiles.Setting</a></dt>
 <dd>
-<p>A setting a profile assumes.</p>
+<p>A setting a profile assumes. <code>affects</code> and <code>options</code> are keyword-only,</p>
 </dd>
 <dt><a href="../reference/profiles.SQLFrontEnd.html#sverify.profiles.SQLFrontEnd" class="doc-class doc-label doc-label-dataclass">profiles.SQLFrontEnd</a></dt>
 <dd>

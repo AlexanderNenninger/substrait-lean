@@ -96,7 +96,7 @@ ul.task-list li input[type="checkbox"] {
   <meta property="og:type" content="website">
   <meta property="og:title" content="Other engines’ facts – sverify (dev)">
   <meta property="og:description" content="136 facts: what the engine does, with provenance">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/ledgers/other-facts.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/ledgers/other-facts.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Other engines’ facts – sverify (dev)">
@@ -169,10 +169,21 @@ ul.task-list li input[type="checkbox"] {
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -2019,6 +2030,7 @@ Provenance
 <p>Verdict: no integer <code>power</code>: <code>power(2, 63)</code> is 9.223372036854776E18</p>
 <p>Spark’s <code>power</code> casts both arguments to <code>DOUBLE</code> and returns a <code>DOUBLE</code> (<code>StrictMath.pow</code>) for every integer width, so there is no integer power: <code>power(2, 63)</code> is 9.223372036854776E18, <code>power(2, 64)</code> 1.8446744073709552E19, <code>power(-2, 1024)</code> +inf, <code>power(0, -1)</code> +inf, <code>power(2, -1)</code> 0.5. Neither overflow nor a negative exponent raises, under ANSI or without it.</p>
 <p>The writer’s rendering of the integer power (<a href="../reference/sql.Dialect.html#sverify.sql.Dialect.int_pow" class="gdls-link gdls-code">Dialect.int_pow</a>, <a href="../reference/sql.Dialect.html#sverify.sql.Dialect.int_pow_var" class="gdls-link gdls-code">int_pow_var</a>, <code>SparkDialect.int_product</code>) multiplies with Spark’s checked <code>*</code>, so it raises just where the result leaves 64 bits or the exponent is negative.</p>
+<p>Spark’s SQL query tests at tag v4.3.0 hold no case that settles this: its <code>power</code> cases take doubles only.</p>
 <div class="lg-fields">
 <dl>
 <dt>Reference</dt>
@@ -2431,6 +2443,7 @@ Provenance
 <p><code>-x</code> of a decimal with more than 34 significant digits rounds it to 34 digits, half to even, in both modes and on both paths: <code>-12345678901234567890123456789012345678</code> (a <code>DECIMAL(38,0)</code>) gives -12345678901234567890123456789012350000, and <code>-88926501604876820962013312199159205000</code> gives 88926501604876820962013312199159200000 (a tie, to the even digit). <code>abs(x)</code> returns a positive <code>x</code> unchanged and negates a negative one, so it rounds only those. At 10³⁸ - 1 the rounding reaches 10³⁸, which does not fit, so <code>-x</code> raises <code>NUMERIC_VALUE_OUT_OF_RANGE</code> even with ANSI off.</p>
 <p><code>0 - x</code> is exact where its type keeps the scale: an <code>INT</code> 0 is <code>DECIMAL(10,0)</code>, so <code>0 - x</code> of a <code>DECIMAL(38,s)</code> needs 39 digits and, with <code>spark.sql.decimalOperations.allowPrecisionLoss</code> on (the default), keeps the scale up to <code>s = 6</code> and drops one digit past it, rounding half up: <code>0 - x</code> of a <code>DECIMAL(38,10)</code> is a <code>DECIMAL(38,9)</code> (spark-decimal-arith).</p>
 <p><code>Decimal.unary_-</code> negates the Scala <code>BigDecimal</code>, whose default <code>MathContext</code> is <code>DECIMAL128</code> (34 digits, <code>HALF_EVEN</code>); <code>Decimal.abs</code> calls it for a negative value only. Upstream bug SP-1.</p>
+<p>Spark’s SQL query tests at tag v4.3.0 hold no case that settles this: no case negates a decimal of more than 34 digits.</p>
 <div class="lg-fields">
 <dl>
 <dt>Reference</dt>
@@ -2639,6 +2652,7 @@ Provenance
 <p>Verdict: <code>%</code>: <code>fmod</code>, <code>fmod(x, ±inf) = x</code>; zero divisor <a href="../reference/cli.ExitCode.html#sverify.cli.ExitCode.ERROR" class="gdls-link gdls-code">ERROR</a> (ANSI) or <code>NULL</code></p>
 <p><code>a % b</code> on doubles is Java’s <code>%</code>, C’s <code>fmod</code>: the dividend’s sign (<code>-7.5 % 2</code> is -1.5, <code>7.5 % -2</code> 1.5), <code>-6.0 % 2</code> is -0.0, <code>5 % inf</code> 5, <code>inf % 2</code> NaN. A zero divisor raises <code>REMAINDER_BY_ZERO</code> under ANSI and is NULL without it.</p>
 <p><code>pmod(a, b)</code> is <code>r = a % b</code>, then <code>(r + b) % b</code> when <code>r &lt; 0</code> and <code>r</code> otherwise (<code>MathUtils.pmod</code>): <code>pmod(-7.5, 2)</code> is 0.5 and <code>pmod(-5, inf)</code> NaN, but a nonnegative remainder comes back as it is, also for a negative <code>b</code> (<code>pmod(4.76, -3.625)</code> is 1.135) and for -0.0 (<code>pmod(-0.0, 5)</code> is -0.0).</p>
+<p>Spark’s SQL query tests at tag v4.3.0 hold no case that settles this: its <code>%</code>, <code>mod</code> and <code>pmod</code> cases are on integers and decimals only.</p>
 <div class="lg-fields">
 <dl>
 <dt>Reference</dt>
@@ -3205,6 +3219,7 @@ Provenance
 <p>Verdict: <code>on_domain_error</code>: <code>NAN</code> (sqrt, asin, acos, pow), <code>NULL</code> (logs); <code>on_log_zero</code>: NULL (ST-16)</p>
 <p><code>sqrt(-1)</code>, <code>asin(2.5)</code>, <code>acos(2.5)</code>, <code>power(-8, 1/3)</code>, <code>power(±1, ±inf)</code>, <code>power(1, NaN)</code> and <code>sin(±inf)</code> are NaN, in both modes: <code>power</code> is <code>StrictMath.pow</code>, whose rules give NaN where C’s <code>pow</code> gives 1. <code>atan2(0, 0)</code> is 0, and Spark adds 0.0 to both arguments, so <code>atan2(-0.0, -0.0)</code> is 0.0 where C’s <code>atan2</code> gives -π.</p>
 <p>The logarithms <code>ln</code>, <code>log10</code>, <code>log2</code> and <code>log(b, x)</code> return NULL for any <code>x ≤ 0</code> (and <code>b ≤ 0</code>), a rule Spark keeps from Hive: <code>ln(0)</code>, <code>ln(-0.0)</code> and <code>ln(-1)</code> are NULL, never -inf, NaN or a raise, ANSI or not. <code>log(1, 8)</code> is +inf. Substrait’s <code>on_log_zero</code> has no <code>NULL</code> value (spec gap ST-16).</p>
+<p>Spark’s SQL query tests at tag v4.3.0 hold no case that settles this: no case is <code>ln(0)</code>, <code>sqrt(-1)</code>, <code>asin(2)</code> or <code>atan2(0, 0)</code>.</p>
 <div class="lg-fields">
 <dl>
 <dt>Reference</dt>
@@ -3404,6 +3419,7 @@ Provenance
 </div>
 <p>Verdict: <code>nan_kind</code>: the sign bit is kept by <code>-x</code>; <code>inf - inf</code> is -NaN on x86-64</p>
 <p>Spark passes a NaN’s bits through: <code>-x</code> flips the sign bit of NaN, <code>x * -1.0</code> keeps the sign of the NaN operand, <a href="../reference/types.Within.html#sverify.types.Within.abs" class="gdls-link gdls-code">abs</a> clears it. A NaN that arithmetic creates (<code>inf - inf</code>, <code>inf * 0</code>, <code>sqrt(-1)</code>) has the sign bit set on the probes’ x86-64 JVM, as the x86 default NaN does; on aarch64 the default NaN is positive. <code>CAST(x AS STRING)</code> prints <code>NaN</code> for both. Grouping, joins and <code>DISTINCT</code> replace every NaN by the canonical one (spark-nan-equality).</p>
+<p>Spark’s SQL query tests at tag v4.3.0 hold no case that settles this: no case looks at a NaN’s sign bit.</p>
 <div class="lg-fields">
 <dl>
 <dt>Reference</dt>
@@ -3730,6 +3746,7 @@ Provenance
 <p>Verdict: <code>=</code>: -0.0 = 0.0; group key 0.0; sorts tie; <code>min</code>/<code>max</code> return the zero seen first</p>
 <p><code>-0.0 = 0.0</code> and <code>-0.0 &lt;=&gt; 0.0</code> are true, <code>-0.0 &lt; 0.0</code> false; a sort keeps the zeros as ties in input order. Grouping, <code>DISTINCT</code>, joins and set operations normalise -0.0 to 0.0, so a group key is 0.0 whichever zero came first, and the joined side keeps its own value (<code>0.0</code> joins <code>-0.0</code>).</p>
 <p><code>min</code> and <code>max</code> keep the first of two equal zeros in one partition: over (-0.0, 0.0) both are -0.0, over (0.0, -0.0) both 0.0. With several partitions the merge picks by partition order, so the sign depends on the data’s order and partitioning (reproduced 2026-11-17: 1 partition gives the first zero of the input, 4 partitions gave +0.0 for all four orders tried, ANSI on and off; sverify’s writer prints the class’s <code>+0.0</code>, <code>test_min_and_max_of_mixed_zeros_are_the_canonical_zero</code>). <a href="../reference/sql.Dialect.html#sverify.sql.Dialect.greatest" class="gdls-link gdls-code">greatest</a> and <a href="../reference/sql.Dialect.html#sverify.sql.Dialect.least" class="gdls-link gdls-code">least</a> keep the first argument: <code>greatest(-0.0, 0.0)</code> and <code>least(-0.0, 0.0)</code> are -0.0, <code>greatest(0.0, -0.0)</code> and <code>least(0.0, -0.0)</code> are 0.0 (probe <code>double-compare</code>, <code>engines/spark/probes/probes.json</code>), which is the reference’s <code>Value.pick</code>.</p>
+<p>Spark’s SQL query tests at tag v4.3.0 hold no case that settles this: every <code>-0.0</code> in the suite is a decimal literal, and 0.0 before it is a double.</p>
 <div class="lg-fields">
 <dl>
 <dt>Reference</dt>
@@ -3993,6 +4010,7 @@ Provenance
 </div>
 <p>Verdict: <code>md5(s)</code>, <code>sha2(s, 256)</code>: hex strings of the UTF-8 bytes; <code>sha2</code> with a bad length is NULL</p>
 <p><code>md5</code>, <code>sha1</code> and <code>sha2(s, n)</code> hash the string’s UTF-8 bytes (a string argument is cast to <code>BINARY</code>) and return lowercase hex <code>STRING</code>s: <code>md5('abc')</code> is <code>900150983cd24fb0d6963f7d28e17f72</code>, <code>sha2('abc', 256)</code> <code>ba7816bf…15ad</code>, <code>md5('é')</code> the digest of the two bytes <code>c3 a9</code>. <code>sha2</code> takes 224, 256, 384, 512 or 0 (256); any other length gives NULL in both modes. <code>crc32</code> returns a <code>BIGINT</code>.</p>
+<p>Spark’s SQL query tests at tag v4.3.0 hold no case that settles this: no case has the output of <code>md5</code>, <code>sha1</code>, <code>sha2</code> or <code>crc32</code>.</p>
 <div class="lg-fields">
 <dl>
 <dt>Reference</dt>
@@ -7307,6 +7325,7 @@ Provenance
 </div>
 <p>Verdict: <code>clustered</code>: <code>DISTRIBUTE BY k</code> puts equal keys together; <code>SORT BY</code> sorts each partition</p>
 <p><code>DISTRIBUTE BY k</code> hash-partitions so equal keys share a partition; <code>SORT BY k</code> sorts within each partition; <code>CLUSTER BY k</code> is both. The output keeps equal keys adjacent with no global order.</p>
+<p>Spark’s SQL query tests at tag v4.3.0 hold no case that settles this: the suite sorts the rows of a query without <code>ORDER BY</code>, so no case shows adjacency.</p>
 <div class="lg-fields">
 <dl>
 <dt>Reference</dt>
@@ -7478,6 +7497,7 @@ Provenance
 </div>
 <p>Verdict: <code>tie_order</code>: ties in an order that changes with the partitioning and between runs</p>
 <p>A global sort range-partitions the rows and sorts each partition; equal keys keep the order they arrive in from the shuffle, which depends on the partitioning and on task timing. On one partition the sort keeps input order (<code>b</code>, <code>d</code> before <code>a</code>, <code>c</code>, <code>e</code>). After a 3-way shuffle the same query gave its ties in different orders on the folded and the codegen paths and between two runs of the probes, so a <code>LIMIT</code> on ties picks different rows.</p>
+<p>Spark’s SQL query tests at tag v4.3.0 hold no case that settles this: the suite sorts unordered output and runs each query once.</p>
 <div class="lg-fields">
 <dl>
 <dt>Reference</dt>
@@ -7658,7 +7678,7 @@ Provenance
 <p><span class="lg-chip lg-settled"><span class="lg-dot lg-dot-settled"></span>no finding</span> <span class="lg-ev lg-ev-probe">probe</span> <span class="lg-tag">Spark 4.3.0</span> <span class="lg-tag">execution</span></p>
 </div>
 <p>Verdict: a guarded branch never raises; <code>b &lt;&gt; 0 AND a div b &gt; 1</code> is safe, the reverse raises; pushdown only removes raises</p>
-<p><code>CASE WHEN b &lt;&gt; 0 THEN a div b END</code>, <code>if(b = 0, NULL, a div b)</code> and <code>CASE WHEN c RLIKE '^[0-9]+$' THEN CAST(c AS INT) END</code> evaluate the guarded expression only on the rows that reach it, under ANSI too, also when the same subexpression appears twice in a branch or in two <code>CASE</code>s (common subexpression elimination keeps conditional ones lazy). <code>COALESCE</code> stops at the first non-NULL argument.</p>
+<p><code>CASE WHEN b &lt;&gt; 0 THEN a div b END</code>, <code>if(b = 0, NULL, a div b)</code> and <code>CASE WHEN c RLIKE '^[0-9]+$' THEN CAST(c AS INT) END</code> evaluate the guarded expression only on the rows that reach it, under ANSI too, also when the same subexpression appears twice in a branch or in two <code>CASE</code>s (common subexpression elimination keeps conditional ones lazy). <code>COALESCE</code> stops at the first non-NULL argument, for integer, double and string arguments and along a chain of three: <code>coalesce(c, CAST(CAST(c AS INT) AS STRING))</code> runs under ANSI on a row where <code>c</code> is <code>'x'</code>, and <code>coalesce(if(b = 0, NULL, a), a div b)</code> raises <code>DIVIDE_BY_ZERO</code> once a row reaches the division.</p>
 <p><code>AND</code> and <code>OR</code> evaluate left to right and short-circuit: <code>WHERE b &lt;&gt; 0 AND a div b &gt; 1</code> runs, <code>WHERE a div b &gt; 1 AND b &lt;&gt; 0</code> raises <code>DIVIDE_BY_ZERO</code> under ANSI. Stacked filters stay in order when the optimizer combines them (<code>CombineFilters</code> puts the lower condition first): a filter on <code>CAST(c AS INT)</code> above one on <code>c RLIKE …</code> runs, and so does a join filter above a guard.</p>
 <p>The optimizer pushes a filter below a projection, so <code>SELECT * FROM (SELECT a div b AS q, b …) WHERE b &lt;&gt; 0</code> raises on the folded path (the projection runs first on the driver) and runs on the codegen path (the filter moved below the division). That removes raises and adds none.</p>
 <div class="lg-fields">
@@ -7710,6 +7730,13 @@ Provenance
 <li><a href="https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/conditional-functions.sql.out#L97-L105" class="uri">https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/conditional-functions.sql.out#L97-L105</a> <code>CASE WHEN c2 &gt;= 0 THEN 1 ELSE 1/0 END</code> over the table runs under ANSI</li>
 <li><a href="https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/case.sql.out#L189-L197" class="uri">https://github.com/apache/spark/blob/v4.3.0/sql/core/src/test/resources/sql-tests/results/postgreSQL/case.sql.out#L189-L197</a> <code>CASE WHEN i &gt; 100 THEN 1/0 ELSE 0 END FROM case_tbl</code> is 0.0 on every row under ANSI</li>
 </ul></li>
+<li>2026-12-11, probe, by sverify_dev.probe_spark on homelab (#3258): Each argument type <code>COALESCE</code> lifts to, and a chain: the later argument raises only on the rows the earlier ones leave NULL (<code>coalesce-reaches</code>, the control). Same four runs per query as the first check; Spark 4.3.0, Java 21.0.13.
+<ul>
+<li>probe <code>coalesce-guard-double</code> in <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/spark/probes/probes.json"><code>engines/spark/probes/probes.json</code></a></li>
+<li>probe <code>coalesce-guard-string</code> in <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/spark/probes/probes.json"><code>engines/spark/probes/probes.json</code></a></li>
+<li>probe <code>coalesce-guard-chain</code> in <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/spark/probes/probes.json"><code>engines/spark/probes/probes.json</code></a></li>
+<li>probe <code>coalesce-reaches</code> in <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/spark/probes/probes.json"><code>engines/spark/probes/probes.json</code></a></li>
+</ul></li>
 </ul>
 </details>
 </section>
@@ -7720,6 +7747,7 @@ Provenance
 </div>
 <p>Verdict: double <code>SUM</code>/<code>AVG</code>, <code>BIGINT</code> sum overflow, <code>first</code>/<code>last</code>, <code>collect_list</code>, sort and window ties</p>
 <p>Spark runs each partition’s partial aggregate in a task and merges them in the order the tasks finish, so these depend on the partitioning and can change from run to run: the order of a double <code>sum</code> and <code>avg</code> (spark-sum-double), whether a <code>BIGINT</code> partial sum overflows (spark-sum-int), the row <code>first</code>, <code>last</code>, <code>any_value</code> take and the order <code>collect_list</code> and <a href="../reference/sql.Dialect.html#sverify.sql.Dialect.string_agg" class="gdls-link gdls-code">string_agg</a> keep (spark-first-last), and the order of ties in sorts and windows (spark-sort-stability, spark-window-values). The probes caught a sort’s ties in a different order on two runs.</p>
+<p>Spark’s SQL query tests at tag v4.3.0 hold no case that settles this: each query runs once, on one local partitioning.</p>
 <div class="lg-fields">
 <dl>
 <dt>Reference</dt>
@@ -7939,7 +7967,7 @@ The reference has no settings. A profile’s facts hold under the settings they 
 </dd>
 <dt>Settings</dt>
 <dd>
-<code>{"spark.sql.ansi.enabled": [true, false]}</code>
+<code>{"spark.sql.ansi.enabled": [true, false], "spark.sql.caseSensitive": true, "spark.sql.parser.escapedStringLiterals": false}</code>
 </dd>
 <dt>See</dt>
 <dd>
@@ -8053,6 +8081,7 @@ Provenance
 </div>
 <p>Verdict: not applicable: batch execution only</p>
 <p>sverify runs plans as batch SQL on a Spark session (<code>sverify_spark.engine</code>). Spark has no streaming engine that hands operations to another one: Structured Streaming is a separate API with its own incremental execution, and sverify does not use it.</p>
+<p>Spark’s SQL query tests at tag v4.3.0 hold no case that settles this: the SQL tests run batch queries only, so the source at the tag is the evidence instead.</p>
 <div class="lg-fields">
 <dl>
 <dt>Reference</dt>

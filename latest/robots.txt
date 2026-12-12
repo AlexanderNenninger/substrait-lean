@@ -3,8 +3,8 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://AlexanderNenninger.github.io/sverify/sitemap.xml
+Sitemap: https://alexandernenninger.github.io/sverify/sitemap.xml
 
 # AI agent context files
-Llms-txt: https://AlexanderNenninger.github.io/sverify/llms.txt
-Llms-txt: https://AlexanderNenninger.github.io/sverify/llms-full.txt
+Llms-txt: https://alexandernenninger.github.io/sverify/llms.txt
+Llms-txt: https://alexandernenninger.github.io/sverify/llms-full.txt

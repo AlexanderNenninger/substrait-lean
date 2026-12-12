@@ -117,8 +117,9 @@ doubled (d): NOT proved: 1 precondition needed
 
 - [text](../reference/types.Needed.md#sverify.types.Needed.text), the default, as above;
 - `json`, one document for tools in the format of [`cli.schema.json`](https://github.com/AlexanderNenninger/sverify/blob/main/python/src/sverify/schemas/cli.schema.json): the exit code and its [status](../reference/Node.status.md#sverify.Node.status), for each node its [status](../reference/Node.status.md#sverify.Node.status), the plain words ([summary](../reference/cli.summary.md#sverify.cli.summary)) and its report as [Report.to_json()](../reference/Report.to_json.md#sverify.Report.to_json) writes it, and the `findings`, each with its code, level and line;
-- for `check`, `github`: GitHub's [workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands), which annotate the transform's line on a pull request in any repository and in the mobile app;
-- `sarif`: a SARIF 2.1.0 log for code scanning (`github/codeql-action/upload-sarif`), one rule per code, with `explain`'s text. A transform's first [needs](../reference/Report.needs.md#sverify.Report.needs) result carries a fix: the edits `check --fix` makes to its `requires=`, as byte ranges of the file.
+- for `check`, [github](../reference/cli.github.md#sverify.cli.github): GitHub's [workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands), which annotate the transform's line on a pull request in any repository and in the mobile app;
+- [junit](../reference/cli.junit.md#sverify.cli.junit): JUnit XML, one suite per file, a case per node or transform, which fails on an error finding; [sverify.cli.junit](../reference/cli.junit.md#sverify.cli.junit) writes the same document for other tools;
+- [sarif](../reference/cli.sarif.md#sverify.cli.sarif): a SARIF 2.1.0 log for code scanning (`github/codeql-action/upload-sarif`), one rule per code, with `explain`'s text. A transform's first [needs](../reference/Report.needs.md#sverify.Report.needs) result carries a fix: the edits `check --fix` makes to its `requires=`, as byte ranges of the file.
 
 
 # In GitHub Actions

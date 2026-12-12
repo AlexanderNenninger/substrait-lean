@@ -134,6 +134,7 @@ print(report.details())
 - Filters, semi-joins and `DISTINCT` keep at most their input's rows, `LIMIT` at most its count, `UNION ALL` adds, and an aggregate without `GROUP BY` has one row. A join multiplies, or keeps the left side's rows when its condition matches a [unique](../reference/unique.md#sverify.unique) key of the right side.
 - A cap is checked on the data at call time and on every batch of an incremental view, or proved from the record counts of the Delta or Iceberg files a source reads.
 - In `ensures`, `sv.max_rows(n)` is proved from the inputs' caps. `Report.rows` is the cap on the output, under "known about the output".
+- Where every output column has a bounded width, the line also gives the output's data size, `rows: at most 1,000 × 16 B = 16.0 kB of data`. A cell counts its kind's slot, 8 bytes for a BIGINT and 16 for a decimal or a string, plus a string's bytes, so a string column has a width when its values come from a known list ([Bytes.lean](https://github.com/AlexanderNenninger/sverify/blob/main/analysis/Sverify/Analysis/Bytes.lean), \#219). It bounds the data, and an engine needs some constant factor of it in memory.
 - The SUM hint names the cap that proves a sum fits.
 - A cap also bounds the magnitude of an integer or decimal `SUM`: at most `n` values in `[lo, hi]` add up to within `[min(0, n·lo), max(0, n·hi)]`, so arithmetic on the sum can be proved to fit.
 

@@ -61,18 +61,20 @@ The profile stands beside the others; it refines neither DuckDB's nor Polars's n
 
 # Shims
 
-Spark gives the reference's value natively for 32 options. For the rest, the writer applies 10 shims, each proved to give the reference's value:
+Spark gives the reference's value natively for 32 options. For the rest, the translation applies 10 shims, each proved to give the reference's value:
 
-| Shim | What it does |
-|----|----|
-| `int_sum_decimal` | sums an integer column as exact `DECIMAL(38,0)` values, since Spark raises as soon as a partial sum leaves 64 bits |
-| `int_avg_decimal` | computes an integer `AVG` as the exact sum divided by the count |
-| [decimal_cast](../reference/sql.Dialect.md#sverify.sql.Dialect.decimal_cast) | writes a double-to-decimal cast as the reference rounds it |
-| `decimal_negate_sub` | negates a decimal as `0 - x`, since Spark's `-x` rounds past 34 digits ([SP-1](https://github.com/AlexanderNenninger/sverify/blob/main/docs/upstream/bugs/SP-1.json)) |
-| `null_order` | writes the NULL placement of every sort key |
-| `sort on the keys`, `writer_sort` | sort on the keys where the plan needs clustered rows, or ties picked by the reference's order |
-| `quantile_guard` | guards a quantile's interpolation |
-| `agg_nulls`, `collect_nulls_empty` | write `FIRST` and list aggregates over NULLs and empty groups as the reference states them |
+| Shim | What it does | Cost | Options |
+|----|----|----|----|
+| `decimal_negate_sub` | negates a decimal as `0 - x`, since Spark's `-x` rounds past 34 digits ([SP-1](https://github.com/AlexanderNenninger/sverify/blob/main/docs/upstream/bugs/SP-1.json)) | expression | dec.arith: `overflow` |
+| `int_sum_decimal` | sums an integer column as exact `DECIMAL(38,0)` values, since Spark raises as soon as a partial sum leaves 64 bits | expression | agg.isum: `overflow` |
+| [decimal_cast](../reference/sql.Dialect.md#sverify.sql.Dialect.decimal_cast) | writes a double-to-decimal cast as the reference rounds it | expression | cast.dec: `decimal_rescale` |
+| `int_avg_decimal` | computes an integer `AVG` as the exact sum divided by the count | expression | `avg_int_result` |
+| `quantile_guard` | guards a quantile's interpolation | sort | `quantile_interp` |
+| `writer_sort` | sorts on the keys, so that ties are picked by the reference's order | sort | agg.first: `tie_pick`, agg.list: `tie_order` |
+| `null_order` | writes the NULL placement of every sort key | argument | `null_order` |
+| `sort on the keys` | sorts on the keys where the plan needs rows clustered | sort | `clustered` |
+| `collect_nulls_empty` | writes list aggregates over NULLs and empty groups as the reference states them | expression | agg.list: `empty_group_aggregates` |
+| `agg_nulls` | writes `FIRST` over NULLs as the reference states it | expression | agg.first: `agg_nulls` |
 
 The counts and each option's class are in the [realizability table](../ledgers/realizability.md#spark-430).
 

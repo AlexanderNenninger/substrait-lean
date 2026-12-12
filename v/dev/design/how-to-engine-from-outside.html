@@ -131,7 +131,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <meta property="og:type" content="website">
   <meta property="og:title" content="Add an engine from outside – sverify (dev)">
   <meta property="og:description" content="Register a profile, runner or dialect from your own package">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/design/how-to-engine-from-outside.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/design/how-to-engine-from-outside.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Add an engine from outside – sverify (dev)">
@@ -204,10 +204,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -339,7 +350,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <ul class="collapse">
   <li><a href="#choose-what-the-engine-brings" id="toc-choose-what-the-engine-brings" class="nav-link active" data-scroll-target="#choose-what-the-engine-brings">Choose what the engine brings</a></li>
   <li><a href="#register-the-plugin" id="toc-register-the-plugin" class="nav-link" data-scroll-target="#register-the-plugin">Register the plugin</a></li>
-  <li><a href="#add-a-runner-and-a-dialect" id="toc-add-a-runner-and-a-dialect" class="nav-link" data-scroll-target="#add-a-runner-and-a-dialect">Add a runner and a dialect</a></li>
+  <li><a href="#add-a-runtime-and-a-dialect" id="toc-add-a-runtime-and-a-dialect" class="nav-link" data-scroll-target="#add-a-runtime-and-a-dialect">Add a runtime and a dialect</a></li>
   <li><a href="#add-a-profile" id="toc-add-a-profile" class="nav-link" data-scroll-target="#add-a-profile">Add a profile</a></li>
   <li><a href="#record-facts-and-replays" id="toc-record-facts-and-replays" class="nav-link" data-scroll-target="#record-facts-and-replays">Record facts and replays</a></li>
   <li><a href="#test-it" id="toc-test-it" class="nav-link" data-scroll-target="#test-it">Test it</a></li>
@@ -388,18 +399,18 @@ main section.level2 {
   margin-top: 2.25rem; padding-top: 0.75rem;
 }
 </style>
-<p>A package outside this repository can give sverify an engine: a profile to verify plans under, a runner for them, a SQL dialect to write or read, or any of the three. This page is for an engine author who has a Python package (and, for a profile, a Lean package) and wants sverify to find it. It takes the entry point, the plugin object and the checks that keep it in step with sverify. The in-tree engines <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/duckdb/README.md"><code>sverify-duckdb</code></a>, <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/polars/README.md"><code>sverify-polars</code></a> and <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/spark/README.md"><code>sverify-spark</code></a> register through the same interface, and private plugins use the same API.</p>
+<p>A package outside this repository can give sverify an engine: a profile to verify plans under, a runtime to run them, a SQL dialect to write or read, or any of the three. This page is for an engine author who has a Python package (and, for a profile, a Lean package) and wants sverify to find it. It takes the entry point, the plugin object and the checks that keep it in step with sverify. The in-tree engines <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/duckdb/README.md"><code>sverify-duckdb</code></a>, <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/polars/README.md"><code>sverify-polars</code></a> and <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/spark/README.md"><code>sverify-spark</code></a> register through the same interface, and private plugins use the same API.</p>
 <p>The interface is documented and outside the 1.x promise: it may change in a minor release, and each change bumps <code>PLUGIN_API</code> (<a href="../semantics/stability.html#the-python-api">stability</a>).</p>
 <section id="choose-what-the-engine-brings" class="level1">
 <h1>Choose what the engine brings</h1>
-<p>Each part is optional, and a plugin brings only the ones its engine has (<a href="../design/engine-profiles.html#engine-profiles-from-outside">the plugin’s fields</a>):</p>
+<p>A <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin" class="gdls-link gdls-code">ProfilePlugin</a> is made of parts. Each is optional, and a plugin brings only the ones its engine has (<a href="../design/engine-profiles.html#engine-profiles-from-outside">the plugin’s fields</a>):</p>
 <ul>
-<li>a profile: a Lean package that proves the engine sound, and a checker built over it. With it installed, <code>verify(semantics="&lt;engine&gt;")</code> checks under the profile and <code>sverify.routes.choose</code> routes plans to the engine;</li>
-<li>a runner: <a href="../reference/engines.run.html#sverify.engines.run" class="gdls-link gdls-code">sverify.engines.run</a> runs plans on the engine, and a <a href="../reference/engines.Connection.html#sverify.engines.Connection" class="gdls-link gdls-code">Connection</a> takes it when it is <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.local" class="gdls-link gdls-code">local</a>;</li>
-<li>a SQL dialect: <a href="../reference/Node.to_sql.html#sverify.Node.to_sql" class="gdls-link gdls-code">Node.to_sql</a> and <a href="../reference/Report.to_sql.html#sverify.Report.to_sql" class="gdls-link gdls-code">Report.to_sql</a> write it;</li>
-<li>a SQL front-end: <code>sverify.sql(dialect=...)</code> and <code>sverify check --dialect</code> read it.</li>
+<li><a href="../reference/types.Route.html#sverify.types.Route.profile" class="gdls-link gdls-code">profile</a>, a <a href="../reference/profiles.Profile.html#sverify.profiles.Profile" class="gdls-link gdls-code">Profile</a>: what the engine computes, proved in a Lean package with a checker built over it. With it installed, <code>verify(semantics="&lt;engine&gt;")</code> checks under the profile and <code>sverify.routes.choose</code> routes plans to the engine;</li>
+<li><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.runtime" class="gdls-link gdls-code">runtime</a>, a <a href="../reference/profiles.Runtime.html#sverify.profiles.Runtime" class="gdls-link gdls-code">Runtime</a> subclass: <a href="../reference/engines.run.html#sverify.engines.run" class="gdls-link gdls-code">sverify.engines.run</a> runs plans on the engine, a <a href="../reference/engines.Connection.html#sverify.engines.Connection" class="gdls-link gdls-code">Connection</a> takes it when it is <code>local</code>, and an incremental view keeps its state there;</li>
+<li><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.dialect" class="gdls-link gdls-code">dialect</a>: the SQL that <a href="../reference/Node.to_sql.html#sverify.Node.to_sql" class="gdls-link gdls-code">Node.to_sql</a> and <a href="../reference/Report.to_sql.html#sverify.Report.to_sql" class="gdls-link gdls-code">Report.to_sql</a> write;</li>
+<li><a href="../reference/types.Needed.html#sverify.types.Needed.sql" class="gdls-link gdls-code">sql</a>, a <a href="../reference/profiles.SQLFrontEnd.html#sverify.profiles.SQLFrontEnd" class="gdls-link gdls-code">SQLFrontEnd</a>: the SQL that <code>sverify.sql(dialect=...)</code> and <code>sverify check --dialect</code> read.</li>
 </ul>
-<p>An engine with a dialect and no profile gets the reference’s translation, with no class claimed. <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/fabric/README.md"><code>sverify-fabric</code></a> is that case: a T-SQL front-end, <code>profile=False</code>, no runner.</p>
+<p>An engine with a dialect and no profile gets the reference’s translation, with no class claimed. <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/fabric/README.md"><code>sverify-fabric</code></a> is that case: a T-SQL front-end, with no profile and no runtime.</p>
 </section>
 <section id="register-the-plugin" class="level1">
 <h1>Register the plugin</h1>
@@ -412,7 +423,7 @@ main section.level2 {
 <div class="sourceCode" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># skip: needs a package that installs beside sverify</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> sverify <span class="im">import</span> _meta</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="bu">getattr</span>(_meta, <span class="st">"PLUGIN_API"</span>, <span class="va">None</span>) <span class="op">!=</span> <span class="dv">7</span>:</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="bu">getattr</span>(_meta, <span class="st">"PLUGIN_API"</span>, <span class="va">None</span>) <span class="op">!=</span> <span class="dv">8</span>:</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="cf">raise</span> <span class="pp">ImportError</span>(</span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>        <span class="st">"my-package needs a sverify of its own build: "</span></span>
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>        <span class="st">"install both from the same release (`pip install -U sverify my-package`)"</span></span>
@@ -425,38 +436,36 @@ main section.level2 {
 <span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    title<span class="op">=</span><span class="st">"My Engine"</span>,</span>
 <span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    sql<span class="op">=</span>SQLFrontEnd(<span class="st">"myengine"</span>, lift_myengine),</span>
 <span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
-<p>The check and the plugin follow <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/fabric/src/sverify_fabric/__init__.py"><code>sverify_fabric/__init__.py</code></a>, the smallest of the in-tree ones; <code>7</code> is the value of <code>PLUGIN_API</code> in <a href="https://github.com/AlexanderNenninger/sverify/blob/main/python/src/sverify/_meta.py"><code>sverify/_meta.py</code></a> at the time of writing. <a href="https://github.com/AlexanderNenninger/sverify/blob/main/python/src/sverify/profiles.py"><code>sverify.profiles.ProfilePlugin</code></a> documents each field in its docstring, and <a href="../reference/profiles.SQLFrontEnd.html#sverify.profiles.SQLFrontEnd" class="gdls-link gdls-code">SQLFrontEnd</a> says what <a href="../reference/profiles.SQLFrontEnd.html#sverify.profiles.SQLFrontEnd.lift" class="gdls-link gdls-code">lift</a> takes and returns.</p>
-<p>Pin the sverify version the package was built for in its dependencies. Two entry points of one engine merge field by field, so a package may add a profile to an engine whose dialect another ships; two that set a field differently warn, and the first one wins.</p>
+<p>The check and the plugin follow <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/fabric/src/sverify_fabric/__init__.py"><code>sverify_fabric/__init__.py</code></a>, the smallest of the in-tree ones; <code>8</code> is the value of <code>PLUGIN_API</code> in <a href="https://github.com/AlexanderNenninger/sverify/blob/main/python/src/sverify/_meta.py"><code>sverify/_meta.py</code></a> at the time of writing. <a href="https://github.com/AlexanderNenninger/sverify/blob/main/python/src/sverify/profiles.py"><code>sverify.profiles.ProfilePlugin</code></a> documents each field in its docstring, and <a href="../reference/profiles.SQLFrontEnd.html#sverify.profiles.SQLFrontEnd" class="gdls-link gdls-code">SQLFrontEnd</a> says what <a href="../reference/profiles.SQLFrontEnd.html#sverify.profiles.SQLFrontEnd.lift" class="gdls-link gdls-code">lift</a> takes and returns.</p>
+<p>Pin the sverify version the package was built for in its dependencies. An engine has one record. A package’s record replaces a built-in one of the same engine whole, as a package that brings Snowflake’s profile replaces sverify’s own Snowflake writer, so it names every part, its dialect too. Where two installed packages register one engine, sverify warns and refuses the engine’s name until one is uninstalled.</p>
 </section>
-<section id="add-a-runner-and-a-dialect" class="level1">
-<h1>Add a runner and a dialect</h1>
-<p>Give the plugin a runner and a dialect to run and write plans. <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/duckdb/src/sverify_duckdb/__init__.py"><code>sverify_duckdb</code>’s <code>PLUGIN</code></a> sets, among others:</p>
+<section id="add-a-runtime-and-a-dialect" class="level1">
+<h1>Add a runtime and a dialect</h1>
+<p>Give the plugin a runtime and a dialect to run and write plans. <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/duckdb/src/sverify_duckdb/__init__.py"><code>sverify_duckdb</code></a> has, among others:</p>
 <ul>
-<li><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.runner" class="gdls-link gdls-code">runner</a>: <code>runner(con, plan_json, session, *, keep, finite, tie_free)</code> runs a plan in Lean’s written form over a <a href="../reference/engines.Connection.html#sverify.engines.Connection" class="gdls-link gdls-code">Connection</a>’s tables;</li>
-<li><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.dialect" class="gdls-link gdls-code">dialect</a>: a callable without arguments that returns the <a href="../reference/sql.Dialect.html#sverify.sql.Dialect" class="gdls-link gdls-code">sverify.sql.Dialect</a> that <a href="../reference/sql.to_sql.html#sverify.sql.to_sql" class="gdls-link gdls-code">to_sql</a> writes (DuckDB’s <code>_dialect</code> returns <code>DUCKDB</code>);</li>
-<li><a href="../reference/types.Route.html#sverify.types.Route.settings" class="gdls-link gdls-code">settings</a>: the engine settings the profile assumes (<a href="../reference/profiles.Setting.html#sverify.profiles.Setting" class="gdls-link gdls-code">Setting</a>), checked before a routed run;</li>
-<li><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.installed_version" class="gdls-link gdls-code">installed_version</a> and <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.read_settings" class="gdls-link gdls-code">read_settings</a>: what a route checks the run against;</li>
-<li><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.functions" class="gdls-link gdls-code">functions</a>, <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.window_functions" class="gdls-link gdls-code">window_functions</a>, <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.refuses" class="gdls-link gdls-code">refuses</a> and <a href="../reference/sql.Dialect.html#sverify.sql.Dialect.guards" class="gdls-link gdls-code">guards</a>: the functions the engine runs that not every engine runs, and the ones it refuses with a reason;</li>
-<li><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.store" class="gdls-link gdls-code">store</a>: the engine’s state store, where an incremental view keeps its state. Without it, a view refreshed on the engine is an error.</li>
+<li><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.runtime" class="gdls-link gdls-code">runtime</a>: <code>DuckDBRuntime</code>, a subclass of <a href="../reference/profiles.Runtime.html#sverify.profiles.Runtime" class="gdls-link gdls-code">Runtime</a>. Its methods keep an incremental view’s state on the engine, and its class attributes run plans: <code>run(con, plan_json, session, *, keep, finite, tie_free)</code> runs a plan in Lean’s written form over a <a href="../reference/engines.Connection.html#sverify.engines.Connection" class="gdls-link gdls-code">Connection</a>’s tables, and <code>version</code> and <code>read_settings</code> are what a route checks the run against. Without a runtime, a view refreshed on the engine is an error;</li>
+<li><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.dialect" class="gdls-link gdls-code">dialect</a>: a callable without arguments that returns the <a href="../reference/sql.Dialect.html#sverify.sql.Dialect" class="gdls-link gdls-code">sverify.sql.Dialect</a> that <a href="../reference/sql.to_sql.html#sverify.sql.to_sql" class="gdls-link gdls-code">to_sql</a> writes (DuckDB’s <code>_dialect</code> returns <code>DUCKDB</code>). The dialect also says whether the engine keeps a result’s row order (<a href="../reference/io.Fact.html#sverify.io.Fact.rows" class="gdls-link gdls-code">rows</a>) and which context functions it writes natively (<a href="../reference/sql.Dialect.html#sverify.sql.Dialect.context_native" class="gdls-link gdls-code">context_native</a>);</li>
+<li><code>profile.settings</code>: the engine settings the profile assumes (<a href="../reference/profiles.Setting.html#sverify.profiles.Setting" class="gdls-link gdls-code">Setting</a>), checked before a routed run;</li>
+<li><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.functions" class="gdls-link gdls-code">functions</a>, <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.window_functions" class="gdls-link gdls-code">window_functions</a>, <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.refuses" class="gdls-link gdls-code">refuses</a> and <a href="../reference/sql.Dialect.html#sverify.sql.Dialect.guards" class="gdls-link gdls-code">guards</a>: the functions the engine runs that not every engine runs, and the ones it refuses with a reason.</li>
 </ul>
-<p>A runner takes no secrets as values. A plugin lists them in <a href="../reference/Node.credentials.html#sverify.Node.credentials" class="gdls-link gdls-code">credentials</a>, and the run passes each as a <a href="../reference/io.Secret.html#sverify.io.Secret" class="gdls-link gdls-code">Secret</a> that the runner resolves when it connects (<a href="../examples/how-to-credentials.html">credentials</a>).</p>
+<p>A runtime takes no secrets as values. It lists them in <code>Runtime.credentials</code>, and the run passes each as a <a href="../reference/io.Secret.html#sverify.io.Secret" class="gdls-link gdls-code">Secret</a> that the runtime resolves when it connects (<a href="../examples/how-to-credentials.html">credentials</a>).</p>
 </section>
 <section id="add-a-profile" class="level1">
 <h1>Add a profile</h1>
-<p>A profile has a Lean side. The package requires this repository, proves its engine sound, states its entry and builds a checker over <code>builtinEntries ++ [its entry]</code>, which the plugin names in <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.checker" class="gdls-link gdls-code">checker</a>. The template <a href="https://github.com/AlexanderNenninger/sverify/blob/main/docs/templates/engine/outside/lakefile.lean"><code>docs/templates/engine/</code></a> is that package without its engine, and <a href="https://github.com/AlexanderNenninger/sverify/blob/main/docs/templates/engine/SubstraitCheckExamples/DummyEngine.lean"><code>DummyEngine.lean</code></a> is the file to copy. <a href="../design/engine-profiles.html#engine-profiles-from-outside">Engine profiles from outside</a> walks through the Lean side, and the <a href="https://github.com/AlexanderNenninger/sverify/blob/main/.github/workflows/outside-engine.yml">Outside engine workflow</a> builds the template outside the workspace.</p>
-<p>A plugin that brings a checker has a profile; one that does not sets <code>profile=True</code> only where sverify’s own checker has the engine’s profile, as the in-tree engines do. <code>$SVERIFY_CHECKER</code> still takes precedence over a plugin’s checker.</p>
+<p>A profile has a Lean side. The package requires this repository, proves its engine sound, states its entry and builds a checker over <code>builtinEntries ++ [its entry]</code>, which the plugin’s <a href="../reference/profiles.Profile.html#sverify.profiles.Profile" class="gdls-link gdls-code">Profile</a> names in <a href="../reference/profiles.Profile.html#sverify.profiles.Profile.checker" class="gdls-link gdls-code">checker</a>. The template <a href="https://github.com/AlexanderNenninger/sverify/blob/main/docs/templates/engine/outside/lakefile.lean"><code>docs/templates/engine/</code></a> is that package without its engine, and <a href="https://github.com/AlexanderNenninger/sverify/blob/main/docs/templates/engine/SubstraitCheckExamples/DummyEngine.lean"><code>DummyEngine.lean</code></a> is the file to copy. <a href="../design/engine-profiles.html#engine-profiles-from-outside">Engine profiles from outside</a> walks through the Lean side, and the <a href="https://github.com/AlexanderNenninger/sverify/blob/main/.github/workflows/outside-engine.yml">Outside engine workflow</a> builds the template outside the workspace.</p>
+<p>A <a href="../reference/profiles.Profile.html#sverify.profiles.Profile" class="gdls-link gdls-code">Profile</a> without a <a href="../reference/profiles.Profile.html#sverify.profiles.Profile.checker" class="gdls-link gdls-code">checker</a> is checked by sverify’s own checker, which has the in-tree engines’ profiles; an outside engine names its own. <code>$SVERIFY_CHECKER</code> still takes precedence over a plugin’s checker.</p>
 </section>
 <section id="record-facts-and-replays" class="level1">
 <h1>Record facts and replays</h1>
-<p>Sverify reads no facts when it runs. Facts are the evidence the profile is built from, one JSON document each in <code>&lt;engine&gt;/facts/</code>, in the format of <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/fact.schema.json"><code>fact.schema.json</code></a> (<a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/README.md#what-a-fact-is">what a fact is</a>). A plugin names a fact where a rule depends on one: <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.context_fact" class="gdls-link gdls-code">context_fact</a> for <code>CURRENT_TIMESTAMP</code> and <code>CURRENT_DATE</code>, <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.refuses" class="gdls-link gdls-code">refuses</a> for a function the engine refuses. The in-tree engines keep their replays beside their facts (<code>engines/duckdb/replay/</code>), which the repository’s maintainers’ tooling reads.</p>
+<p>Sverify reads no facts when it runs. Facts are the evidence the profile is built from, one JSON document each in <code>&lt;engine&gt;/facts/</code>, in the format of <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/fact.schema.json"><code>fact.schema.json</code></a> (<a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/README.md#what-a-fact-is">what a fact is</a>). A plugin names a fact where a rule depends on one: the profile’s <a href="../reference/profiles.Profile.html#sverify.profiles.Profile.context_fact" class="gdls-link gdls-code">context_fact</a> for <code>CURRENT_TIMESTAMP</code> and <code>CURRENT_DATE</code>, <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.refuses" class="gdls-link gdls-code">refuses</a> for a function the engine refuses. The in-tree engines keep their replays beside their facts (<code>engines/duckdb/replay/</code>), which the repository’s maintainers’ tooling reads.</p>
 </section>
 <section id="test-it" class="level1">
 <h1>Test it</h1>
-<p>Test the plugin in the way the repository’s own tests do: <a href="https://github.com/AlexanderNenninger/sverify/blob/main/python/tests/test_profile_plugins.py"><code>test_profile_plugins.py</code></a> installs a plugin object in place of an entry point and checks that its profile, routes, settings, runner and store are used. Installed engines also run under the pytest fixture <code>sv_engine</code> (<a href="../examples/how-to-production.html">production</a>).</p>
+<p>Test the plugin in the way the repository’s own tests do: <a href="https://github.com/AlexanderNenninger/sverify/blob/main/python/tests/test_profile_plugins.py"><code>test_profile_plugins.py</code></a> installs a plugin object in place of an entry point and checks that its profile, routes, settings and runtime are used. Installed engines also run under the pytest fixture <code>sv_engine</code> (<a href="../examples/how-to-production.html">production</a>).</p>
 </section>
 <section id="next" class="level1">
 <h1>Next</h1>
-<p>The “Plugin API” section of the API reference has each field’s docstring.</p>
+<p>The “Plugin API” section of the API reference has each part’s docstring.</p>
 
 
 </section>

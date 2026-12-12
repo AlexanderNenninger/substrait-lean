@@ -63,19 +63,22 @@ Each engine profile stands beside the others; none refines another or the refere
 
 # Shims
 
-DuckDB gives the reference's value natively for 34 options. For the rest, the writer applies 12 shims, each proved to give the reference's value:
+DuckDB gives the reference's value natively for 34 options. For the rest, the translation applies 12 shims, each proved to give the reference's value:
 
-| Shim | What it does |
-|----|----|
-| `null_order` | writes `NULLS FIRST` or `NULLS LAST` on every sort key |
-| `ORDER BY the keys` | sorts on the keys where the plan needs rows clustered |
-| `trunc before the cast` | truncates a double before a cast to an integer |
-| [int_avg](../reference/sql.Dialect.md#sverify.sql.Dialect.int_avg) | computes an integer `AVG` as the exact `HUGEINT` sum divided by the count, truncated toward zero |
-| `integer power as checked products` | writes integer `POWER` as products that raise on overflow |
-| `MIN % -1 written out` | writes the remainder of the smallest integer by -1 as the reference states it |
-| `log(b, x) domain guard` | guards a logarithm's domain |
-| [list_lt](../reference/sql.Dialect.md#sverify.sql.Dialect.list_lt), `quantile_guard`, [nan_through](../reference/sql.Dialect.md#sverify.sql.Dialect.nan_through) | write list comparison, quantiles and variances of doubles with NaN as the reference states them |
-| `agg_nulls`, `collect_nulls_empty` | write `FIRST` and list aggregates over NULLs and empty groups as the reference states them |
+| Shim | What it does | Cost | Options |
+|----|----|----|----|
+| `integer power as checked products` | writes integer `POWER` as products that raise on overflow | expression | int.pow: `on_domain_error`, int.pow: `overflow` |
+| `MIN % -1 written out` | writes the remainder of the smallest integer by -1 as the reference states it | expression | `min_mod_neg_one` |
+| `log(b, x) domain guard` | guards a logarithm's domain | expression | fp.log: `on_domain_error` |
+| [list_lt](../reference/sql.Dialect.md#sverify.sql.Dialect.list_lt) | writes list comparison as the reference states it | expression | `list_null_order` |
+| [nan_through](../reference/sql.Dialect.md#sverify.sql.Dialect.nan_through) | writes variances of doubles with NaN as the reference states them | expression | agg.var: `stat_algo` |
+| [int_avg](../reference/sql.Dialect.md#sverify.sql.Dialect.int_avg) | computes an integer `AVG` as the exact `HUGEINT` sum divided by the count, truncated toward zero | expression | `avg_int_result` |
+| `quantile_guard` | guards a quantile's interpolation | expression | `quantile_interp` |
+| `null_order` | writes the NULL placement of every sort key | argument | `null_order` |
+| `ORDER BY the keys` | sorts on the keys where the plan needs rows clustered | sort | `clustered` |
+| `trunc before the cast` | truncates a double before a cast to an integer | expression | cast.num: [float_to_int](../reference/sql.Dialect.md#sverify.sql.Dialect.float_to_int) |
+| `agg_nulls` | writes `FIRST` over NULLs as the reference states it | expression | agg.first: `agg_nulls` |
+| `collect_nulls_empty` | writes list aggregates over NULLs and empty groups as the reference states them | expression | agg.list: `agg_nulls` |
 
 The counts and each option's class are in the [realizability table](../ledgers/realizability.md#duckdb-200).
 

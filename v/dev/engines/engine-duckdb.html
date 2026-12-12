@@ -131,7 +131,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <meta property="og:type" content="website">
   <meta property="og:title" content="DuckDB – sverify (dev)">
   <meta property="og:description" content="sverify-duckdb: the default engine and table store">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/engines/engine-duckdb.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/engines/engine-duckdb.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="DuckDB – sverify (dev)">
@@ -204,10 +204,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -361,53 +372,93 @@ main section.level2 {
 </section>
 <section id="shims" class="level1">
 <h1>Shims</h1>
-<p>DuckDB gives the reference’s value natively for 34 options. For the rest, the writer applies 12 shims, each proved to give the reference’s value:</p>
+<!-- shims:start -->
+<p>DuckDB gives the reference’s value natively for 34 options. For the rest, the translation applies 12 shims, each proved to give the reference’s value:</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th>Shim</th>
 <th>What it does</th>
+<th>Cost</th>
+<th>Options</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>null_order</code></td>
-<td>writes <code>NULLS FIRST</code> or <code>NULLS LAST</code> on every sort key</td>
-</tr>
-<tr class="even">
-<td><code>ORDER BY the keys</code></td>
-<td>sorts on the keys where the plan needs rows clustered</td>
-</tr>
-<tr class="odd">
-<td><code>trunc before the cast</code></td>
-<td>truncates a double before a cast to an integer</td>
-</tr>
-<tr class="even">
-<td><a href="../reference/sql.Dialect.html#sverify.sql.Dialect.int_avg" class="gdls-link gdls-code">int_avg</a></td>
-<td>computes an integer <code>AVG</code> as the exact <code>HUGEINT</code> sum divided by the count, truncated toward zero</td>
-</tr>
-<tr class="odd">
 <td><code>integer power as checked products</code></td>
 <td>writes integer <code>POWER</code> as products that raise on overflow</td>
+<td>expression</td>
+<td>int.pow: <code>on_domain_error</code>, int.pow: <code>overflow</code></td>
 </tr>
 <tr class="even">
 <td><code>MIN % -1 written out</code></td>
 <td>writes the remainder of the smallest integer by -1 as the reference states it</td>
+<td>expression</td>
+<td><code>min_mod_neg_one</code></td>
 </tr>
 <tr class="odd">
 <td><code>log(b, x) domain guard</code></td>
 <td>guards a logarithm’s domain</td>
+<td>expression</td>
+<td>fp.log: <code>on_domain_error</code></td>
 </tr>
 <tr class="even">
-<td><a href="../reference/sql.Dialect.html#sverify.sql.Dialect.list_lt" class="gdls-link gdls-code">list_lt</a>, <code>quantile_guard</code>, <a href="../reference/sql.Dialect.html#sverify.sql.Dialect.nan_through" class="gdls-link gdls-code">nan_through</a></td>
-<td>write list comparison, quantiles and variances of doubles with NaN as the reference states them</td>
+<td><a href="../reference/sql.Dialect.html#sverify.sql.Dialect.list_lt" class="gdls-link gdls-code">list_lt</a></td>
+<td>writes list comparison as the reference states it</td>
+<td>expression</td>
+<td><code>list_null_order</code></td>
 </tr>
 <tr class="odd">
-<td><code>agg_nulls</code>, <code>collect_nulls_empty</code></td>
-<td>write <code>FIRST</code> and list aggregates over NULLs and empty groups as the reference states them</td>
+<td><a href="../reference/sql.Dialect.html#sverify.sql.Dialect.nan_through" class="gdls-link gdls-code">nan_through</a></td>
+<td>writes variances of doubles with NaN as the reference states them</td>
+<td>expression</td>
+<td>agg.var: <code>stat_algo</code></td>
+</tr>
+<tr class="even">
+<td><a href="../reference/sql.Dialect.html#sverify.sql.Dialect.int_avg" class="gdls-link gdls-code">int_avg</a></td>
+<td>computes an integer <code>AVG</code> as the exact <code>HUGEINT</code> sum divided by the count, truncated toward zero</td>
+<td>expression</td>
+<td><code>avg_int_result</code></td>
+</tr>
+<tr class="odd">
+<td><code>quantile_guard</code></td>
+<td>guards a quantile’s interpolation</td>
+<td>expression</td>
+<td><code>quantile_interp</code></td>
+</tr>
+<tr class="even">
+<td><code>null_order</code></td>
+<td>writes the NULL placement of every sort key</td>
+<td>argument</td>
+<td><code>null_order</code></td>
+</tr>
+<tr class="odd">
+<td><code>ORDER BY the keys</code></td>
+<td>sorts on the keys where the plan needs rows clustered</td>
+<td>sort</td>
+<td><code>clustered</code></td>
+</tr>
+<tr class="even">
+<td><code>trunc before the cast</code></td>
+<td>truncates a double before a cast to an integer</td>
+<td>expression</td>
+<td>cast.num: <a href="../reference/sql.Dialect.html#sverify.sql.Dialect.float_to_int" class="gdls-link gdls-code">float_to_int</a></td>
+</tr>
+<tr class="odd">
+<td><code>agg_nulls</code></td>
+<td>writes <code>FIRST</code> over NULLs as the reference states it</td>
+<td>expression</td>
+<td>agg.first: <code>agg_nulls</code></td>
+</tr>
+<tr class="even">
+<td><code>collect_nulls_empty</code></td>
+<td>writes list aggregates over NULLs and empty groups as the reference states them</td>
+<td>expression</td>
+<td>agg.list: <code>agg_nulls</code></td>
 </tr>
 </tbody>
 </table>
+<!-- shims:end -->
 <p>The counts and each option’s class are in the <a href="../ledgers/realizability.html#duckdb-200">realizability table</a>.</p>
 </section>
 <section id="known-engine-differences" class="level1">

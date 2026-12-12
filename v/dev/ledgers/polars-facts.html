@@ -6,7 +6,7 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
-<meta name="description" content="160 facts: what the engine does, with provenance">
+<meta name="description" content="161 facts: what the engine does, with provenance">
 
 <title>Polars facts – sverify (dev)</title>
 <style>
@@ -95,12 +95,12 @@ ul.task-list li input[type="checkbox"] {
 <link rel="stylesheet" href="../brand.css">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Polars facts – sverify (dev)">
-  <meta property="og:description" content="160 facts: what the engine does, with provenance">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/ledgers/polars-facts.html">
+  <meta property="og:description" content="161 facts: what the engine does, with provenance">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/ledgers/polars-facts.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Polars facts – sverify (dev)">
-  <meta name="twitter:description" content="160 facts: what the engine does, with provenance">
+  <meta name="twitter:description" content="161 facts: what the engine does, with provenance">
 </head>
 
 <body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -169,10 +169,21 @@ ul.task-list li input[type="checkbox"] {
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -207,7 +218,7 @@ ul.task-list li input[type="checkbox"] {
 
 <div>
   <div class="description">
-    160 facts: what the engine does, with provenance
+    161 facts: what the engine does, with provenance
   </div>
 </div>
 
@@ -876,9 +887,9 @@ main details.lg-prov > summary { cursor: pointer; color: var(--lg-muted); min-he
 </script>
 <nav class="lg-tabs" aria-label="Ledgers"><a href="index.html">All entries</a><a href="upstream-bugs.html">Upstream bugs</a><a href="spec-gaps.html">Spec gaps</a><a href="duckdb-facts.html">DuckDB facts</a><a href="polars-facts.html" aria-current="page">Polars facts</a><a href="other-facts.html">Other engines</a><a href="coverage.html">Coverage</a><a href="realizability.html">Realizability</a></nav>
 <p>Each fact records what the engine does at a pinned version, what the reference semantics does, and the checks behind it, from <a href="https://github.com/AlexanderNenninger/sverify/tree/main/engines"><code>engines/&lt;engine&gt;/facts/</code></a> (<a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/fact.schema.json">the format</a>). Evidence runs from <code>docs</code> to <a href="../reference/io.Sink.html#sverify.io.Sink.source" class="gdls-link gdls-code">source</a>, <code>engine_test</code>, <code>probe</code>, <code>fuzz</code> and <code>proof</code>. The tables list each area’s facts; each id leads to its fact.</p>
-<div class="lg lg-headline"><div class="lg-bar" role="img" aria-label="160 facts: 72 settled, 9 handled by sverify, 79 open"><span class="lg-g-settled" style="width: 45.00%"></span><span class="lg-g-handled" style="width: 5.62%"></span><span class="lg-g-open" style="width: 49.38%"></span></div><ul class="lg-legend"><li><span class="lg-dot lg-dot-settled"></span> <b>72</b> settled</li><li><span class="lg-dot lg-dot-handled"></span> <b>9</b> handled by sverify</li><li><span class="lg-dot lg-dot-open"></span> <b>79</b> open</li></ul></div>
+<div class="lg lg-headline"><div class="lg-bar" role="img" aria-label="161 facts: 72 settled, 9 handled by sverify, 80 open"><span class="lg-g-settled" style="width: 44.72%"></span><span class="lg-g-handled" style="width: 5.59%"></span><span class="lg-g-open" style="width: 49.69%"></span></div><ul class="lg-legend"><li><span class="lg-dot lg-dot-settled"></span> <b>72</b> settled</li><li><span class="lg-dot lg-dot-handled"></span> <b>9</b> handled by sverify</li><li><span class="lg-dot lg-dot-open"></span> <b>80</b> open</li></ul></div>
 <div class="lg" data-lg-facts="">
-<nav class="lg-chips" aria-label="Areas"><span class="lg-label">Area</span><a class="lg-pill" href="#overview-integers">integers <span class="lg-n">11</span></a><a class="lg-pill" href="#overview-decimals">decimals <span class="lg-n">5</span></a><a class="lg-pill" href="#overview-doubles">doubles <span class="lg-n">33</span></a><a class="lg-pill" href="#overview-strings">strings <span class="lg-n">15</span></a><a class="lg-pill" href="#overview-temporal">temporal <span class="lg-n">16</span></a><a class="lg-pill" href="#overview-casts">casts <span class="lg-n">8</span></a><a class="lg-pill" href="#overview-nulls">nulls <span class="lg-n">4</span></a><a class="lg-pill" href="#overview-nested">nested <span class="lg-n">9</span></a><a class="lg-pill" href="#overview-aggregates">aggregates <span class="lg-n">26</span></a><a class="lg-pill" href="#overview-windows">windows <span class="lg-n">8</span></a><a class="lg-pill" href="#overview-relations">relations <span class="lg-n">6</span></a><a class="lg-pill" href="#overview-errors">errors <span class="lg-n">1</span></a><a class="lg-pill" href="#overview-execution">execution <span class="lg-n">13</span></a><a class="lg-pill" href="#overview-frontend">frontend <span class="lg-n">3</span></a><a class="lg-pill" href="#overview-io">io <span class="lg-n">2</span></a></nav>
+<nav class="lg-chips" aria-label="Areas"><span class="lg-label">Area</span><a class="lg-pill" href="#overview-integers">integers <span class="lg-n">11</span></a><a class="lg-pill" href="#overview-decimals">decimals <span class="lg-n">5</span></a><a class="lg-pill" href="#overview-doubles">doubles <span class="lg-n">33</span></a><a class="lg-pill" href="#overview-strings">strings <span class="lg-n">15</span></a><a class="lg-pill" href="#overview-temporal">temporal <span class="lg-n">16</span></a><a class="lg-pill" href="#overview-casts">casts <span class="lg-n">8</span></a><a class="lg-pill" href="#overview-nulls">nulls <span class="lg-n">4</span></a><a class="lg-pill" href="#overview-nested">nested <span class="lg-n">9</span></a><a class="lg-pill" href="#overview-aggregates">aggregates <span class="lg-n">26</span></a><a class="lg-pill" href="#overview-windows">windows <span class="lg-n">8</span></a><a class="lg-pill" href="#overview-relations">relations <span class="lg-n">6</span></a><a class="lg-pill" href="#overview-errors">errors <span class="lg-n">1</span></a><a class="lg-pill" href="#overview-execution">execution <span class="lg-n">14</span></a><a class="lg-pill" href="#overview-frontend">frontend <span class="lg-n">3</span></a><a class="lg-pill" href="#overview-io">io <span class="lg-n">2</span></a></nav>
 <div class="lg-split"><div>
 <section class="lg-area" data-first="6" aria-labelledby="overview-integers"><h2 id="overview-integers" class="anchored">integers <span class="lg-sub">· 11 facts</span></h2><div class="lg-wrap"><table class="lg-table"><thead><tr><th scope="col">Id</th><th scope="col">Fact</th><th scope="col">Status</th><th scope="col">Evidence</th></tr></thead><tbody>
 <tr><th scope="row"><a class="lg-id" href="#polars-bitwise">polars-bitwise</a></th><td>Integer &amp;, |, ^ are 64-bit two's complement, as the reference's</td><td><span class="lg-chip lg-settled"><span class="lg-dot lg-dot-settled"></span>no finding</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
@@ -1046,12 +1057,13 @@ main details.lg-prov > summary { cursor: pointer; color: var(--lg-muted); min-he
 <section class="lg-area" data-first="6" aria-labelledby="overview-errors"><h2 id="overview-errors" class="anchored">errors <span class="lg-sub">· 1 fact</span></h2><div class="lg-wrap"><table class="lg-table"><thead><tr><th scope="col">Id</th><th scope="col">Fact</th><th scope="col">Status</th><th scope="col">Evidence</th></tr></thead><tbody>
 <tr><th scope="row"><a class="lg-id" href="#polars-raising-constant">polars-raising-constant</a></th><td>A raising constant raises in any when/then branch, on any data, an empty frame included</td><td><span class="lg-chip lg-settled"><span class="lg-dot lg-dot-settled"></span>no finding</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
 </tbody></table></div><p class="lg-more" hidden=""><button type="button" aria-expanded="false">All 1 fact in errors</button></p></section>
-<section class="lg-area" data-first="6" aria-labelledby="overview-execution"><h2 id="overview-execution" class="anchored">execution <span class="lg-sub">· 13 facts</span></h2><div class="lg-wrap"><table class="lg-table"><thead><tr><th scope="col">Id</th><th scope="col">Fact</th><th scope="col">Status</th><th scope="col">Evidence</th></tr></thead><tbody>
+<section class="lg-area" data-first="6" aria-labelledby="overview-execution"><h2 id="overview-execution" class="anchored">execution <span class="lg-sub">· 14 facts</span></h2><div class="lg-wrap"><table class="lg-table"><thead><tr><th scope="col">Id</th><th scope="col">Fact</th><th scope="col">Status</th><th scope="col">Evidence</th></tr></thead><tbody>
 <tr><th scope="row"><a class="lg-id" href="#polars-exec-cse-hoist">polars-exec-cse-hoist</a></th><td>CSE hoists a cast shared by when/then branches onto every row</td><td><span class="lg-chip lg-open"><span class="lg-dot lg-dot-open"></span>deviation</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
 <tr><th scope="row"><a class="lg-id" href="#polars-exec-engine">polars-exec-engine</a></th><td>Engine choice: a lazy collect() runs on the streaming engine by default</td><td><span class="lg-chip lg-open"><span class="lg-dot lg-dot-open"></span>open</span></td><td><span class="lg-ev lg-ev-engine_test">engine test</span></td></tr>
 <tr><th scope="row"><a class="lg-id" href="#polars-exec-platform">polars-exec-platform</a></th><td>Platform dependence: undocumented</td><td><span class="lg-chip lg-open"><span class="lg-dot lg-dot-open"></span>open</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
 <tr><th scope="row"><a class="lg-id" href="#polars-exec-predicate-pushdown">polars-exec-predicate-pushdown</a></th><td>Strict casts raise on the rows left after predicate pushdown</td><td><span class="lg-chip lg-open"><span class="lg-dot lg-dot-open"></span>open</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
 <tr><th scope="row"><a class="lg-id" href="#polars-exec-predicate-pushdown-2">polars-exec-predicate-pushdown-2</a></th><td>Strict casts raise on the rows left after predicate pushdown</td><td><span class="lg-chip lg-open"><span class="lg-dot lg-dot-open"></span>open</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
+<tr><th scope="row"><a class="lg-id" href="#polars-exec-predicate-pushdown-3">polars-exec-predicate-pushdown-3</a></th><td>Strict casts raise on the rows left after predicate pushdown</td><td><span class="lg-chip lg-open"><span class="lg-dot lg-dot-open"></span>open</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
 <tr><th scope="row"><a class="lg-id" href="#polars-exec-row-order">polars-exec-row-order</a></th><td>Row order: groups, joins and unique keep no order unless asked</td><td><span class="lg-chip lg-open"><span class="lg-dot lg-dot-open"></span>open</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
 <tr><th scope="row"><a class="lg-id" href="#polars-exec-shared-subplan">polars-exec-shared-subplan</a></th><td>A LazyFrame read twice in one query is evaluated per reference</td><td><span class="lg-chip lg-open"><span class="lg-dot lg-dot-open"></span>open</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
 <tr><th scope="row"><a class="lg-id" href="#polars-exec-size-limits">polars-exec-size-limits</a></th><td>Size limits: decimal precision 38; strings 4 GiB - 1 (panic past it); rows 2^32 - 1 by default</td><td><span class="lg-chip lg-open"><span class="lg-dot lg-dot-open"></span>open</span></td><td><span class="lg-ev lg-ev-engine_test">engine test</span></td></tr>
@@ -1060,7 +1072,7 @@ main details.lg-prov > summary { cursor: pointer; color: var(--lg-muted); min-he
 <tr><th scope="row"><a class="lg-id" href="#polars-exec-when-eager">polars-exec-when-eager</a></th><td>when/then/otherwise masks elementwise branches; &amp;, | and coalesce evaluate every operand</td><td><span class="lg-chip lg-open"><span class="lg-dot lg-dot-open"></span>open</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
 <tr><th scope="row"><a class="lg-id" href="#polars-guarded-chain-no-inlining">polars-guarded-chain-no-inlining</a></th><td>Stacked guarded levels are not inlined into a 2^k tree</td><td><span class="lg-chip lg-settled"><span class="lg-dot lg-dot-settled"></span>no finding</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
 <tr><th scope="row"><a class="lg-id" href="#polars-guarded-column-lazy">polars-guarded-column-lazy</a></th><td>A guarded column is lazy over column operands</td><td><span class="lg-chip lg-settled"><span class="lg-dot lg-dot-settled"></span>no finding</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
-</tbody></table></div><p class="lg-more" hidden=""><button type="button" aria-expanded="false">All 13 facts in execution</button></p></section>
+</tbody></table></div><p class="lg-more" hidden=""><button type="button" aria-expanded="false">All 14 facts in execution</button></p></section>
 <section class="lg-area" data-first="6" aria-labelledby="overview-frontend"><h2 id="overview-frontend" class="anchored">frontend <span class="lg-sub">· 3 facts</span></h2><div class="lg-wrap"><table class="lg-table"><thead><tr><th scope="col">Id</th><th scope="col">Fact</th><th scope="col">Status</th><th scope="col">Evidence</th></tr></thead><tbody>
 <tr><th scope="row"><a class="lg-id" href="#polars-implicit-casts">polars-implicit-casts</a></th><td>Type promotion: the wider type; literals adopt the column's</td><td><span class="lg-chip lg-open"><span class="lg-dot lg-dot-open"></span>open</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
 <tr><th scope="row"><a class="lg-id" href="#polars-literal-types">polars-literal-types</a></th><td>Literal types: Int32 up to 2³¹, then Int64, UInt64, Int128</td><td><span class="lg-chip lg-settled"><span class="lg-dot lg-dot-settled"></span>no finding</span></td><td><span class="lg-ev lg-ev-probe">probe</span></td></tr>
@@ -2919,7 +2931,7 @@ Provenance
 <p><span class="lg-chip lg-open"><span class="lg-dot lg-dot-open"></span>open</span> <span class="lg-ev lg-ev-probe">probe</span> <span class="lg-tag">Polars py-2.2.0</span> <span class="lg-tag">doubles</span></p>
 </div>
 <p>Verdict: <code>on_domain_error: NAN</code>; <code>on_log_zero: MINUS_INFINITY</code></p>
-<p><code>sqrt</code>, the logarithms, <code>arcsin</code>, <code>arccos</code> and <code>**</code> give NaN outside their domain (<code>sqrt(-1)</code>, <code>log(-1)</code>, <code>arcsin(2.5)</code>, <code>(-1) ** 0.5</code>), <code>log(0)</code> is -inf, and <code>sin</code>, <code>cos</code>, <code>tan</code> of ±inf are NaN. Inside the domain they are Rust’s <code>f64</code> functions (the platform’s libm).</p>
+<p><code>sqrt</code>, the logarithms, <code>arcsin</code>, <code>arccos</code> and <code>**</code> give NaN outside their domain (<code>sqrt(-1)</code>, <code>log(-1)</code>, <code>arcsin(2.5)</code>, <code>(-1) ** 0.5</code>), <code>log(0)</code> is -inf, and <code>sin</code>, <code>cos</code>, <code>tan</code> of ±inf are NaN. Inside the domain they are Rust’s <code>f64</code> functions (the platform’s libm). <code>exp</code> and <code>atan</code> have no domain error, so they need no domain guard.</p>
 <p>The docs are silent on results outside a function’s domain: a docs gap.</p>
 <p>No upstream test pins <code>log(0)</code>, <code>log(-1)</code>, <code>(-1) ** 0.5</code> or <code>sin(±inf)</code>; they may change between versions.</p>
 <div class="lg-fields">
@@ -8862,7 +8874,7 @@ Provenance
 <dl>
 <dt>Reference</dt>
 <dd>
-The reference evaluates a <code>CASE</code> branch only on the rows that reach it, so a plan whose casts are guarded by their conditions is error-free; sverify’s Polars route collects lazily with CSE on, so such a plan can raise (ST-12, #604).
+The reference evaluates a <code>CASE</code> branch only on the rows that reach it, so a plan whose casts are guarded by their conditions is error-free; Polars’s default collects lazily with CSE on, so such a plan can raise (ST-12, #604); sverify’s Polars route collects with <code>comm_subexpr_elim=False</code> (polars-exec-predicate-pushdown-3), so its plans do not.
 </dd>
 <dt>Options</dt>
 <dd>
@@ -9162,7 +9174,7 @@ The reference evaluates an expression only on the rows its operator sees: a <cod
 </dd>
 <dt>See</dt>
 <dd>
-supersedes <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/polars/facts/polars-facts.md#polars-exec-predicate-pushdown">polars-exec-predicate-pushdown</a>
+supersedes <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/polars/facts/polars-facts.md#polars-exec-predicate-pushdown">polars-exec-predicate-pushdown</a>; superseded by <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/polars/facts/polars-facts.md#polars-exec-predicate-pushdown-3">polars-exec-predicate-pushdown-3</a>
 </dd>
 </dl>
 </div>
@@ -9177,6 +9189,61 @@ Provenance
 <li><code>pl.LazyFrame({'s': ['1', 'x']}).filter(pl.col('s') != 'x').filter(pl.col('s').str.to_integer() == 1).collect(engine=e, optimizations=pl.QueryOptFlags(predicate_pushdown=pd)) for e in ('in-memory', 'streaming'), pd in (True, False)</code> gives <code>2.2.0: [('1',)] on both engines with pushdown on and off; explain(): FILTER (col("s").str.to_integer([dyn int: 10]) == 1) FROM FILTER col("s") != "x". 2.1.0: ComputeError with pushdown on</code></li>
 <li><code>the same with pl.col('s').cast(pl.Int64) in the second filter, and in one filter((s != 'x') &amp; (s.cast(pl.Int64) == 1))</code> gives <code>[('1',)] on both engines and versions; the cast's filter stays above the other</code></li>
 <li><code>docs/upstream/bugs/PL-7.json's repro</code> gives <code>2.2.0: no error; the query returns [('1',)]</code></li>
+</ul></li>
+</ul>
+</details>
+</section>
+<section id="polars-exec-predicate-pushdown-3" class="level2">
+<h2 class="anchored" data-anchor-id="polars-exec-predicate-pushdown-3">polars-exec-predicate-pushdown-3: Strict casts raise on the rows left after predicate pushdown</h2>
+<div class="lg-meta">
+<p><span class="lg-chip lg-open"><span class="lg-dot lg-dot-open"></span>open</span> <span class="lg-ev lg-ev-probe">probe</span> <span class="lg-tag">Polars py-2.2.0</span> <span class="lg-tag">execution</span></p>
+</div>
+<p>Verdict: which rows a raising expression sees depends on the optimizer; sverify turns predicate pushdown and common-subexpression elimination off</p>
+<p>The <code>cast</code> docstring says <code>strict</code> raises if the cast is invalid on the rows after predicates are pushed down. So the rows a strict cast sees are those the optimized plan reaches, which the optimizer decides: predicate pushdown applies filters as early as possible, at the scan (lazy optimizations guide). Neither page says whether a pushed filter can move above or below a raising expression, or whether the conditions of one <code>filter</code> are evaluated in order.</p>
+<p>sverify collects every translated plan with predicate pushdown and common-subexpression elimination off (<code>_OPTIMIZATIONS</code> in <code>sverify_polars.engine</code>; PL-6, PL-7). Pushdown would move its guards and filters below the filters before them, onto rows the plan never evaluates there; common-subexpression elimination would hoist a cast two branches share onto every row (polars-exec-cse-hoist). The other optimizations (simplify expressions, slice pushdown) stay on.</p>
+<p>Round 2 (source): with pushdown on, Polars classifies each conjunct (<code>ExprPushdownGroup</code>): strict casts of a non-literal, <code>list.get</code>/<code>arr.get</code> with <code>null_on_oob=False</code>, <code>list.gather</code>, <code>replace_strict</code>, decimal and truncating arithmetic and strict <code>strptime</code> are fallible; non-elementwise expressions are barriers. A <code>filter(a &amp; b)</code> is split into one filter per infallible conjunct below one filter of the fallible ones, so the fallible ones see fewer rows. A fallible predicate is not pushed past a filter, a join or any node that removes rows (<code>ir_removes_rows</code>); it may pass a projection that keeps every row. A fallible projection (<code>with_columns(x.cast(t))</code>) does not stop other predicates from moving below it, so the cast then raises on fewer rows; <code>POLARS_PUSHDOWN_OPT_MAINTAIN_ERRORS=1</code> keeps them above. The optimizer is shared by both engines; the streaming engine applies the optimized plan’s filters per morsel. Gap, as read at py-2.1.0: the list is closed, so raising functions outside it count as pushable and can move below a filter onto rows the plan removes there. sverify’s <code>predicate_pushdown=False</code> avoids all of this. The source was not read again at py-2.2.0.</p>
+<p>On 2.2.0 <code>str.to_integer(strict=True)</code> is treated as fallible too: <code>filter(s != 'x').filter(s.str.to_integer() == 1)</code> keeps the two filters apart (<code>explain()</code>: <code>FILTER (col("s").str.to_integer(…) == 1) FROM FILTER col("s") != "x"</code>) and returns <code>[('1',)]</code> on both engines with pushdown on, as with pushdown off. On 2.1.0 it became one filter that parsed every row and raised (polars-exec-predicate-pushdown, PL-7). A strict cast in the second filter, and in a <code>filter(a &amp; b)</code>, stays above the infallible filter on both versions.</p>
+<p>The docs are silent on a raising expression other than a cast moving onto rows an earlier <code>filter</code> removed: a docs gap.</p>
+<p>No upstream test pins a fallible function outside the fallible list; it may change between versions.</p>
+<div class="lg-fields">
+<dl>
+<dt>Reference</dt>
+<dd>
+The reference evaluates an expression only on the rows its operator sees: a <code>CASE</code> branch on the rows that reach it, a filter’s condition on the rows below it, a join condition on the pairs it forms. Its issue analysis (<code>Rel.HasIssue</code>, <code>analysis/Sverify/Analysis/Safety.lean</code>; docs/how-it-works.md) trusts the engine’s evaluation order: <code>CASE</code> is lazy, <code>AND</code>/<code>OR</code> are not, and filter and join conditions may run before the filters below them. A plan <a href="../reference/verify.html#sverify.verify" class="gdls-link gdls-code">verify</a> reports error-free must run without error, so an engine that evaluates a raising expression on rows outside that model breaks the guarantee.
+</dd>
+<dt>Options</dt>
+<dd>
+<code>evaluation_order</code>
+</dd>
+<dt>Constructs</dt>
+<dd>
+<code>filter</code>, <code>cast</code>, <code>with_columns</code>
+</dd>
+<dt>Settings</dt>
+<dd>
+<code>{"comm_subexpr_elim": false, "engine": ["in-memory", "streaming"], "predicate_pushdown": false}</code>
+</dd>
+<dt>See</dt>
+<dd>
+supersedes <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/polars/facts/polars-facts.md#polars-exec-predicate-pushdown-2">polars-exec-predicate-pushdown-2</a>
+</dd>
+</dl>
+</div>
+<details class="lg-prov">
+<summary>
+Provenance
+</summary>
+<ul>
+<li>2026-11-30, probe, by Claude session for #2900 (Polars 2.2.0 facts): polars 2.2.0 from PyPI beside 2.1.0, one script for both, macOS arm64
+<ul>
+<li><code>c = pl.col('a').cast(pl.Int8, strict=True); pl.LazyFrame({'a': [1000]}).filter((c &gt; 0) &amp; (c &lt;= 0)).collect(engine=e, optimizations=o) for e in ('in-memory', 'streaming'), o default, predicate_pushdown=False, and predicate_pushdown=False with simplify_expression=False; controls filter(c &gt; 0) and filter(pl.lit(False) &amp; (c &gt; 0)) with pushdown off</code> gives <code>2.2.0 as 2.1.0: [] and [] with default flags and with pushdown off; InvalidOperationError with simplify_expression off too, and for both controls, on both engines</code></li>
+<li><code>pl.LazyFrame({'s': ['1', 'x']}).filter(pl.col('s') != 'x').filter(pl.col('s').str.to_integer() == 1).collect(engine=e, optimizations=pl.QueryOptFlags(predicate_pushdown=pd)) for e in ('in-memory', 'streaming'), pd in (True, False)</code> gives <code>2.2.0: [('1',)] on both engines with pushdown on and off; explain(): FILTER (col("s").str.to_integer([dyn int: 10]) == 1) FROM FILTER col("s") != "x". 2.1.0: ComputeError with pushdown on</code></li>
+<li><code>the same with pl.col('s').cast(pl.Int64) in the second filter, and in one filter((s != 'x') &amp; (s.cast(pl.Int64) == 1))</code> gives <code>[('1',)] on both engines and versions; the cast's filter stays above the other</code></li>
+<li><code>docs/upstream/bugs/PL-7.json's repro</code> gives <code>2.2.0: no error; the query returns [('1',)]</code></li>
+</ul></li>
+<li>2026-12-12, source-reading, by Claude session for #3386, reading sverify’s own collect options
+<ul>
+<li>in <a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/polars/src/sverify_polars/engine.py"><code>engines/polars/src/sverify_polars/engine.py</code></a> _OPTIMIZATIONS = pl.QueryOptFlags(predicate_pushdown=False, comm_subexpr_elim=False), the flags every translated plan collects with</li>
 </ul></li>
 </ul>
 </details>

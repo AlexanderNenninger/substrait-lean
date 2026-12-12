@@ -1,7 +1,7 @@
 ## profiles.Setting
 
 
-A setting a profile assumes.
+A setting a profile assumes. [affects](profiles.Setting.md#sverify.profiles.Setting.affects) and [options](io.Storage.md#sverify.io.Storage.options) are keyword-only,
 
 
 Usage
@@ -11,11 +11,14 @@ profiles.Setting(
     name,
     expected,
     action,
-    facts=(),
+    *,
     affects="",
     options=(),
 )
 ```
+
+
+so a call in the old form with the facts fourth raises (#3402).
 
 
 ## Parameter Attributes
@@ -26,11 +29,8 @@ profiles.Setting(
 `expected: tuple[Any, …]`  
 The values the profile's facts hold under (normalised: lower-case strings, bools).
 
-`action: Action`  
+`action: Literal[``"refuse", `<span class="st">`"warn"``]`</span>  
 `"refuse"` where a choice-table row depends on the setting, `"warn"` where only behaviour sverify does not rely on changes.
-
-`facts: tuple[str, …] = ()`  
-The facts probed under it.
 
 `affects: str = ``""`  
 What it changes, for the message.

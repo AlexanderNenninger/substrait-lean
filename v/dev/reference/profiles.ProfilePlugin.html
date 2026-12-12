@@ -126,7 +126,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 <link rel="stylesheet" href="../brand.css">
   <link rel="alternate" type="text/markdown" href="profiles.ProfilePlugin.md">
-  <meta name="description" content="An engine, as sverify needs it: its profile, its runner and its SQL">
+  <meta name="description" content="An engine, as sverify needs it: the parts it brings, each optional">
   <script type="application/ld+json">
 [
   {
@@ -135,8 +135,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
     "name": "sverify",
     "description": "Contracts and incremental views, proved before they run, on DuckDB, Polars and Spark",
     "license": "MPL-2.0 AND Apache-2.0",
-    "url": "https://AlexanderNenninger.github.io/sverify",
-    "documentation": "https://AlexanderNenninger.github.io/sverify",
+    "url": "https://alexandernenninger.github.io/sverify",
+    "documentation": "https://alexandernenninger.github.io/sverify",
     "programmingLanguage": {
       "@type": "ComputerLanguage",
       "name": "Python"
@@ -150,18 +150,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       "@type": "WebSite",
       "name": "sverify"
     },
-    "url": "https://AlexanderNenninger.github.io/sverify/reference/profiles.ProfilePlugin.html"
+    "url": "https://alexandernenninger.github.io/sverify/reference/profiles.ProfilePlugin.html"
   }
 ]
 </script>
   <meta property="og:type" content="website">
   <meta property="og:title" content="profiles.ProfilePlugin – sverify (dev)">
-  <meta property="og:description" content="An engine, as sverify needs it: its profile, its runner and its SQL">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/reference/profiles.ProfilePlugin.html">
+  <meta property="og:description" content="An engine, as sverify needs it: the parts it brings, each optional">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/reference/profiles.ProfilePlugin.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="profiles.ProfilePlugin – sverify (dev)">
-  <meta name="twitter:description" content="An engine, as sverify needs it: its profile, its runner and its SQL">
+  <meta name="twitter:description" content="An engine, as sverify needs it: the parts it brings, each optional">
 </head>
 
 <body class="gd-ref-sidebar nav-sidebar floating nav-fixed doc-api-page quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -230,10 +230,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link active" href="../reference/index.html" aria-current="page"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -257,7 +268,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <h1 class="quarto-secondary-nav-title no-breadcrumbs gd-ref-title"><span class="gd-ref-title-prefix">API</span><span class="gd-ref-title-sep">/</span><span class="gd-ref-title-name">verifiable</span></h1>
+        <h1 class="quarto-secondary-nav-title no-breadcrumbs gd-ref-title"><span class="gd-ref-title-prefix">API</span><span class="gd-ref-title-sep">/</span><span class="gd-ref-title-name">profiles.ProfilePlugin</span></h1>
         <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
     </div>
@@ -1271,6 +1282,30 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
  <span class="menu-text">cli.ExitCode</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.budget.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">cli.budget</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.github.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">cli.github</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.sarif.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">cli.sarif</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/cli.junit.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">cli.junit</span></a>
+  </div>
+</li>
       </ul>
   </li>
         <li class="sidebar-item sidebar-item-section">
@@ -1383,6 +1418,18 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <div class="sidebar-item-container"> 
   <a href="../reference/profiles.ProfilePlugin.html" class="sidebar-item-text sidebar-link active">
  <span class="menu-text">profiles.ProfilePlugin</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/profiles.Profile.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">profiles.Profile</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../reference/profiles.Runtime.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">profiles.Runtime</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -1594,10 +1641,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
    
   <ul class="collapse">
   <li><a href="#parameter-attributes" id="toc-parameter-attributes" class="nav-link active" data-scroll-target="#parameter-attributes">Parameter Attributes</a></li>
-  <li><a href="#attributes" id="toc-attributes" class="nav-link" data-scroll-target="#attributes">Attributes</a>
-  <ul class="collapse">
-  <li><a href="#verifiable" id="toc-verifiable" class="nav-link" data-scroll-target="#verifiable"><span class="doc-object-name doc-attribute doc-label doc-label-property">verifiable</span></a></li>
-  </ul></li>
   </ul>
 </nav>
     </div>
@@ -1624,51 +1667,29 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 
 <div class="doc-subject">
-<p>An engine, as sverify needs it: its profile, its runner and its SQL</p>
+<p>An engine, as sverify needs it: the parts it brings, each optional</p>
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/AlexanderNenninger/sverify/blob/main/src/sverify/profiles.py#L132-L281" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/AlexanderNenninger/sverify/blob/main/src/sverify/profiles.py#L351-L390" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-Kind.CLASS">
 <div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="sig-class">profiles</span><span class="op">.</span><span class="sig-name">ProfilePlugin</span>(</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="va">engine</span>,</span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">versions</span><span class="op">=</span>(),</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">translation</span><span class="op">=</span><span class="st">""</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">checker</span><span class="op">=</span><span class="cn-none">None</span>,</span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">settings</span><span class="op">=</span>(),</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">shim_text</span><span class="op">=</span><span class="bu">dict</span>(),</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">installed_version</span><span class="op">=</span><span class="cn-none">None</span>,</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">restore</span><span class="op">=</span><span class="cn-none">None</span>,</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="va">runner</span><span class="op">=</span><span class="cn-none">None</span>,</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="va">credentials</span><span class="op">=</span><span class="bu">dict</span>(),</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="va">rows</span><span class="op">=</span><span class="st">"sequence"</span>,</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    <span class="va">local</span><span class="op">=</span><span class="cn-bool">False</span>,</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="va">session</span><span class="op">=</span><span class="cn-none">None</span>,</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    <span class="va">modules</span><span class="op">=</span>(),</span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="va">read_settings</span><span class="op">=</span><span class="cn-none">None</span>,</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="va">dialect</span><span class="op">=</span><span class="cn-none">None</span>,</span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="va">title</span><span class="op">=</span><span class="st">""</span>,</span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="va">functions</span><span class="op">=</span><span class="bu">frozenset</span>(),</span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="va">window_functions</span><span class="op">=</span><span class="bu">frozenset</span>(),</span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="va">refuses</span><span class="op">=</span><span class="bu">dict</span>(),</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="va">guards</span><span class="op">=</span>(),</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    <span class="va">run_tables</span><span class="op">=</span><span class="cn-none">None</span>,</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="va">guard_free_theorem</span><span class="op">=</span><span class="st">""</span>,</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    <span class="va">profile</span><span class="op">=</span><span class="cn-none">None</span>,</span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    <span class="va">fallbacks</span><span class="op">=</span><span class="cn-none">None</span>,</span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    <span class="va">floor_division</span><span class="op">=</span><span class="cn-bool">False</span>,</span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    <span class="va">store</span><span class="op">=</span><span class="cn-none">None</span>,</span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    <span class="va">refuse_declared_types</span><span class="op">=</span><span class="cn-none">None</span>,</span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    <span class="va">context_fact</span><span class="op">=</span><span class="st">""</span>,</span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    <span class="va">context_refused</span><span class="op">=</span><span class="st">""</span>,</span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    <span class="va">context_native</span><span class="op">=</span><span class="bu">dict</span>(),</span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>    <span class="va">default</span><span class="op">=</span><span class="cn-bool">False</span>,</span>
-<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>    <span class="va">sql</span><span class="op">=</span><span class="cn-none">None</span></span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="va">title</span><span class="op">=</span><span class="st">""</span>,</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="va">default</span><span class="op">=</span><span class="cn-bool">False</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="va">profile</span><span class="op">=</span><span class="cn-none">None</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    <span class="va">dialect</span><span class="op">=</span><span class="cn-none">None</span>,</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">sql</span><span class="op">=</span><span class="cn-none">None</span>,</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">runtime</span><span class="op">=</span><span class="cn-none">None</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">functions</span><span class="op">=</span><span class="bu">frozenset</span>(),</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="va">window_functions</span><span class="op">=</span><span class="bu">frozenset</span>(),</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="va">refuses</span><span class="op">=</span><span class="bu">dict</span>(),</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="va">guards</span><span class="op">=</span>()</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>dialect, each optional. This is the plugin interface; sverify’s own engines use it as a package from outside does.</p>
+<p>(<code>sverify.profiles</code>). This is the plugin interface; sverify’s own engines use it as a package from outside does.</p>
 </div>
 <section id="parameter-attributes" class="level2 doc-parameter-attributes">
 <h2 class="doc-parameter-attributes">Parameter Attributes</h2>
@@ -1678,73 +1699,33 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>The engine’s name, the profile’s in the checker’s tables.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">versions</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">tuple[str, …]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">()</span></code></dt>
-<dd>
-<p>The engine versions its facts were probed at. Empty for a profile the checker carries the versions of (sverify’s own) or an engine without one.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">translation</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">""</span></span></code></dt>
-<dd>
-<p>The translation from the reference to the engine, with what makes it sound, as a route line names it. Empty: no translation of its own, so a route takes the reference’s.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">checker</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | Path | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
-<dd>
-<p>A <code>substrait-check</code> built over the built-in profiles and this one; None to use sverify’s own.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">settings</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">tuple[Setting, …]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">()</span></code></dt>
-<dd>
-<p>The engine settings the profile assumes, checked before a routed run.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">shim_text</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Mapping[str, str]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">dict()</span></code></dt>
-<dd>
-<p>What each of its shims does, as a route line says it.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">installed_version</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[[], str | None] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
-<dd>
-<p>The engine version this process runs, where it can tell.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">restore</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[[Setting], str] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
-<dd>
-<p>How the user puts a setting back.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">runner</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Runner | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
-<dd>
-<p>Runs a plan in Lean’s written form over a <a href="engines.Connection.html#sverify.engines.Connection" class="gdls-link gdls-code">Connection</a>’s tables: <code>runner(con, plan_json, session, *, keep, finite, tie_free)</code>, with <a href="profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.session" class="gdls-link gdls-code">session</a> the object <a href="profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.session" class="gdls-link gdls-code">session</a> recognised (None: the engine’s own). None: <a href="engines.run.html#sverify.engines.run" class="gdls-link gdls-code">sverify.engines.run</a> does not run on the engine.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">credentials</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Mapping[str, str]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">dict()</span></code></dt>
-<dd>
-<p>The secrets its runner takes, by keyword, each with the name the caller’s configuration looks it up by (<a href="io.Secret.html#sverify.io.Secret" class="gdls-link gdls-code">sverify.io.Secret</a>, #775). A run passes each as a <a href="io.Secret.html#sverify.io.Secret" class="gdls-link gdls-code">Secret</a> (the caller’s own reference where <code>sverify.engines.run(credentials=)</code> gives one), so the runner reads the value through the configured resolver when it connects and no value passes through sverify. Empty: the runner takes none.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">rows</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">"sequence"</span>, <span class="st">"multiset"</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"sequence"</span></span></code></dt>
-<dd>
-<p>What its runner and its dialect write for the rows (<a href="sql.to_sql.html#sverify.sql.to_sql" class="gdls-link gdls-code">to_sql</a>’s <a href="io.Fact.html#sverify.io.Fact.rows" class="gdls-link gdls-code">rows</a>): <code>"sequence"</code> carries Lean’s row order in an ordinal column, so two statements over one input pick the same tied rows; <code>"multiset"</code> leaves ties and the rows of a <code>LIMIT</code> open, and each statement picks its own.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">local</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">False</span></span></code></dt>
-<dd>
-<p>A <a href="engines.Connection.html#sverify.engines.Connection" class="gdls-link gdls-code">Connection</a> takes the engine as the one it runs plans on.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">session</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[[Any], bool] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
-<dd>
-<p>Recognises a session of the engine passed as <code>engine=</code> in place of its name (a Spark session).</p>
-</dd>
-<dt><code><span class="doc-parameter-name">modules</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">tuple[str, …]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">()</span></code></dt>
-<dd>
-<p>The modules a run on it needs (<a href="testing.installed_engines.html#sverify.testing.installed_engines" class="gdls-link gdls-code">sverify.testing.installed_engines</a>).</p>
-</dd>
-<dt><code><span class="doc-parameter-name">read_settings</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[[Sequence[str], Any], Mapping[str, Any]] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
-<dd>
-<p>The values of the named settings in <a href="profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.session" class="gdls-link gdls-code">session</a> (None: the session the next run uses); empty where it cannot tell yet. None: the settings are read where the engine runs.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">dialect</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[[], Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
-<dd>
-<p>The <a href="sql.Dialect.html#sverify.sql.Dialect" class="gdls-link gdls-code">sverify.sql.Dialect</a> that <a href="sql.to_sql.html#sverify.sql.to_sql" class="gdls-link gdls-code">to_sql</a> writes for it.</p>
-</dd>
 <dt><code><span class="doc-parameter-name">title</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">""</span></span></code></dt>
 <dd>
 <p>The engine’s name as prose writes it (<code>"DuckDB"</code>); empty: <a href="io.Stored.html#sverify.io.Stored.engine" class="gdls-link gdls-code">engine</a>.</p>
 </dd>
+<dt><code><span class="doc-parameter-name">default</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">False</span></span></code></dt>
+<dd>
+<p>The engine that runs plans where none is named (<code>sv.connect()</code>, <a href="Node.refresh.html#sverify.Node.refresh" class="gdls-link gdls-code">Node.refresh()</a>, <code>sverify refresh</code>): <code>sverify._engines.default</code>.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">profile</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Profile | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dd>
+<p>The checker’s profile of the engine. None: the engine only runs plans or writes SQL.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">dialect</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[[], Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dd>
+<p>The <a href="sql.Dialect.html#sverify.sql.Dialect" class="gdls-link gdls-code">sverify.sql.Dialect</a> that <a href="sql.to_sql.html#sverify.sql.to_sql" class="gdls-link gdls-code">to_sql</a> writes for it, made on first use.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">sql</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">SQLFrontEnd | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dd>
+<p>The SQL the engine’s package reads (<code>sverify.sql</code>, <code>sverify check query.sql</code>). The semantics of the dialect is the engine’s own (<a href="io.Stored.html#sverify.io.Stored.engine" class="gdls-link gdls-code">engine</a>), accepted only where this plugin brings a profile; the front-end offers or refuses any other. None: no SQL front-end.</p>
+</dd>
+<dt><code><span class="doc-parameter-name">runtime</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">type[Runtime] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dd>
+<p>Runs plans on the engine and keeps pipeline state there. None: the engine runs no plan, and a view refreshed on it is an error.</p>
+</dd>
 <dt><code><span class="doc-parameter-name">functions</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">frozenset[str]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">frozenset()</span></code></dt>
 <dd>
-<p>The functions it runs that not every engine runs, by plan name (<code>sverify._support</code>): a function some engine lists here runs only on the engines that list it; any other runs everywhere.</p>
+<p>The functions it runs that not every engine runs, by plan name (<code>sverify._support</code>): a function some engine lists here runs only on the engines that list them; any other runs everywhere.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">window_functions</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">frozenset[str]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">frozenset()</span></code></dt>
 <dd>
@@ -1756,98 +1737,12 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">guards</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">tuple[str, …]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">()</span></code></dt>
 <dd>
-<p>The guards that raise (<code>sverify_raise</code>) its dialect writes, by the start of their message, beside the ones it runs as functions.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">run_tables</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">TablesRunner | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
-<dd>
-<p>Runs a plan in Lean’s written form over Arrow tables by name: <code>run_tables(plan_json, tables, *, guard_free=False, finite=True)</code>. <code>guard_free=True</code> leaves out the per-row checks a <code>guard_free</code> contract report discharged, keeping the assumed issues’ checks. <a href="sql.Dialect.html#sverify.sql.Dialect.finite" class="gdls-link gdls-code">finite</a> is a <code>Finite</code>: True checks every overflow to ±∞, False none, and “aggregates” only a <code>SUM</code>’s or <code>AVG</code>’s (the lens of <code>semantics="duckdb"</code>, where an operation’s ±∞ is the engine’s value). None: no run over tables (<a href="engines.run_sharded.html#sverify.engines.run_sharded" class="gdls-link gdls-code">sverify.partition.run_sharded</a>, guard-free runs).</p>
-</dd>
-<dt><code><span class="doc-parameter-name">guard_free_theorem</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">""</span></span></code></dt>
-<dd>
-<p>The theorem that covers <code>run_tables(..., guard_free=True)</code>, as the checker names it (<code>"guard_free_theorem"</code>); empty: no guard-free run.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">profile</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
-<dd>
-<p>The checker has the engine’s profile, and a plan may be verified under it (<code>verify(semantics=engine)</code>): a <code>--contract</code> request names it (<code>"profile"</code>). Unset, it is whether the plugin brings a checker of its own (<a href="profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.checker" class="gdls-link gdls-code">checker</a>), which holds its profile: a profile from outside sverify needs nothing more (<a href="profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.verifiable" class="gdls-link gdls-code">verifiable</a>). sverify’s own engines say it, since they use sverify’s checker. False for an engine that only runs plans or writes SQL.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">fallbacks</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[[Mapping[str, Any], Mapping[str, Any]], Sequence[str]] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
-<dd>
-<p>The nodes of a plan (Lean’s written form, parsed) the engine would run outside its chosen executor over these tables (Polars’s in-memory nodes of a streaming plan). A route records them; <code>streaming="require"</code> refuses a plan with any. None: the engine has one executor.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">floor_division</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">False</span></span></code></dt>
-<dd>
-<p>The engine’s integer <code>//</code> and <code>%</code> floor (the remainder takes the divisor’s sign): under its profile, the Ibis producer writes them as the engine computes them (<code>division_type: FLOOR</code>), and no division hint is given.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">store</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[[], Any] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
-<dd>
-<p>Makes the engine’s state store (<code>sverify._state.Store</code>): where an incremental pipeline’s views keep their state on the engine, as the engine’s own handles. None: the engine runs one-shot plans only, and a view refreshed on it is an error.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">refuse_declared_types</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Callable[[Any, Any], None] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
-<dd>
-<p>Refuses an Ibis base table (an <code>ops.DatabaseTable</code>) of the engine’s backend by the types the engine declares for its columns, which Ibis may type as another kind (DuckDB’s ENUM is <code>string</code> to Ibis): <code>(backend, table_op)</code>, raising <code>ValueError</code> with the exit. Called once for each base table of an expression that <a href="Node.to_substrait.html#sverify.Node.to_substrait" class="gdls-link gdls-code">to_substrait</a> compiles. None: Ibis’s types are the engine’s.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">context_fact</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">""</span></span></code></dt>
-<dd>
-<p>The engine fact that gives <code>CURRENT_TIMESTAMP</code> and <code>CURRENT_DATE</code> one value per statement (ruling 386, K4). Plans verified under its profile, and Ibis tables of its backend, read them from the context source (D80, <code>sverify._context</code>). Empty: no such fact, and they are refused.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">context_refused</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">""</span></span></code></dt>
-<dd>
-<p>The engine fact that says its Ibis backend gives each <code>ibis.now()</code> and <code>ibis.today()</code> a value of its own, so the context’s one value would misstate a plan on it: <code>sverify._context.of_ibis</code> refuses them under this engine’s semantics or on its backend, citing the fact (#3239). Never set with <a href="profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.context_fact" class="gdls-link gdls-code">context_fact</a>.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">context_native</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Mapping[str, tuple[str, str]]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">dict()</span></code></dt>
-<dd>
-<p>The engine’s own function for each context column, at its native type, as <code>{column: (SQL, Arrow type)}</code> (<code>{"now": ("CURRENT_TIMESTAMP", "timestamp[us, tz=UTC]"), ...}</code>): <a href="Report.to_sql.html#sverify.Report.to_sql" class="gdls-link gdls-code">Report.to_sql</a> binds the context to them (ruling 395). Set only where the engine fact <a href="profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.context_fact" class="gdls-link gdls-code">context_fact</a> says the value is never NULL as well, as the context’s knowledge does (ruling 391, M5). Empty: <a href="sql.to_sql.html#sverify.sql.to_sql" class="gdls-link gdls-code">to_sql</a> refuses a plan that reads the context for this dialect, as an out-of-tree plugin does until it brings its own evidence. <a href="profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.context_fact" class="gdls-link gdls-code">context_fact</a> alone gates the run, which binds a literal.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">default</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">False</span></span></code></dt>
-<dd>
-<p>The engine that runs plans where none is named (<code>sv.connect()</code>, <a href="Node.refresh.html#sverify.Node.refresh" class="gdls-link gdls-code">Node.refresh()</a>, <code>sverify refresh</code>): <code>sverify._engines.default</code>.</p>
-</dd>
-<dt><code><span class="doc-parameter-name">sql</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">SQLFrontEnd | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
-<dd>
-The SQL the engine’s package reads (<code>sverify.sql</code>, <code>sverify check query.sql</code>). The semantics of the dialect is the engine’s own (<a href="io.Stored.html#sverify.io.Stored.engine" class="gdls-link gdls-code">engine</a>), accepted only where this plugin brings the checker’s profile (<a href="profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.verifiable" class="gdls-link gdls-code">verifiable</a>); the front-end offers or refuses any other. None: no SQL front-end.
+The guards that raise (<code>sverify_raise</code>) it runs or writes, by the start of their message, beside the ones it runs as functions.
 </dd>
 </dl>
 </div>
-</section>
-<section id="attributes" class="level2 doc-attributes">
-<h2 class="doc-attributes">Attributes</h2>
-<table class="gd-summary-table">
-<thead>
-<tr>
-<th>
-Name
-</th>
-<th>
-Description
-</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>
-<a href="#verifiable" class="doc-attribute doc-label doc-label-property">verifiable</a>
-</td>
-<td>
-Whether a plan may be verified under the engine’s profile:
-</td>
-</tr>
-</tbody>
-</table>
-<hr style="border: none; border-top: 2px solid #c5c8cd; margin: 1.5rem 0 1rem 0;">
-<section id="verifiable" class="level3">
-<h4 class="anchored" data-anchor-id="verifiable"><span class="doc-object-name doc-attribute doc-label doc-label-property">verifiable</span></h4>
-<div class="doc-subject">
-<p>Whether a plan may be verified under the engine’s profile:</p>
-</div>
-<div class="doc-signature doc-attribute">
-<p><code><span class="doc-parameter-name">verifiable</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span></code></p>
-</div>
-<div class="doc-text">
-<p><a href="types.Route.html#sverify.types.Route.profile" class="gdls-link gdls-code">profile</a>, or, unset, whether the plugin brings a checker. Read here, not stored, so two entry points of one engine merge <a href="types.Route.html#sverify.types.Route.profile" class="gdls-link gdls-code">profile</a> as unset (<a href="profiles.plugins.html#sverify.profiles.plugins" class="gdls-link gdls-code">plugins</a>).</p>
-</div>
 
 
-</section>
 </section>
 
 </main>

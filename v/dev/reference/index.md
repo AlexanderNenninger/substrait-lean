@@ -534,6 +534,18 @@ One application of a contracted transform in the file, and its proof.
 [cli.ExitCode](cli.ExitCode.md#sverify.cli.ExitCode)  
 The exit code of `sverify check`, `refresh` and `explain`, and the
 
+[cli.budget()](cli.budget.md#sverify.cli.budget)  
+Bound the block as `sverify check` bounds a call: by a time budget.
+
+[cli.github()](cli.github.md#sverify.cli.github)  
+One workflow command per finding: `::error file=…,line=…,title=…::…`,
+
+[cli.sarif()](cli.sarif.md#sverify.cli.sarif)  
+A SARIF 2.1.0 log with one run: sverify's rules (its codes, with
+
+[cli.junit()](cli.junit.md#sverify.cli.junit)  
+JUnit XML: a suite per key, a case per entry.
+
 
 ## Standards
 
@@ -594,14 +606,20 @@ An event could not be sent (the server is down, the file is not
 ## Plugin API
 
 
-Engines from outside (`sverify.profiles`): a package registers a `ProfilePlugin` under the entry-point group `sverify.profiles`, and sverify finds its profile, runner and dialect there. Outside the 1.x promise; a plugin checks `PLUGIN_API`.
+Engines from outside (`sverify.profiles`): a package registers a `ProfilePlugin` under the entry-point group `sverify.profiles`, and sverify finds its profile, runtime and dialect there. Outside the 1.x promise; a plugin checks `PLUGIN_API`.
 
 
 [profiles.ProfilePlugin](profiles.ProfilePlugin.md#sverify.profiles.ProfilePlugin)  
-An engine, as sverify needs it: its profile, its runner and its SQL
+An engine, as sverify needs it: the parts it brings, each optional
+
+[profiles.Profile](profiles.Profile.md#sverify.profiles.Profile)  
+How the checker's profile of an engine is reached (Lean's
+
+[profiles.Runtime](profiles.Runtime.md#sverify.profiles.Runtime)  
+Runs plans on an engine and keeps an incremental pipeline's state there
 
 [profiles.Setting](profiles.Setting.md#sverify.profiles.Setting)  
-A setting a profile assumes.
+A setting a profile assumes. `affects` and `options` are keyword-only,
 
 [profiles.SQLFrontEnd](profiles.SQLFrontEnd.md#sverify.profiles.SQLFrontEnd)  
 The SQL an engine's package reads (#1362): the dialect's SQLGlot name and

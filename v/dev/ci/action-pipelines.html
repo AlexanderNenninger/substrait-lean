@@ -96,7 +96,7 @@ ul.task-list li input[type="checkbox"] {
   <meta property="og:type" content="website">
   <meta property="og:title" content="Template actions – sverify (dev)">
   <meta property="og:description" content="setup and store, from the pipelines template">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/ci/action-pipelines.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/ci/action-pipelines.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Template actions – sverify (dev)">
@@ -169,10 +169,21 @@ ul.task-list li input[type="checkbox"] {
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -288,7 +299,7 @@ main section.level2 {
   margin-top: 2.25rem; padding-top: 0.75rem;
 }
 </style>
-<p><a href="https://github.com/AlexanderNenninger/sverify/blob/main/docs/templates/pipelines/README.md">The pipelines template</a> holds two composite actions in its <code>.github/actions/</code> folder, <code>setup</code> and <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.store" class="gdls-link gdls-code">store</a>. Its workflows call them as <code>./.github/actions/setup</code> and <code>./.github/actions/store</code>. They are part of the template and are not published on their own: use the template, or copy the folders into your repository.</p>
+<p><a href="https://github.com/AlexanderNenninger/sverify/blob/main/docs/templates/pipelines/README.md">The pipelines template</a> holds two composite actions in its <code>.github/actions/</code> folder, <code>setup</code> and <code>store</code>. Its workflows call them as <code>./.github/actions/setup</code> and <code>./.github/actions/store</code>. They are part of the template and are not published on their own: use the template, or copy the folders into your repository.</p>
 <section id="setup" class="level1">
 <h1>setup</h1>
 <p><code>setup</code> takes no inputs. It installs Python 3.12 with pip’s cache keyed on <code>requirements.txt</code>, then runs <code>pip install -r requirements.txt</code>. The requirements name <code>sverify[delta,duckdb]&gt;=0.10.0</code>.</p>
@@ -296,7 +307,7 @@ main section.level2 {
 </section>
 <section id="store" class="level1">
 <h1>store</h1>
-<p><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.store" class="gdls-link gdls-code">store</a> opens the stage’s tables for a workflow that reads or writes them. It does three things:</p>
+<p><code>store</code> opens the stage’s tables for a workflow that reads or writes them. It does three things:</p>
 <ol type="1">
 <li>Checks out the <code>data</code> branch into <code>_data/</code>, creating the branch on first use. The branch holds the catalog sites, and with <code>store: repository</code> the tables too.</li>
 <li>For <code>s3</code>, <code>gcs</code> and <code>azure</code>, logs in through OIDC, so the job holds short-lived credentials and no long-lived key. <code>minio</code> logs in through Tailscale and OpenBao, and <code>r2</code> uses a stored key.</li>
@@ -321,7 +332,7 @@ main section.level2 {
 <td><code>production</code> or <code>staging/pr-&lt;n&gt;</code></td>
 </tr>
 <tr class="even">
-<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.store" class="gdls-link gdls-code">store</a></td>
+<td><code>store</code></td>
 <td></td>
 <td><code>repository</code></td>
 <td><code>repository</code>, <code>s3</code>, <code>r2</code>, <code>gcs</code>, <code>azure</code> or <code>minio</code> (vars.SVERIFY_STORE)</td>
@@ -358,7 +369,7 @@ main section.level2 {
 <table class="caption-top table">
 <thead>
 <tr class="header">
-<th><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.store" class="gdls-link gdls-code">store</a></th>
+<th><code>store</code></th>
 <th>Login</th>
 <th>Environment it reads</th>
 </tr>

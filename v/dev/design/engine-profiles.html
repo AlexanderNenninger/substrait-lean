@@ -132,7 +132,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <meta property="og:type" content="website">
   <meta property="og:title" content="Engine profiles – sverify (dev)">
   <meta property="og:description" content="Each engine’s profile, shims and translation">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/design/engine-profiles.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/design/engine-profiles.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Engine profiles – sverify (dev)">
@@ -205,10 +205,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -427,7 +438,7 @@ main section.level2 {
 <p><code>core/Sverify/Core/Profile.lean</code> states the scalar part:</p>
 <ul>
 <li><p>An engine evaluation gives an <code>Outcome</code>, a value or an error.</p></li>
-<li><p>A <code>Profile</code> gives each function’s outcome; <code>Expr.evalP</code> evaluates under one (strictly, left to right; a <code>CASE</code> takes one branch; a lambda runs on every element).</p></li>
+<li><p>A <a href="../reference/profiles.Profile.html#sverify.profiles.Profile" class="gdls-link gdls-code">Profile</a> gives each function’s outcome; <code>Expr.evalP</code> evaluates under one (strictly, left to right; a <code>CASE</code> takes one branch; a lambda runs on every element).</p></li>
 <li><p><code>Profile.reference</code> raises exactly where <code>Safety.lean</code> reports an error, and <code>Expr.evalP_reference</code> proves that evaluating under it is <code>eval</code>, raising the first error <a href="../reference/types.Route.html#sverify.types.Route.issues" class="gdls-link gdls-code">issues</a> reports. So the reference is one profile among others.</p></li>
 <li><p><code>Profile.duckdb s</code> is the reference except where DuckDB 2.0 was probed to differ (<code>python -m sverify_dev.probe</code>, <code>engines/duckdb/replay/probes.json</code>, FACTS R15). With <code>ieee_floating_point_ops</code> on (the default), operations on doubles that have no value give NaN (<code>∞ - ∞</code>, <code>0 · ∞</code>, <code>∞ / ∞</code>, <code>sqrt(-1)</code>), a logarithm of 0 is <code>-∞</code>, and a double divided by zero is <code>±∞</code>; <code>atan2(0, 0)</code> is 0; <code>MIN % -1</code> raises; <code>&lt;&lt;</code> raises where bits are shifted out and <code>&gt;&gt;</code> gives 0 for shifts outside 0–63. Integers divided by zero follow <code>error_on_division_by_zero</code> (on by default since 2.0). <code>duckBin</code> and <code>duckUn</code> hold the differences; the settings are <code>DuckDBSettings</code>.</p></li>
 <li><p>The shims are generated. A shim rewrites an expression into one DuckDB evaluates to the reference’s outcome. Its guards are two functions of the model: <code>UnFn.raise</code> (always an error, <code>Issue.raised</code>; DuckDB’s <a href="../reference/types.Issue.html#sverify.types.Issue.error" class="gdls-link gdls-code">error()</a>) and <code>UnFn.isNum</code> (written <code>x IS NOT NULL</code>). So a shimmed plan is an ordinary plan, written and run like any other. <code>generate_lowering</code> (<code>engines/Sverify/Engines/LoweringSearch.lean</code>) is a metaprogram that runs at build time. For each construct (each constructor of <code>UnFn</code> and <code>BinFn</code>, its parameters being the signature and options) it first tries to prove the engine’s function equal to the reference’s. Where that fails it searches for a guarded template, <code>CASE WHEN g THEN error() ELSE f(x, y) END</code> (or a constant in place of <a href="../reference/types.Issue.html#sverify.types.Issue.error" class="gdls-link gdls-code">error()</a>), with <code>g</code> built from NULL tests and comparisons with constants. Each candidate is tested on sample arguments under both profiles, and the first that passes is proved for all arguments by a tactic and added as a declaration, so the kernel checks it. A construct with no entry fails the build and shows as <code>missing</code> in the coverage report (<code>substrait-check --lowering-coverage</code>, recorded in the golden test <code>tests/lowering/duckdb.expected</code>). <code>overflow</code> = <code>SATURATE</code> (<code>UnFn.fit</code>, which DuckDB has no function for) gets a <code>CASE</code> clamping to the width’s bounds, which the search finds among <code>CASE</code> chains over constants the reference gives. <code>SILENT</code>’s wrap-around, <code>((x + 2^(w-1)) % 2^w + 2^w) % 2^w - 2^(w-1)</code> in 128-bit arithmetic, is beyond the search: it is a hand-written schema (<code>LoweringSearch.duckdbSchemas</code>), still proved for each width by the kernel and marked as such in the coverage report. So are the guards for DuckDB’s IEEE operations, which copy the reference’s error conditions atom for atom: <code>nanCase</code> for <code>+ - * / % ^</code> of doubles (with the zero divisor for <code>/</code> and <code>%</code>), <code>FMath.inDomain</code> for the elementary functions, <code>0</code> for <code>MIN % -1</code>, and a range check for <code>&gt;&gt;</code>. <code>&lt;&lt;</code> multiplies by <code>2ʸ</code> from <code>Lowering.pow2Chain</code>, proved once by induction, and wraps around as <code>SILENT</code> does. The proofs generalize the special codes (<code>±∞</code>, NaN, <code>±1</code>) to variables with their order first, so that nothing evaluates their 600-digit values. The search does not run in a build: <code>poe regen-lowering</code> (<code>python/scripts/lean/RegenLowering.lean</code>) runs it and writes each entry it found, with its proof, to <code>engines/duckdb/Sverify/DuckDB/LoweringOn</code>, one module per area (<a href="../reference/engines.Native.html#sverify.engines.Native" class="gdls-link gdls-code">Native</a>, <code>Integers</code>, <code>Doubles</code>, <code>Math</code>, <code>Bits</code>) and a <code>Table</code>, which <code>lake build</code> checks in parallel. The table is for DuckDB’s default settings (<code>error_on_division_by_zero</code> and <code>ieee_floating_point_ops</code> on), the only ones sverify runs DuckDB with: its SQL for DuckDB assumes them, and <code>Lowering.duckdb</code> exists for <code>Profile.duckdb {}</code> alone. A plan meant to run under other settings has no proved lowering; tables for them are tracked in <a href="https://github.com/AlexanderNenninger/sverify/issues/241">issue #241</a>. CI checks every entry’s proof; a local <code>lake build</code> takes them as proved unless run as <code>lake -R -Kcheck_generated=true build</code> (<code>engines/Sverify/Engines/Generated.lean</code>). A committed table that no longer fits fails the build: a proof stops checking when <code>Profile.duckdb</code> changes, and the table’s <code>match</code> is not exhaustive when a function is added. <code>engines/duckdb/Sverify/DuckDB/LoweringCache.lean</code> records each construct’s template for the regeneration, which tries it first. <code>substrait-check --lowering-table</code> exports the templates, and <code>sverify.sql.lowering</code>, a small interpreter in the trusted path, writes them as DuckDB SQL: the DuckDB printer asks it first (<a href="../reference/sql.Dialect.html#sverify.sql.Dialect.lowered" class="gdls-link gdls-code">Dialect.lowered</a>), so the guards in DuckDB’s SQL are the proved ones. <code>engines/Sverify/Engines/Lowering.lean</code> proves once that lowering with any such table is correct: <code>Lowering.lower_correct</code> (the lowered expression, under the engine’s profile, has the reference’s outcome, the same value or an error), and <code>Lowering.lowerRel_sound</code> for plans, by <code>Rel.evalI_mapExprs</code>. A template’s guards are its outer chain of <code>CASE WHEN c THEN error(m)</code>, <code>m</code> the reference issue’s name. A writer may drop the guards of issues a plan never meets (<code>Lowering.lowerWith</code>): where each dropped guard always evaluates and fires only at its own issue (<code>Lowering.GuardsFor</code>), <code>Lowering.lowerRelWith_sound</code> proves the run is <code>Rel.eval</code>’s or raises, on every catalog, and <code>Lowering.lowerRelWith_mayIssues_sound</code> takes the issues to drop from <code>Rel.mayIssues</code>, as <code>Rel.guardFree_sound</code> does. The kept guards need no new proof: the template with all its guards has the reference’s outcome. DuckDB’s generated guards are proved exact (<code>duckdbOn.guardsFor_none</code>, in <code>engines/duckdb/Sverify/DuckDB/LoweringOn/Guards.lean</code>), so its SQL without guards (the writer’s <code>guards=False</code>, which only <a href="../reference/Report.run.html#sverify.Report.run" class="gdls-link gdls-code">Report.run</a> passes) is <code>Rel.duckdb_guardFree_sound</code>. The search is the same for every engine; an engine’s hand-written schemas are an argument of <code>generate_lowering</code> (DuckDB’s in <code>engines/duckdb/Sverify/DuckDB/LoweringSchemas.lean</code>). Equality saturation (lean-egg) was considered and set aside: it proves equalities and finds no terms, it is deprecated, and it needs Lean 4.30 and Rust.</p></li>
@@ -484,7 +495,7 @@ main section.level2 {
 <p>The rest of the report, and every run, rest on the portable route until the engine runs its own semantics natively. A plan proved under the engine’s profile and not on the portable route says so in the report’s details.</p>
 <section id="polars-as-a-profile" class="level2">
 <h2 class="anchored" data-anchor-id="polars-as-a-profile">Polars as a profile</h2>
-<p><code>Profile.polars</code> (<a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/polars/Sverify/Polars/Profile.lean">Polars/Profile.lean</a>) is the profile <code>--contract</code> takes with <code>"profile": "polars"</code>. It is an evaluable <code>Profile</code>, as <code>Profile.duckdb</code> is, and it takes Polars’s choice option by option. <code>verify(semantics="polars")</code> reports two verdicts (<a href="https://github.com/AlexanderNenninger/sverify/issues/2545">#2545</a>): <code>Report.meaning</code>, the verdict on the plan’s meaning under Polars’s profile, and the rest of the report, the portable route’s, which the plan runs by on Polars (the translated route). The verdict under the profile is the reference’s proof carried over (<a href="#the-engines-own-report">the engine’s own report</a>).</p>
+<p><code>Profile.polars</code> (<a href="https://github.com/AlexanderNenninger/sverify/blob/main/engines/polars/Sverify/Polars/Profile.lean">Polars/Profile.lean</a>) is the profile <code>--contract</code> takes with <code>"profile": "polars"</code>. It is an evaluable <a href="../reference/profiles.Profile.html#sverify.profiles.Profile" class="gdls-link gdls-code">Profile</a>, as <code>Profile.duckdb</code> is, and it takes Polars’s choice option by option. <code>verify(semantics="polars")</code> reports two verdicts (<a href="https://github.com/AlexanderNenninger/sverify/issues/2545">#2545</a>): <code>Report.meaning</code>, the verdict on the plan’s meaning under Polars’s profile, and the rest of the report, the portable route’s, which the plan runs by on Polars (the translated route). The verdict under the profile is the reference’s proof carried over (<a href="#the-engines-own-report">the engine’s own report</a>).</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -632,8 +643,8 @@ main section.level2 {
 <p>The build takes substrait-lean’s generated entries as proved, as its plain <code>lake build</code> does (<code>engines/Sverify/Engines/Generated.lean</code>). Adding <code>with NameMap.empty.insert `check_generated "true"</code> checks their proofs too, as substrait-lean’s CI does, and makes a cold build several times as long. Only a build outside the root package shows that an engine from outside resolves, since inside it every module is in scope. The <a href="https://github.com/AlexanderNenninger/sverify/blob/main/.github/workflows/outside-engine.yml">Outside engine workflow</a> builds this package outside the workspace, with the requirement set to the commit under test, on pushes to <a href="../reference/cli.main.html#sverify.cli.main" class="gdls-link gdls-code">main</a> that change a Lean input, weekly and by hand. It then runs <code>dummy-check</code>’s table modes and a fixture plan.</p>
 <p>Its Python side registers a <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin" class="gdls-link gdls-code">sverify.profiles.ProfilePlugin</a> under the entry-point group <code>sverify.profiles</code>. That group is where sverify finds engines, and the only place: Snowflake’s dialect and Substrait’s profile register theirs there too, from <code>sverify._builtin</code>, and DuckDB, Polars and Spark from their engine packages (<code>engines/duckdb/</code>, <code>engines/polars/</code> and <code>engines/spark/</code>, the distributions <code>sverify-duckdb</code>, <code>sverify-polars</code> and <code>sverify-spark</code>; <a href="../reference/io.Stored.html#sverify.io.Stored.sverify" class="gdls-link gdls-code">sverify</a> installs the first, <code>sverify[polars]</code> and <code>sverify[spark]</code> the others). <code>tests/test_engines_table.py</code> checks that with the entry points gone sverify names no engine.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode toml"><code class="sourceCode toml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">[project.entry-points."</span><span class="dt">sverify.profiles"</span><span class="kw">]</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="dt">myengine</span> <span class="op">=</span> <span class="st">"my_package:PROFILE"</span></span></code></pre></div>
-<p>Every field but <a href="../reference/io.Stored.html#sverify.io.Stored.engine" class="gdls-link gdls-code">engine</a> is optional:</p>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="dt">myengine</span> <span class="op">=</span> <span class="st">"my_package:PLUGIN"</span></span></code></pre></div>
+<p>An engine has one record, made of the parts it brings. Every field but <a href="../reference/io.Stored.html#sverify.io.Stored.engine" class="gdls-link gdls-code">engine</a> is optional:</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -647,84 +658,38 @@ main section.level2 {
 <td>the engine’s name, its profile’s in the checker’s tables</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/Node.versions.html#sverify.Node.versions" class="gdls-link gdls-code">versions</a></td>
-<td>the versions its facts were probed at; empty for a profile whose versions the checker carries, as sverify’s own</td>
-</tr>
-<tr class="odd">
-<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.translation" class="gdls-link gdls-code">translation</a></td>
-<td>the translation from the reference, as a route line names it; empty for none, so a route takes the reference’s</td>
-</tr>
-<tr class="even">
-<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.checker" class="gdls-link gdls-code">checker</a></td>
-<td>a <code>substrait-check</code> built over <code>builtinEntries</code> and this profile</td>
-</tr>
-<tr class="odd">
-<td><a href="../reference/types.Route.html#sverify.types.Route.settings" class="gdls-link gdls-code">settings</a></td>
-<td>the engine settings the profile assumes (<a href="../reference/profiles.Setting.html#sverify.profiles.Setting" class="gdls-link gdls-code">Setting</a>), checked before a routed run</td>
-</tr>
-<tr class="even">
-<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.shim_text" class="gdls-link gdls-code">shim_text</a></td>
-<td>what each of its shims does, as a route line says it</td>
-</tr>
-<tr class="odd">
-<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.installed_version" class="gdls-link gdls-code">installed_version</a></td>
-<td>the engine version this process runs</td>
-</tr>
-<tr class="even">
-<td><a href="../reference/io.Source.html#sverify.io.Source.restore" class="gdls-link gdls-code">restore</a></td>
-<td>how the user puts a setting back</td>
-</tr>
-<tr class="odd">
-<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.runner" class="gdls-link gdls-code">runner</a></td>
-<td>runs a written plan over a <a href="../reference/engines.Connection.html#sverify.engines.Connection" class="gdls-link gdls-code">Connection</a>’s tables: <code>runner(con, plan_json, session, *, keep, finite, tie_free)</code></td>
-</tr>
-<tr class="even">
-<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.local" class="gdls-link gdls-code">local</a></td>
-<td>a <a href="../reference/engines.Connection.html#sverify.engines.Connection" class="gdls-link gdls-code">Connection</a> takes the engine as the one it runs plans on</td>
-</tr>
-<tr class="odd">
-<td><code>optional</code></td>
-<td>outside the 1.x promise: <a href="../reference/engines.ENGINES.html#sverify.engines.ENGINES" class="gdls-link gdls-code">sverify.engines.ENGINES</a> leaves it out</td>
-</tr>
-<tr class="even">
-<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.session" class="gdls-link gdls-code">session</a></td>
-<td>recognises a session of the engine passed as <code>engine=</code> (a Spark session)</td>
-</tr>
-<tr class="odd">
-<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.modules" class="gdls-link gdls-code">modules</a></td>
-<td>the modules a run on it needs</td>
-</tr>
-<tr class="even">
-<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.read_settings" class="gdls-link gdls-code">read_settings</a></td>
-<td>reads the named settings in a session, or in the one the next run uses</td>
-</tr>
-<tr class="odd">
-<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.dialect" class="gdls-link gdls-code">dialect</a></td>
-<td>the <a href="../reference/sql.Dialect.html#sverify.sql.Dialect" class="gdls-link gdls-code">sverify.sql.Dialect</a> that <a href="../reference/sql.to_sql.html#sverify.sql.to_sql" class="gdls-link gdls-code">to_sql</a> writes</td>
-</tr>
-<tr class="even">
 <td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.title" class="gdls-link gdls-code">title</a></td>
 <td>the engine’s name as prose and generated tables write it (<code>DuckDB</code>)</td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.run_tables" class="gdls-link gdls-code">run_tables</a></td>
-<td>runs a written plan over Arrow tables by name: <code>run_tables(plan_json, tables, *, guard_free=False, finite=True)</code>; <a href="../reference/engines.run_sharded.html#sverify.engines.run_sharded" class="gdls-link gdls-code">sverify.engines.run_sharded</a> runs its shards with it</td>
+<td><a href="../reference/io.Resolver.html#sverify.io.Resolver.default" class="gdls-link gdls-code">default</a></td>
+<td>the engine that runs plans where none is named</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.guard_free_theorem" class="gdls-link gdls-code">guard_free_theorem</a></td>
-<td>the theorem that covers <code>run_tables(..., guard_free=True)</code>, the run without the checks a <code>guard_free</code> contract report discharged</td>
+<td><a href="../reference/types.Route.html#sverify.types.Route.profile" class="gdls-link gdls-code">profile</a></td>
+<td>a <a href="../reference/profiles.Profile.html#sverify.profiles.Profile" class="gdls-link gdls-code">Profile</a>: how the checker’s profile of the engine is reached (below)</td>
 </tr>
 <tr class="odd">
-<td><a href="../reference/types.Needed.html#sverify.types.Needed.sql" class="gdls-link gdls-code">sql</a></td>
-<td><code>SQLFrontEnd(read, lift)</code>: the dialect’s SQLGlot name and <code>lift(query, schemas, semantics)</code>, the plan of its SQL; <code>sverify.sql(dialect=read)</code> and <code>sverify check --dialect</code> read it. The dialect’s own semantics is the engine’s name, accepted where the plugin brings the checker’s profile; the lift offers or refuses any other by name, and never reads a query as another dialect. <a href="../reference/profiles.SQLFrontEnd.html#sverify.profiles.SQLFrontEnd.types" class="gdls-link gdls-code">types</a>, Ibis’s type mapper of the dialect (<code>DuckDBType</code>), reads a <code>--schema</code> file’s type names as the dialect names them</td>
+<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.dialect" class="gdls-link gdls-code">dialect</a></td>
+<td>makes the <a href="../reference/sql.Dialect.html#sverify.sql.Dialect" class="gdls-link gdls-code">sverify.sql.Dialect</a> that <a href="../reference/sql.to_sql.html#sverify.sql.to_sql" class="gdls-link gdls-code">to_sql</a> writes</td>
 </tr>
 <tr class="even">
-<td><a href="../reference/types.Route.html#sverify.types.Route.fallbacks" class="gdls-link gdls-code">fallbacks</a></td>
-<td>the nodes of a written plan the engine runs outside its chosen executor (Polars’s in-memory nodes of a streaming plan), which a route records and <code>streaming="require"</code> refuses</td>
+<td><a href="../reference/types.Needed.html#sverify.types.Needed.sql" class="gdls-link gdls-code">sql</a></td>
+<td><code>SQLFrontEnd(read, lift)</code>: the dialect’s SQLGlot name and <code>lift(query, schemas, semantics)</code>, the plan of its SQL; <code>sverify.sql(dialect=read)</code> and <code>sverify check --dialect</code> read it. The dialect’s own semantics is the engine’s name, accepted where the plugin brings a profile; the lift offers or refuses any other by name, and never reads a query as another dialect. <a href="../reference/profiles.SQLFrontEnd.html#sverify.profiles.SQLFrontEnd.types" class="gdls-link gdls-code">types</a>, Ibis’s type mapper of the dialect (<code>DuckDBType</code>), reads a <code>--schema</code> file’s type names as the dialect names them</td>
+</tr>
+<tr class="odd">
+<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.runtime" class="gdls-link gdls-code">runtime</a></td>
+<td>a <a href="../reference/profiles.Runtime.html#sverify.profiles.Runtime" class="gdls-link gdls-code">Runtime</a> subclass: runs plans on the engine and keeps a pipeline’s state there (below)</td>
+</tr>
+<tr class="even">
+<td><a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.functions" class="gdls-link gdls-code">functions</a>, <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.window_functions" class="gdls-link gdls-code">window_functions</a>, <a href="../reference/profiles.ProfilePlugin.html#sverify.profiles.ProfilePlugin.refuses" class="gdls-link gdls-code">refuses</a>, <a href="../reference/sql.Dialect.html#sverify.sql.Dialect.guards" class="gdls-link gdls-code">guards</a></td>
+<td>which functions it runs, whichever part runs or writes them</td>
 </tr>
 </tbody>
 </table>
-<p>Entries for one engine are merged field by field, so one package can add a profile to an engine whose dialect another ships: Snowflake’s dialect is sverify’s, and its profile, translation and checker come from the private evidence repository. Two entries that set a field differently warn, and the first one’s value is kept.</p>
+<p>A <a href="../reference/profiles.Profile.html#sverify.profiles.Profile" class="gdls-link gdls-code">Profile</a> has a <a href="../reference/profiles.Profile.html#sverify.profiles.Profile.checker" class="gdls-link gdls-code">checker</a> (a <code>substrait-check</code> built over <code>builtinEntries</code> and this profile), the <a href="../reference/Node.versions.html#sverify.Node.versions" class="gdls-link gdls-code">versions</a> its facts were probed at (empty where the checker carries them, as for sverify’s own), the <a href="../reference/types.Route.html#sverify.types.Route.settings" class="gdls-link gdls-code">settings</a> it assumes (<a href="../reference/profiles.Setting.html#sverify.profiles.Setting" class="gdls-link gdls-code">Setting</a>, checked before a routed run), its <a href="../reference/profiles.Profile.html#sverify.profiles.Profile.translation" class="gdls-link gdls-code">translation</a> from the reference and what each of its shims does (<a href="../reference/profiles.Profile.html#sverify.profiles.Profile.shim_text" class="gdls-link gdls-code">shim_text</a>), as a route line names them, the <a href="../reference/profiles.Profile.html#sverify.profiles.Profile.guard_free_theorem" class="gdls-link gdls-code">guard_free_theorem</a> that covers a run without the checks a <code>guard_free</code> contract report discharged, whether the engine’s integer <code>//</code> and <code>%</code> floor (<a href="../reference/profiles.Profile.html#sverify.profiles.Profile.floor_division" class="gdls-link gdls-code">floor_division</a>), and the facts on <code>CURRENT_TIMESTAMP</code> (<a href="../reference/profiles.Profile.html#sverify.profiles.Profile.context_fact" class="gdls-link gdls-code">context_fact</a>, <a href="../reference/profiles.Profile.html#sverify.profiles.Profile.context_refused" class="gdls-link gdls-code">context_refused</a>).</p>
+<p>A <a href="../reference/profiles.Runtime.html#sverify.profiles.Runtime" class="gdls-link gdls-code">Runtime</a> subclass is the engine’s state store: its instances hold an incremental view’s state as the engine’s own handles (<a href="../reference/profiles.Runtime.html#sverify.profiles.Runtime.merge" class="gdls-link gdls-code">merge</a>, <a href="../reference/profiles.Runtime.html#sverify.profiles.Runtime.weighted" class="gdls-link gdls-code">weighted</a>, <a href="../reference/profiles.Runtime.html#sverify.profiles.Runtime.with_keys" class="gdls-link gdls-code">with_keys</a> and the rest). Its class attributes say what the engine runs, each None where it runs nothing of the kind: <code>run(con, plan_json, session, *, keep, finite, tie_free)</code> over a <a href="../reference/engines.Connection.html#sverify.engines.Connection" class="gdls-link gdls-code">Connection</a>’s tables, <code>run_tables(plan_json, tables, *, guard_free=False, finite=True)</code> over Arrow tables by name, <a href="../reference/types.Route.html#sverify.types.Route.fallbacks" class="gdls-link gdls-code">fallbacks</a> (the nodes it runs outside its chosen executor, which <code>streaming="require"</code> refuses), <code>session</code>, <code>version</code>, <code>read_settings</code>, <a href="../reference/io.Source.html#sverify.io.Source.restore" class="gdls-link gdls-code">restore</a> and <code>refuse_declared_types</code>; <code>local</code> (a <a href="../reference/engines.Connection.html#sverify.engines.Connection" class="gdls-link gdls-code">Connection</a> takes the engine), <code>modules</code> (what a run needs) and <a href="../reference/Node.credentials.html#sverify.Node.credentials" class="gdls-link gdls-code">credentials</a> (the secrets <a href="../reference/Report.run.html#sverify.Report.run" class="gdls-link gdls-code">run</a> takes) are values. The dialect says what its SQL writes for the rows (<a href="../reference/sql.Dialect.html#sverify.sql.Dialect.rows" class="gdls-link gdls-code">Dialect.rows</a>) and the engine’s own context functions (<a href="../reference/sql.Dialect.html#sverify.sql.Dialect.context_native" class="gdls-link gdls-code">Dialect.context_native</a>).</p>
+<p>An installed package’s record replaces a built-in one of the same engine whole: Snowflake’s dialect is sverify’s (<code>sverify._builtin.snowflake</code>), and the private package that brings its profile registers the whole engine. An engine two installed records claim warns when sverify reads its plugins, and any use of its name (<code>semantics=</code>, <code>dialect=</code>, a run, a lookup) raises a <code>ValueError</code> that names both packages; the same goes for an engine whose record does not load. The reference and the other engines work as before.</p>
 <p>Installed, a plugin’s checker is the one sverify runs (<code>$SVERIFY_CHECKER</code> still comes first), <code>verify(semantics=&lt;engine&gt;)</code> checks under its profile, <code>sverify.routes.choose</code> routes plans to the engine with their class, and a runner and a dialect give it <a href="../reference/connect.html#sverify.connect" class="gdls-link gdls-code">connect</a>, <a href="../reference/Report.run.html#sverify.Report.run" class="gdls-link gdls-code">run</a> and <a href="../reference/sql.to_sql.html#sverify.sql.to_sql" class="gdls-link gdls-code">to_sql</a> as sverify’s own engines have them (<code>tests/test_profile_plugins.py</code>, <code>tests/test_engines_table.py</code>). An engine with a SQL dialect and no profile gets the reference’s translation, with no class claimed.</p>
 </section>
 <section id="the-translations-today" class="level1">

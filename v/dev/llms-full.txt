@@ -2950,7 +2950,7 @@ Run a plan in Lean's written form on `engine` (default: the
 connection's), over the tables of `con`. `"spark"` runs it
 on the local Spark session (`sverify_spark.engine.session`), and a Spark
 session as `engine` runs it there. Any other engine an installed package
-registers (`sverify.profiles`, `ProfilePlugin.runner`) runs by its name,
+registers (`sverify.profiles`, `Runtime.run`) runs by its name,
 or on a session of it, through that package's runner.
 
 DuckDB runs the SQL `sverify.engines.plan.to_sql` writes for the plan, Polars
@@ -2988,7 +2988,7 @@ Args:
         ASOF JOIN where the writer can (`to_sql`'s `asof`). Other
         engines are not given any. Default: none.
     credentials: For an engine whose runner takes secrets
-        (`ProfilePlugin.credentials`): a secret's name or reference
+        (`Runtime.credentials`): a secret's name or reference
         (`sverify.io.Secret`) by keyword, in place of the plugin's
         default name. The runner gets each as a `Secret`, never a
         value. Default: the plugin's names, which `Report.run` and a
@@ -3627,6 +3627,68 @@ Attributes:
     HELD: 7, a refresh held a node.
     ERROR: 8, the file raised outside a run-time check, I/O or a crash.
 
+budget(timeout: 'float | None' = None, *, default_timeout: 'float' = 30.0, on_hard_stop: 'Callable[[], None] | None' = None) -> 'Iterator[None]'
+
+Bound the block as `sverify check` bounds a call: by a time budget.
+
+The time budget is `timeout`, else `SVERIFY_TIMEOUT`, else
+`default_timeout`; 0 turns it off. Past it the block stops, and a process
+that does not stop in time is ended after `on_hard_stop` runs. The memory
+limit is not part of it: set `SVERIFY_MEMORY_LIMIT` (DuckDB's
+`memory_limit`, such as `"2GB"`) before the block's first DuckDB open.
+
+Args:
+    timeout: Seconds, or None for the environment's and then the default.
+    default_timeout: The seconds where neither `timeout` nor
+        `SVERIFY_TIMEOUT` is set.
+    on_hard_stop: Called before the process is ended, when the block does
+        not stop after its budget.
+
+Raises:
+    ValueError: `SVERIFY_TIMEOUT` is not a number.
+    TimeoutError: The time budget ran out in the block.
+
+github(findings: 'Iterable[Mapping[str, Any]]') -> 'str'
+
+One workflow command per finding: `::error file=…,line=…,title=…::…`,
+which GitHub shows as an annotation on a pull request's lines.
+
+Args:
+    findings: What is wrong, one mapping each, with the keys of a finding
+        in `cli.schema.json` (`code`, `level`, `message`, `item`, `line`,
+        `counterexample`) and the `file` it is in.
+
+Returns:
+    The commands, one per line.
+
+sarif(findings: 'Iterable[Mapping[str, Any]]', *, version: 'str', tool: 'str' = 'sverify', fixes: 'Mapping[str, list[tuple[int, int, str]]] | None' = None) -> 'str'
+
+A SARIF 2.1.0 log with one run: sverify's rules (its codes, with
+`explain`'s text) and one result per finding.
+
+Args:
+    findings: As `github` takes them.
+    version: The tool's version.
+    tool: The tool's name in the log.
+    fixes: The edits that place each transform's needed preconditions, by
+        transform: the first `needs` result of the transform carries them
+        as a SARIF fix.
+
+Returns:
+    The log as JSON text.
+
+junit(suites: 'Mapping[str, Iterable[Mapping[str, Any]]]') -> 'str'
+
+JUnit XML: a suite per key, a case per entry.
+
+Args:
+    suites: The cases of each suite, by the suite's name. A case has a
+        `name`, a `status` (`"passed"`, `"failed"` or `"skipped"`), a
+        `message` for the other two and the `text` of a failure.
+
+Returns:
+    The document.
+
 
 ## Standards
 
@@ -3881,19 +3943,85 @@ writable): the refresh goes on, and the warning says why.
 
 ## Plugin API
 
-Engines from outside (`sverify.profiles`): a package registers a `ProfilePlugin` under the entry-point group `sverify.profiles`, and sverify finds its profile, runner and dialect there. Outside the 1.x promise; a plugin checks `PLUGIN_API`.
+Engines from outside (`sverify.profiles`): a package registers a `ProfilePlugin` under the entry-point group `sverify.profiles`, and sverify finds its profile, runtime and dialect there. Outside the 1.x promise; a plugin checks `PLUGIN_API`.
 
 
 
-ProfilePlugin(engine: 'str', versions: 'tuple[str, ...]' = (), translation: 'str' = '', checker: 'str | Path | None' = None, settings: 'tuple[Setting, ...]' = (), shim_text: 'Mapping[str, str]' = <factory>, installed_version: 'Callable[[], str | None] | None' = None, restore: 'Callable[[Setting], str] | None' = None, runner: 'Runner | None' = None, credentials: 'Mapping[str, str]' = <factory>, rows: "Literal['sequence', 'multiset']" = 'sequence', local: 'bool' = False, session: 'Callable[[Any], bool] | None' = None, modules: 'tuple[str, ...]' = (), read_settings: 'Callable[[Sequence[str], Any], Mapping[str, Any]] | None' = None, dialect: 'Callable[[], Any] | None' = None, title: 'str' = '', functions: 'frozenset[str]' = frozenset(), window_functions: 'frozenset[str]' = frozenset(), refuses: 'Mapping[str, tuple[str, str]]' = <factory>, guards: 'tuple[str, ...]' = (), run_tables: 'TablesRunner | None' = None, guard_free_theorem: 'str' = '', profile: 'bool | None' = None, fallbacks: 'Callable[[Mapping[str, Any], Mapping[str, Any]], Sequence[str]] | None' = None, floor_division: 'bool' = False, store: 'Callable[[], Any] | None' = None, refuse_declared_types: 'Callable[[Any, Any], None] | None' = None, context_fact: 'str' = '', context_refused: 'str' = '', context_native: 'Mapping[str, tuple[str, str]]' = <factory>, default: 'bool' = False, sql: 'SQLFrontEnd | None' = None) -> None
+ProfilePlugin(engine: 'str', title: 'str' = '', default: 'bool' = False, profile: 'Profile | None' = None, dialect: 'Callable[[], Any] | None' = None, sql: 'SQLFrontEnd | None' = None, runtime: 'type[Runtime] | None' = None, functions: 'frozenset[str]' = frozenset(), window_functions: 'frozenset[str]' = frozenset(), refuses: 'Mapping[str, tuple[str, str]]' = <factory>, guards: 'tuple[str, ...]' = ()) -> None
 
-An engine, as sverify needs it: its profile, its runner and its SQL
-dialect, each optional. This is the plugin interface; sverify's own
-engines use it as a package from outside does.
+An engine, as sverify needs it: the parts it brings, each optional
+(`sverify.profiles`). This is the plugin interface; sverify's own engines
+use it as a package from outside does.
 
-Setting(name: 'str', expected: 'tuple[Any, ...]', action: 'Action', facts: 'tuple[str, ...]' = (), affects: 'str' = '', options: 'tuple[str, ...]' = ()) -> None
+Profile(checker: 'str | Path | None' = None, versions: 'tuple[str, ...]' = (), settings: 'tuple[Setting, ...]' = (), translation: 'str' = '', shim_text: 'Mapping[str, str]' = <factory>, guard_free_theorem: 'str' = '', floor_division: 'bool' = False, context_fact: 'str' = '', context_refused: 'str' = '') -> None
 
-A setting a profile assumes.
+How the checker's profile of an engine is reached (Lean's
+`Profile.duckdb`, `Profile.polars`, …): one concept with Lean's `Profile`,
+here with the versions and settings it assumes, its translation from the
+reference and the facts the Python side reads. The reference is no
+plugin's.
+
+Runtime()
+
+Runs plans on an engine and keeps an incremental pipeline's state there
+(#1189): the part of a plugin that holds data. The plugin names the class;
+sverify makes an instance where a pipeline needs the engine's state
+(`sverify._store.store_for`) and reads the rest from the class.
+
+The class says what the engine runs, each None where it does not:
+
+- `run(con, plan_json, session, *, keep, finite, tie_free)` runs a plan in
+  Lean's written form over a `Connection`'s tables, with `session` the
+  object `session` recognised (None: the engine's own);
+  `sverify.engines.run` runs plans with it.
+- `run_tables(plan_json, tables, *, guard_free=False, finite=True)` runs
+  one over Arrow tables by name. `guard_free=True` leaves out the per-row
+  checks a `guard_free` contract report discharged, keeping the assumed
+  issues' checks (`Profile.guard_free_theorem`). `finite` is a `Finite`:
+  True checks every overflow to ±∞, False none, and "aggregates" only a
+  `SUM`'s or `AVG`'s. For `sverify.partition.run_sharded` and guard-free
+  runs.
+- `fallbacks(plan, tables)`: the nodes of a plan (Lean's written form,
+  parsed) the engine runs outside its chosen executor over these tables
+  (Polars's in-memory nodes of a streaming plan). A route records them;
+  `streaming="require"` refuses a plan with any.
+- `session(obj)`: whether `obj` is a session of the engine passed as
+  `engine=` in place of its name (a Spark session).
+- `version()`: the engine version this process runs, where it can tell.
+- `read_settings(names, session)`: the values of the named settings in
+  `session` (None: the session the next run uses); empty where it cannot
+  tell yet. None: they are read where the engine runs.
+- `restore(setting)`: how the user puts a setting back.
+- `refuse_declared_types(backend, table_op)` refuses an Ibis base table
+  of the engine's backend by the types the engine declares for its
+  columns, which Ibis may type as another kind (DuckDB's ENUM is `string`
+  to Ibis), raising `ValueError` with the exit. Called once for each base
+  table of an expression that `to_substrait` compiles.
+
+`local`: a `Connection` takes the engine as the one it runs plans on.
+`modules`: the modules a run needs (`sverify.testing.installed_engines`).
+`credentials`: the secrets `run` takes, by keyword, each with the name
+the caller's configuration looks it up by (`sverify.io.Secret`, #775). A
+run passes each as a `Secret` (the caller's own reference where
+`sverify.engines.run(credentials=)` gives one), so the runner reads the
+value through the configured resolver when it connects and no value
+passes through sverify.
+
+An instance is the engine's state store. `S` is the engine's own handle
+on a weighted table (`Resident` for a table DuckDB holds,
+`sverify._parts.PartsState` for Polars and Spark), opaque to sverify. The
+invariant: state stays a handle. The operations take and give back
+handles, so the state stays where the engine keeps it; only answers cross
+into concrete data (a count, whether a weight is negative, how many
+buckets were retired, a bounded set of violating keys), and the rows a
+sink writes at the end.
+
+`keep`: whether merges leave their result where the engine holds it.
+
+Setting(name: 'str', expected: 'tuple[Any, ...]', action: "Literal['refuse', 'warn']", *, affects: 'str' = '', options: 'tuple[str, ...]' = ()) -> None
+
+A setting a profile assumes. `affects` and `options` are keyword-only,
+so a call in the old form with the facts fourth raises (#3402).
 
 SQLFrontEnd(read: 'str', lift: 'Callable[[str, Mapping[str, Any], str], Any]', assumes: 'str' = '', types: 'Any' = None) -> None
 
@@ -3905,8 +4033,11 @@ provides it provides the engine's profile too.
 plugins() -> 'dict[str, ProfilePlugin]'
 
 The installed engines, by name, sverify's own among them. An entry
-point that fails to load, or loads no `ProfilePlugin`, warns and is
-skipped; entries of one engine are merged.
+point that loads no `ProfilePlugin` warns and is skipped. An installed
+package's record replaces a built-in one of the same engine. An engine
+two installed records claim, or whose record does not load, warns here
+and raises `ValueError` wherever its name is used: neither record is
+registered (ruling 403, amendment B).
 
 
 ## Errors

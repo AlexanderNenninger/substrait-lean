@@ -132,7 +132,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <meta property="og:type" content="website">
   <meta property="og:title" content="Contracts – sverify (dev)">
   <meta property="og:description" content="State what a transform assumes and promises, and read the report">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/examples/how-to-contracts.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/examples/how-to-contracts.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Contracts – sverify (dev)">
@@ -205,10 +205,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -444,6 +455,7 @@ main section.level2 {
 <span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="co">#   ...</span></span>
 <span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="co">#   not proved: (_.total &gt; 5): it may be FALSE on some rows ...</span></span>
 <span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a><span class="co">#     would hold with `(_.amount &gt;= 5)` in the requires of 'orders'</span></span></code></pre></div>
+<p>The <code>would hold with</code> line is a suggested precondition (<code>CheckedCondition.needs</code>). Sverify finds it by running the range analysis backwards from the postcondition’s comparison to the input columns, through filters, <code>+</code>, <code>-</code>, <code>*</code>, <code>MIN</code>, <code>MAX</code>, <code>SUM</code> and <code>COUNT</code>. A suggestion is never assumed and leaves the verdict as it was: before the report shows one, sverify adds it to <a href="../reference/ContractedTransform.html#sverify.ContractedTransform.requires" class="gdls-link gdls-code">requires</a> and proves again, and drops it if the postcondition is still unproved. Where several ranges would do, as for <code>_.qty * _.price &gt;= 0</code>, the report shows one of them, here <code>qty &gt;= 0</code> and <code>price &gt;= 0</code> (<a href="https://github.com/AlexanderNenninger/sverify/blob/main/python/tests/test_suggestions.py">tests</a>, <a href="https://github.com/AlexanderNenninger/sverify/issues/663">#663</a>).</p>
 <section id="conditions-and-the-report" class="level1">
 <h1>Conditions and the report</h1>
 <ul>

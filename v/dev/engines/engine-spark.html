@@ -131,7 +131,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   <meta property="og:type" content="website">
   <meta property="og:title" content="Spark – sverify (dev)">
   <meta property="og:description" content="sverify-spark: Spark 4 and its SQL">
-  <meta property="og:url" content="https://AlexanderNenninger.github.io/sverify/engines/engine-spark.html">
+  <meta property="og:url" content="https://alexandernenninger.github.io/sverify/engines/engine-spark.html">
   <meta property="og:site_name" content="sverify">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Spark – sverify (dev)">
@@ -204,10 +204,21 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   </li>  
     </ul>
   </li>
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-reference" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Reference</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-reference">    
+        <li>
+    <a class="dropdown-item" href="../reference/index.html">
+ <span class="dropdown-text">API</span></a>
   </li>  
+        <li>
+    <a class="dropdown-item" href="../packages/sverify-dbt.html">
+ <span class="dropdown-text">Packages</span></a>
+  </li>  
+    </ul>
+  </li>
   <li class="nav-item">
     <a class="nav-link" href="../changelog.html"> 
 <span class="menu-text">Changelog</span></a>
@@ -360,49 +371,81 @@ main section.level2 {
 </section>
 <section id="shims" class="level1">
 <h1>Shims</h1>
-<p>Spark gives the reference’s value natively for 32 options. For the rest, the writer applies 10 shims, each proved to give the reference’s value:</p>
+<!-- shims:start -->
+<p>Spark gives the reference’s value natively for 32 options. For the rest, the translation applies 10 shims, each proved to give the reference’s value:</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th>Shim</th>
 <th>What it does</th>
+<th>Cost</th>
+<th>Options</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>int_sum_decimal</code></td>
-<td>sums an integer column as exact <code>DECIMAL(38,0)</code> values, since Spark raises as soon as a partial sum leaves 64 bits</td>
+<td><code>decimal_negate_sub</code></td>
+<td>negates a decimal as <code>0 - x</code>, since Spark’s <code>-x</code> rounds past 34 digits (<a href="https://github.com/AlexanderNenninger/sverify/blob/main/docs/upstream/bugs/SP-1.json">SP-1</a>)</td>
+<td>expression</td>
+<td>dec.arith: <code>overflow</code></td>
 </tr>
 <tr class="even">
-<td><code>int_avg_decimal</code></td>
-<td>computes an integer <code>AVG</code> as the exact sum divided by the count</td>
+<td><code>int_sum_decimal</code></td>
+<td>sums an integer column as exact <code>DECIMAL(38,0)</code> values, since Spark raises as soon as a partial sum leaves 64 bits</td>
+<td>expression</td>
+<td>agg.isum: <code>overflow</code></td>
 </tr>
 <tr class="odd">
 <td><a href="../reference/sql.Dialect.html#sverify.sql.Dialect.decimal_cast" class="gdls-link gdls-code">decimal_cast</a></td>
 <td>writes a double-to-decimal cast as the reference rounds it</td>
+<td>expression</td>
+<td>cast.dec: <code>decimal_rescale</code></td>
 </tr>
 <tr class="even">
-<td><code>decimal_negate_sub</code></td>
-<td>negates a decimal as <code>0 - x</code>, since Spark’s <code>-x</code> rounds past 34 digits (<a href="https://github.com/AlexanderNenninger/sverify/blob/main/docs/upstream/bugs/SP-1.json">SP-1</a>)</td>
-</tr>
-<tr class="odd">
-<td><code>null_order</code></td>
-<td>writes the NULL placement of every sort key</td>
-</tr>
-<tr class="even">
-<td><code>sort on the keys</code>, <code>writer_sort</code></td>
-<td>sort on the keys where the plan needs clustered rows, or ties picked by the reference’s order</td>
+<td><code>int_avg_decimal</code></td>
+<td>computes an integer <code>AVG</code> as the exact sum divided by the count</td>
+<td>expression</td>
+<td><code>avg_int_result</code></td>
 </tr>
 <tr class="odd">
 <td><code>quantile_guard</code></td>
 <td>guards a quantile’s interpolation</td>
+<td>sort</td>
+<td><code>quantile_interp</code></td>
 </tr>
 <tr class="even">
-<td><code>agg_nulls</code>, <code>collect_nulls_empty</code></td>
-<td>write <code>FIRST</code> and list aggregates over NULLs and empty groups as the reference states them</td>
+<td><code>writer_sort</code></td>
+<td>sorts on the keys, so that ties are picked by the reference’s order</td>
+<td>sort</td>
+<td>agg.first: <code>tie_pick</code>, agg.list: <code>tie_order</code></td>
+</tr>
+<tr class="odd">
+<td><code>null_order</code></td>
+<td>writes the NULL placement of every sort key</td>
+<td>argument</td>
+<td><code>null_order</code></td>
+</tr>
+<tr class="even">
+<td><code>sort on the keys</code></td>
+<td>sorts on the keys where the plan needs rows clustered</td>
+<td>sort</td>
+<td><code>clustered</code></td>
+</tr>
+<tr class="odd">
+<td><code>collect_nulls_empty</code></td>
+<td>writes list aggregates over NULLs and empty groups as the reference states them</td>
+<td>expression</td>
+<td>agg.list: <code>empty_group_aggregates</code></td>
+</tr>
+<tr class="even">
+<td><code>agg_nulls</code></td>
+<td>writes <code>FIRST</code> over NULLs as the reference states it</td>
+<td>expression</td>
+<td>agg.first: <code>agg_nulls</code></td>
 </tr>
 </tbody>
 </table>
+<!-- shims:end -->
 <p>The counts and each option’s class are in the <a href="../ledgers/realizability.html#spark-430">realizability table</a>.</p>
 </section>
 <section id="known-engine-differences" class="level1">
