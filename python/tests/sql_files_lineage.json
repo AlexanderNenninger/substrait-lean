@@ -363,7 +363,7 @@
       "status": "unsupported",
       "refused": {
         "code": "unsupported",
-        "reason": "multiply of float32 and int32 is not supported yet; write this step in Ibis",
+        "reason": "multiply of float32 and int32 is not supported yet; tracked in #417 (https://github.com/AlexanderNenninger/sverify/issues/417); until then, write this step in Ibis",
         "issue": 417
       }
     },
