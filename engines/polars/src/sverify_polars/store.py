@@ -21,6 +21,7 @@ from sverify._parts import Backend, Lazy, Part, PartsStore
 from sverify._scan import Scan
 from sverify._store import MERGE_A, MERGE_B
 from sverify._weighted import WEIGHT
+from sverify_duckdb.weighted import WeightedSQL
 
 # Polars loads where a store runs, not when sverify reads the plugins.
 if TYPE_CHECKING:
@@ -165,7 +166,7 @@ def lazy_plan(lf: pl.LazyFrame) -> Lazy:
     return Lazy(lf, lf.head(0).collect().to_arrow().schema, BACKEND)
 
 
-class PolarsStore(PartsStore):
+class PolarsStore(WeightedSQL, PartsStore):
     """A view's state as parts of Parquet files that Polars writes."""
 
     def default_backend(self) -> Backend:

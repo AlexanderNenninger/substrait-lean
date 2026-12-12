@@ -5194,6 +5194,7 @@ dependencies = [
 run = [
     { name = "numpy" },
     { name = "polars" },
+    { name = "sverify-duckdb", extra = ["run"] },
 ]
 
 [package.metadata]
@@ -5201,6 +5202,7 @@ requires-dist = [
     { name = "numpy", marker = "extra == 'run'", specifier = ">=2.5.4" },
     { name = "polars", marker = "extra == 'run'", specifier = ">=2.2.0,<2.3" },
     { name = "sverify", editable = "python" },
+    { name = "sverify-duckdb", extras = ["run"], marker = "extra == 'run'", editable = "engines/duckdb" },
 ]
 provides-extras = ["run"]
 
@@ -5215,12 +5217,14 @@ dependencies = [
 [package.optional-dependencies]
 run = [
     { name = "pyspark" },
+    { name = "sverify-duckdb", extra = ["run"] },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "pyspark", marker = "extra == 'run'", specifier = ">=4.3.0,<4.4" },
     { name = "sverify", editable = "python" },
+    { name = "sverify-duckdb", extras = ["run"], marker = "extra == 'run'", editable = "engines/duckdb" },
 ]
 provides-extras = ["run"]
 

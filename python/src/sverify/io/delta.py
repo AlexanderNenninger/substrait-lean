@@ -31,7 +31,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import PurePosixPath, PureWindowsPath
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from urllib.parse import unquote, urlparse
 
 import pyarrow as pa
@@ -56,7 +56,7 @@ from sverify import _quarantine
 from sverify._duration import Duration, duration
 from sverify._quarantine import Policy
 from sverify._scan import Native, Scan, ScanSnapshot, local_path
-from sverify._weighted import WEIGHT, expanded, rows_of, weights_in
+from sverify._weighted import WEIGHT, expanded, rows_of
 from sverify.contracts import Fact
 from sverify.incremental import Snapshot, SourceBatch, Stored, first_line
 from sverify.io import _engine
@@ -85,6 +85,9 @@ METADATA_KEY = "sverify.contract"
 LEGACY_METADATA_KEY = "sverify"
 # Delta keeps timestamp statistics in milliseconds, truncated.
 TIMESTAMP_SLACK = timedelta(microseconds=999)
+
+if TYPE_CHECKING:
+    from sverify.profiles import Runtime
 
 
 def _arrow_schema(dt: DeltaTable) -> pa.Schema:
@@ -1250,7 +1253,9 @@ class DeltaSink(_TableSink[DeltaTable]):
             if missing:
                 dt.alter.add_constraint(missing)
             self._check(dt, contract, read)
-            inserted, deleted = self._merge(dt, schema, change.change, self._view.state, commit)
+            inserted, deleted = self._merge(
+                dt, schema, change.change, self._view.state, commit, self._view.store
+            )
         else:
             mode = "created" if created else "overwrite"
             # The rows may come from another plan, with other columns: the
@@ -1439,10 +1444,11 @@ class DeltaSink(_TableSink[DeltaTable]):
         change: pa.Table,
         state: pa.Table | Native,
         commit: CommitProperties,
+        runtime: Runtime,
     ) -> tuple[int, int]:
         """Replace every row whose multiplicity `change` changed (a weighted
         table) with its copies in the view's `state`, in one commit."""
-        changed = _multiplicities(change, state)
+        changed = _multiplicities(change, state, runtime=runtime)
         if not changed.num_rows:
             return 0, 0
         n_old, n_new = changed.column(_OLD), changed.column(_NEW)
@@ -1507,12 +1513,12 @@ def _native_metrics(
     return out
 
 
-def _multiplicities(change: pa.Table, state: pa.Table | Native) -> pa.Table:
+def _multiplicities(change: pa.Table, state: pa.Table | Native, *, runtime: Runtime) -> pa.Table:
     """The rows `change` (a weighted table) changes, with their number of
     copies before (`_OLD`) and after it (`_NEW`, their weight in the view's
     `state`), and the difference (`WEIGHT`)."""
     w = change.column(WEIGHT).combine_chunks()
-    new = weights_in(state, change)
+    new = runtime.weights_in(state, change)
     old = pc.call_function("subtract", [new, w])
     return (
         rows_of(change).append_column(_OLD, old).append_column(_NEW, new).append_column(WEIGHT, w)
